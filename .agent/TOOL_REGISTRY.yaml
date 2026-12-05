@@ -116,60 +116,60 @@ tools:
     blocker: none
 
   - name: fastapi
-    role: Async HTTP API framework (/api/v1 bootstrap shell deferred to AG08)
+    role: Async HTTP API framework (/api/v1 bootstrap shell in AG08)
     selection: ADOPT
-    stage_use: bounded_p02_pending_p01_gate
+    stage_use: bounded_p02
     upstream_url: https://github.com/fastapi/fastapi
     version_or_digest: "0.165.2 (uv.lock)"
     license_status: MIT
-    compatibility_status: LOCKED_COMPATIBLE_PY312
+    compatibility_status: VERIFIED_LOCAL
     access_status: LOCKED_AND_SYNCED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: uv.lock
+    evidence_path: tests/integration/test_api_real_infra.py
     owner: backend-foundation
-    blocker: p01_gate (BLK-001)
+    blocker: none
 
   - name: uvicorn
-    role: ASGI server for local API execution (deferred to AG08)
+    role: ASGI server for local API execution (verified live on 127.0.0.1:18000)
     selection: ADOPT
-    stage_use: bounded_p02_pending_p01_gate
+    stage_use: bounded_p02
     upstream_url: https://github.com/encode/uvicorn
     version_or_digest: "0.55.0 (uv.lock)"
     license_status: BSD-3-Clause
-    compatibility_status: LOCKED_COMPATIBLE_PY312
+    compatibility_status: VERIFIED_LOCAL
     access_status: LOCKED_AND_SYNCED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: uv.lock
+    evidence_path: .agent/TEST_EVIDENCE.jsonl
     owner: backend-foundation
-    blocker: p01_gate (BLK-001)
+    blocker: none
 
   - name: pydantic
-    role: Typed data & error contract validation (bounded P02+)
+    role: Typed data & error contract validation
     selection: ADOPT
-    stage_use: bounded_p02_pending_p01_gate
+    stage_use: bounded_p02
     upstream_url: https://github.com/pydantic/pydantic
     version_or_digest: "2.14.4 (uv.lock)"
     license_status: MIT
-    compatibility_status: LOCKED_COMPATIBLE_PY312
+    compatibility_status: VERIFIED_LOCAL
     access_status: LOCKED_AND_SYNCED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: uv.lock
+    evidence_path: tests/unit/test_core_config.py
     owner: backend-foundation
-    blocker: p01_gate (BLK-001)
+    blocker: none
 
   - name: pydantic-settings
-    role: Strict typed environment settings loader (bounded P02+)
+    role: Strict typed environment settings loader
     selection: ADOPT
-    stage_use: bounded_p02_pending_p01_gate
+    stage_use: bounded_p02
     upstream_url: https://github.com/pydantic/pydantic-settings
     version_or_digest: "2.16.4 (uv.lock)"
     license_status: MIT
-    compatibility_status: LOCKED_COMPATIBLE_PY312
+    compatibility_status: VERIFIED_LOCAL
     access_status: LOCKED_AND_SYNCED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: uv.lock
+    evidence_path: tests/unit/test_core_config.py
     owner: backend-foundation
-    blocker: p01_gate (BLK-001)
+    blocker: none
 
   - name: httpx
     role: Async HTTP client & FastAPI test transport
@@ -178,7 +178,7 @@ tools:
     upstream_url: https://github.com/encode/httpx
     version_or_digest: "0.29.0 (uv.lock)"
     license_status: BSD-3-Clause
-    compatibility_status: LOCKED_COMPATIBLE_PY312
+    compatibility_status: VERIFIED_LOCAL
     access_status: LOCKED_AND_SYNCED_LOCAL
     verified_on: "2026-12-05"
     evidence_path: uv.lock
@@ -186,7 +186,7 @@ tools:
     blocker: none
 
   - name: sqlalchemy
-    role: Async DB engine/pool for foundation readiness probes (no domain ORM yet)
+    role: Async DB engine/pool reserved for Codex P02 repositories
     selection: ADOPT
     stage_use: active_p01_p02
     upstream_url: https://github.com/sqlalchemy/sqlalchemy
@@ -200,16 +200,16 @@ tools:
     blocker: none
 
   - name: psycopg
-    role: PostgreSQL async/sync driver (with psycopg-binary 3.3.9 for Windows local dev)
+    role: PostgreSQL driver (with psycopg-binary 3.3.9 verified against PostgreSQL 16.16)
     selection: ADOPT
     stage_use: active_p01_p02
     upstream_url: https://github.com/psycopg/psycopg
     version_or_digest: "3.3.9 (uv.lock)"
     license_status: LGPL-3.0-only
-    compatibility_status: VERIFIED_IMPORT_LOCAL
+    compatibility_status: VERIFIED_LOCAL
     access_status: LOCKED_AND_SYNCED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: uv.lock
+    evidence_path: tests/db/test_infra.py
     owner: backend-foundation
     blocker: none
 
@@ -228,46 +228,46 @@ tools:
     blocker: deferred_to_codex_p02
 
   - name: valkey-py
-    role: Async/sync Valkey client for PING readiness probes
+    role: Async/sync Valkey client (verified against Valkey 9.2.1)
     selection: ADOPT
     stage_use: active_p01_p02
     upstream_url: https://github.com/valkey-io/valkey-py
     version_or_digest: "6.2.0 (uv.lock)"
     license_status: MIT
-    compatibility_status: VERIFIED_IMPORT_LOCAL
+    compatibility_status: VERIFIED_LOCAL
     access_status: LOCKED_AND_SYNCED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: uv.lock
+    evidence_path: tests/db/test_infra.py
     owner: backend-foundation
     blocker: none
 
   - name: postgresql-postgis-pgvector-image
-    role: Local PostgreSQL 16 + PostGIS 3 + pgvector built from pinned Debian Bookworm base
+    role: Local PostgreSQL 16.16 + PostGIS 3.7.0 + pgvector 0.8.7 built from pinned Debian Bookworm base
     selection: ADOPT
     stage_use: active_p01_p02
     upstream_url: https://hub.docker.com/_/postgres
-    version_or_digest: "postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37"
+    version_or_digest: "postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37 (postgis 3.7.0, vector 0.8.7)"
     license_status: PostgreSQL / GPL-2.0+ (PostGIS) / PostgreSQL License (pgvector)
-    compatibility_status: DOCKER_HUB_VERIFIED_RUNTIME_UNVERIFIED
-    access_status: BLOCKED_LOCAL_DAEMON
+    compatibility_status: VERIFIED_LOCAL
+    access_status: VERIFIED_LOCAL_CONTAINER
     verified_on: "2026-12-05"
-    evidence_path: infra/docker/postgres/Dockerfile
+    evidence_path: tests/db/test_infra.py
     owner: backend-foundation
-    blocker: BLK-001 (Docker Desktop engine stopped)
+    blocker: none
 
   - name: valkey-image
-    role: Disposable local cache/broker container (Valkey, not substitute)
+    role: Disposable local cache/broker container (Valkey 9.2.1, not substitute)
     selection: ADOPT
     stage_use: active_p01_p02
     upstream_url: https://hub.docker.com/r/valkey/valkey
-    version_or_digest: "valkey/valkey:9.2.1-alpine3.24@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66"
+    version_or_digest: "valkey/valkey:9.2.1-alpine3.24@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66 (server 9.2.1)"
     license_status: BSD-3-Clause
-    compatibility_status: DOCKER_HUB_VERIFIED_RUNTIME_UNVERIFIED
-    access_status: BLOCKED_LOCAL_DAEMON
+    compatibility_status: VERIFIED_LOCAL
+    access_status: VERIFIED_LOCAL_CONTAINER
     verified_on: "2026-12-05"
-    evidence_path: compose.yaml
+    evidence_path: tests/db/test_infra.py
     owner: backend-foundation
-    blocker: BLK-001 (Docker Desktop engine stopped)
+    blocker: none
 
   - name: docker-compose
     role: Local isolated service orchestration
@@ -276,12 +276,12 @@ tools:
     upstream_url: https://docs.docker.com/compose/
     version_or_digest: "Docker 29.9.3 / Compose v5.7.0"
     license_status: Apache-2.0
-    compatibility_status: CLI_PRESENT_DAEMON_STOPPED
-    access_status: BLOCKED_LOCAL_DAEMON
+    compatibility_status: VERIFIED_LOCAL
+    access_status: RUNNING_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: compose.yaml
+    evidence_path: compose.test.yaml
     owner: user-host
-    blocker: BLK-001 (com.docker.service stopped)
+    blocker: none
 
   - name: pre-commit
     role: Git hook runner for lint, formatting, and secret hygiene
@@ -340,18 +340,18 @@ tools:
     blocker: BLK-003 (not installed on local Windows host)
 
   - name: opentelemetry-sdk
-    role: Minimal span/trace correlation plumbing (bounded P02 only)
+    role: Minimal span/trace correlation plumbing (bounded P02)
     selection: ADOPT
-    stage_use: bounded_p02_pending_p01_gate
+    stage_use: bounded_p02
     upstream_url: https://github.com/open-telemetry/opentelemetry-python
     version_or_digest: "1.46.1 (uv.lock)"
     license_status: Apache-2.0
-    compatibility_status: LOCKED_COMPATIBLE_PY312
+    compatibility_status: VERIFIED_LOCAL
     access_status: LOCKED_AND_SYNCED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: uv.lock
+    evidence_path: src/farmmargin/core/telemetry/logging.py
     owner: backend-foundation
-    blocker: p01_gate (BLK-001)
+    blocker: none
 
   - name: rust-pyo3-maturin
     role: Optional native kernel toolchain (deferred until P11 profiling justifies)

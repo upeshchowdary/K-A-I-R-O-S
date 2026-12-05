@@ -12,7 +12,7 @@ services:
       POSTGRES_USER: ${FARMMARGIN_TEST_USER:-farmmargin_test}
       POSTGRES_PASSWORD: ${FARMMARGIN_TEST_PASSWORD:?Set FARMMARGIN_TEST_PASSWORD in local test env}
     ports:
-      - "127.0.0.1:${FARMMARGIN_TEST_DB_PORT:-5433}:5432"
+      - "127.0.0.1:${FARMMARGIN_TEST_DB_PORT:-15433}:5432"
     volumes:
       - pgdata_test:/var/lib/postgresql/data
       - ./infra/docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -28,6 +28,8 @@ services:
   cache-test:
     image: valkey/valkey:9.2.1-alpine3.24@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     restart: "no"
+    environment:
+      FARMMARGIN_TEST_VALKEY_PASSWORD: ${FARMMARGIN_TEST_VALKEY_PASSWORD:?Set FARMMARGIN_TEST_VALKEY_PASSWORD in local test env}
     command:
       - "valkey-server"
       - "--requirepass"

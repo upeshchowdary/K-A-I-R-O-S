@@ -1,0 +1,150 @@
+"""Strict typed settings loader with secret-safe representation and fail-closed mode gates."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+from urllib.parse import urlparse
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+AppEnv = Literal["local", "test", "staging", "production"]
+FarmMarginMode = Literal["demo", "pilot", "production"]
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+
+_ALLOWED_PG_SCHEMES = frozenset({"postgresql", "postgresql+psycopg", "postgresql+psycopg_async"})
+_ALLOWED_VALKEY_SCHEMES = frozenset({"valkey", "valkeys"})
+_ALLOWED_LOCAL_HOSTS = frozenset(
+    {"127.0.0.1", "localhost", "::1", "db", "db-test", "cache", "cache-test"}
+)
+
+
+def redact_url(raw_url: str | None) -> str:
+    """Return scheme/host/path summary with credentials stripped for safe logging."""
+    if not raw_url:
+        return "<unset>"
+    parsed = urlparse(raw_url.strip())
+    host = parsed.hostname or "<unknown-host>"
+    port = f":{parsed.port}" if parsed.port else ""
+    path = parsed.path or ""
+    return f"{parsed.scheme}://{host}{port}{path}"
+
+
+class Settings(BaseSettings):
+    """Strict Stage 01 bootstrap settings.
+
+    Precedence: explicit constructor kwargs -> process environment -> local `.env` file.
+    `pilot` and `production` modes fail closed until Codex completes security/OIDC/RLS gates.
+    """
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,
+        populate_by_name=True,
+    )
+
+    app_env: AppEnv = Field(default="local", validation_alias="APP_ENV")
+    mode: FarmMarginMode = Field(default="demo", validation_alias="FARMMARGIN_MODE")
+    service_name: str = Field(
+        default="farmmargin-api", validation_alias="SERVICE_NAME", min_length=1, max_length=64
+    )
+    log_level: LogLevel = Field(default="INFO", validation_alias="LOG_LEVEL")
+    otel_enabled: bool = Field(default=True, validation_alias="OTEL_ENABLED")
+    expose_local_docs: bool = Field(default=True, validation_alias="EXPOSE_LOCAL_DOCS")
+
+    database_url: SecretStr = Field(validation_alias="DATABASE_URL")
+    valkey_url: SecretStr = Field(validation_alias="VALKEY_URL")
+    object_store_root: Path = Field(
+        default=Path("./artifacts/object_store"),
+        validation_alias="OBJECT_STORE_ROOT",
+    )
+    probe_timeout_seconds: float = Field(
+        default=2.0,
+        validation_alias="PROBE_TIMEOUT_SECONDS",
+        gt=0.05,
+        le=30.0,
+    )
+
+    # Optional / reserved provider configuration (never required for Stage 01 startup)
+    oidc_issuer: str | None = Field(default=None, validation_alias="OIDC_ISSUER")
+    oidc_audience: str | None = Field(default=None, validation_alias="OIDC_AUDIENCE")
+    llm_local_url: str | None = Field(default=None, validation_alias="LLM_LOCAL_URL")
+    groq_api_key: SecretStr | None = Field(default=None, validation_alias="GROQ_API_KEY")
+    gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
+    openrouter_api_key: SecretStr | None = Field(
+        default=None, validation_alias="OPENROUTER_API_KEY"
+    )
+    ogd_api_key: SecretStr | None = Field(default=None, validation_alias="OGD_API_KEY")
+    ogd_resource_id: str | None = Field(default=None, validation_alias="OGD_RESOURCE_ID")
+
+    @field_validator("database_url")
+    @classmethod
+    def _validate_database_url(cls, value: SecretStr) -> SecretStr:
+        raw = value.get_secret_value().strip()
+        if not raw:
+            raise ValueError("DATABASE_URL must not be empty")
+        parsed = urlparse(raw)
+        if parsed.scheme not in _ALLOWED_PG_SCHEMES:
+            raise ValueError("DATABASE_URL must use a PostgreSQL scheme")
+        if not parsed.hostname or not parsed.path.lstrip("/"):
+            raise ValueError("DATABASE_URL must include hostname and database name")
+        return SecretStr(raw)
+
+    @field_validator("valkey_url")
+    @classmethod
+    def _validate_valkey_url(cls, value: SecretStr) -> SecretStr:
+        raw = value.get_secret_value().strip()
+        if not raw:
+            raise ValueError("VALKEY_URL must not be empty")
+        parsed = urlparse(raw)
+        if parsed.scheme not in _ALLOWED_VALKEY_SCHEMES:
+            raise ValueError("VALKEY_URL must use valkey:// or valkeys://")
+        if not parsed.hostname:
+            raise ValueError("VALKEY_URL must include hostname")
+        return SecretStr(raw)
+
+    @model_validator(mode="after")
+    def _enforce_stage01_mode_gate(self) -> Settings:
+        if self.mode in {"pilot", "production"} or self.app_env == "production":
+            raise ValueError(
+                "Stage 01 bootstrap refuses pilot/production startup until OIDC, consent, "
+                "tenant RLS, and release gates are implemented; use FARMMARGIN_MODE=demo."
+            )
+        if self.app_env == "local" and self.mode == "demo":
+            db_host = (urlparse(self.database_url.get_secret_value()).hostname or "").lower()
+            vk_host = (urlparse(self.valkey_url.get_secret_value()).hostname or "").lower()
+            if db_host not in _ALLOWED_LOCAL_HOSTS or vk_host not in _ALLOWED_LOCAL_HOSTS:
+                raise ValueError(
+                    "Local demo mode restricts DATABASE_URL and VALKEY_URL to local/compose hosts."
+                )
+        return self
+
+    def optional_provider_summary(self) -> dict[str, str]:
+        """Return redacted availability status for optional deferred providers."""
+        return {
+            "oidc": "CONFIGURED" if self.oidc_issuer and self.oidc_audience else "UNCONFIGURED",
+            "llm_local": "CONFIGURED" if self.llm_local_url else "UNCONFIGURED",
+            "groq": "CONFIGURED" if self.groq_api_key else "UNCONFIGURED",
+            "gemini": "CONFIGURED" if self.gemini_api_key else "UNCONFIGURED",
+            "openrouter": "CONFIGURED" if self.openrouter_api_key else "UNCONFIGURED",
+            "ogd": "CONFIGURED" if self.ogd_api_key and self.ogd_resource_id else "UNCONFIGURED",
+        }
+
+    def __repr__(self) -> str:
+        return (
+            f"Settings(app_env={self.app_env!r}, mode={self.mode!r}, "
+            f"service_name={self.service_name!r}, "
+            f"database={redact_url(self.database_url.get_secret_value())!r}, "
+            f"valkey={redact_url(self.valkey_url.get_secret_value())!r})"
+        )
+
+    def __str__(self) -> str:
+        return self.__repr__()
+
+
+def load_settings(**overrides: object) -> Settings:
+    """Load and validate Settings strictly at application startup."""
+    return Settings(**overrides)  # type: ignore[arg-type]

@@ -1,7 +1,7 @@
 requirement_id,feature,source,code_path,test_id,evidence,status
 P00,Access and design inventory,MASTER_SPEC.md#§14-P00;STAGE01#§2-§4,scripts/doctor.py;docs/architecture/foundation-inventory.md,tests/unit/test_doctor.py;tests/unit/test_check_requirements.py;tests/unit/test_tool_registry.py,docs/architecture/source-access-inventory.md;.agent/TOOL_REGISTRY.yaml,VERIFIED_LOCAL
-P01,Engineering harness,MASTER_SPEC.md#§14-P01;STAGE01#§5-§8,pyproject.toml;uv.lock;compose.yaml;compose.test.yaml;.agents/skills/INDEX.md,tests/unit/;tests/db/test_infra.py,.agent/BLOCKERS.md;.agent/TEST_EVIDENCE.jsonl,BLOCKED_EXTERNAL
-P02,API identity and data,MASTER_SPEC.md#§14-P02,planned:src/farmmargin/main.py,,,NOT_STARTED
+P01,Engineering harness,MASTER_SPEC.md#§14-P01;STAGE01#§5-§8,pyproject.toml;uv.lock;compose.yaml;compose.test.yaml;.agents/skills/INDEX.md,tests/unit/;tests/db/test_infra.py,.agent/TEST_EVIDENCE.jsonl;docs/architecture/foundation-report.md,VERIFIED_LOCAL
+P02,API identity and data,MASTER_SPEC.md#§14-P02,src/farmmargin/main.py;src/farmmargin/core/config/settings.py,tests/unit/test_api_contracts.py;tests/integration/test_api_real_infra.py,.agent/HANDOFF.md,IN_PROGRESS
 P03,Data ingestion,MASTER_SPEC.md#§14-P03,planned:src/farmmargin/infrastructure/providers/,,,NOT_STARTED
 P04,Deterministic domain,MASTER_SPEC.md#§14-P04,planned:src/farmmargin/domain/,,,NOT_STARTED
 P05,Prediction and ML registry,MASTER_SPEC.md#§14-P05,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
@@ -18,13 +18,13 @@ AG00,Repo inspection and master preservation,STAGE01#§2,docs/MASTER_SPEC.md,,do
 AG01,Environment tools and access inventory,STAGE01#§3,scripts/doctor.py,tests/unit/test_doctor.py;tests/unit/test_tool_registry.py,.agent/TOOL_REGISTRY.yaml;docs/architecture/source-access-inventory.md,VERIFIED_LOCAL
 AG02,Docs traceability ADRs and checker,STAGE01#§4,scripts/check_requirements.py,tests/unit/test_check_requirements.py,docs/requirements.csv;AGENTS.md;docs/adr/0001-scope.md,VERIFIED_LOCAL
 AG03,Python uv Ruff mypy and task runner,STAGE01#§5,pyproject.toml;uv.lock;Makefile;scripts/task.py;src/farmmargin/__init__.py,tests/unit/test_task_runner.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
-AG04,Local PostgreSQL PostGIS pgvector and Valkey,STAGE01#§6,compose.yaml;compose.test.yaml;infra/docker/postgres/Dockerfile;src/farmmargin/infrastructure/db_guard.py,tests/unit/test_db_guard.py;tests/db/test_infra.py,.agent/BLOCKERS.md;infra/docker/README.md,BLOCKED_EXTERNAL
-AG05,Test fixtures and CI/security workflows,STAGE01#§7,.github/workflows/ci.yml;.github/workflows/security.yml;tests/conftest.py,tests/unit/,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+AG04,Local PostgreSQL PostGIS pgvector and Valkey,STAGE01#§6,compose.yaml;compose.test.yaml;infra/docker/postgres/Dockerfile;src/farmmargin/infrastructure/db_guard.py,tests/unit/test_db_guard.py;tests/db/test_infra.py,.agent/TEST_EVIDENCE.jsonl;infra/docker/README.md,VERIFIED_LOCAL
+AG05,Test fixtures and CI/security workflows,STAGE01#§7,.github/workflows/ci.yml;.github/workflows/security.yml;tests/conftest.py,tests/unit/;tests/integration/,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 AG06,Dev skills and context recovery harness,STAGE01#§8,.agents/skills/INDEX.md;scripts/session_checkpoint.py,tests/unit/test_skills.py;tests/unit/test_session_checkpoint.py,docs/architecture/context-recovery-drill.md;.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
-AG07,Strict config UTC clock IDs and safe errors,STAGE01#§9,planned:src/farmmargin/core/config/,,,NOT_STARTED
-AG08,Minimal FastAPI health capabilities and OpenAPI,STAGE01#§10,planned:src/farmmargin/main.py,,,NOT_STARTED
-AG09,Minimal observability and OpenAPI snapshot,STAGE01#§11,planned:docs/contracts/openapi.json,,,NOT_STARTED
-AG10,Final verification and Codex handoff,STAGE01#§12,.agent/HANDOFF.md;.agent/STATE.md;docs/architecture/foundation-report.md,tests/unit/,docs/architecture/foundation-report.md;.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+AG07,Strict config UTC clock IDs and safe errors,STAGE01#§9,src/farmmargin/core/config/settings.py;src/farmmargin/core/clock.py;src/farmmargin/core/ids.py;src/farmmargin/core/errors.py,tests/unit/test_core_config.py;tests/unit/test_core_utils.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+AG08,Minimal FastAPI health capabilities and OpenAPI,STAGE01#§10,src/farmmargin/main.py;src/farmmargin/api/v1/system.py;src/farmmargin/infrastructure/probes.py,tests/unit/test_api_contracts.py;tests/integration/test_api_real_infra.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+AG09,Minimal observability and OpenAPI snapshot,STAGE01#§11,src/farmmargin/core/telemetry/logging.py;docs/contracts/openapi.json;docs/contracts/README.md,tests/unit/test_api_contracts.py;tests/integration/test_api_real_infra.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+AG10,Final verification and Codex handoff,STAGE01#§12,.agent/HANDOFF.md;.agent/STATE.md;docs/architecture/foundation-report.md,tests/unit/;tests/integration/,docs/architecture/foundation-report.md;.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 F01,Living Farm Digital Twin,MASTER_SPEC.md#§8-F01,docs/features/F01.md,,,NOT_STARTED
 F02,AI Alternative Future Simulator,MASTER_SPEC.md#§8-F02,docs/features/F02.md,,,NOT_STARTED
 F03,AI Agricultural Purchase Firewall,MASTER_SPEC.md#§8-F03,docs/features/F03.md,,,NOT_STARTED
