@@ -1,0 +1,46 @@
+# Environment files (never commit real secrets; keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Python / uv environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Coverage & local evidence artifacts
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+artifacts/
+
+# Local DB / cache volumes & raw/private data
+pgdata/
+valkey-data/
+*.db
+*.sqlite
+*.sqlite3
+data/private/
+data/raw/
+*.parquet
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.gguf
+
+# Notebooks & OS noise
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,21 @@
+# Gitleaks configuration for non-git directory scans (`gitleaks dir`)
+# Excludes local tool virtualenvs and caches that contain third-party test fixtures.
+# Does NOT exclude repository source, docs, configs, or .env files.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore local virtualenvs and cache directories"
+paths = [
+  '''^\.venv/''',
+  '''^\.venv\\''',
+  '''^\.pytest_cache/''',
+  '''^\.pytest_cache\\''',
+  '''^\.mypy_cache/''',
+  '''^\.mypy_cache\\''',
+  '''^\.ruff_cache/''',
+  '''^\.ruff_cache\\''',
+  '''^artifacts/''',
+  '''^artifacts\\''',
+]

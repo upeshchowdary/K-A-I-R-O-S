@@ -1,0 +1,50 @@
+name: farmmargin-test
+
+services:
+  db-test:
+    build:
+      context: ./infra/docker/postgres
+      dockerfile: Dockerfile
+    image: farmmargin/postgres16-postgis-pgvector:16.16-bookworm
+    restart: "no"
+    environment:
+      POSTGRES_DB: ${FARMMARGIN_TEST_DB:-farmmargin_test}
+      POSTGRES_USER: ${FARMMARGIN_TEST_USER:-farmmargin_test}
+      POSTGRES_PASSWORD: ${FARMMARGIN_TEST_PASSWORD:?Set FARMMARGIN_TEST_PASSWORD in local test env}
+    ports:
+      - "127.0.0.1:${FARMMARGIN_TEST_DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata_test:/var/lib/postgresql/data
+      - ./infra/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+      start_period: 8s
+    cpus: 1.5
+    mem_limit: 1g
+
+  cache-test:
+    image: valkey/valkey:9.2.1-alpine3.24@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
+    restart: "no"
+    command:
+      - "valkey-server"
+      - "--requirepass"
+      - "${FARMMARGIN_TEST_VALKEY_PASSWORD:?Set FARMMARGIN_TEST_VALKEY_PASSWORD in local test env}"
+      - "--save"
+      - ""
+      - "--appendonly"
+      - "no"
+    ports:
+      - "127.0.0.1:${FARMMARGIN_TEST_VALKEY_PORT:-6380}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli --no-auth-warning -a \"$${FARMMARGIN_TEST_VALKEY_PASSWORD}\" ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+    cpus: 0.5
+    mem_limit: 256m
+
+volumes:
+  pgdata_test:

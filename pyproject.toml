@@ -1,0 +1,72 @@
+[build-system]
+requires = ["hatchling>=1.25.0,<2.0.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "farmmargin"
+version = "0.1.0"
+description = "AVIO FarmMargin AI — Autonomous Farm Profit Intelligence & Action Engine (Stage 01 Foundation)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.165.0,<1.0.0",
+  "httpx>=0.29.0,<1.0.0",
+  "opentelemetry-api>=1.46.0,<2.0.0",
+  "opentelemetry-sdk>=1.46.0,<2.0.0",
+  "psycopg[binary]>=3.3.0,<4.0.0",
+  "pydantic>=2.14.0,<3.0.0",
+  "pydantic-settings>=2.16.0,<3.0.0",
+  "sqlalchemy>=2.1.0,<3.0.0",
+  "uvicorn>=0.55.0,<1.0.0",
+  "valkey>=6.2.0,<7.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.170.0,<7.0.0",
+  "mypy>=2.4.0,<3.0.0",
+  "pip-audit>=2.10.0,<3.0.0",
+  "pytest>=9.2.0,<10.0.0",
+  "pytest-asyncio>=1.5.0,<2.0.0",
+  "pyyaml>=6.0.2,<7.0.0",
+  "ruff>=0.17.0,<1.0.0",
+  "types-pyyaml>=6.0.12.20240917,<7.0.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/farmmargin"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+warn_return_any = true
+disallow_untyped_defs = true
+explicit_package_bases = true
+mypy_path = "src:."
+packages = ["farmmargin"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "unit: deterministic unit tests requiring no external services",
+  "property: Hypothesis property-based tests over deterministic invariants",
+  "db: real PostgreSQL/PostGIS/pgvector and Valkey connectivity/extension checks",
+  "integration: isolated application + DB/cache integration tests",
+]

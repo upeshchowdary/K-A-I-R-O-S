@@ -1,0 +1,127 @@
+requirement_id,feature,source,code_path,test_id,evidence,status
+P00,Access and design inventory,MASTER_SPEC.md#§14-P00;STAGE01#§2-§4,scripts/doctor.py;docs/architecture/foundation-inventory.md,tests/unit/test_doctor.py;tests/unit/test_check_requirements.py;tests/unit/test_tool_registry.py,docs/architecture/source-access-inventory.md;.agent/TOOL_REGISTRY.yaml,VERIFIED_LOCAL
+P01,Engineering harness,MASTER_SPEC.md#§14-P01;STAGE01#§5-§8,pyproject.toml;uv.lock;compose.yaml;compose.test.yaml;.agents/skills/INDEX.md,tests/unit/;tests/db/test_infra.py,.agent/BLOCKERS.md;.agent/TEST_EVIDENCE.jsonl,BLOCKED_EXTERNAL
+P02,API identity and data,MASTER_SPEC.md#§14-P02,planned:src/farmmargin/main.py,,,NOT_STARTED
+P03,Data ingestion,MASTER_SPEC.md#§14-P03,planned:src/farmmargin/infrastructure/providers/,,,NOT_STARTED
+P04,Deterministic domain,MASTER_SPEC.md#§14-P04,planned:src/farmmargin/domain/,,,NOT_STARTED
+P05,Prediction and ML registry,MASTER_SPEC.md#§14-P05,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
+P06,Multimodal and geo,MASTER_SPEC.md#§14-P06,planned:src/farmmargin/intelligence/multimodal/,,,NOT_STARTED
+P07,Scientific scenario and optimization,MASTER_SPEC.md#§14-P07,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
+P08,RAG context agents and MCP,MASTER_SPEC.md#§14-P08,planned:src/farmmargin/intelligence/graph/,,,NOT_STARTED
+P09,Full features F03-F08,MASTER_SPEC.md#§14-P09,planned:src/farmmargin/application/,,,NOT_STARTED
+P10,Approval and execution,MASTER_SPEC.md#§14-P10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
+P11,Performance and optional Rust,MASTER_SPEC.md#§14-P11,planned:native/farmmargin_fast/,,,NOT_STARTED
+P12,Context and token optimization,MASTER_SPEC.md#§14-P12,planned:src/farmmargin/intelligence/context/,,,NOT_STARTED
+P13,System assurance,MASTER_SPEC.md#§14-P13,planned:tests/e2e/,,,NOT_STARTED
+P14,Pilot and deployment,MASTER_SPEC.md#§14-P14,planned:infra/,,,NOT_STARTED
+AG00,Repo inspection and master preservation,STAGE01#§2,docs/MASTER_SPEC.md,,docs/architecture/foundation-inventory.md;.agent/STATE.md,VERIFIED_LOCAL
+AG01,Environment tools and access inventory,STAGE01#§3,scripts/doctor.py,tests/unit/test_doctor.py;tests/unit/test_tool_registry.py,.agent/TOOL_REGISTRY.yaml;docs/architecture/source-access-inventory.md,VERIFIED_LOCAL
+AG02,Docs traceability ADRs and checker,STAGE01#§4,scripts/check_requirements.py,tests/unit/test_check_requirements.py,docs/requirements.csv;AGENTS.md;docs/adr/0001-scope.md,VERIFIED_LOCAL
+AG03,Python uv Ruff mypy and task runner,STAGE01#§5,pyproject.toml;uv.lock;Makefile;scripts/task.py;src/farmmargin/__init__.py,tests/unit/test_task_runner.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+AG04,Local PostgreSQL PostGIS pgvector and Valkey,STAGE01#§6,compose.yaml;compose.test.yaml;infra/docker/postgres/Dockerfile;src/farmmargin/infrastructure/db_guard.py,tests/unit/test_db_guard.py;tests/db/test_infra.py,.agent/BLOCKERS.md;infra/docker/README.md,BLOCKED_EXTERNAL
+AG05,Test fixtures and CI/security workflows,STAGE01#§7,.github/workflows/ci.yml;.github/workflows/security.yml;tests/conftest.py,tests/unit/,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+AG06,Dev skills and context recovery harness,STAGE01#§8,.agents/skills/INDEX.md;scripts/session_checkpoint.py,tests/unit/test_skills.py;tests/unit/test_session_checkpoint.py,docs/architecture/context-recovery-drill.md;.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+AG07,Strict config UTC clock IDs and safe errors,STAGE01#§9,planned:src/farmmargin/core/config/,,,NOT_STARTED
+AG08,Minimal FastAPI health capabilities and OpenAPI,STAGE01#§10,planned:src/farmmargin/main.py,,,NOT_STARTED
+AG09,Minimal observability and OpenAPI snapshot,STAGE01#§11,planned:docs/contracts/openapi.json,,,NOT_STARTED
+AG10,Final verification and Codex handoff,STAGE01#§12,.agent/HANDOFF.md;.agent/STATE.md;docs/architecture/foundation-report.md,tests/unit/,docs/architecture/foundation-report.md;.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F01,Living Farm Digital Twin,MASTER_SPEC.md#§8-F01,docs/features/F01.md,,,NOT_STARTED
+F02,AI Alternative Future Simulator,MASTER_SPEC.md#§8-F02,docs/features/F02.md,,,NOT_STARTED
+F03,AI Agricultural Purchase Firewall,MASTER_SPEC.md#§8-F03,docs/features/F03.md,,,NOT_STARTED
+F04,Market Intelligence and Harvest Timing Optimizer,MASTER_SPEC.md#§8-F04,docs/features/F04.md,,,NOT_STARTED
+F05,Autonomous Farmer Collective Intelligence,MASTER_SPEC.md#§8-F05,docs/features/F05.md,,,NOT_STARTED
+F06,Causal Farmer Knowledge Network,MASTER_SPEC.md#§8-F06,docs/features/F06.md,,,NOT_STARTED
+F07,AI Profit Attribution and Verification,MASTER_SPEC.md#§8-F07,docs/features/F07.md,,,NOT_STARTED
+F08,Regional Crop Oversupply Intelligence,MASTER_SPEC.md#§8-F08,docs/features/F08.md,,,NOT_STARTED
+F09,Voice-First Personal Farm Manager,MASTER_SPEC.md#§8-F09,docs/features/F09.md,,,NOT_STARTED
+F10,Autonomous Recommendation-to-Execution Engine,MASTER_SPEC.md#§8-F10,docs/features/F10.md,,,NOT_STARTED
+F11,Government Scheme Eligibility Engine,MASTER_SPEC.md#§8-F11,docs/features/F11.md,,,NOT_STARTED
+C01,Identity RBAC and consent service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/core/security/,,,NOT_STARTED
+C02,Ledger money and canonical units service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/core/money/,,,NOT_STARTED
+C03,Evidence and knowledge retrieval service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/rag/,,,NOT_STARTED
+C04,External data ingestion service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/infrastructure/providers/,,,NOT_STARTED
+C05,Prediction and model registry service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
+C06,Geospatial vision OCR and speech service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/multimodal/,,,NOT_STARTED
+C07,Risk and optimization service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
+C08,Event outbox and worker service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/infrastructure/events/,,,NOT_STARTED
+C09,Context router and MCP service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/context/,,,NOT_STARTED
+C10,Evaluation observability audit and learning service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/core/telemetry/,,,NOT_STARTED
+M01,Daily mandi price forecasting,MASTER_SPEC.md#§9.1-M01,planned:src/farmmargin/intelligence/ml/forecast/,,,NOT_STARTED
+M02,District and field yield model,MASTER_SPEC.md#§9.1-M02,planned:src/farmmargin/intelligence/ml/yield_model/,,,NOT_STARTED
+M03,Regional acreage and arrival pressure,MASTER_SPEC.md#§9.1-M03,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED
+M04,Crop photo triage and OOD abstention,MASTER_SPEC.md#§9.1-M04,planned:src/farmmargin/intelligence/multimodal/crop_vision/,,,NOT_STARTED
+M05,Expense and quote anomaly review score,MASTER_SPEC.md#§9.1-M05,planned:src/farmmargin/intelligence/ml/anomaly/,,,NOT_STARTED
+M06,Postharvest loss grade and net realizable value,MASTER_SPEC.md#§9.1-M06,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
+M07,Causal intervention effects ATT/ATE/CATE,MASTER_SPEC.md#§9.1-M07,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
+M08,Weather-derived risk score,MASTER_SPEC.md#§9.1-M08,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
+M09,OCR fields and document classification,MASTER_SPEC.md#§9.1-M09,planned:src/farmmargin/intelligence/multimodal/ocr/,,,NOT_STARTED
+M10,Multilingual ASR translation and TTS,MASTER_SPEC.md#§9.1-M10,planned:src/farmmargin/intelligence/multimodal/asr/,,,NOT_STARTED
+M11,Retrieval and LLM tool/answer quality,MASTER_SPEC.md#§9.1-M11,planned:src/farmmargin/intelligence/rag/,,,NOT_STARTED
+F01-T01,Expense event idempotency and concurrency,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
+F01-T02,Canonical acre conversion and polygon versioning,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
+F01-T03,Soil verification precedence and as-of replay,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
+F01-T04,Multi-field sowing schedule and unsupported variety,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/agronomy/,,,NOT_STARTED
+F01-T05,Stale geo/weather flags and tenant isolation,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
+F01-T06,Offline sync conflict and consent revocation,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
+F02-T01,Deterministic option A vs B paise margin,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/domain/simulation/,,,NOT_STARTED
+F02-T02,Cash deficit and resource infeasibility filtering,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/domain/simulation/,,,NOT_STARTED
+F02-T03,Paired CRN zero delta and toy CVaR exactness,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
+F02-T04,Unsupported cultivar and simulator timeout handling,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
+F02-T05,DSSAT holdout validation and solver brute-force parity,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
+F03-T01,Delivered unit cost comparison across packs,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
+F03-T02,OCR uncertain field confirmation and duplicate hash,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
+F03-T03,Crop mismatch expired rule and unknown registration block,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
+F03-T04,Inventory sufficiency and price cohort sample check,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
+F03-T05,Expired quote invalidation and redacted receipt gold test,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
+F04-T01,Net proceeds ranking and quintal unit conversion,MASTER_SPEC.md#§8-F04,planned:src/farmmargin/domain/market/,,,NOT_STARTED
+F04-T02,Spoilage mass adjustment before price multiplication,MASTER_SPEC.md#§8-F04,planned:src/farmmargin/domain/market/,,,NOT_STARTED
+F04-T03,Missing arrivals/grade handling and out-of-time backtests,MASTER_SPEC.md#§8-F04,planned:src/farmmargin/domain/market/,,,NOT_STARTED
+F04-T04,Expired bid invalidation and Telugu uncertainty display,MASTER_SPEC.md#§8-F04,planned:src/farmmargin/domain/market/,,,NOT_STARTED
+F05-T01,Collective minimum aggregation and withdrawal recompute,MASTER_SPEC.md#§8-F05,planned:src/farmmargin/domain/collective/,,,NOT_STARTED
+F05-T02,Allocation feasibility odd paise residual and integer packs,MASTER_SPEC.md#§8-F05,planned:src/farmmargin/domain/collective/,,,NOT_STARTED
+F05-T03,Offer expiry invalidation and cross-member privacy,MASTER_SPEC.md#§8-F05,planned:src/farmmargin/domain/collective/,,,NOT_STARTED
+F05-T04,Truthful counteroffer bounds and duplicate callback dedupe,MASTER_SPEC.md#§8-F05,planned:src/farmmargin/domain/collective/,,,NOT_STARTED
+F06-T01,Confounded scenario adjustment and missing confounder flag,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
+F06-T02,Nonoverlap tiny cohort suppression and consent withdrawal,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
+F06-T03,Post-treatment leakage check and causal reviewer gate,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
+F07-T01,Actual net margin exclusions and cost reversal parity,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
+F07-T02,Direct vs estimated savings and no double attribution,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
+F07-T03,Duplicate callback refund reversal and incomplete ledger flag,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
+F07-T04,Prediction vs outcome logging without overwriting history,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
+F08-T01,Coherent harvest weights and missing demand insufficiency,MASTER_SPEC.md#§8-F08,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED
+F08-T02,Arrival pressure ratio zero denominator and boundary lag,MASTER_SPEC.md#§8-F08,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED
+F08-T03,Regional holdout calibration and private field suppression,MASTER_SPEC.md#§8-F08,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED
+F09-T01,Multilingual ledger fast path and tenant isolation,MASTER_SPEC.md#§8-F09,planned:src/farmmargin/intelligence/graph/,,,NOT_STARTED
+F09-T02,Noisy ASR confirmation negation parity and bag ambiguity,MASTER_SPEC.md#§8-F09,planned:src/farmmargin/intelligence/multimodal/,,,NOT_STARTED
+F09-T03,Blurred photo abstention OCR routing and prompt injection defense,MASTER_SPEC.md#§8-F09,planned:src/farmmargin/intelligence/graph/,,,NOT_STARTED
+F09-T04,Provider quota fallback zero PII egress and offline draft sync,MASTER_SPEC.md#§8-F09,planned:src/farmmargin/intelligence/context/,,,NOT_STARTED
+F10-T01,Zero unapproved external calls across forged/stale/revoked states,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
+F10-T02,Idempotency conflict crash reconciliation and atomic rollback,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
+F10-T03,Webhook signature replay protection and non-regression,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
+F10-T04,Missing live credentials disabled mode revocation and kill switch,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
+F11-T01,Kleene three-valued logic synthetic scheme rule trace,MASTER_SPEC.md#§8-F11,planned:src/farmmargin/domain/schemes/,,,NOT_STARTED
+F11-T02,Effective date rule revision cache invalidation and official link,MASTER_SPEC.md#§8-F11,planned:src/farmmargin/domain/schemes/,,,NOT_STARTED
+F11-T03,PDF injection resistance operator allowlist and Telugu parity,MASTER_SPEC.md#§8-F11,planned:src/farmmargin/domain/schemes/,,,NOT_STARTED
+E2E-01,AP paddy twin fields duplicate expense and replay,MASTER_SPEC.md#§13.2-E2E-01,planned:tests/e2e/,,,NOT_STARTED
+E2E-02,Telugu voice yellow crop poor photo and OOD abstention,MASTER_SPEC.md#§13.2-E2E-02,planned:tests/e2e/,,,NOT_STARTED
+E2E-03,Receipt OCR unit normalization quote compare and injection,MASTER_SPEC.md#§13.2-E2E-03,planned:tests/e2e/,,,NOT_STARTED
+E2E-04,F02 scenario A/B deficit constraint and missing cultivar,MASTER_SPEC.md#§13.2-E2E-04,planned:tests/e2e/,,,NOT_STARTED
+E2E-05,F04 market A/B spoilage wait and expired weather warning,MASTER_SPEC.md#§13.2-E2E-05,planned:tests/e2e/,,,NOT_STARTED
+E2E-06,F05 group withdrawal and quote expiry before dispatch,MASTER_SPEC.md#§13.2-E2E-06,planned:tests/e2e/,,,NOT_STARTED
+E2E-07,F06 confounded cohort small sample suppression,MASTER_SPEC.md#§13.2-E2E-07,planned:tests/e2e/,,,NOT_STARTED
+E2E-08,F07 verified margin exclusion of unreceived subsidy and refund,MASTER_SPEC.md#§13.2-E2E-08,planned:tests/e2e/,,,NOT_STARTED
+E2E-09,F08 regional harvest pressure and DEMAND_UNKNOWN,MASTER_SPEC.md#§13.2-E2E-09,planned:tests/e2e/,,,NOT_STARTED
+E2E-10,F11 three-state scheme evaluation and rule revision in Telugu,MASTER_SPEC.md#§13.2-E2E-10,planned:tests/e2e/,,,NOT_STARTED
+E2E-11,F10 sandbox approval timeout reconciliation and forged webhook,MASTER_SPEC.md#§13.2-E2E-11,planned:tests/e2e/,,,NOT_STARTED
+E2E-12,Degraded fallback when LLM quota/local model/Valkey unavailable,MASTER_SPEC.md#§13.2-E2E-12,planned:tests/e2e/,,,NOT_STARTED
+E2E-13,Cross-tenant isolation cache/MCP/RAG/sync injection and revocation,MASTER_SPEC.md#§13.2-E2E-13,planned:tests/e2e/,,,NOT_STARTED
+E2E-14,Offline draft replay field conflict and session reset handoff,MASTER_SPEC.md#§13.2-E2E-14,planned:tests/e2e/,,,NOT_STARTED
+E2E-15,ML temporal/geo leakage and quantization parity promotion failure,MASTER_SPEC.md#§13.2-E2E-15,planned:tests/e2e/,,,NOT_STARTED
+XC-PRIVACY,Data minimization consent revocation and PII protection,MASTER_SPEC.md#§12.1,planned:src/farmmargin/core/consent/,,,NOT_STARTED
+XC-AUTHZ,OIDC RBAC ownership and PostgreSQL RLS tenant isolation,MASTER_SPEC.md#§12.1,planned:src/farmmargin/core/security/,,,NOT_STARTED
+XC-PROVENANCE,Source versioning EvidenceRef quality and staleness flags,MASTER_SPEC.md#§5.2;MASTER_SPEC.md#§6,planned:src/farmmargin/domain/evidence/,,,NOT_STARTED
+XC-FINANCE,Integer paise Decimal arithmetic and canonical unit conversions,MASTER_SPEC.md#§1.3;MASTER_SPEC.md#§5.2,planned:src/farmmargin/core/money/,,,NOT_STARTED
+XC-CONTEXT,Protected facts lossless serialization and budget bounds,MASTER_SPEC.md#§7.5,planned:src/farmmargin/intelligence/context/,,,NOT_STARTED
+XC-SECURITY,SSRF egress allowlist prompt injection defense and upload quarantine,MASTER_SPEC.md#§12.1;MASTER_SPEC.md#§12.2,planned:src/farmmargin/infrastructure/storage/,,,NOT_STARTED
+XC-PERFORMANCE,Bounded deadlines async nonblocking I/O and OTel instrumentation,MASTER_SPEC.md#§11.1;MASTER_SPEC.md#§11.2,planned:src/farmmargin/core/telemetry/,,,NOT_STARTED
+XC-OFFLINE,Idempotent sync cursors optimistic conflict and no offline execution,MASTER_SPEC.md#§12.3,planned:src/farmmargin/application/,,,NOT_STARTED

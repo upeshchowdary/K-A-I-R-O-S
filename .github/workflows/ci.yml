@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-and-unit:
+    name: Static, Lint, Traceability & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12 and sync locked environment
+        run: uv sync --locked
+
+      - name: Doctor (local profile)
+        run: uv run python scripts/doctor.py --profile local
+
+      - name: Lint and type check
+        run: uv run python scripts/task.py lint
+
+      - name: Unit and property tests
+        run: uv run python scripts/task.py test
+
+      - name: Requirements traceability check (foundation mode)
+        run: uv run python scripts/check_requirements.py --mode foundation
+
+  integration-db-cache:
+    name: Isolated PostgreSQL (PostGIS + pgvector) & Valkey Integration
+    runs-on: ubuntu-latest
+    needs: static-and-unit
+    env:
+      FARMMARGIN_TEST_DB: farmmargin_test
+      FARMMARGIN_TEST_USER: farmmargin_test
+      FARMMARGIN_TEST_PASSWORD: ci_ephemeral_pg_password
+      FARMMARGIN_TEST_VALKEY_PASSWORD: ci_ephemeral_valkey_password
+      FARMMARGIN_TEST_DATABASE_URL: postgresql+psycopg://farmmargin_test:ci_ephemeral_pg_password@127.0.0.1:5433/farmmargin_test
+      FARMMARGIN_TEST_VALKEY_URL: valkey://:ci_ephemeral_valkey_password@127.0.0.1:6380/0
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync locked environment
+        run: uv sync --locked
+
+      - name: Start isolated test DB and Valkey
+        run: docker compose -f compose.test.yaml up -d --wait
+
+      - name: Run DB/Valkey/integration tests
+        run: uv run python scripts/task.py test-integration
+
+      - name: Teardown isolated test containers
+        if: always()
+        run: docker compose -f compose.test.yaml down -v

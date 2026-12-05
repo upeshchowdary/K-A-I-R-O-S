@@ -1,0 +1,424 @@
+# Tool & Dependency Registry (AG01)
+# Verified versions recorded only after actual local inspection or PyPI/Docker Hub lookup.
+# Deferred master technologies remain marked UNVERIFIED / NOT_INSTALLED until later phases.
+
+tools:
+  - name: python
+    role: Primary backend runtime (selected 3.12 over 3.11 for mature library support & 3.12.14 availability)
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://www.python.org/
+    version_or_digest: "3.12.14 (supported range >=3.12,<3.13)"
+    license_status: PSF-2.0
+    compatibility_status: VERIFIED_LOCAL
+    access_status: INSTALLED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: .agent/TEST_EVIDENCE.jsonl
+    owner: backend-foundation
+    blocker: none
+
+  - name: uv
+    role: Reproducible Python environment & lockfile manager
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/astral-sh/uv
+    version_or_digest: "0.12.5"
+    license_status: Apache-2.0 OR MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: INSTALLED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: ruff
+    role: Fast linter and formatter
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/astral-sh/ruff
+    version_or_digest: "0.17.6 (uv.lock)"
+    license_status: MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: mypy
+    role: Selected static type checker (one type checker per AG01/AG03)
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/python/mypy
+    version_or_digest: "2.4.1 (uv.lock)"
+    license_status: MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: pyright
+    role: Alternative type checker (not selected; mypy chosen)
+    selection: OPTIONAL
+    stage_use: not_used
+    upstream_url: https://github.com/microsoft/pyright
+    version_or_digest: "UNVERIFIED"
+    license_status: MIT
+    compatibility_status: UNVERIFIED
+    access_status: NOT_INSTALLED
+    verified_on: "2026-12-05"
+    evidence_path: .agent/TOOL_REGISTRY.yaml
+    owner: backend-foundation
+    blocker: none
+
+  - name: pytest
+    role: Unit, property, db, and integration test runner
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/pytest-dev/pytest
+    version_or_digest: "9.2.0 (uv.lock)"
+    license_status: MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: pytest-asyncio
+    role: Async test support for FastAPI/DB/cache probes
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/pytest-dev/pytest-asyncio
+    version_or_digest: "1.5.0 (uv.lock)"
+    license_status: Apache-2.0
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: hypothesis
+    role: Property-based testing for pure foundation helpers & contracts
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/HypothesisWorks/hypothesis
+    version_or_digest: "6.170.29 (uv.lock)"
+    license_status: MPL-2.0
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: fastapi
+    role: Async HTTP API framework (/api/v1 bootstrap shell deferred to AG08)
+    selection: ADOPT
+    stage_use: bounded_p02_pending_p01_gate
+    upstream_url: https://github.com/fastapi/fastapi
+    version_or_digest: "0.165.2 (uv.lock)"
+    license_status: MIT
+    compatibility_status: LOCKED_COMPATIBLE_PY312
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: p01_gate (BLK-001)
+
+  - name: uvicorn
+    role: ASGI server for local API execution (deferred to AG08)
+    selection: ADOPT
+    stage_use: bounded_p02_pending_p01_gate
+    upstream_url: https://github.com/encode/uvicorn
+    version_or_digest: "0.55.0 (uv.lock)"
+    license_status: BSD-3-Clause
+    compatibility_status: LOCKED_COMPATIBLE_PY312
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: p01_gate (BLK-001)
+
+  - name: pydantic
+    role: Typed data & error contract validation (bounded P02+)
+    selection: ADOPT
+    stage_use: bounded_p02_pending_p01_gate
+    upstream_url: https://github.com/pydantic/pydantic
+    version_or_digest: "2.14.4 (uv.lock)"
+    license_status: MIT
+    compatibility_status: LOCKED_COMPATIBLE_PY312
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: p01_gate (BLK-001)
+
+  - name: pydantic-settings
+    role: Strict typed environment settings loader (bounded P02+)
+    selection: ADOPT
+    stage_use: bounded_p02_pending_p01_gate
+    upstream_url: https://github.com/pydantic/pydantic-settings
+    version_or_digest: "2.16.4 (uv.lock)"
+    license_status: MIT
+    compatibility_status: LOCKED_COMPATIBLE_PY312
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: p01_gate (BLK-001)
+
+  - name: httpx
+    role: Async HTTP client & FastAPI test transport
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/encode/httpx
+    version_or_digest: "0.29.0 (uv.lock)"
+    license_status: BSD-3-Clause
+    compatibility_status: LOCKED_COMPATIBLE_PY312
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: sqlalchemy
+    role: Async DB engine/pool for foundation readiness probes (no domain ORM yet)
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/sqlalchemy/sqlalchemy
+    version_or_digest: "2.1.10 (uv.lock)"
+    license_status: MIT
+    compatibility_status: LOCKED_COMPATIBLE_PY312
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: psycopg
+    role: PostgreSQL async/sync driver (with psycopg-binary 3.3.9 for Windows local dev)
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/psycopg/psycopg
+    version_or_digest: "3.3.9 (uv.lock)"
+    license_status: LGPL-3.0-only
+    compatibility_status: VERIFIED_IMPORT_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: alembic
+    role: Migration tooling (deferred initialization to Codex P02; no empty revision claimed)
+    selection: ADOPT
+    stage_use: deferred_codex_p02
+    upstream_url: https://github.com/sqlalchemy/alembic
+    version_or_digest: "1.20.1 (PyPI metadata checked; not installed)"
+    license_status: MIT
+    compatibility_status: COMPATIBLE_PY312
+    access_status: NOT_INSTALLED
+    verified_on: "2026-12-05"
+    evidence_path: .agent/TOOL_REGISTRY.yaml
+    owner: codex
+    blocker: deferred_to_codex_p02
+
+  - name: valkey-py
+    role: Async/sync Valkey client for PING readiness probes
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://github.com/valkey-io/valkey-py
+    version_or_digest: "6.2.0 (uv.lock)"
+    license_status: MIT
+    compatibility_status: VERIFIED_IMPORT_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: postgresql-postgis-pgvector-image
+    role: Local PostgreSQL 16 + PostGIS 3 + pgvector built from pinned Debian Bookworm base
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://hub.docker.com/_/postgres
+    version_or_digest: "postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37"
+    license_status: PostgreSQL / GPL-2.0+ (PostGIS) / PostgreSQL License (pgvector)
+    compatibility_status: DOCKER_HUB_VERIFIED_RUNTIME_UNVERIFIED
+    access_status: BLOCKED_LOCAL_DAEMON
+    verified_on: "2026-12-05"
+    evidence_path: infra/docker/postgres/Dockerfile
+    owner: backend-foundation
+    blocker: BLK-001 (Docker Desktop engine stopped)
+
+  - name: valkey-image
+    role: Disposable local cache/broker container (Valkey, not substitute)
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://hub.docker.com/r/valkey/valkey
+    version_or_digest: "valkey/valkey:9.2.1-alpine3.24@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66"
+    license_status: BSD-3-Clause
+    compatibility_status: DOCKER_HUB_VERIFIED_RUNTIME_UNVERIFIED
+    access_status: BLOCKED_LOCAL_DAEMON
+    verified_on: "2026-12-05"
+    evidence_path: compose.yaml
+    owner: backend-foundation
+    blocker: BLK-001 (Docker Desktop engine stopped)
+
+  - name: docker-compose
+    role: Local isolated service orchestration
+    selection: ADOPT
+    stage_use: active_p01_p02
+    upstream_url: https://docs.docker.com/compose/
+    version_or_digest: "Docker 29.9.3 / Compose v5.7.0"
+    license_status: Apache-2.0
+    compatibility_status: CLI_PRESENT_DAEMON_STOPPED
+    access_status: BLOCKED_LOCAL_DAEMON
+    verified_on: "2026-12-05"
+    evidence_path: compose.yaml
+    owner: user-host
+    blocker: BLK-001 (com.docker.service stopped)
+
+  - name: pre-commit
+    role: Git hook runner for lint, formatting, and secret hygiene
+    selection: ADOPT
+    stage_use: active_p01
+    upstream_url: https://github.com/pre-commit/pre-commit
+    version_or_digest: "4.6.2"
+    license_status: MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: INSTALLED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: .pre-commit-config.yaml
+    owner: backend-foundation
+    blocker: BLK-004 (no .git repo yet)
+
+  - name: gitleaks
+    role: Secret detection scanner
+    selection: ADOPT
+    stage_use: active_p01
+    upstream_url: https://github.com/gitleaks/gitleaks
+    version_or_digest: "8.30.1"
+    license_status: MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: INSTALLED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: .agent/TEST_EVIDENCE.jsonl
+    owner: backend-foundation
+    blocker: none
+
+  - name: pip-audit
+    role: Python dependency vulnerability audit
+    selection: ADOPT
+    stage_use: active_p01
+    upstream_url: https://github.com/pypa/pip-audit
+    version_or_digest: "2.10.1 (uv.lock)"
+    license_status: Apache-2.0
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: none
+
+  - name: trivy
+    role: Container & filesystem vulnerability/SBOM scanner
+    selection: ADOPT
+    stage_use: ci_and_audit
+    upstream_url: https://github.com/aquasecurity/trivy
+    version_or_digest: "UNVERIFIED"
+    license_status: Apache-2.0
+    compatibility_status: MISSING_LOCAL
+    access_status: MISSING_HOST_BINARY
+    verified_on: "2026-12-05"
+    evidence_path: .github/workflows/security.yml
+    owner: backend-foundation
+    blocker: BLK-003 (not installed on local Windows host)
+
+  - name: opentelemetry-sdk
+    role: Minimal span/trace correlation plumbing (bounded P02 only)
+    selection: ADOPT
+    stage_use: bounded_p02_pending_p01_gate
+    upstream_url: https://github.com/open-telemetry/opentelemetry-python
+    version_or_digest: "1.46.1 (uv.lock)"
+    license_status: Apache-2.0
+    compatibility_status: LOCKED_COMPATIBLE_PY312
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-05"
+    evidence_path: uv.lock
+    owner: backend-foundation
+    blocker: p01_gate (BLK-001)
+
+  - name: rust-pyo3-maturin
+    role: Optional native kernel toolchain (deferred until P11 profiling justifies)
+    selection: OPTIONAL
+    stage_use: deferred_p11
+    upstream_url: https://github.com/PyO3/pyo3
+    version_or_digest: "rustc 1.99.1 installed locally (PyO3/Maturin UNVERIFIED)"
+    license_status: Apache-2.0 OR MIT
+    compatibility_status: HOST_COMPILER_PRESENT_OPTIONAL
+    access_status: DEFERRED
+    verified_on: "2026-12-05"
+    evidence_path: .agent/TOOL_REGISTRY.yaml
+    owner: codex
+    blocker: deferred_until_p11_profiling
+
+  - name: celery
+    role: Background task queue worker (deferred to Codex P02/P03)
+    selection: ADOPT
+    stage_use: deferred_codex
+    upstream_url: https://github.com/celery/celery
+    version_or_digest: "UNVERIFIED"
+    license_status: UNVERIFIED
+    compatibility_status: UNVERIFIED
+    access_status: NOT_INSTALLED
+    verified_on: "2026-12-05"
+    evidence_path: docs/MASTER_SPEC.md
+    owner: codex
+    blocker: out_of_stage01_scope
+
+  - name: langgraph-litellm-ml-geo-vision-stack
+    role: Heavyweight AI/ML/scientific/geospatial/OCR/ASR packages (deferred P03-P09)
+    selection: ADOPT_OR_BENCHMARK_PER_MASTER
+    stage_use: deferred_codex
+    upstream_url: https://docs.langchain.com/oss/python/langgraph
+    version_or_digest: "UNVERIFIED"
+    license_status: UNVERIFIED
+    compatibility_status: UNVERIFIED
+    access_status: NOT_INSTALLED
+    verified_on: "2026-12-05"
+    evidence_path: docs/MASTER_SPEC.md
+    owner: codex
+    blocker: out_of_stage01_scope
+
+  - name: external-llm-and-data-providers
+    role: Groq, Gemini, OpenRouter, Kaggle, Colab, AVIO, OGD, IMD, CDSE
+    selection: CONDITIONAL
+    stage_use: checklist_only
+    upstream_url: https://docs.MASTER_SPEC.md
+    version_or_digest: "UNKNOWN"
+    license_status: UNVERIFIED
+    compatibility_status: UNVERIFIED
+    access_status: NO_CREDENTIALS_NOT_INTEGRATED
+    verified_on: "2026-12-05"
+    evidence_path: docs/architecture/source-access-inventory.md
+    owner: avio-and-user
+    blocker: BLK-005 / BLK-006
+
+  - name: dev-agent-patterns-superpowers-rtk-contextmode-mcp
+    role: Local reviewed patterns & future review checklist (no unreviewed install)
+    selection: BENCHMARK_OR_DEV
+    stage_use: checklist_only
+    upstream_url: https://agentskills.io/specification
+    version_or_digest: "UNVERIFIED"
+    license_status: UNVERIFIED
+    compatibility_status: UNVERIFIED
+    access_status: NOT_INSTALLED
+    verified_on: "2026-12-05"
+    evidence_path: .agents/skills/INDEX.md
+    owner: backend-foundation
+    blocker: manual_review_required_before_install

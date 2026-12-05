@@ -1,0 +1,50 @@
+name: farmmargin-dev
+
+services:
+  db:
+    build:
+      context: ./infra/docker/postgres
+      dockerfile: Dockerfile
+    image: farmmargin/postgres16-postgis-pgvector:16.16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-farmmargin_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-farmmargin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+      - ./infra/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-farmmargin} -d $${POSTGRES_DB:-farmmargin_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    cpus: 2.0
+    mem_limit: 2g
+
+  cache:
+    image: valkey/valkey:9.2.1-alpine3.24@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
+    restart: unless-stopped
+    command:
+      - "valkey-server"
+      - "--requirepass"
+      - "${VALKEY_PASSWORD:?Set VALKEY_PASSWORD in local .env}"
+      - "--save"
+      - ""
+      - "--appendonly"
+      - "no"
+    ports:
+      - "127.0.0.1:${VALKEY_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli --no-auth-warning -a \"$${VALKEY_PASSWORD}\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    cpus: 0.5
+    mem_limit: 512m
+
+volumes:
+  pgdata_dev:
