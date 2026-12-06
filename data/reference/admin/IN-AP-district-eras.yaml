@@ -1,0 +1,43 @@
+# Date-effective district maps of Andhra Pradesh (for multi-year backfill interpretation).
+# A source row's district label is interpreted with the era in force on its market date. A
+# same-named district in different eras is a different territory (e.g. Visakhapatnam before and
+# after 2022). Price facts are keyed by market, never by district, so boundary changes never
+# rewrite history. Each record keeps the district and market labels exactly as reported.
+# Evidence: as in IN-AP-districts.yaml (2022 districts notified 3 Apr 2022 under the AP Districts
+# (Formation) Act 1974 s.3(5), in force 4 Apr 2022; Polavaram and Markapuram in force 31 Dec 2025).
+# Mandal moves between existing districts (e.g. Punganur to Annamayya, 2025) change territory
+# without changing the district list; markets affected are listed in markets/IN-AP.yaml.
+# LGD codes and gazette PDFs are not attached yet (see docs/reviews/IN-AP-mapping-verification.md).
+state_id: IN-AP
+eras:
+  - id: IN-AP.era-2014
+    effective_from: "2014-06-02"   # state of Andhra Pradesh after bifurcation
+    effective_to: "2022-04-03"
+    districts: [Anantapur, Chittoor, East Godavari, Guntur, Kadapa, Krishna, Kurnool, Nellore,
+                Prakasam, Srikakulam, Visakhapatnam, Vizianagaram, West Godavari]
+  - id: IN-AP.era-2022
+    effective_from: "2022-04-04"
+    effective_to: "2025-12-30"
+    districts_rule: "the 28 of era-2025 except Markapuram and Polavaram (26)"
+  - id: IN-AP.era-2025
+    effective_from: "2025-12-31"
+    effective_to: null
+    districts_ref: IN-AP-districts.yaml
+open_items:
+  - Market data before 2014-06-02 is reported under the undivided state; scope it in CD-P03-05 before backfilling it.
+  - Exact 2022 and 2025 mandal-to-district transfers need the gazette or LGD; until then the market registry records observed reporting ranges, not legal boundaries.
+# Official notifications read in full (primary sources). scripts/verify_market_mappings.py checks that
+# every market named after a listed mandal has the notified district as its current district.
+notifications:
+  - id: "G.O.Ms.No.524 Revenue (Lands-IV) Dt:30.12.2025"
+    title: Formation of new district Markapuram, HQ Markapuram (final notification, Form II)
+    published_in: Prakasam District Gazette Part-1 Extraordinary No.230, 30 Dec 2025
+    url: https://cdn.s3waas.gov.in/s38f7d807e1f53eff5f9efbe5cb81090fb/uploads/2026/01/17678549325255.pdf
+    listed_at: https://markapuram.ap.gov.in/document/markapuram-district-gazette-order/
+    effective_from: "2025-12-31"
+    district: IN-AP.markapuram
+    from_district: IN-AP.prakasam
+    mandals: [Giddalur, Bestavaripeta, Racherla, Komarolu, Cumbum, Ardhaveedu, Markapuram, Tarlupadu,
+              Yerragondapalem, Pullalacheruvu, Tripuranthakam, Dornala, Peddaaraveedu, Podili,
+              Konakanamitla, Hanumanthunipadu, Veligandla, Kanigiri, Pedacherlopalle,
+              Chandrasekharapuram, Pamur]

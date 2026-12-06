@@ -1,0 +1,166 @@
+"""CD-P03-02 market adapter through the real ingestion path and typed as-of projections.
+
+Synthetic fixture only: a reserved .invalid host behind httpx.MockTransport, so no network.
+"""
+
+import asyncio
+import os
+import selectors
+from datetime import timedelta
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from pydantic import SecretStr
+from sqlalchemy import Connection, text
+from sqlalchemy.ext.asyncio import AsyncConnection, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+from tests.db.test_source_ingestion import Clock, csv
+from tests.source_fixtures import CLOSURES, HOST, MANDI_COLUMNS, T0, market_aliases, market_manifest
+
+from farmmargin.application.ingestion import RunSummary, run_partition
+from farmmargin.domain.sources.batch import PartitionKey
+from farmmargin.infrastructure.db_guard import assert_safe_test_database_url
+from farmmargin.infrastructure.migrations import upgrade
+from farmmargin.infrastructure.providers.http import FetchPolicy, build_client
+from farmmargin.infrastructure.providers.ogd import OgdMarketAdapter, OgdRequestConfig
+from farmmargin.infrastructure.providers.raw_store import RawStore
+
+pytestmark = pytest.mark.db
+HEADER = ",".join(MANDI_COLUMNS).encode() + b"\n"
+AP = b"Andhra Pradesh,Guntur,"
+
+
+def test_market_ingestion_and_projection(tmp_path: Path) -> None:
+    with asyncio.Runner(
+        loop_factory=lambda: asyncio.SelectorEventLoop(selectors.SelectSelector())
+    ) as r:
+        r.run(_exercise(tmp_path))
+
+
+async def _exercise(tmp_path: Path) -> None:
+    raw = os.getenv("FARMMARGIN_TEST_DATABASE_URL")
+    if not raw:
+        pytest.skip("Isolated PostgreSQL URL required")
+    url = assert_safe_test_database_url(raw).replace("postgresql://", "postgresql+psycopg://")
+    engine = create_async_engine(url, poolclass=NullPool)
+    try:
+        async with engine.connect() as conn:
+            outer = await conn.begin()
+            try:
+                await _scenario(conn, tmp_path)
+            finally:
+                await outer.rollback()
+    finally:
+        await engine.dispose()
+
+
+async def _scenario(conn: AsyncConnection, tmp_path: Path) -> None:
+    for sql in (
+        "CREATE ROLE farmmargin_app NOLOGIN NOSUPERUSER NOBYPASSRLS",
+        "CREATE ROLE farmmargin_owner NOLOGIN NOSUPERUSER NOBYPASSRLS",
+        "CREATE ROLE farmmargin_ingest NOLOGIN NOSUPERUSER NOBYPASSRLS",
+        "CREATE SCHEMA fm AUTHORIZATION farmmargin_owner",
+        "SET LOCAL ROLE farmmargin_owner",
+    ):
+        await conn.exec_driver_sql(sql)
+
+    def migrate(sync: Connection) -> None:
+        upgrade(sync)
+
+    await conn.run_sync(migrate)
+    await conn.exec_driver_sql("RESET ROLE")
+    await conn.exec_driver_sql("SET SESSION AUTHORIZATION farmmargin_ingest")
+    sessions = async_sessionmaker(bind=conn, join_transaction_mode="create_savepoint")
+    clock, store, m = Clock(), RawStore(tmp_path), market_manifest()
+    adapter = OgdMarketAdapter(
+        m,
+        OgdRequestConfig(base_url=f"https://{HOST}/resource",
+                         resource_id="00000000-0000-4000-8000-000000000000",
+                         date_filter_field="arrival_date", page_limit=50),
+        SecretStr("FixtureKey0001"), market_aliases(), CLOSURES,
+    )  # fmt: skip
+    served: dict[str, bytes] = {}
+    seen: list[httpx.URL] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url)
+        return csv(served[request.url.params["filters[arrival_date]"]])
+
+    async def run(day: str, version: str, at: timedelta) -> RunSummary:
+        clock.now = T0 + at
+        key = PartitionKey(source_id=m.source_id, partition=day, requested_version=version)
+        async with build_client(httpx.MockTransport(handler)) as client:
+            return await run_partition(
+                sessions, adapter, key, client=client, store=store, clock=clock,
+                allow_synthetic=True, policy=FetchPolicy(max_attempts=1),
+            )  # fmt: skip
+
+    async def prices(at: timedelta) -> dict[tuple[str, str], Any]:
+        rows = await conn.execute(
+            text("SELECT * FROM fm.market_prices_as_of(:s, :t)"), dict(s=m.source_id, t=T0 + at)
+        )
+        return {(r.market_id, str(r.market_date)): r for r in rows}
+
+    tenali = AP + b"Tenali,Paddy(Dhan)(Common),Common,"
+    served["05/12/2026"] = HEADER + (
+        tenali + b"05/12/2026,2200,2500,2350,12.5\n"
+        + AP + b"Rythu Bazar,Paddy(Dhan)(Common),,05/12/2026,,,2100,\n"
+    )  # fmt: skip
+    first = await run("2026-12-05", "v1", timedelta(minutes=1))
+    assert (first.status, first.inserted, first.quarantined) == ("PUBLISHED", 2, 0)
+    assert "api-key" in seen[-1].params and seen[-1].host == HOST
+
+    # Documented closure day; a row for another date is rejected, never filed under this partition.
+    served["04/12/2026"] = HEADER + (
+        tenali + b"04/12/2026,,,,\n" + AP + b"Rythu Bazar,Paddy(Dhan)(Common),,05/12/2026,,,9,\n"
+    )
+    closed = await run("2026-12-04", "v1", timedelta(minutes=2))
+    assert (closed.status, closed.inserted, closed.quarantined) == ("PUBLISHED", 1, 1)
+    assert await conn.scalar(text("SELECT reason FROM fm.source_quarantine")) == "OUT_OF_PARTITION"
+
+    # Correction: Tenali modal revised; Rythu Bazar re-sent with different formatting is unchanged.
+    served["05/12/2026"] = HEADER + (
+        tenali + b"05/12/2026,2200,2500,2400,12.5\n"
+        + AP + b"Rythu Bazar,Paddy(Dhan)(Common),,05/12/2026,,,2100.00,\n"
+    )  # fmt: skip
+    fixed = await run("2026-12-05", "v2", timedelta(hours=1))
+    assert (fixed.status, fixed.revised, fixed.unchanged) == ("PUBLISHED", 1, 1)
+    replay = await run("2026-12-05", "v1", timedelta(hours=2))
+    assert replay.replayed and len(seen) == 3  # finished key: no refetch
+
+    before, after = await prices(timedelta(minutes=30)), await prices(timedelta(hours=2))
+    assert await prices(timedelta(0)) == {}  # nothing was available before the first publish
+    t0, t1 = before[("MKT-TENALI", "2026-12-05")], after[("MKT-TENALI", "2026-12-05")]
+    assert (t0.modal_inr_per_kg, t0.revision, t1.modal_inr_per_kg, t1.revision) == (
+        Decimal("23.5"), 1, Decimal("24"), 2,
+    )  # fmt: skip
+    assert t1.source_reported == [["district", "Guntur"], ["market", "Tenali"]]  # lineage
+    assert (t1.min_inr_per_kg, t1.max_inr_per_kg, t1.price_status) == (
+        Decimal("22"), Decimal("25"), "REPORTED",
+    )  # fmt: skip
+    assert (t1.crop_id, t1.variety_id, t1.grade_id, t1.source_price_unit) == (
+        "paddy", "paddy-common", None, "INR/quintal",
+    )  # fmt: skip
+    rb = after[("MKT-RB-GNT", "2026-12-05")]
+    assert (rb.revision, rb.min_inr_per_kg, rb.modal_inr_per_kg) == (1, None, Decimal("21"))
+    shut = after[("MKT-TENALI", "2026-12-04")]
+    assert (shut.price_status, shut.modal_inr_per_kg) == ("SOURCE_CLOSED", None)
+
+    await conn.exec_driver_sql("SET SESSION AUTHORIZATION DEFAULT")
+    await conn.exec_driver_sql("SET LOCAL ROLE farmmargin_app")  # API role reads projections
+    arrivals = {
+        (r.market_id, str(r.market_date)): (r.arrival_kg, r.arrival_status)
+        for r in await conn.execute(
+            text("SELECT * FROM fm.market_arrivals_as_of(:s, :t)"),
+            dict(s=m.source_id, t=T0 + timedelta(hours=2)),
+        )
+    }
+    assert arrivals == {
+        ("MKT-TENALI", "2026-12-05"): (Decimal("12500"), "REPORTED"),
+        ("MKT-RB-GNT", "2026-12-05"): (None, "NOT_REPORTED"),
+        ("MKT-TENALI", "2026-12-04"): (None, "SOURCE_CLOSED"),
+    }
+    assert len(await prices(timedelta(hours=2))) == 3

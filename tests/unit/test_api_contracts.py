@@ -101,7 +101,10 @@ async def test_liveness_readiness_and_capabilities_with_stub_probe(
         assert caps_json["mode"] == "demo"
         assert caps_json["foundation_phase"] == "P02_LOCAL_FOUNDATION"
         assert caps_json["product_ready"] is False
-        assert caps_json["provisional_scope"]["provisional"] is True
+        scope = caps_json["pilot_scope"]
+        assert (
+            scope["crop_policy"] == "ALL_SUPPORTED_CROPS" and scope["production_approved"] is False
+        )
         features = caps_json["features"]
         assert [f["feature_id"] for f in features] == [f"F{i:02d}" for i in range(1, 12)]
         assert all(f["status"] == "UNAVAILABLE" for f in features)
