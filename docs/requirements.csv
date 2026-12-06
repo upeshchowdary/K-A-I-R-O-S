@@ -1,7 +1,7 @@
 requirement_id,feature,source,code_path,test_id,evidence,status
 P00,Access and design inventory,MASTER_SPEC.md#§14-P00;STAGE01#§2-§4,scripts/doctor.py;docs/architecture/foundation-inventory.md,tests/unit/test_doctor.py;tests/unit/test_check_requirements.py;tests/unit/test_tool_registry.py,docs/architecture/source-access-inventory.md;.agent/TOOL_REGISTRY.yaml,VERIFIED_LOCAL
 P01,Engineering harness,MASTER_SPEC.md#§14-P01;STAGE01#§5-§8,pyproject.toml;uv.lock;compose.yaml;compose.test.yaml;.agents/skills/INDEX.md,tests/unit/;tests/db/test_infra.py,.agent/TEST_EVIDENCE.jsonl;docs/architecture/foundation-report.md,VERIFIED_LOCAL
-P02,API identity and data,MASTER_SPEC.md#§14-P02,src/farmmargin/main.py;src/farmmargin/core/config/settings.py,tests/unit/test_api_contracts.py;tests/integration/test_api_real_infra.py,.agent/HANDOFF.md,IN_PROGRESS
+P02,API identity and data,MASTER_SPEC.md#§14-P02,src/farmmargin/main.py;src/farmmargin/core/config/settings.py,tests/unit/test_api_contracts.py;tests/integration/test_api_real_infra.py,.agent/HANDOFF.md,VERIFIED_LOCAL
 P03,Data ingestion,MASTER_SPEC.md#§14-P03,planned:src/farmmargin/infrastructure/providers/,,,NOT_STARTED
 P04,Deterministic domain,MASTER_SPEC.md#§14-P04,planned:src/farmmargin/domain/,,,NOT_STARTED
 P05,Prediction and ML registry,MASTER_SPEC.md#§14-P05,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
@@ -36,14 +36,14 @@ F08,Regional Crop Oversupply Intelligence,MASTER_SPEC.md#§8-F08,docs/features/F
 F09,Voice-First Personal Farm Manager,MASTER_SPEC.md#§8-F09,docs/features/F09.md,,,NOT_STARTED
 F10,Autonomous Recommendation-to-Execution Engine,MASTER_SPEC.md#§8-F10,docs/features/F10.md,,,NOT_STARTED
 F11,Government Scheme Eligibility Engine,MASTER_SPEC.md#§8-F11,docs/features/F11.md,,,NOT_STARTED
-C01,Identity RBAC and consent service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/core/security/,,,NOT_STARTED
-C02,Ledger money and canonical units service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/core/money/,,,NOT_STARTED
+C01,Identity RBAC and consent service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,src/farmmargin/api/v1/identity.py;src/farmmargin/infrastructure/consent.py,scripts/drill_identity.py;tests/unit/test_identity_tokens.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/local-identity.md,IN_PROGRESS
+C02,Ledger money and canonical units service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
 C03,Evidence and knowledge retrieval service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/rag/,,,NOT_STARTED
 C04,External data ingestion service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/infrastructure/providers/,,,NOT_STARTED
 C05,Prediction and model registry service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
 C06,Geospatial vision OCR and speech service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/multimodal/,,,NOT_STARTED
 C07,Risk and optimization service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
-C08,Event outbox and worker service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/infrastructure/events/,,,NOT_STARTED
+C08,Event outbox and worker service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,src/farmmargin/infrastructure/jobs.py;src/farmmargin/local_jobs.py,scripts/job_acceptance.py,docs/contracts/local-jobs.md;.agent/TEST_EVIDENCE.jsonl,IN_PROGRESS
 C09,Context router and MCP service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/context/,,,NOT_STARTED
 C10,Evaluation observability audit and learning service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/core/telemetry/,,,NOT_STARTED
 M01,Daily mandi price forecasting,MASTER_SPEC.md#§9.1-M01,planned:src/farmmargin/intelligence/ml/forecast/,,,NOT_STARTED
@@ -58,7 +58,7 @@ M09,OCR fields and document classification,MASTER_SPEC.md#§9.1-M09,planned:src/
 M10,Multilingual ASR translation and TTS,MASTER_SPEC.md#§9.1-M10,planned:src/farmmargin/intelligence/multimodal/asr/,,,NOT_STARTED
 M11,Retrieval and LLM tool/answer quality,MASTER_SPEC.md#§9.1-M11,planned:src/farmmargin/intelligence/rag/,,,NOT_STARTED
 F01-T01,Expense event idempotency and concurrency,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
-F01-T02,Canonical acre conversion and polygon versioning,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
+F01-T02,Canonical acre conversion and polygon versioning,MASTER_SPEC.md#§8-F01,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
 F01-T03,Soil verification precedence and as-of replay,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
 F01-T04,Multi-field sowing schedule and unsupported variety,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/agronomy/,,,NOT_STARTED
 F01-T05,Stale geo/weather flags and tenant isolation,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
@@ -68,7 +68,7 @@ F02-T02,Cash deficit and resource infeasibility filtering,MASTER_SPEC.md#§8-F02
 F02-T03,Paired CRN zero delta and toy CVaR exactness,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
 F02-T04,Unsupported cultivar and simulator timeout handling,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
 F02-T05,DSSAT holdout validation and solver brute-force parity,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
-F03-T01,Delivered unit cost comparison across packs,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
+F03-T01,Delivered unit cost comparison across packs,MASTER_SPEC.md#§8-F03,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
 F03-T02,OCR uncertain field confirmation and duplicate hash,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
 F03-T03,Crop mismatch expired rule and unknown registration block,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
 F03-T04,Inventory sufficiency and price cohort sample check,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
@@ -84,7 +84,7 @@ F05-T04,Truthful counteroffer bounds and duplicate callback dedupe,MASTER_SPEC.m
 F06-T01,Confounded scenario adjustment and missing confounder flag,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
 F06-T02,Nonoverlap tiny cohort suppression and consent withdrawal,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
 F06-T03,Post-treatment leakage check and causal reviewer gate,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
-F07-T01,Actual net margin exclusions and cost reversal parity,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
+F07-T01,Actual net margin exclusions and cost reversal parity,MASTER_SPEC.md#§8-F07,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
 F07-T02,Direct vs estimated savings and no double attribution,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
 F07-T03,Duplicate callback refund reversal and incomplete ledger flag,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
 F07-T04,Prediction vs outcome logging without overwriting history,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
@@ -99,7 +99,7 @@ F10-T01,Zero unapproved external calls across forged/stale/revoked states,MASTER
 F10-T02,Idempotency conflict crash reconciliation and atomic rollback,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
 F10-T03,Webhook signature replay protection and non-regression,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
 F10-T04,Missing live credentials disabled mode revocation and kill switch,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
-F11-T01,Kleene three-valued logic synthetic scheme rule trace,MASTER_SPEC.md#§8-F11,planned:src/farmmargin/domain/schemes/,,,NOT_STARTED
+F11-T01,Kleene three-valued logic synthetic scheme rule trace,MASTER_SPEC.md#§8-F11,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
 F11-T02,Effective date rule revision cache invalidation and official link,MASTER_SPEC.md#§8-F11,planned:src/farmmargin/domain/schemes/,,,NOT_STARTED
 F11-T03,PDF injection resistance operator allowlist and Telugu parity,MASTER_SPEC.md#§8-F11,planned:src/farmmargin/domain/schemes/,,,NOT_STARTED
 E2E-01,AP paddy twin fields duplicate expense and replay,MASTER_SPEC.md#§13.2-E2E-01,planned:tests/e2e/,,,NOT_STARTED
@@ -117,11 +117,16 @@ E2E-12,Degraded fallback when LLM quota/local model/Valkey unavailable,MASTER_SP
 E2E-13,Cross-tenant isolation cache/MCP/RAG/sync injection and revocation,MASTER_SPEC.md#§13.2-E2E-13,planned:tests/e2e/,,,NOT_STARTED
 E2E-14,Offline draft replay field conflict and session reset handoff,MASTER_SPEC.md#§13.2-E2E-14,planned:tests/e2e/,,,NOT_STARTED
 E2E-15,ML temporal/geo leakage and quantization parity promotion failure,MASTER_SPEC.md#§13.2-E2E-15,planned:tests/e2e/,,,NOT_STARTED
-XC-PRIVACY,Data minimization consent revocation and PII protection,MASTER_SPEC.md#§12.1,planned:src/farmmargin/core/consent/,,,NOT_STARTED
-XC-AUTHZ,OIDC RBAC ownership and PostgreSQL RLS tenant isolation,MASTER_SPEC.md#§12.1,planned:src/farmmargin/core/security/,,,NOT_STARTED
-XC-PROVENANCE,Source versioning EvidenceRef quality and staleness flags,MASTER_SPEC.md#§5.2;MASTER_SPEC.md#§6,planned:src/farmmargin/domain/evidence/,,,NOT_STARTED
-XC-FINANCE,Integer paise Decimal arithmetic and canonical unit conversions,MASTER_SPEC.md#§1.3;MASTER_SPEC.md#§5.2,planned:src/farmmargin/core/money/,,,NOT_STARTED
+XC-PRIVACY,Data minimization consent revocation and PII protection,MASTER_SPEC.md#§12.1,src/farmmargin/api/v1/identity.py;src/farmmargin/infrastructure/consent.py,scripts/drill_identity.py;tests/unit/test_identity_tokens.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/local-identity.md,IN_PROGRESS
+XC-AUTHZ,OIDC RBAC ownership and PostgreSQL RLS tenant isolation,MASTER_SPEC.md#§12.1,src/farmmargin/api/v1/identity.py;src/farmmargin/infrastructure/consent.py,scripts/drill_identity.py;tests/unit/test_identity_tokens.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/local-identity.md,IN_PROGRESS
+XC-PROVENANCE,Source versioning EvidenceRef quality and staleness flags,MASTER_SPEC.md#§5.2;MASTER_SPEC.md#§6,src/farmmargin/core/contracts/;planned:src/farmmargin/domain/evidence/,tests/unit/test_common_contracts.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
+XC-FINANCE,Integer paise Decimal arithmetic and canonical unit conversions,MASTER_SPEC.md#§1.3;MASTER_SPEC.md#§5.2,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,VERIFIED_LOCAL
 XC-CONTEXT,Protected facts lossless serialization and budget bounds,MASTER_SPEC.md#§7.5,planned:src/farmmargin/intelligence/context/,,,NOT_STARTED
-XC-SECURITY,SSRF egress allowlist prompt injection defense and upload quarantine,MASTER_SPEC.md#§12.1;MASTER_SPEC.md#§12.2,planned:src/farmmargin/infrastructure/storage/,,,NOT_STARTED
+XC-SECURITY,SSRF egress allowlist prompt injection defense and upload quarantine,MASTER_SPEC.md#§12.1;MASTER_SPEC.md#§12.2,src/farmmargin/core/artifact_codec.py,scripts/artifact_acceptance.py,docs/contracts/local-artifacts.md,IN_PROGRESS
 XC-PERFORMANCE,Bounded deadlines async nonblocking I/O and OTel instrumentation,MASTER_SPEC.md#§11.1;MASTER_SPEC.md#§11.2,planned:src/farmmargin/core/telemetry/,,,NOT_STARTED
 XC-OFFLINE,Idempotent sync cursors optimistic conflict and no offline execution,MASTER_SPEC.md#§12.3,planned:src/farmmargin/application/,,,NOT_STARTED
+CD-P02-01,Exact primitives and common typed contracts (local slice),MASTER_SPEC.md#§5.2;MASTER_SPEC.md#§8.12,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/contracts/,tests/unit/test_money_units.py;tests/unit/test_common_contracts.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,VERIFIED_LOCAL
+CD-P02-02,Initial database schema and tenant isolation,MASTER_SPEC.md#§5.1;MASTER_SPEC.md#§14-P02,src/farmmargin/infrastructure/alembic/;src/farmmargin/infrastructure/migrations.py;src/farmmargin/infrastructure/tenant_session.py,tests/db/test_schema.py;tests/db/test_tenant_session.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/database-foundation.md,VERIFIED_LOCAL
+CD-P02-03,Local identity and purpose consent,MASTER_SPEC.md#§12.1,src/farmmargin/api/v1/identity.py;src/farmmargin/core/identity.py;src/farmmargin/infrastructure/consent.py,tests/unit/test_identity_tokens.py;scripts/drill_identity.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/local-identity.md,VERIFIED_LOCAL
+CD-P02-04,Durable local jobs and transactional outbox,MASTER_SPEC.md#§14-P02,src/farmmargin/infrastructure/jobs.py;src/farmmargin/local_jobs.py;src/farmmargin/api/v1/jobs.py,scripts/job_acceptance.py;scripts/drill_identity.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/local-jobs.md,VERIFIED_LOCAL
+CD-P02-05,Local artifact storage and evidence access,MASTER_SPEC.md#§14-P02,src/farmmargin/api/v1/artifacts.py;src/farmmargin/core/artifact_codec.py;src/farmmargin/seed_demo.py,tests/unit/test_artifact_codec.py;scripts/artifact_acceptance.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/local-artifacts.md,VERIFIED_LOCAL

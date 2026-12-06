@@ -12,10 +12,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 PENDING_COMMANDS: dict[str, str] = {
-    "migrate": "Deferred to Codex P02 (Alembic domain migrations & role policy)",
-    "seed-demo": "Deferred to Codex P02/P04 (requires domain schemas before seeding)",
-    "worker": "Deferred to Codex P02/P03 (Celery workers & durable queues)",
-    "scheduler": "Deferred to Codex P02/P03 (single-lease scheduler)",
     "eval": "Deferred to Codex P05/P08 (gold datasets & model evaluation)",
     "bench": "Deferred to Codex P11/P12 (profiling, load & token benchmarks)",
 }
@@ -31,6 +27,22 @@ def _run(cmd: list[str], *, env: dict[str, str] | None = None) -> int:
 
 def cmd_doctor() -> int:
     return _run([sys.executable, "scripts/doctor.py", "--profile", "local"])
+
+
+def cmd_seed_demo() -> int:
+    return _run([sys.executable, "-m", "farmmargin.seed_demo"])
+
+
+def cmd_worker() -> int:
+    return _run([sys.executable, "-m", "farmmargin.local_jobs", "worker"])
+
+
+def cmd_scheduler() -> int:
+    return _run([sys.executable, "-m", "farmmargin.local_jobs", "scheduler"])
+
+
+def cmd_migrate() -> int:
+    return _run([sys.executable, "-m", "farmmargin.infrastructure.migrations"])
 
 
 def cmd_setup() -> int:
@@ -82,17 +94,15 @@ def cmd_test() -> int:
 
 
 def cmd_test_integration() -> int:
-    docker = shutil.which("docker")
     has_external_env = bool(
-        os.environ.get("FARMMARGIN_TEST_DATABASE_URL")
-        and os.environ.get("FARMMARGIN_TEST_VALKEY_URL")
+        os.environ.get("FARMMARGIN_TEST_DATABASE_URL", "").strip()
+        and os.environ.get("FARMMARGIN_TEST_VALKEY_URL", "").strip()
     )
-    if not has_external_env and (
-        not docker or _run([docker, "info", "--format", "{{.ServerVersion}}"]) != 0
-    ):
+    if not has_external_env:
         print(
-            "BLOCKED_EXTERNAL: Isolated DB/Valkey test environment unavailable "
-            "(Docker daemon stopped and FARMMARGIN_TEST_* URLs unset).",
+            "BLOCKED_EXTERNAL: Set both FARMMARGIN_TEST_DATABASE_URL and "
+            "FARMMARGIN_TEST_VALKEY_URL to isolated test services. "
+            "A running Docker daemon does not configure test connections.",
             file=sys.stderr,
         )
         return 2
@@ -138,7 +148,19 @@ def cmd_audit() -> int:
         )
         overall_rc = overall_rc or 2
     else:
-        rc_trivy = _run([trivy, "fs", "--scanners", "vuln,secret,misconfig", "."])
+        rc_trivy = _run(
+            [
+                trivy,
+                "fs",
+                "--scanners",
+                "vuln,secret,misconfig",
+                "--severity",
+                "HIGH,CRITICAL",
+                "--exit-code",
+                "1",
+                ".",
+            ]
+        )
         if rc_trivy != 0:
             overall_rc = rc_trivy
 
@@ -206,6 +228,10 @@ COMMANDS = {
     "audit": cmd_audit,
     "verify": cmd_verify,
     "api": cmd_api,
+    "migrate": cmd_migrate,
+    "seed-demo": cmd_seed_demo,
+    "worker": cmd_worker,
+    "scheduler": cmd_scheduler,
 }
 
 

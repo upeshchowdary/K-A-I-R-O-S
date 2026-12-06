@@ -1,0 +1,928 @@
+{
+  "ActionOption": {
+    "additionalProperties": false,
+    "properties": {
+      "action_id": {
+        "format": "uuid",
+        "title": "Action Id",
+        "type": "string"
+      },
+      "executable": {
+        "const": false,
+        "default": false,
+        "title": "Executable",
+        "type": "boolean"
+      },
+      "kind": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "title": "Kind",
+        "type": "string"
+      },
+      "label": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "title": "Label",
+        "type": "string"
+      },
+      "preview_id": {
+        "format": "uuid",
+        "title": "Preview Id",
+        "type": "string"
+      },
+      "requires_approval": {
+        "const": true,
+        "default": true,
+        "title": "Requires Approval",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "action_id",
+      "kind",
+      "label",
+      "preview_id"
+    ],
+    "title": "ActionOption",
+    "type": "object"
+  },
+  "DecisionResult": {
+    "$defs": {
+      "ActionOption": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "format": "uuid",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "executable": {
+            "const": false,
+            "default": false,
+            "title": "Executable",
+            "type": "boolean"
+          },
+          "kind": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "preview_id": {
+            "format": "uuid",
+            "title": "Preview Id",
+            "type": "string"
+          },
+          "requires_approval": {
+            "const": true,
+            "default": true,
+            "title": "Requires Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action_id",
+          "kind",
+          "label",
+          "preview_id"
+        ],
+        "title": "ActionOption",
+        "type": "object"
+      },
+      "EvidenceRef": {
+        "additionalProperties": false,
+        "properties": {
+          "available_at": {
+            "format": "date-time",
+            "title": "Available At",
+            "type": "string"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Effective At"
+          },
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "license_ref": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "License Ref"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "page_or_section": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Or Section"
+          },
+          "quality": {
+            "enum": [
+              "VERIFIED",
+              "REPORTED",
+              "ESTIMATED",
+              "SYNTHETIC",
+              "UNKNOWN"
+            ],
+            "title": "Quality",
+            "type": "string"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "review_ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Review Ref"
+          },
+          "source_uri": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Uri"
+          },
+          "source_version": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Source Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "source_uri",
+          "source_version",
+          "observed_at",
+          "available_at",
+          "quality",
+          "resolution",
+          "page_or_section"
+        ],
+        "title": "EvidenceRef",
+        "type": "object"
+      },
+      "Uncertainty": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage": {
+            "title": "Coverage",
+            "type": "string"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lower"
+          },
+          "method": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Method",
+            "type": "string"
+          },
+          "p10": {
+            "title": "P10",
+            "type": "string"
+          },
+          "p50": {
+            "title": "P50",
+            "type": "string"
+          },
+          "p90": {
+            "title": "P90",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "kg",
+              "ha",
+              "m",
+              "L",
+              "INR",
+              "INR/kg",
+              "kg/ha",
+              "ratio",
+              "probability"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "unit",
+          "p10",
+          "p50",
+          "p90",
+          "method",
+          "coverage"
+        ],
+        "title": "Uncertainty",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "as_of": {
+        "format": "date-time",
+        "title": "As Of",
+        "type": "string"
+      },
+      "assumptions": {
+        "items": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Assumptions",
+        "type": "array"
+      },
+      "decision_id": {
+        "format": "uuid",
+        "title": "Decision Id",
+        "type": "string"
+      },
+      "evidence": {
+        "items": {
+          "$ref": "#/$defs/EvidenceRef"
+        },
+        "title": "Evidence",
+        "type": "array"
+      },
+      "expires_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Expires At"
+      },
+      "farm_snapshot_id": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Farm Snapshot Id"
+      },
+      "freshness": {
+        "enum": [
+          "FRESH",
+          "STALE",
+          "UNKNOWN"
+        ],
+        "title": "Freshness",
+        "type": "string"
+      },
+      "missing_fields": {
+        "items": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Missing Fields",
+        "type": "array"
+      },
+      "model_versions": {
+        "items": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Model Versions",
+        "type": "array"
+      },
+      "next_actions": {
+        "items": {
+          "$ref": "#/$defs/ActionOption"
+        },
+        "title": "Next Actions",
+        "type": "array"
+      },
+      "permitted": {
+        "title": "Permitted",
+        "type": "boolean"
+      },
+      "reason": {
+        "anyOf": [
+          {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reason"
+      },
+      "rule_versions": {
+        "items": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": "Rule Versions",
+        "type": "array"
+      },
+      "schema_version": {
+        "const": "1",
+        "default": "1",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "scope": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "title": "Scope",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "OK",
+          "PARTIAL",
+          "STALE",
+          "UNKNOWN",
+          "UNSUPPORTED",
+          "REVIEW_REQUIRED",
+          "UNAVAILABLE"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "supported": {
+        "title": "Supported",
+        "type": "boolean"
+      },
+      "trace_id": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "title": "Trace Id",
+        "type": "string"
+      },
+      "uncertainty": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Uncertainty"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "decision_id",
+      "status",
+      "farm_snapshot_id",
+      "as_of",
+      "expires_at",
+      "evidence",
+      "assumptions",
+      "missing_fields",
+      "uncertainty",
+      "rule_versions",
+      "model_versions",
+      "next_actions",
+      "trace_id",
+      "supported",
+      "permitted",
+      "freshness",
+      "scope",
+      "reason"
+    ],
+    "title": "DecisionResult",
+    "type": "object"
+  },
+  "EvidenceRef": {
+    "additionalProperties": false,
+    "properties": {
+      "available_at": {
+        "format": "date-time",
+        "title": "Available At",
+        "type": "string"
+      },
+      "effective_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Effective At"
+      },
+      "evidence_id": {
+        "format": "uuid",
+        "title": "Evidence Id",
+        "type": "string"
+      },
+      "license_ref": {
+        "anyOf": [
+          {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "License Ref"
+      },
+      "observed_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Observed At"
+      },
+      "page_or_section": {
+        "anyOf": [
+          {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Page Or Section"
+      },
+      "quality": {
+        "enum": [
+          "VERIFIED",
+          "REPORTED",
+          "ESTIMATED",
+          "SYNTHETIC",
+          "UNKNOWN"
+        ],
+        "title": "Quality",
+        "type": "string"
+      },
+      "resolution": {
+        "anyOf": [
+          {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Resolution"
+      },
+      "review_ref": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Review Ref"
+      },
+      "source_uri": {
+        "anyOf": [
+          {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Source Uri"
+      },
+      "source_version": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "title": "Source Version",
+        "type": "string"
+      }
+    },
+    "required": [
+      "evidence_id",
+      "source_uri",
+      "source_version",
+      "observed_at",
+      "available_at",
+      "quality",
+      "resolution",
+      "page_or_section"
+    ],
+    "title": "EvidenceRef",
+    "type": "object"
+  },
+  "Money": {
+    "additionalProperties": false,
+    "properties": {
+      "amount_paise": {
+        "maximum": 9223372036854775807,
+        "minimum": -9223372036854775808,
+        "title": "Amount Paise",
+        "type": "integer"
+      },
+      "currency": {
+        "const": "INR",
+        "default": "INR",
+        "title": "Currency",
+        "type": "string"
+      }
+    },
+    "required": [
+      "amount_paise"
+    ],
+    "title": "Money",
+    "type": "object"
+  },
+  "NormalizedQuantity": {
+    "$defs": {
+      "PackageWeight": {
+        "additionalProperties": false,
+        "description": "Reference to a verified net-weight record; caller must authorize that evidence.",
+        "properties": {
+          "evidence_id": {
+            "format": "uuid",
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "value_kg": {
+            "title": "Value Kg",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value_kg",
+          "evidence_id"
+        ],
+        "title": "PackageWeight",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "dimension": {
+        "enum": [
+          "area",
+          "mass",
+          "length",
+          "volume"
+        ],
+        "title": "Dimension",
+        "type": "string"
+      },
+      "original_unit": {
+        "title": "Original Unit",
+        "type": "string"
+      },
+      "original_value": {
+        "title": "Original Value",
+        "type": "string"
+      },
+      "package_weight": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/PackageWeight"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "source": {
+        "default": "unspecified",
+        "enum": [
+          "manual",
+          "geodesic",
+          "observed",
+          "derived",
+          "unspecified"
+        ],
+        "title": "Source",
+        "type": "string"
+      },
+      "unit": {
+        "enum": [
+          "ha",
+          "kg",
+          "m",
+          "L"
+        ],
+        "title": "Unit",
+        "type": "string"
+      },
+      "value": {
+        "title": "Value",
+        "type": "string"
+      }
+    },
+    "required": [
+      "original_value",
+      "original_unit",
+      "value",
+      "unit",
+      "dimension"
+    ],
+    "title": "NormalizedQuantity",
+    "type": "object"
+  },
+  "PackageWeight": {
+    "additionalProperties": false,
+    "description": "Reference to a verified net-weight record; caller must authorize that evidence.",
+    "properties": {
+      "evidence_id": {
+        "format": "uuid",
+        "title": "Evidence Id",
+        "type": "string"
+      },
+      "value_kg": {
+        "title": "Value Kg",
+        "type": "string"
+      }
+    },
+    "required": [
+      "value_kg",
+      "evidence_id"
+    ],
+    "title": "PackageWeight",
+    "type": "object"
+  },
+  "Result[Money]": {
+    "$defs": {
+      "Money": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_paise": {
+            "maximum": 9223372036854775807,
+            "minimum": -9223372036854775808,
+            "title": "Amount Paise",
+            "type": "integer"
+          },
+          "currency": {
+            "const": "INR",
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount_paise"
+        ],
+        "title": "Money",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "as_of": {
+        "format": "date-time",
+        "title": "As Of",
+        "type": "string"
+      },
+      "data": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Money"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "reason": {
+        "anyOf": [
+          {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reason"
+      },
+      "schema_version": {
+        "const": "1",
+        "default": "1",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "OK",
+          "PARTIAL",
+          "STALE",
+          "UNKNOWN",
+          "UNSUPPORTED",
+          "REVIEW_REQUIRED",
+          "UNAVAILABLE"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "trace_id": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "title": "Trace Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "status",
+      "data",
+      "as_of",
+      "reason",
+      "trace_id"
+    ],
+    "title": "Result[Money]",
+    "type": "object"
+  },
+  "Uncertainty": {
+    "additionalProperties": false,
+    "properties": {
+      "coverage": {
+        "title": "Coverage",
+        "type": "string"
+      },
+      "lower": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Lower"
+      },
+      "method": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "title": "Method",
+        "type": "string"
+      },
+      "p10": {
+        "title": "P10",
+        "type": "string"
+      },
+      "p50": {
+        "title": "P50",
+        "type": "string"
+      },
+      "p90": {
+        "title": "P90",
+        "type": "string"
+      },
+      "unit": {
+        "enum": [
+          "kg",
+          "ha",
+          "m",
+          "L",
+          "INR",
+          "INR/kg",
+          "kg/ha",
+          "ratio",
+          "probability"
+        ],
+        "title": "Unit",
+        "type": "string"
+      },
+      "upper": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Upper"
+      }
+    },
+    "required": [
+      "unit",
+      "p10",
+      "p50",
+      "p90",
+      "method",
+      "coverage"
+    ],
+    "title": "Uncertainty",
+    "type": "object"
+  }
+}

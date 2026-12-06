@@ -99,7 +99,7 @@ async def test_liveness_readiness_and_capabilities_with_stub_probe(
         assert caps.status_code == 200
         caps_json = caps.json()
         assert caps_json["mode"] == "demo"
-        assert caps_json["foundation_phase"] == "P02_BOOTSTRAP_INCOMPLETE"
+        assert caps_json["foundation_phase"] == "P02_LOCAL_FOUNDATION"
         assert caps_json["product_ready"] is False
         assert caps_json["provisional_scope"]["provisional"] is True
         features = caps_json["features"]
@@ -224,9 +224,20 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
     app = create_app(_test_settings())  # clean
     schema = app.openapi()
     assert sorted(schema["paths"].keys()) == [
+        "/api/v1/artifacts/uploads",
+        "/api/v1/artifacts/{artifact_id}",
+        "/api/v1/artifacts/{artifact_id}/content",
         "/api/v1/capabilities",
+        "/api/v1/consents",
+        "/api/v1/consents/{consent_id}/revoke",
+        "/api/v1/evidence/{evidence_id}",
         "/api/v1/health/live",
         "/api/v1/health/ready",
+        "/api/v1/jobs/consent-review",
+        "/api/v1/jobs/{job_id}",
+        "/api/v1/jobs/{job_id}/cancel",
+        "/api/v1/jobs/{job_id}/events",
+        "/api/v1/me",
     ]
     snapshot_path = repo_root / "docs" / "contracts" / "openapi.json"
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))

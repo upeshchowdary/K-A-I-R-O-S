@@ -55,6 +55,18 @@ class Settings(BaseSettings):
     otel_enabled: bool = Field(default=True, validation_alias="OTEL_ENABLED")
     expose_local_docs: bool = Field(default=True, validation_alias="EXPOSE_LOCAL_DOCS")
 
+    artifact_master_key: SecretStr | None = None
+    oidc_jwks_file: Path | None = None
+
+    @model_validator(mode="after")
+    def validate_local_identity(self) -> Settings:
+        values = (self.oidc_issuer, self.oidc_audience, self.oidc_jwks_file)
+        if self.oidc_jwks_file is not None and (
+            not all(values) or self.app_env not in {"local", "test"} or self.mode != "demo"
+        ):
+            raise ValueError("Local identity requires demo mode and a complete trust configuration")
+        return self
+
     database_url: SecretStr = Field(validation_alias="DATABASE_URL")
     valkey_url: SecretStr = Field(validation_alias="VALKEY_URL")
     object_store_root: Path = Field(
@@ -125,7 +137,9 @@ class Settings(BaseSettings):
     def optional_provider_summary(self) -> dict[str, str]:
         """Return redacted availability status for optional deferred providers."""
         return {
-            "oidc": "CONFIGURED" if self.oidc_issuer and self.oidc_audience else "UNCONFIGURED",
+            "oidc": "CONFIGURED"
+            if self.oidc_issuer and self.oidc_audience and self.oidc_jwks_file
+            else "UNCONFIGURED",
             "llm_local": "CONFIGURED" if self.llm_local_url else "UNCONFIGURED",
             "groq": "CONFIGURED" if self.groq_api_key else "UNCONFIGURED",
             "gemini": "CONFIGURED" if self.gemini_api_key else "UNCONFIGURED",

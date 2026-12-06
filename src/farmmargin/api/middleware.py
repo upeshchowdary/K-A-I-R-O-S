@@ -37,6 +37,8 @@ def register_middleware(app: FastAPI) -> None:
 
         duration_ms = (time.perf_counter() - started) * 1000.0
         response.headers["X-Request-ID"] = trace_id
+        if "authorization" in request.headers:
+            response.headers["Cache-Control"] = "private, no-store"
         if telemetry is not None:
             outcome = "ok" if response.status_code < 400 else "degraded"
             emit_structured_event(

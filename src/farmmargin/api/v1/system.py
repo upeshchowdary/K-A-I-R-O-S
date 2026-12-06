@@ -78,7 +78,7 @@ class CapabilitiesResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     mode: FarmMarginMode
-    foundation_phase: Literal["P02_BOOTSTRAP_INCOMPLETE"]
+    foundation_phase: Literal["P02_LOCAL_FOUNDATION"]
     product_ready: Literal[False] = False
     provisional_scope: ProvisionalScope
     optional_providers: dict[str, str]
@@ -186,7 +186,7 @@ async def capabilities(
     """Report current mode, bootstrap phase, and unavailable future feature status."""
     return CapabilitiesResponse(
         mode=settings.mode,
-        foundation_phase="P02_BOOTSTRAP_INCOMPLETE",
+        foundation_phase="P02_LOCAL_FOUNDATION",
         product_ready=False,
         provisional_scope=ProvisionalScope(),
         optional_providers=settings.optional_provider_summary(),

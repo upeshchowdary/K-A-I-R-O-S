@@ -6,12 +6,20 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from valkey.asyncio import Valkey
 
 from farmmargin.api.errors import register_exception_handlers
 from farmmargin.api.middleware import register_middleware
+from farmmargin.api.v1.artifacts import router as artifact_router
+from farmmargin.api.v1.identity import router as identity_router
+from farmmargin.api.v1.jobs import router as jobs_router
 from farmmargin.api.v1.router import api_v1_router
+from farmmargin.core.artifact_codec import ArtifactCodec
 from farmmargin.core.clock import Clock, SystemClock
 from farmmargin.core.config import Settings, load_settings
+from farmmargin.core.identity import LocalVerifier
 from farmmargin.core.telemetry import configure_telemetry, emit_structured_event
 from farmmargin.infrastructure.probes import DependencyProbe, RealDependencyProbe
 
@@ -38,6 +46,37 @@ def create_app(
             valkey_url=resolved_settings.valkey_url.get_secret_value(),
             timeout_seconds=resolved_settings.probe_timeout_seconds,
         )
+        app.state.artifact_codec = None
+        app.state.artifact_cache = None
+        if resolved_settings.artifact_master_key:
+            app.state.artifact_codec = ArtifactCodec(
+                resolved_settings.artifact_master_key.get_secret_value().encode("ascii")
+            )
+            app.state.artifact_cache = Valkey.from_url(
+                resolved_settings.valkey_url.get_secret_value(),
+                decode_responses=True,
+                socket_timeout=0.1,
+                socket_connect_timeout=0.1,
+            )
+        app.state.identity_verifier = None
+        engine = None
+        if (
+            resolved_settings.oidc_issuer
+            and resolved_settings.oidc_audience
+            and resolved_settings.oidc_jwks_file
+        ):
+            app.state.identity_verifier = LocalVerifier(
+                resolved_settings.oidc_issuer,
+                resolved_settings.oidc_audience,
+                resolved_settings.oidc_jwks_file,
+            )
+            url = make_url(resolved_settings.database_url.get_secret_value()).set(
+                drivername="postgresql+psycopg"
+            )
+            engine = create_async_engine(
+                url, hide_parameters=True, pool_timeout=3, connect_args={"connect_timeout": 3}
+            )
+            app.state.identity_sessions = async_sessionmaker(engine)
         app.state.settings = resolved_settings
         app.state.clock = resolved_clock
         app.state.dependency_probe = probe
@@ -52,6 +91,10 @@ def create_app(
         try:
             yield
         finally:
+            if app.state.artifact_cache is not None:
+                await app.state.artifact_cache.aclose()
+            if engine is not None:
+                await engine.dispose()
             await probe.close()
             emit_structured_event(
                 telemetry.logger,
@@ -68,8 +111,8 @@ def create_app(
         title="AVIO FarmMargin AI — Stage 01 Foundation API",
         version="0.1.0",
         description=(
-            "Bounded Stage 01 bootstrap exposing system health and capability contracts only. "
-            "Domain features F01-F11 and production security/auth remain unimplemented."
+            "System health, capabilities and opt-in local identity and consent contracts. "
+            "Pilot and production modes are disabled."
         ),
         lifespan=lifespan,
         docs_url=docs_url,
@@ -79,4 +122,7 @@ def create_app(
     register_middleware(app)
     register_exception_handlers(app)
     app.include_router(api_v1_router)
+    app.include_router(identity_router)
+    app.include_router(jobs_router)
+    app.include_router(artifact_router)
     return app

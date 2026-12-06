@@ -214,18 +214,18 @@ tools:
     blocker: none
 
   - name: alembic
-    role: Migration tooling (deferred initialization to Codex P02; no empty revision claimed)
+    role: Transactional schema revisions
     selection: ADOPT
-    stage_use: deferred_codex_p02
+    stage_use: p02_migrations
     upstream_url: https://github.com/sqlalchemy/alembic
-    version_or_digest: "1.20.1 (PyPI metadata checked; not installed)"
+    version_or_digest: "1.20.1"
     license_status: MIT
     compatibility_status: COMPATIBLE_PY312
-    access_status: NOT_INSTALLED
+    access_status: INSTALLED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: .agent/TOOL_REGISTRY.yaml
+    evidence_path: docs/contracts/database-foundation.md
     owner: codex
-    blocker: deferred_to_codex_p02
+    blocker: none
 
   - name: valkey-py
     role: Async/sync Valkey client (verified against Valkey 9.2.1)
@@ -330,14 +330,14 @@ tools:
     selection: ADOPT
     stage_use: ci_and_audit
     upstream_url: https://github.com/aquasecurity/trivy
-    version_or_digest: "UNVERIFIED"
+    version_or_digest: "0.77.0"
     license_status: Apache-2.0
-    compatibility_status: MISSING_LOCAL
-    access_status: MISSING_HOST_BINARY
+    compatibility_status: VERIFIED_LOCAL
+    access_status: INSTALLED_LOCAL
     verified_on: "2026-12-05"
-    evidence_path: .github/workflows/security.yml
+    evidence_path: artifacts/audit_gate_live.log
     owner: backend-foundation
-    blocker: BLK-003 (not installed on local Windows host)
+    blocker: See BLK-003 for audit result
 
   - name: opentelemetry-sdk
     role: Minimal span/trace correlation plumbing (bounded P02)
@@ -422,3 +422,17 @@ tools:
     evidence_path: .agents/skills/INDEX.md
     owner: backend-foundation
     blocker: manual_review_required_before_install
+
+  - name: pyjwt
+    role: RS256 local access-token verification
+    selection: ADOPT
+    stage_use: p02_identity
+    upstream_url: https://github.com/jpadilla/pyjwt
+    version_or_digest: "2.15.1"
+    license_status: MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: INSTALLED_LOCAL
+    verified_on: "2026-12-06"
+    evidence_path: docs/contracts/local-identity.md
+    owner: backend-foundation
+    blocker: live_issuer_approval
