@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAIROS art-direction candidates (static, illustrative)</title>
+<style>
+@font-face{font-family:"Fraunces";src:url(../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2) format("woff2-variations");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Manrope";src:url(../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2) format("woff2-variations");font-weight:200 800}
+@font-face{font-family:"Inter";src:url(../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2) format("woff2-variations");font-weight:100 900}
+@font-face{font-family:"Cormorant";src:url(../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Noto Sans Telugu";src:url(../../node_modules/@fontsource-variable/noto-sans-telugu/files/noto-sans-telugu-telugu-wght-normal.woff2) format("woff2-variations");font-weight:100 900}
+:root{--brand-950:#063822;--brand-800:#14532D;--brand-700:#246344;--leaf-500:#619A43;--leaf-200:#DCEBCF;--leaf-50:#F2F7EE;--canvas:#F8FAF6;--warm:#F6F3E9;--ink:#14251B;--muted:#506357;--border:#D9E3D8;--gold:#B98926;--water:#216B83;--earth:#79563D}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.55 var(--ui);color:var(--ink);background:var(--bg)}
+.tel{font-family:"Noto Sans Telugu",var(--ui)}
+.num{font-variant-numeric:tabular-nums}
+header{background:#fff;border-bottom:1px solid var(--border);position:relative;z-index:2}
+.bar{max-width:1440px;margin:auto;display:flex;align-items:center;gap:28px;padding:0 32px;height:72px}
+.bar img{height:44px;width:auto}
+.bar nav{display:flex;gap:20px;font-weight:600;font-size:15px}
+.bar nav a{color:var(--ink);text-decoration:none;padding:24px 0;border-bottom:2px solid transparent}
+.bar nav a[aria-current]{border-color:var(--brand-800);color:var(--brand-800)}
+.bar .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:12px;font:600 16px var(--ui);border:1px solid transparent;text-decoration:none;cursor:pointer}
+.btn.p{background:var(--brand-800);color:#fff}
+.btn.s{background:transparent;color:var(--brand-800);border-color:var(--brand-800)}
+.hero{position:relative;min-height:760px;overflow:hidden}
+.hero img.plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .copy{position:relative;max-width:1440px;margin:auto;padding:120px 32px}
+.eyebrow{font:600 13px/1 var(--ui);letter-spacing:.12em;text-transform:uppercase}
+h1{font-family:var(--display);font-weight:var(--dw);font-size:clamp(42px,6vw,84px);line-height:1.02;letter-spacing:var(--dls);max-width:11ch;margin:18px 0 20px}
+.sub{max-width:44ch;font-size:19px}
+.ctas{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
+.demo{font-size:13px;margin-top:22px;opacity:.9}
+/* Today mock */
+.today{max-width:1440px;margin:auto;padding:40px 32px 80px;display:grid;grid-template-columns:8fr 4fr;gap:32px}
+.today h2{font:700 30px/1.2 var(--ui);margin:4px 0 6px}
+.ctx{color:var(--muted);font-size:15px}
+.task{margin-top:24px;padding:28px;border-radius:16px;background:#fff;border:1px solid var(--border)}
+.task h3{font:700 22px/1.3 var(--ui);margin:6px 0 8px}
+.meta{display:flex;gap:18px;color:var(--muted);font-size:14px;margin:12px 0 20px;flex-wrap:wrap}
+.pill{display:inline-flex;gap:6px;align-items:center;font:600 13px var(--ui);padding:4px 10px;border-radius:999px;background:var(--leaf-50);color:var(--brand-800)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+.panel{padding:24px;border-radius:16px;background:#fff;border:1px solid var(--border)}
+.panel h4{font:700 15px var(--ui);color:var(--muted);text-transform:none}
+.big{font:700 34px/1.1 var(--ui);margin:10px 0 4px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.qa a{display:flex;align-items:center;gap:10px;min-height:56px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#fff;color:var(--ink);text-decoration:none;font-weight:600}
+.qa i{width:28px;height:28px;border-radius:8px;background:var(--leaf-50);display:inline-block;flex:none}
+.side .panel+.panel{margin-top:16px}
+.label{font:600 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.demo-badge{display:inline-flex;gap:8px;align-items:center;font:600 13px var(--ui);color:var(--brand-800);background:var(--leaf-50);border:1px solid var(--leaf-200);padding:6px 12px;border-radius:999px}
+.cand{font:700 13px var(--ui);position:fixed;right:12px;bottom:12px;background:#000;color:#fff;padding:6px 10px;border-radius:8px;z-index:9}
+
+/* ---------- A: Field Notebook — ivory editorial band, serif display, hairlines ---------- */
+.A{--display:"Fraunces",serif;--dw:420;--dls:-0.02em;--ui:"Manrope",system-ui,sans-serif;--bg:var(--warm)}
+.A .hero{display:grid;grid-template-columns:5fr 7fr;min-height:720px;background:var(--warm)}
+.A .hero img.plate{position:relative;inset:auto;grid-column:2;border-radius:0 0 0 28px;height:720px}
+.A .hero .copy{grid-column:1;grid-row:1;padding:110px 48px 0 max(32px,calc((100vw - 1440px)/2 + 32px))}
+.A .eyebrow{color:var(--gold)}
+.A h1{color:var(--brand-950);font-variation-settings:"opsz" 144,"SOFT" 50}
+.A .sub{color:var(--muted)}
+.A .rule{height:1px;background:var(--border);margin:40px 0 0;max-width:340px}
+.A .today{background:transparent}
+.A .task{border:0;border-top:3px solid var(--brand-800);border-radius:4px 4px 16px 16px}
+
+/* ---------- B: Forest Cinema — full-bleed plate, deep forest scrim, white serif ---------- */
+.B{--display:"Cormorant",serif;--dw:500;--dls:-0.01em;--ui:"Inter",system-ui,sans-serif;--bg:var(--canvas)}
+.B .hero{color:#fff}
+.B .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,56,34,.92) 0%,rgba(6,56,34,.72) 38%,rgba(6,56,34,0) 70%);z-index:1}
+.B .hero .copy{z-index:2}
+.B .eyebrow{color:#E7C873}
+.B h1{font-size:clamp(46px,7vw,96px);line-height:.98}
+.B .btn.p{background:#fff;color:var(--brand-950)}
+.B .btn.s{color:#fff;border-color:rgba(255,255,255,.7)}
+.B .today{grid-template-columns:8fr 4fr}
+.B .task{background:var(--brand-950);color:#fff;border:0}
+.B .task .meta,.B .task .ctx{color:#C9DCCD}
+.B .task .btn.p{background:#fff;color:var(--brand-950)}
+
+/* ---------- C: Precise Instrument — white, sans display, contour grid ---------- */
+.C{--display:"Manrope",sans-serif;--dw:750;--dls:-0.035em;--ui:"Manrope",system-ui,sans-serif;--bg:#fff}
+.C .hero{min-height:720px;background:#fff}
+.C .hero img.plate{top:auto;bottom:0;height:52%;object-position:center 60%;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30%)}
+.C .hero .copy{padding-top:96px}
+.C .hero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 47px,rgba(20,83,45,.06) 47px 48px),repeating-linear-gradient(90deg,transparent 0 47px,rgba(20,83,45,.06) 47px 48px);pointer-events:none}
+.C .eyebrow{color:var(--leaf-500)}
+.C h1{color:var(--ink);max-width:14ch;font-size:clamp(40px,5.4vw,76px)}
+.C .sub{color:var(--muted)}
+.C .task{border-radius:6px;border-left:4px solid var(--leaf-500)}
+.C .panel{border-radius:6px}
+
+/* ---------- D: A typography + full-bleed plate, ink set on the dawn sky (no scrim) ---------- */
+.D{--display:"Fraunces",serif;--dw:400;--dls:-0.02em;--ui:"Manrope",system-ui,sans-serif;--bg:var(--canvas)}
+.D .hero{min-height:820px}
+.D .hero img.plate{object-position:62% 50%}
+.D .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 55% at 18% 34%,rgba(246,243,233,.55),rgba(246,243,233,0) 70%);z-index:1}
+.D .hero .copy{z-index:2;padding-top:104px}
+.D .eyebrow{color:#7A5A12}
+.D h1{color:var(--brand-950);font-variation-settings:"opsz" 144,"SOFT" 50;max-width:12ch}
+.D .sub{color:#2B3B30;max-width:40ch}
+.D .demo{color:#2B3B30}
+.D .task{border:0;border-top:3px solid var(--brand-800);border-radius:4px 4px 16px 16px}
+@media (max-width:767px){.D .hero img.plate{object-position:58% 50%}.D .hero .copy{padding:48px 16px 260px}.D h1{font-size:44px}}
+
+@media (max-width:767px){
+ .bar{padding:0 16px;height:56px}.bar img{height:34px}.bar nav{display:none}
+ .A .hero{display:block}.A .hero img.plate{height:300px;border-radius:0}.A .hero .copy{padding:40px 16px 8px}
+ .hero{min-height:0}.hero .copy{padding:72px 16px 64px}
+ .B .hero::before{background:linear-gradient(180deg,rgba(6,56,34,.25),rgba(6,56,34,.9) 70%)}.B .hero .copy{padding-top:300px}
+ .C .hero img.plate{height:40%}.C .hero .copy{padding-bottom:280px}
+ .today{grid-template-columns:1fr;padding:24px 16px}.row{grid-template-columns:1fr}
+ .sub{font-size:17px}
+}
+</style>
+</head>
+<body class="A">
+<div class="cand" id="cand">A</div>
+<header><div class="bar"><img src="logo.webp" alt="KAIROS" width="113" height="44"><nav aria-label="Main navigation"><a href="#">Overview</a><a href="#">Features</a><a href="#">About</a></nav><span class="sp"></span><a class="btn p" href="#">Open demo</a></div></header>
+<section class="hero">
+  <img class="plate" src="hero.jpg" alt="" width="960" height="540">
+  <div class="copy">
+    <p class="eyebrow">Andhra Pradesh paddy · illustrative demo</p>
+    <h1>Every season. Every decision. A better-informed harvest.</h1>
+    <p class="sub">KAIROS brings field observations, market information and farm economics together to help you make informed decisions.</p>
+    <div class="ctas"><a class="btn p" href="#">Open demo</a><a class="btn s" href="#">Explore features</a></div>
+    <p class="demo">Illustration — not a real farm. Demo uses local sample data only.</p>
+    <div class="rule"></div>
+  </div>
+</section>
+<main class="today">
+  <div>
+    <span class="demo-badge">Demo workspace · Illustrative data</span>
+    <p class="ctx" style="margin-top:18px"><span class="tel">శుభోదయం, లక్ష్మి గారు</span> · Kothapalli farm · Kharif 2026 · Sat 6 Dec</p>
+    <h2>Today on your farm</h2>
+    <div class="task">
+      <span class="pill">Next task · due tomorrow</span>
+      <h3>Drain East plot to 2–3 cm before top-dressing</h3>
+      <p class="ctx">Reason: tillering stage (day 34 after transplanting) and no rain forecast for 48 h in the sample forecast.</p>
+      <div class="meta"><span>Field: East plot · 1.20 acre (0.486 ha)</span><span>Source: crop calendar (reviewed sample)</span></div>
+      <a class="btn p" href="#">Review next task</a> <a class="btn s" href="#" style="margin-left:8px">View field</a>
+    </div>
+    <div class="row">
+      <div class="panel"><h4>Your money · Kharif 2026</h4><div class="big num">₹35,000</div><p class="ctx">Actual net margin so far · 4 of 6 cost categories recorded</p></div>
+      <div class="panel"><h4>Market watch · Paddy (BPT 5204)</h4><div class="big num">₹2,310<span style="font-size:16px;font-weight:600"> /quintal</span></div><p class="ctx">Observed modal, Guntur · 5 Dec. Forecast shown separately.</p></div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="panel"><span class="label">Quick actions</span>
+      <div class="qa"><a href="#"><i></i>Ask KAIROS</a><a href="#"><i></i>Check mandi price</a><a href="#"><i></i>Add expense</a><a href="#"><i></i>Check purchase</a></div></div>
+    <div class="panel"><span class="label">Field condition</span><p style="margin-top:8px"><b>Vegetation proxy (NDVI) 0.62</b> · 3 Dec · Sentinel-2 sample · 10 m · 92% clear</p><p class="ctx">Not a diagnosis.</p></div>
+  </aside>
+</main>
+<script>const c=new URLSearchParams(location.search).get('c')||'A';document.body.className=c;document.getElementById('cand').textContent='Candidate '+c;</script>
+</body>
+</html>

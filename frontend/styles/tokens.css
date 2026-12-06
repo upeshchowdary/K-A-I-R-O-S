@@ -1,0 +1,64 @@
+/* KAIROS design tokens — contrast verified by scripts/contrast.mjs (see docs/frontend/DESIGN.md). */
+:root {
+  /* brand */
+  --brand-950: #063822;
+  --brand-800: #14532d;
+  --brand-700: #246344;
+  --leaf-500: #619a43;
+  --leaf-200: #dcebcf;
+  --leaf-50: #f2f7ee;
+  --gold: #b98926;        /* ornament only — never text */
+  --gold-ink: #7a5a12;    /* gold-family text */
+  --water: #216b83;
+  --earth: #79563d;
+  /* surfaces & ink */
+  --paper: #ffffff;
+  --canvas: #f8faf6;
+  --warm-paper: #f6f3e9;
+  --ink: #14251b;
+  --ink-muted: #506357;
+  --border: #d9e3d8;          /* decorative separators */
+  --control-border: #7a8f80;  /* interactive boundaries ≥3:1 */
+  /* semantic status (ink on surface) */
+  --success-ink: #14532d; --success-surface: #e6f2e4;
+  --warning-ink: #85520a; --warning-surface: #fff4dc;
+  --danger-ink: #a52e35;  --danger-surface: #fdecec; --danger: #a52e35;
+  --info-ink: #1d5c73;    --info-surface: #e5f1f5;
+  --nodata-ink: #5d6a61;  --nodata-surface: #eef1ed;
+  /* data viz */
+  --viz-actual: #14532d;
+  --viz-forecast: #216b83;
+  --viz-band: rgba(33, 107, 131, 0.16);
+  --viz-planned: #79563d;
+  --viz-committed: #b98926;
+  --viz-grid: #e3e9e2;
+  /* interaction */
+  --focus: #14532d;
+  --selection: #dcebcf;
+  --overlay: rgba(6, 56, 34, 0.42);
+  --shadow-pop: 0 12px 32px -12px rgba(6, 56, 34, 0.28), 0 2px 6px -2px rgba(6, 56, 34, 0.12);
+  /* shape */
+  --r-input: 8px;
+  --r-control: 12px;
+  --r-surface: 16px;
+  /* motion tokens (MOTION_SYSTEM.md) */
+  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-quick: 140ms;
+  --t-normal: 220ms;
+  --t-emphasis: 380ms;
+  --t-story: 560ms;
+  /* layout */
+  --header-h: 72px;
+  --header-total: 72px; /* updated at runtime from measured header height */
+  --content-max: 1440px;
+  --pad: 32px;
+  /* type */
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-ui: "Manrope Variable", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-te: "Noto Sans Telugu Variable", "Noto Sans Telugu", "Nirmala UI", sans-serif;
+  --font-hi: "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+}
+
+@media (max-width: 1023px) { :root { --pad: 24px; } }
+@media (max-width: 767px) { :root { --pad: 16px; --header-h: 56px; } }

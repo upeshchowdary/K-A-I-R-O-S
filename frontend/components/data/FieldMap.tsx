@@ -1,0 +1,81 @@
+"use client";
+/**
+ * Accessible SVG field map built from the Blender world geometry (geo.generated.ts).
+ * Used as Today/Farm thumbnail, field selector and the no-WebGL fallback for Maps.
+ * Local metres: +x north, +y east → screen: right = east, up = north.
+ */
+import { useMemo } from "react";
+import { FIELD_GEOMETRY, CONTEXT_PLOTS } from "@/lib/demo/geo.generated";
+
+type Ring = readonly (readonly number[])[];
+export type FieldFill = { fill: string; pattern?: "hatch" | "dots"; label?: string };
+
+const ALL_RINGS: Ring[] = [...CONTEXT_PLOTS.map((p) => p.localRing as Ring), ...Object.values(FIELD_GEOMETRY).map((f) => f.localRing as Ring)];
+
+export function FieldMap({
+  fills, selected, onSelect, height = 260, showLabels = true, labelFor, ariaLabel, focusField, interactive = false, idPrefix = "fm", fitFields,
+}: {
+  fills: Record<string, FieldFill>; selected?: string | null; onSelect?: (id: string) => void; height?: number; showLabels?: boolean;
+  labelFor?: (id: string) => string; ariaLabel: string; focusField?: string; interactive?: boolean; idPrefix?: string; fitFields?: string[];
+}) {
+  const view = useMemo(() => {
+    const fit = focusField ? [focusField] : fitFields;
+    const rings = fit?.length ? fit.map((id) => FIELD_GEOMETRY[id as keyof typeof FIELD_GEOMETRY].localRing as Ring) : ALL_RINGS;
+    const xs = rings.flatMap((r) => r.map((p) => p[1]!)), ys = rings.flatMap((r) => r.map((p) => -p[0]!));
+    const pad = focusField ? 30 : fitFields?.length ? 22 : 6;
+    const minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad, minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
+    return { minX, minY, w: maxX - minX, h: maxY - minY };
+  }, [focusField, fitFields]);
+
+  const pts = (r: Ring) => r.map((p) => `${p[1]!.toFixed(2)},${(-p[0]!).toFixed(2)}`).join(" ");
+  const center = (r: Ring) => [r.reduce((s, p) => s + p[1]!, 0) / r.length, -r.reduce((s, p) => s + p[0]!, 0) / r.length];
+  const hatch = `${idPrefix}-hatch`;
+
+  return (
+    <svg viewBox={`${view.minX} ${view.minY} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={ariaLabel}
+      style={{ width: "100%", height, display: "block", background: "#EEF2EA", borderRadius: 14 }}>
+      <defs>
+        <pattern id={hatch} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="4" height="4" fill="#EEF1ED" /><line x1="0" y1="0" x2="0" y2="4" stroke="#9AA69D" strokeWidth="1.4" />
+        </pattern>
+      </defs>
+      {/* neighbouring plots (not yours) */}
+      {CONTEXT_PLOTS.map((p) => <polygon key={p.id} points={pts(p.localRing as Ring)} fill="#E2E8DE" stroke="#CBD5C8" strokeWidth={0.6} />)}
+      {/* canal */}
+      <rect x={-60} y={-2.6} width={340} height={2.0} fill="#9CC7D3" opacity={0.9} />
+      {Object.entries(FIELD_GEOMETRY).map(([id, f]) => {
+        const fl = fills[id];
+        if (!fl) return null;
+        const isSel = selected === id;
+        const [cx, cy] = center(f.localRing as Ring);
+        const label = labelFor?.(id);
+        const poly = (
+          <polygon points={pts(f.localRing as Ring)} fill={fl.pattern === "hatch" ? `url(#${hatch})` : fl.fill}
+            stroke={isSel ? "#063822" : "#ffffff"} strokeWidth={isSel ? 2.6 : 1.4} strokeLinejoin="round" />
+        );
+        return (
+          <g key={id}>
+            {interactive && onSelect ? (
+              <g role="button" tabIndex={0} aria-pressed={isSel} aria-label={label ?? id} style={{ cursor: "pointer", outline: "none" }} className="fm-hit"
+                onClick={(e) => { e.stopPropagation(); onSelect(id); }}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(id); } }}>
+                {poly}
+              </g>
+            ) : poly}
+            {showLabels && label && (
+              <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fontSize={focusField ? 7 : 6.2} fontWeight={700}
+                fill="#14251B" stroke="#ffffff" strokeWidth={2.2} paintOrder="stroke" style={{ pointerEvents: "none", fontFamily: "var(--font-ui)" }}>
+                {label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+export const STAGE_FILL: Record<string, string> = {
+  tillering: "#8DBE6A", mature: "#D9B54A", harvested: "#C8B9A0", sown: "#B9CF8F", fallow: "#D4CBB8", nursery: "#A9D18A",
+  transplanting: "#A9D18A", panicle: "#7FAE55", flowering: "#9CC25C", "grain-fill": "#C6C153",
+};

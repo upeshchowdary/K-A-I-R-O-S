@@ -1,0 +1,224 @@
+"use client";
+import Link from "next/link";
+import { notFound, useParams } from "next/navigation";
+import { useState } from "react";
+import { Bell, CheckCheck } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { useI18n } from "@/lib/i18n";
+import { LOCALES } from "@/lib/i18n/types";
+import { useDemo, useHydrated, type MotionPref, type QualityPref } from "@/lib/store";
+import { FEATURE_GROUPS, FEATURE_ENTRY, ROUTE_BY_ID } from "@/lib/route-map";
+import { FARMS, SEASONS } from "@/lib/demo/farm";
+import { NOTIFICATIONS } from "@/lib/demo/notifications";
+import { lt } from "@/lib/demo/types";
+import { formatDateTime } from "@/lib/format";
+import { Dialog } from "@/components/ui/Dialog";
+import { Notice, SectionHead } from "@/components/ui/primitives";
+import { useOsReducedMotion } from "@/components/layout/Prefs";
+
+const SECTIONS = ["home", "notifications", "settings", "help"] as const;
+type Section = (typeof SECTIONS)[number];
+
+export default function MorePage() {
+  const { section } = useParams<{ section: string }>();
+  if (!SECTIONS.includes(section as Section)) notFound();
+  const { d } = useI18n();
+  const s = section as Section;
+  return (
+    <>
+      <PageHeader title={d.more[s].title} intro={d.more[s].intro} crumbs={s === "home" ? [] : [{ label: d.more.home.title, href: "/app/more/home" }]} />
+      <div className="wrap">
+        {s === "home" && <Directory />}
+        {s === "notifications" && <Notifications />}
+        {s === "settings" && <Settings />}
+        {s === "help" && <Help />}
+      </div>
+    </>
+  );
+}
+
+function Directory() {
+  const { d } = useI18n();
+  return (
+    <div className="dir">
+      {(Object.keys(FEATURE_GROUPS) as (keyof typeof FEATURE_GROUPS)[]).map((g) => (
+        <section key={g} aria-labelledby={`g-${g}`}>
+          <h2 id={`g-${g}`} className="eyebrow" style={{ marginBottom: 12 }}>{d.features.groups[g]}</h2>
+          <ul className="dir-list">
+            {FEATURE_GROUPS[g].map((f) => (
+              <li key={f}>
+                <Link href={ROUTE_BY_ID[FEATURE_ENTRY[f]].path} className="dir-item">
+                  <span className="dir-name">{d.features[f].name}</span>
+                  <span className="meta">{d.features[f].desc}</span>
+                </Link>
+              </li>
+            ))}
+            {g === "observe" && (
+              <li><Link href="/app/maps" className="dir-item"><span className="dir-name">{d.features.MAPS.name}</span><span className="meta">{d.features.MAPS.desc}</span></Link></li>
+            )}
+          </ul>
+        </section>
+      ))}
+      <section aria-labelledby="g-acc">
+        <h2 id="g-acc" className="eyebrow" style={{ marginBottom: 12 }}>{d.nav.menuAccount}</h2>
+        <ul className="dir-list">
+          {(["notifications", "settings", "help"] as const).map((k) => (
+            <li key={k}><Link href={`/app/more/${k}`} className="dir-item"><span className="dir-name">{d.more[k].title}</span><span className="meta">{d.more[k].intro}</span></Link></li>
+          ))}
+          <li><Link href="/" className="dir-item"><span className="dir-name">{d.nav.backToOverview}</span><span className="meta">{d.routes.overview.intro}</span></Link></li>
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Notifications() {
+  const { d, locale } = useI18n();
+  const read = useDemo((s) => s.readNotifications);
+  const set = useDemo((s) => s.set);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const list = NOTIFICATIONS.filter((n) => filter === "all" || !read.includes(n.id));
+  return (
+    <div style={{ maxWidth: 760 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", marginBottom: 14 }}>
+        <div role="group" aria-label={d.common.filters} style={{ display: "flex", gap: 8 }}>
+          {(["all", "unread"] as const).map((f) => (
+            <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {f === "all" ? d.notifications.filterAll : d.notifications.filterUnread}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => set("readNotifications", NOTIFICATIONS.map((n) => n.id))}><CheckCheck aria-hidden />{d.notifications.markAllRead}</button>
+      </div>
+      {list.length === 0 ? <Notice tone="ok" title={d.notifications.allRead} /> : (
+        <ul className="task-list">
+          {list.map((n) => {
+            const unread = !read.includes(n.id);
+            return (
+              <li key={n.id} style={{ alignItems: "center" }}>
+                <Bell aria-hidden width={18} style={{ color: unread ? "var(--brand-800)" : "var(--ink-muted)", flex: "none" }} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <Link className="task-link" href={n.href} onClick={() => set("readNotifications", [...new Set([...read, n.id])])}>{lt(n.title, locale)}</Link>
+                  <span className="meta"> · {formatDateTime(n.date, locale)}{unread ? ` · ${d.notifications.unread}` : ""}</span>
+                </span>
+                {unread && <button type="button" className="btn btn-quiet btn-sm" onClick={() => set("readNotifications", [...read, n.id])}>{d.notifications.markRead}</button>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Settings() {
+  const { d, locale, setLocale } = useI18n();
+  const hydrated = useHydrated();
+  const st = useDemo();
+  const os = useOsReducedMotion();
+  const [saved, setSaved] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const seasons = SEASONS.filter((x) => x.farmId === st.farmId);
+  if (!hydrated) return <p className="meta">{d.common.loading}</p>;
+  const radio = <T extends string>(name: string, value: T | null, opts: [T, string][], onChange: (v: T) => void) => (
+    <div role="radiogroup" aria-labelledby={`${name}-l`} className="seg">
+      {opts.map(([v, l]) => (
+        <label key={v} className="seg-opt"><input type="radio" name={name} checked={value === v} onChange={() => { onChange(v); setSaved(false); }} /><span>{l}</span></label>
+      ))}
+    </div>
+  );
+  return (
+    <form className="settings" onSubmit={(e) => { e.preventDefault(); setSaved(true); }}>
+      <section id="farm" className="surface surface-pad">
+        <SectionHead title={d.settings.farmSeason} />
+        <div className="form-grid">
+          <label className="fld"><span className="label">{d.settings.farm}</span>
+            <select className="select" value={st.farmId} onChange={(e) => { const f = e.target.value; st.set("farmId", f); st.set("seasonId", SEASONS.find((x) => x.farmId === f)?.id ?? ""); }}>
+              {FARMS.map((f) => <option key={f.id} value={f.id}>{lt(f.name, locale)}</option>)}
+            </select>
+          </label>
+          <label className="fld"><span className="label">{d.settings.season}</span>
+            <select className="select" value={st.seasonId} onChange={(e) => st.set("seasonId", e.target.value)} disabled={!seasons.length}>
+              {seasons.length ? seasons.map((x) => <option key={x.id} value={x.id}>{lt(x.name, locale)}</option>) : <option>{d.common.notRecorded}</option>}
+            </select>
+          </label>
+        </div>
+        <p className="meta" style={{ marginBottom: 0 }}>{d.settings.statesBody}</p>
+      </section>
+
+      <section className="surface surface-pad">
+        <SectionHead title={d.settings.display} />
+        <div className="stack">
+          <label className="fld"><span className="label">{d.common.language}</span>
+            <select className="select" value={locale} onChange={(e) => setLocale(e.target.value as typeof locale)} style={{ maxWidth: 320 }}>
+              {LOCALES.map((l) => <option key={l} value={l}>{d.locales[l]}</option>)}
+            </select>
+          </label>
+          <div><p id="font-l" className="label">{d.prefs.textSize}</p>{radio("font", st.fontSize, [["normal", d.prefs.textNormal], ["large", d.prefs.textLarge]], (v) => st.set("fontSize", v))}</div>
+          <div>
+            <p id="motion-l" className="label">{d.prefs.motion}</p>
+            {radio<MotionPref>("motion", st.motion ?? (os ? "reduced" : "full"), [["full", d.prefs.motionFull], ["reduced", d.prefs.motionReduced], ["off", d.prefs.motionOff]], (v) => st.set("motion", v))}
+            <p className="meta">{d.settings.motionHelp}{os ? ` ${d.prefs.osReducedNote}` : ""}</p>
+          </div>
+          <div>
+            <p id="quality-l" className="label">{d.prefs.quality}</p>
+            {radio<QualityPref>("quality", st.quality, [["auto", d.prefs.qualityAuto], ["light", d.prefs.qualityLight], ["high", d.prefs.qualityHigh]], (v) => st.set("quality", v))}
+            <p className="meta">{d.settings.qualityHelp}</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="surface surface-pad">
+        <SectionHead title={d.settings.privacy} />
+        <label className="check"><input type="checkbox" checked={st.consent.anonymisedOutcomes} onChange={(e) => st.set("consent", { ...st.consent, anonymisedOutcomes: e.target.checked })} /><span>{d.settings.consentOutcomes}</span></label>
+        <label className="check"><input type="checkbox" checked={st.consent.groupBuying} onChange={(e) => st.set("consent", { ...st.consent, groupBuying: e.target.checked })} /><span>{d.settings.consentGroups}</span></label>
+        <p className="meta">{d.settings.consentNote}</p>
+      </section>
+
+      <div className="form-actions">
+        <button type="submit" className="btn btn-primary">{d.settings.savePrefs}</button>
+        {saved && <p role="status" className="meta" style={{ margin: 0 }}>{d.settings.saved}</p>}
+      </div>
+
+      <section className="surface surface-pad">
+        <SectionHead title={d.settings.demoData} />
+        <p className="meta">{d.settings.resetBody}</p>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+          <button type="button" className="btn btn-secondary" onClick={() => setResetOpen(true)}>{d.settings.resetDemo}</button>
+          <Link className="link" href="/about">{d.settings.aboutLink}</Link>
+        </div>
+        {resetDone && <p role="status" className="meta">{d.settings.resetDone}</p>}
+      </section>
+
+      <Dialog open={resetOpen} onOpenChange={setResetOpen} size="sm" title={d.settings.resetTitle} description={d.settings.resetBody}
+        footer={<>
+          <button type="button" className="btn btn-secondary" onClick={() => setResetOpen(false)}>{d.common.cancel}</button>
+          <button type="button" className="btn btn-danger" onClick={() => { st.reset(); setResetOpen(false); setResetDone(true); }}>{d.settings.resetConfirm}</button>
+        </>} />
+    </form>
+  );
+}
+
+function Help() {
+  const { d } = useI18n();
+  const where: [string, string][] = [
+    [d.features.F04.name, "/app/markets"], [d.features.F07.name, "/app/money"], [d.features.F03.name, "/app/inputs/check"],
+    [d.features.F11.name, "/app/schemes"], [d.features.MAPS.name, "/app/maps"], [d.features.F10.name, "/app/actions"],
+  ];
+  return (
+    <div className="two-col" style={{ alignItems: "start" }}>
+      <section className="surface surface-pad">
+        <SectionHead title={d.help.howTitle} />
+        <ul className="bullets"><li>{d.help.how1}</li><li>{d.help.how2}</li><li>{d.help.how3}</li></ul>
+        <Link className="link" href="/about">{d.settings.aboutLink}</Link>
+      </section>
+      <section className="surface surface-pad">
+        <SectionHead title={d.help.findTitle} />
+        <ul className="bullets">{where.map(([l, h]) => <li key={h}><Link className="link" href={h}>{l}</Link></li>)}</ul>
+        <h3 className="label" style={{ marginTop: 18 }}>{d.help.contactTitle}</h3>
+        <p className="meta">{d.help.contactBody}</p>
+      </section>
+    </div>
+  );
+}
