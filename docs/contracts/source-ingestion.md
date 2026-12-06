@@ -66,3 +66,11 @@ Provision `farmmargin_ingest` like the other roles (see `database-foundation.md`
 - Raw files written before a failed publish remain as harmless content-addressed orphans.
 - The egress allowlist is hostname based. DNS-to-private-address checks are left to the P13 threat model.
 - `available_at` is stamped just before commit. The gap until commit is not visible to readers.
+
+## Weather covariates (CD-P03-03)
+
+- **Product classes stay separate.** Historical covariates (`REANALYSIS`, `SATELLITE_ESTIMATE`, `STATION_OBSERVED`), gridded forecasts and official warnings are different record types and never stand in for one another. Only IMD issues an `OfficialWarning`. A warning is `EXPIRED` from `valid_until`, which is exclusive.
+- **Daily values keep their meaning.** Each daily value carries its aggregation (`DAILY_TOTAL|MAX|MIN|MEAN`), its canonical unit and its time convention. NASA POWER days are local-solar-time days: `effective_at` is the LST day start, an exact offset of longitude × 4 min.
+- **Fill values and nulls are missing (`NOT_REPORTED`), never zero.** If the provider changes its time standard or fill value, the whole payload is refused. A changed unit rejects the row.
+- **Accumulation needs every day.** `accumulate` sums only per-day totals for one point and one variable, and returns `total = None` with the list of missing days if any day in the range is absent.
+- **Coarse grid only.** A grid value describes a coarse cell. It is never presented as a field measurement.
