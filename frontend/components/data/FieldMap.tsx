@@ -5,12 +5,12 @@
  * Local metres: +x north, +y east → screen: right = east, up = north.
  */
 import { useMemo } from "react";
-import { FIELD_GEOMETRY, CONTEXT_PLOTS } from "@/lib/demo/geo.generated";
+import { useCatalog, catalog } from "@/lib/data";
 
 type Ring = readonly (readonly number[])[];
 export type FieldFill = { fill: string; pattern?: "hatch" | "dots"; label?: string };
 
-const ALL_RINGS: Ring[] = [...CONTEXT_PLOTS.map((p) => p.localRing as Ring), ...Object.values(FIELD_GEOMETRY).map((f) => f.localRing as Ring)];
+const ALL_RINGS: Ring[] = [...catalog.CONTEXT_PLOTS.map((p) => p.localRing as Ring), ...Object.values(catalog.FIELD_GEOMETRY).map((f) => f.localRing as Ring)];
 
 export function FieldMap({
   fills, selected, onSelect, height = 260, showLabels = true, labelFor, ariaLabel, focusField, interactive = false, idPrefix = "fm", fitFields,
@@ -18,6 +18,7 @@ export function FieldMap({
   fills: Record<string, FieldFill>; selected?: string | null; onSelect?: (id: string) => void; height?: number; showLabels?: boolean;
   labelFor?: (id: string) => string; ariaLabel: string; focusField?: string; interactive?: boolean; idPrefix?: string; fitFields?: string[];
 }) {
+  const { FIELD_GEOMETRY, CONTEXT_PLOTS } = useCatalog();
   const view = useMemo(() => {
     const fit = focusField ? [focusField] : fitFields;
     const rings = fit?.length ? fit.map((id) => FIELD_GEOMETRY[id as keyof typeof FIELD_GEOMETRY].localRing as Ring) : ALL_RINGS;
@@ -79,3 +80,12 @@ export const STAGE_FILL: Record<string, string> = {
   tillering: "#8DBE6A", mature: "#D9B54A", harvested: "#C8B9A0", sown: "#B9CF8F", fallow: "#D4CBB8", nursery: "#A9D18A",
   transplanting: "#A9D18A", panicle: "#7FAE55", flowering: "#9CC25C", "grain-fill": "#C6C153",
 };
+
+/** Sequential NDVI scale (light → deep green); labelled, never colour-only. */
+export const ndviColor = (v: number) => {
+  const stops = [[0.1, "#E9E3C9"], [0.3, "#C5D99A"], [0.5, "#86B65C"], [0.7, "#3F7F3A"], [0.9, "#1F5A2C"]] as const;
+  for (let i = stops.length - 1; i >= 0; i--) if (v >= stops[i]![0]) return stops[i]![1];
+  return stops[0][1];
+};
+export const ndmiColor = (v: number) => (v >= 0.3 ? "#1D5C73" : v >= 0.2 ? "#4C8DA6" : v >= 0.1 ? "#9CC7D3" : "#E3EEF2");
+

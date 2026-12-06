@@ -109,3 +109,6 @@ export const WARNINGS: WeatherWarning[] = [
     title: { en: "Demo watch: strong winds (expired)", te: "డెమో గమనిక: బలమైన గాలులు (గడువు ముగిసింది)", hi: "डेमो निगरानी: तेज़ हवाएँ (समाप्त)" },
     body: { en: "Expired fixture kept to show how past notices are dismissed.", te: "గడువు ముగిసిన నమూనా.", hi: "समाप्त नमूना।" } },
 ];
+
+/** The regional forecast grid cell covering the sample farm (abstract coordinates, illustrative). */
+export const WEATHER_CELL: [number, number][] = [[-0.0009, -0.0006], [0.0024, -0.0006], [0.0024, 0.0014], [-0.0009, 0.0014], [-0.0009, -0.0006]];

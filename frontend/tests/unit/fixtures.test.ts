@@ -61,3 +61,41 @@ describe("F04 harvest options", () => {
     for (const [id, v] of Object.entries(byId)) console.log(id, v.o.pricePerQ / 100, v.gross / 100, v.net / 100);
   });
 });
+
+import { parseRupees } from "@/lib/format";
+describe("parseRupees (exact)", () => {
+  it("parses without float error", () => {
+    expect(parseRupees("1,250.5")).toBe(125050);
+    expect(parseRupees("0.1")).toBe(10);
+    expect(parseRupees("₹ 35,000")).toBe(3500000);
+    expect(parseRupees("12.345")).toBeNull();
+    expect(parseRupees("-5")).toBeNull();
+    expect(parseRupees("abc")).toBeNull();
+  });
+});
+
+import { checkPurchase, SAMPLE_DOCS, QUOTES, deliveredPerKg, additionalNeedG, INVENTORY } from "@/lib/demo/inputs";
+describe("F03 purchase check", () => {
+  const doc = (id: string) => SAMPLE_DOCS.find((x) => x.id === id)!;
+  it("500 g at ₹300 = ₹600/kg passes; best comparable valid quote is ₹600/kg (1 kg + ₹100 = ₹650/kg)", () => {
+    const r = checkPurchase(doc("doc-ins-500"));
+    expect(r.perKg).toBe(60000); expect(r.verdicts).toContain("PASS_CHECKS"); expect(r.verdicts).not.toContain("PRICE_ALERT");
+    expect(deliveredPerKg(QUOTES.find((q) => q.id === "qt-2")!)).toBe(65000);
+  });
+  it("if the smudged weight is really 300 g → ₹1,000/kg price alert", () => {
+    const r = checkPurchase({ ...doc("doc-ins-500"), packG: 300 });
+    expect(r.perKg).toBe(100000); expect(r.verdicts).toContain("PRICE_ALERT");
+  });
+  it("unknown identity and denied rule fail closed (no PASS)", () => {
+    expect(checkPurchase(doc("doc-unknown")).verdicts).not.toContain("PASS_CHECKS");
+    expect(checkPurchase(doc("doc-herb-y")).verdicts).toContain("BLOCKED_RESTRICTION");
+    expect(checkPurchase(doc("doc-herb-y")).verdicts).not.toContain("PASS_CHECKS");
+  });
+  it("duplicate is flagged and not passed", () => {
+    const r = checkPurchase(doc("doc-urea-dup"));
+    expect(r.verdicts).toContain("POSSIBLE_DUPLICATE"); expect(r.verdicts).not.toContain("PASS_CHECKS");
+  });
+  it("need = max(0, required − on hand − committed)", () => {
+    expect(additionalNeedG(INVENTORY[0]!)).toBe(700); expect(additionalNeedG(INVENTORY[1]!)).toBe(0);
+  });
+});

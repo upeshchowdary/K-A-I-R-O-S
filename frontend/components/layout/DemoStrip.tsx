@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
+import { useCatalog } from "@/lib/data";
 import { FlaskConical } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useDemo } from "@/lib/store";
-import { FARMS, SEASONS } from "@/lib/demo/farm";
 import { lt } from "@/lib/demo/types";
 
 /** Persistent, calm demo-status strip + current farm/season context (content header, not navigation). */
 export function DemoStrip() {
+  const { FARMS, SEASONS } = useCatalog();
   const { d, locale } = useI18n();
   const farmId = useDemo((s) => s.farmId);
   const seasonId = useDemo((s) => s.seasonId);

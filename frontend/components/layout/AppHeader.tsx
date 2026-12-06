@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useCatalog } from "@/lib/data";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -11,7 +12,6 @@ import { LOCALES } from "@/lib/i18n/types";
 import { matchRoute, PRIMARY_NAV, COMPACT_NAV_GROUPS, MORE_MENU, hrefFor, type NavGroup } from "@/lib/route-map";
 import { Logo } from "@/components/brand/Logo";
 import { SearchDialog } from "./SearchDialog";
-import { NOTIFICATIONS } from "@/lib/demo/notifications";
 import { useDemo } from "@/lib/store";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -61,6 +61,7 @@ function useNavFits(probe: React.RefObject<HTMLElement | null>, deps: unknown[])
 }
 
 export function AppHeader() {
+  const { NOTIFICATIONS } = useCatalog();
   const { d, locale, setLocale } = useI18n();
   const pathname = usePathname() ?? "/app/today";
   const match = matchRoute(pathname);

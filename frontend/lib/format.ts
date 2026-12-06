@@ -128,3 +128,12 @@ export function csvCell(v: string | number): string {
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
+
+/** Parse a user-typed rupee amount ("1,250.5") to paise EXACTLY (string arithmetic, no floats). */
+export function parseRupees(input: string): Paise | null {
+  const s = input.replace(/[,\s₹]/g, "");
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  const p = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+  return Number.isSafeInteger(p) ? (p as Paise) : null;
+}

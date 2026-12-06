@@ -83,3 +83,10 @@ export const OUTCOMES = [
   { id: "out-urea", state: "partial" as const, title: { en: "Group urea delivery", te: "సమూహ యూరియా డెలివరీ", hi: "समूह यूरिया डिलीवरी" }, value: "2 of 3 bags received", evidence: { en: "Partial delivery receipt (synthetic)", te: "పాక్షిక డెలివరీ రసీదు (కృత్రిమ)", hi: "आंशिक डिलीवरी रसीद (कृत्रिम)" }, ledgerId: "led-r3", actionId: "act-group-allocation" },
   { id: "out-timing", state: "estimated" as const, title: { en: "Benefit of waiting for drier grain", te: "పొడి గింజ కోసం వేచి ఉండటం వల్ల లాభం", hi: "सूखे दाने का इंतज़ार करने का लाभ" }, value: "₹600 – ₹2,600", evidence: { en: "Model estimate — not measured", te: "నమూనా అంచనా — కొలవలేదు", hi: "मॉडल अनुमान — मापा नहीं" }, ledgerId: undefined, actionId: undefined },
 ];
+
+/** Opening cash recorded by the farmer on the demo date, and cash-flow scenarios (illustrative). */
+export const CASH_OPENING = { date: "2026-12-06", amount: rupees(18500) };
+export const CASH_SCENARIOS = [
+  { id: "plan", label: { en: "Planned" }, moves: {} as Record<string, string> },
+  { id: "delayed", label: { en: "If the North field sale settles on 19 Jan (store-and-sell option)" }, moves: { "led-p3": "2027-01-19" } as Record<string, string> },
+];

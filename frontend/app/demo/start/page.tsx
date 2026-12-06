@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { sampleSelection, useCatalog } from "@/lib/data";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ArrowLeft, Check } from "lucide-react";
@@ -7,11 +8,11 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { useI18n, fmt } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/types";
 import { useDemo, useHydrated, type MotionPref } from "@/lib/store";
-import { FARMS, SEASONS } from "@/lib/demo/farm";
 import { lt } from "@/lib/demo/types";
 import { useMotion } from "@/components/layout/Prefs";
 
 export default function DemoStart() {
+  const { FARMS, SEASONS } = useCatalog();
   const { d, locale, setLocale } = useI18n();
   const router = useRouter();
   const hydrated = useHydrated();
@@ -22,7 +23,7 @@ export default function DemoStart() {
   const total = 3;
   const go = (n: number) => { setStep(n); requestAnimationFrame(() => head.current?.focus()); };
   const enter = () => { st.set("onboarded", true); router.push("/app/today"); };
-  const farmDesc: Record<string, string> = { "farm-kothapalli": d.onboarding.farmMain, "farm-gollapudi": d.onboarding.farmSmall, "farm-empty": d.onboarding.farmEmpty };
+  const farmDesc: Record<string, string> = { main: d.onboarding.farmMain, small: d.onboarding.farmSmall, empty: d.onboarding.farmEmpty };
   const titles = [d.onboarding.langTitle, d.onboarding.farmTitle, d.onboarding.prefsTitle];
   const bodies = [d.onboarding.langBody, d.onboarding.farmBody, d.onboarding.prefsBody];
 
@@ -54,7 +55,7 @@ export default function DemoStart() {
               {FARMS.map((f) => (
                 <label key={f.id} className="onb-opt" data-checked={st.farmId === f.id || undefined}>
                   <input type="radio" name="farm" checked={st.farmId === f.id} onChange={() => { st.set("farmId", f.id); st.set("seasonId", SEASONS.find((s) => s.farmId === f.id)?.id ?? ""); }} />
-                  <span><span className="onb-opt-t">{lt(f.name, locale)}</span><span className="meta" style={{ display: "block" }}>{farmDesc[f.id]}</span></span>
+                  <span><span className="onb-opt-t">{lt(f.name, locale)}</span><span className="meta" style={{ display: "block" }}>{farmDesc[f.kind]}</span></span>
                 </label>
               ))}
             </div>
@@ -77,7 +78,7 @@ export default function DemoStart() {
               : <button type="button" className="btn btn-primary" onClick={enter}>{d.onboarding.enterDemo}</button>}
           </div>
           <div className="onb-secondary">
-            <button type="button" className="btn btn-quiet btn-sm" onClick={() => { st.set("farmId", "farm-kothapalli"); st.set("seasonId", "ssn-rabi-2026"); enter(); }}>{d.onboarding.useSample}</button>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => { const sel = sampleSelection(); st.set("farmId", sel.farmId); st.set("seasonId", sel.seasonId); enter(); }}>{d.onboarding.useSample}</button>
             <button type="button" className="btn btn-quiet btn-sm" onClick={enter}>{d.onboarding.skip}</button>
             <Link className="btn btn-quiet btn-sm" href="/app/more/settings">{d.onboarding.resetLink}</Link>
           </div>

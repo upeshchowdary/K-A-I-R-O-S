@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useCatalog } from "@/lib/data";
 import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
@@ -8,8 +9,6 @@ import { useI18n } from "@/lib/i18n";
 import { LOCALES } from "@/lib/i18n/types";
 import { useDemo, useHydrated, type MotionPref, type QualityPref } from "@/lib/store";
 import { FEATURE_GROUPS, FEATURE_ENTRY, ROUTE_BY_ID } from "@/lib/route-map";
-import { FARMS, SEASONS } from "@/lib/demo/farm";
-import { NOTIFICATIONS } from "@/lib/demo/notifications";
 import { lt } from "@/lib/demo/types";
 import { formatDateTime } from "@/lib/format";
 import { Dialog } from "@/components/ui/Dialog";
@@ -73,6 +72,7 @@ function Directory() {
 }
 
 function Notifications() {
+  const { NOTIFICATIONS } = useCatalog();
   const { d, locale } = useI18n();
   const read = useDemo((s) => s.readNotifications);
   const set = useDemo((s) => s.set);
@@ -112,6 +112,7 @@ function Notifications() {
 }
 
 function Settings() {
+  const { FARMS, SEASONS } = useCatalog();
   const { d, locale, setLocale } = useI18n();
   const hydrated = useHydrated();
   const st = useDemo();

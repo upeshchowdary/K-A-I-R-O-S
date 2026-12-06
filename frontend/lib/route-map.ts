@@ -61,7 +61,7 @@ export const ROUTES = [
   { id: "schemes", path: "/app/schemes", group: "more", features: ["F11"], keywords: ["subsidy", "government", "eligibility"] },
   { id: "schemeDetail", path: "/app/schemes/:id", group: "more", features: ["F11"], parent: "schemes", seeded: ["/app/schemes/sch-demo-income-support", "/app/schemes/sch-demo-crop-insurance", "/app/schemes/sch-demo-farm-mechanisation"], keywords: ["rule", "documents"] },
   { id: "actions", path: "/app/actions", group: "more", features: ["F10"], keywords: ["approvals", "inbox", "status"] },
-  { id: "actionDetail", path: "/app/actions/:id", group: "more", features: ["F10"], parent: "actions", seeded: ["/app/actions/act-urea-rfq", "/app/actions/act-harvest-transport", "/app/actions/act-seed-order", "/app/actions/act-expense-record", "/app/actions/act-group-allocation"], keywords: ["approve", "reconcile", "receipt"] },
+  { id: "actionDetail", path: "/app/actions/:id", group: "more", features: ["F10"], parent: "actions", seeded: ["/app/actions/act-urea-rfq", "/app/actions/act-harvest-transport", "/app/actions/act-input-order", "/app/actions/act-expense-record", "/app/actions/act-group-allocation"], keywords: ["approve", "reconcile", "receipt"] },
   { id: "moreSection", path: "/app/more/:section", group: "more", features: [], seeded: ["/app/more/home", "/app/more/notifications", "/app/more/settings", "/app/more/help"], keywords: ["all features", "settings", "help", "notifications"] },
   { id: "maps", path: "/app/maps", group: "maps", features: ["MAPS", "F01", "F04", "F08"], keywords: ["map", "boundaries", "layers", "satellite"] },
 ] as const satisfies readonly RouteDef[];

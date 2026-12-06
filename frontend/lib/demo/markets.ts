@@ -123,3 +123,19 @@ export const SUPPLY_REGIONS: SupplyRegion[] = [
   { id: "reg-coastal", name: { en: "Coastal belt (sample)", te: "తీర ప్రాంతం (నమూనా)", hi: "तटीय पट्टी (नमूना)" }, ring: sq(0.09, -0.17, 0.19, 0.12), cropAreaHa: [28000, 35000], yieldTPerHa: [4.8, 5.7], productionT: [134000, 200000], arrivalsT: [1800, 2900], pressure: "LOW_PRESSURE", demandKnown: false, confidence: "low", release: "2026-11-24", caveat: { en: "Most fields harvested earlier; fewer arrivals expected.", te: "చాలా పొలాలు ముందే కోశారు.", hi: "अधिकांश खेत पहले काटे गए।" } },
   { id: "reg-upland", name: { en: "Upland north (sample)", te: "మెట్ట ఉత్తరం (నమూనా)", hi: "ऊपरी उत्तर (नमूना)" }, ring: sq(-0.14, -0.17, 0.12, 0.12), cropAreaHa: null, yieldTPerHa: null, productionT: null, arrivalsT: null, pressure: "INSUFFICIENT_EVIDENCE", demandKnown: false, confidence: "low", release: "2026-10-15", caveat: { en: "Area statistics for this season are not yet released in the sample set.", te: "ఈ సీజన్ విస్తీర్ణ గణాంకాలు ఇంకా విడుదల కాలేదు.", hi: "इस मौसम के क्षेत्र आँकड़े अभी जारी नहीं।" } },
 ];
+
+/** Context for the harvest decision (which field, maturity window, cash deadline). */
+export const HARVEST_CONTEXT = {
+  fieldId: "fld-north", variety: "BPT 5204", expectedQ: 38, expectedRangeQ: [34, 42] as [number, number], moisturePct: 20,
+  window: ["2026-12-08", "2026-12-18"] as [string, string], cashDeadline: "2027-01-15",
+};
+/** Default market selection shown on Today/Maps (farmer preference in a real system). */
+export const MARKET_DEFAULTS = { marketId: "mkt-guntur", cropId: "paddy", variety: "BPT 5204", grade: "FAQ", seasonLabel: { en: "Kharif 2026", te: "ఖరీఫ్ 2026", hi: "खरीफ 2026" } };
+export const MARKET_SOURCE = { id: "src-mkt", kind: "sample-official" as const, name: { en: "Sample mandi report series (synthetic, generated from a fixed seed)" }, note: { en: "Format follows public mandi reports (min / modal / max per quintal). Values are illustrative." } };
+export const SUPPLY_SOURCE = { id: "src-sup", kind: "model-estimate" as const, name: { en: "Regional statistics + arrivals proxy (synthetic sample)" }, note: { en: "Area/yield ranges are illustrative. Arrivals are a mandi proxy and do not measure demand." } };
+export const SUPPLY_WEEKS = ["2026-12-07", "2026-12-14"];
+export function supplyForWeek(week: string): SupplyRegion[] {
+  if (week === SUPPLY_WEEKS[0]) return SUPPLY_REGIONS;
+  return SUPPLY_REGIONS.map((r) => ({ ...r, arrivalsT: r.arrivalsT ? [Math.round(r.arrivalsT[0] * 0.85), Math.round(r.arrivalsT[1] * 1.25)] as [number, number] : null, confidence: "low" as const }));
+}
+export const MARKET_REPORT_DATES = ["2026-12-05", "2026-12-04", "2026-12-03", "2026-12-02"];
