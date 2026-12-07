@@ -3,10 +3,13 @@
 # for the meteorological data sets"; Release 10 text states no grid. Verified 2026-12-06 by probe
 # (artifacts/p03_03_grid_*.json): 16.31,80.44 / 16.40,80.60 / 16.60,80.44 returned identical
 # T2M_MAX, PRECTOTCORR and elevation (one cell, centre 16.5,80.625); 16.10,80.30 differed.
+# Re-verified 2026-12-07 in the current docs search index (power.larc.nasa.gov/docs/services/ and
+# /docs/tutorials/service-data-request/api/): "currently available at 0.5 x 0.625 degree resolution for
+# meteorology and 1 x 1 for solar parameters"; requesting finer than the native grid repeats the same data.
 # Radiation parameters use a different (1 x 1 deg) grid and need their own spec.
 provider: nasa_power_daily
 lat_step: "0.5"
 lon_step: "0.625"
 lat_origin: "-90"
 lon_origin: "-180"
-evidence: "POWER methodology (Release 9) + probe 2026-12-06 artifacts/p03_03_grid_*.json"
+evidence: "POWER docs (services, API tutorial; read 2026-12-07) + probe 2026-12-06 artifacts/p03_03_grid_*.json"

@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 from pydantic import ValidationError
-from scripts.plan_market_weather import review_and_plan
 
+from farmmargin.application.weather_plan import plan, resolve_claims
 from farmmargin.domain.locations import (
     CoordinateClaim,
     GridSpec,
@@ -101,11 +101,11 @@ def test_monthly_market_plan_feeds_power_adapter(tmp_path: Path) -> None:
         for name, claims in (("b", pair), ("a", pair), ("pending", pair[:1]))
     ]
     path.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
-    result = review_and_plan(path, date(2024, 2, 1), "r1", 500)
+    result = plan(resolve_claims(path, 500), GRID, [(date(2024, 2, 1), "r1")])
     assert [loc.status for loc in result.locations] == ["VERIFIED", "VERIFIED", "UNVERIFIED"]
-    [plan] = result.partitions
-    assert plan.location_ids == ("market:a", "market:b")
-    key = plan.key
+    [planned] = result.partitions
+    assert planned.location_ids == ("market:a", "market:b")
+    key = planned.key
     assert key.source_id == GRID.provider
     manifest = load_manifest(ROOT / "data/manifests/nasa_power_daily.yaml")
     config = PowerRequestConfig(
@@ -127,4 +127,4 @@ def test_monthly_market_plan_feeds_power_adapter(tmp_path: Path) -> None:
     assert "end=20240229" in url and "latitude=16.50&longitude=80.62" in url
     path.write_text("\n".join(map(json.dumps, rows + rows[:1])), encoding="utf-8")
     with pytest.raises(ValueError, match="Duplicate market"):
-        review_and_plan(path, date(2024, 2, 1), "r1", 500)
+        resolve_claims(path, 500)

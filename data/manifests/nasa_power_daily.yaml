@@ -29,5 +29,7 @@ refresh: daily  # near-real-time values are later replaced; replacements publish
 stale_after_seconds: 864000  # provisional: 10 days; POWER release lag to be measured in CD-P03-05
 max_rejected_fraction: "0"
 allows_future_effective: false
+# Docs (read 2026-12-07): HTTP 429 "Too Many Requests"; the API tutorial says "Please do not go more
+# than five concurrent requests"; no numeric per-minute limit is published. We run one request at a time.
 requests_per_minute: 10
 last_verified_at: "2026-12-06T17:00:00Z"

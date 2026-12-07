@@ -41,6 +41,15 @@ def cmd_scheduler() -> int:
     return _run([sys.executable, "-m", "farmmargin.local_jobs", "scheduler"])
 
 
+def cmd_ingest_weather() -> int:
+    """One paced NASA POWER ingestion cycle (for an external daily timer)."""
+    return _run([sys.executable, "-m", "farmmargin.ingest_cli", "run"])
+
+
+def cmd_ingest_report() -> int:
+    return _run([sys.executable, "-m", "farmmargin.ingest_cli", "report"])
+
+
 def cmd_migrate() -> int:
     return _run([sys.executable, "-m", "farmmargin.infrastructure.migrations"])
 
@@ -232,6 +241,8 @@ COMMANDS = {
     "seed-demo": cmd_seed_demo,
     "worker": cmd_worker,
     "scheduler": cmd_scheduler,
+    "ingest-weather": cmd_ingest_weather,
+    "ingest-report": cmd_ingest_report,
 }
 
 

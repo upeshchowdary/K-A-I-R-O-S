@@ -21,7 +21,7 @@ from typing import Any
 import yaml
 
 from farmmargin.domain.locations import CoordinateClaim, resolve_market
-from farmmargin.domain.place_names import Candidate, market_place, pick
+from farmmargin.domain.place_names import Candidate, market_place, name_key, pick
 
 ROOT = Path(__file__).resolve().parents[1]
 # "Cumbum S.O (Prakasam)", "Akividu S.O", "Damacherla": office suffix and qualifier are optional
@@ -44,6 +44,14 @@ def _coordinate(lat: str, lon: str, box: dict[str, float]) -> tuple[Decimal, Dec
     return a.quantize(Q6), b.quantize(Q6)
 
 
+def _swapped(lat: str, lon: str, box: dict[str, float]) -> bool:
+    """True when the values only fit the state with latitude and longitude exchanged."""
+    try:
+        return _coordinate(lon, lat, box) is not None and _coordinate(lat, lon, box) is None
+    except (InvalidOperation, AttributeError):
+        return False
+
+
 def dop_candidates(
     path: Path, state_name: str, box: dict[str, float], stats: Counter[str]
 ) -> tuple[list[Candidate], dict[str, str]]:
@@ -60,6 +68,9 @@ def dop_candidates(
             point = _coordinate(record["latitude"], record["longitude"], box)
             if match is None or point is None or record["officetype"] not in _RANK:
                 stats["dop_unusable"] += 1
+                stats["dop_swapped_lat_lon"] += _swapped(
+                    record["latitude"], record["longitude"], box
+                )
                 continue
             reference = f"{record['officename'].strip()}|{record['pincode']}"
             found.append(Candidate(reference=reference, name=match["name"], lat=point[0],
@@ -70,7 +81,7 @@ def dop_candidates(
 
 
 def wikidata_candidates(
-    path: Path, box: dict[str, float]
+    path: Path, box: dict[str, float], stats: Counter[str]
 ) -> tuple[list[Candidate], dict[str, str]]:
     items: dict[tuple[str, Decimal, Decimal], dict[str, Any]] = {}
     for line in path.read_text("utf-8").splitlines():
@@ -78,6 +89,9 @@ def wikidata_candidates(
         for row in tile["rows"]:
             point = _coordinate(row["lat"]["value"], row["lon"]["value"], box)
             if point is None:
+                stats["wikidata_swapped_lat_lon"] += _swapped(
+                    row["lat"]["value"], row["lon"]["value"], box
+                )
                 continue
             qid = row["item"]["value"].rsplit("/", 1)[1]
             item = items.setdefault((qid, *point), {"names": set(), "districts": set(),
@@ -127,11 +141,12 @@ def main() -> None:
     sources = {
         f"dop_pincode_directory@{config['dop_pincode_directory']['version']}":
             (*dop_candidates(args.dop, args.state_name, box, stats), config["dop_pincode_directory"]),
-        "wikidata": (*wikidata_candidates(args.wikidata, box), config["wikidata"]),
+        "wikidata": (*wikidata_candidates(args.wikidata, box, stats), config["wikidata"]),
     }  # fmt: skip
-    lines, report = [], []
+    picked: dict[str, dict[str, Any]] = {}
     for market_id, district_id, names, district_names in markets(rules["state_id"]):
-        claims, reasons = [], {}
+        claims: dict[str, tuple[CoordinateClaim, Candidate]] = {}
+        reasons: dict[str, list[str]] = {}
         for source, (candidates, retrieved, rule) in sources.items():
             picks = [pick(market_place(n), candidates, district_names, tolerance_m=tolerance,
                           require_district=bool(rule["require_district"])) for n in names]  # fmt: skip
@@ -141,20 +156,43 @@ def main() -> None:
                 reasons[source] += ["NAMES_DISAGREE"] if chosen else []
                 continue
             (best,) = chosen.values()
-            claims.append(CoordinateClaim(
+            claims[source] = (CoordinateClaim(
                 source=source, reference=best.reference, lat=best.lat, lon=best.lon,
                 precision_m=int(rule["precision_m"]),
                 retrieved_at=datetime.fromisoformat(retrieved[best.reference]),
-            ))  # fmt: skip
-        status = (resolve_market(market_id, names[0], district_id, claims, tolerance_m=tolerance).status
-                  if claims else "NO_CLAIM")  # fmt: skip
+            ), best)  # fmt: skip
+        picked[market_id] = {"district_id": district_id, "names": names, "claims": claims,
+                             "reasons": reasons}  # fmt: skip
+    # One source record claimed for two markets whose places differ cannot be right for both.
+    users: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for market_id, item in picked.items():
+        for source, (claim, _) in item["claims"].items():
+            users[(source, claim.reference)].add(market_id)
+    for (source, _), ids in users.items():
+        places = {name_key(market_place(n).place) for i in ids for n in picked[i]["names"][:1]}
+        if len(ids) > 1 and len(places) > 1:
+            for market_id in ids:
+                del picked[market_id]["claims"][source]
+                picked[market_id]["reasons"][source].append("DUPLICATE_POINT")
+                stats["duplicate_point_claims_dropped"] += 1
+    lines, report = [], []
+    for market_id, item in picked.items():
+        final = [claim for claim, _ in item["claims"].values()]
+        names, district_id = item["names"], item["district_id"]
+        status = (resolve_market(market_id, names[0], district_id, final, tolerance_m=tolerance).status
+                  if final else "NO_CLAIM")  # fmt: skip
         stats[status] += 1
-        report.append({"market_id": market_id, "names": names, "status": status, "reasons": reasons,
+        wiki = item["claims"].get("wikidata")
+        district_checked = bool(wiki and wiki[1].districts)
+        if status == "VERIFIED":
+            stats["verified_with_district_check"] += district_checked
+        report.append({"market_id": market_id, "names": names, "status": status,
+                       "reasons": item["reasons"], "district_checked": district_checked,
                        "places": [market_place(n).place for n in names]})  # fmt: skip
-        if claims:
+        if final:
             lines.append(json.dumps({"location_id": market_id, "name": names[0],
                                      "admin_scope": district_id,
-                                     "claims": [json.loads(c.model_dump_json()) for c in claims]},
+                                     "claims": [json.loads(c.model_dump_json()) for c in final]},
                                     sort_keys=True))  # fmt: skip
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("".join(line + "\n" for line in lines), "utf-8")

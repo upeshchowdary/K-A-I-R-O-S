@@ -69,6 +69,11 @@ class Settings(BaseSettings):
 
     database_url: SecretStr = Field(validation_alias="DATABASE_URL")
     valkey_url: SecretStr = Field(validation_alias="VALKEY_URL")
+    # Separate login for source ingestion only (role farmmargin_ingest); the ingestion transaction
+    # refuses any other login at runtime, so the app login can never publish source data.
+    ingest_database_url: SecretStr | None = Field(
+        default=None, validation_alias="FARMMARGIN_INGEST_DATABASE_URL"
+    )
     object_store_root: Path = Field(
         default=Path("./artifacts/object_store"),
         validation_alias="OBJECT_STORE_ROOT",
@@ -92,17 +97,19 @@ class Settings(BaseSettings):
     ogd_api_key: SecretStr | None = Field(default=None, validation_alias="OGD_API_KEY")
     ogd_resource_id: str | None = Field(default=None, validation_alias="OGD_RESOURCE_ID")
 
-    @field_validator("database_url")
+    @field_validator("database_url", "ingest_database_url")
     @classmethod
-    def _validate_database_url(cls, value: SecretStr) -> SecretStr:
+    def _validate_database_url(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return None
         raw = value.get_secret_value().strip()
         if not raw:
-            raise ValueError("DATABASE_URL must not be empty")
+            raise ValueError("Database URLs must not be empty")
         parsed = urlparse(raw)
         if parsed.scheme not in _ALLOWED_PG_SCHEMES:
-            raise ValueError("DATABASE_URL must use a PostgreSQL scheme")
+            raise ValueError("Database URLs must use a PostgreSQL scheme")
         if not parsed.hostname or not parsed.path.lstrip("/"):
-            raise ValueError("DATABASE_URL must include hostname and database name")
+            raise ValueError("Database URLs must include hostname and database name")
         return SecretStr(raw)
 
     @field_validator("valkey_url")
@@ -128,9 +135,11 @@ class Settings(BaseSettings):
         if self.app_env == "local" and self.mode == "demo":
             db_host = (urlparse(self.database_url.get_secret_value()).hostname or "").lower()
             vk_host = (urlparse(self.valkey_url.get_secret_value()).hostname or "").lower()
-            if db_host not in _ALLOWED_LOCAL_HOSTS or vk_host not in _ALLOWED_LOCAL_HOSTS:
+            ingest = self.ingest_database_url.get_secret_value() if self.ingest_database_url else ""
+            ig_host = (urlparse(ingest).hostname or "localhost").lower()
+            if not {db_host, vk_host, ig_host} <= _ALLOWED_LOCAL_HOSTS:
                 raise ValueError(
-                    "Local demo mode restricts DATABASE_URL and VALKEY_URL to local/compose hosts."
+                    "Local demo mode restricts database and Valkey URLs to local/compose hosts."
                 )
         return self
 
@@ -145,6 +154,7 @@ class Settings(BaseSettings):
             "gemini": "CONFIGURED" if self.gemini_api_key else "UNCONFIGURED",
             "openrouter": "CONFIGURED" if self.openrouter_api_key else "UNCONFIGURED",
             "ogd": "CONFIGURED" if self.ogd_api_key and self.ogd_resource_id else "UNCONFIGURED",
+            "ingest_db": "CONFIGURED" if self.ingest_database_url else "UNCONFIGURED",
         }
 
     def __repr__(self) -> str:

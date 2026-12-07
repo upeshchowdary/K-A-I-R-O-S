@@ -1,0 +1,17 @@
+# Ingestion schedule for NASA POWER daily point data (CD-P03-05). Read by farmmargin.ingest_cli.
+# Adding a state or a farm registry is a data change here, never a code change.
+source_id: nasa_power_daily
+cadence:
+  # First month requested. Operator choice for the pilot; extend backwards for model-training backfill.
+  history_start: "2025-01-01"
+  # A month is re-requested daily until it ended more than this many days ago, then fetched once more.
+  # Provisional: on 2026-12-07 recent precipitation lagged about 6 days; re-measure from run history.
+  settle_after_days: 45
+grid: data/reference/grids/nasa_power_meteorology.yaml
+request_config: data/reference/weather/nasa_power_daily.yaml
+manifest: data/manifests/nasa_power_daily.yaml
+# Location registries (claims JSONL). Only VERIFIED markets, owner-provided farms and labelled proxies
+# are requested; UNVERIFIED and CONFLICT locations stay quarantined.
+registries:
+  - claims: data/reference/locations/IN-AP.market-claims.jsonl
+    rules: data/reference/locations/market_coordinate_rules.yaml

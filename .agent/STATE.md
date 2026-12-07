@@ -1,5 +1,17 @@
 # Agent State
 
+## Branch layout and CD-P03-05 weather runner (2026-12-07)
+
+- **Branches:**
+  - Backend work is on `feat/farmmargin-backend`, in the worktree `.worktrees/backend` (locally excluded).
+  - Frontend work stays on `feat/kairos-frontend` in the main checkout.
+  - The backend copies moved out of the frontend checkout are in stash 66bf7ad ("backend-moved-to-feat-farmmargin-backend-2026-12-07").
+- **NASA POWER runner done:** ingest credentials setting, `farmmargin.ingest_cli`, cadence, paced dispatch and source report.
+- **Verify:** exit 0, with 237 unit/property and 10 PostgreSQL integration tests. The live POWER smoke passed.
+- **Manifest:** stays BLOCKED until official boundary checks are done. A boundary source needs an owner decision.
+- **Mapping:** final approval for 55ab917a… is pending owner review.
+- **Next:** the GFS forecast model.
+
 ## CD-P03-03 market coordinates (2026-12-07)
 
 DoP pincode directory (official) plus a Wikidata (CC0) cross-check gives 146 of 220 IN-AP markets VERIFIED (two independent sources agree), 17 CONFLICT (real source errors, held for review) and 57 unverified or without a claim. Those 146 markets need 49 NASA POWER requests a month. 225 unit/property tests pass, plus lint, types and traceability. DB tests were not run because Docker is stopped. Details are in .agent/tasks/CD-P03-03.md. Owner confirmation of both coordinate sources is pending. The paced POWER dispatcher and the reviewed request config are also done (232 unit/property tests pass). Nothing is committed (the branch is feat/kairos-frontend).

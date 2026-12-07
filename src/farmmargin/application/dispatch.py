@@ -1,8 +1,8 @@
 """Paced dispatch of planned partitions for one rate-limited source (CD-P03-03).
 
-Partitions run one at a time, at most `requests_per_minute` starts per minute, in plan order.
-A partition that was already published replays from the run ledger without a provider request,
-so re-running a plan is the cache. A rate-limit or authorization failure stops the dispatch: the
+Partitions run one at a time, in plan order, with at most `requests_per_minute` provider
+requests per minute. A partition that was already finished replays from the run ledger without a
+provider request, so re-running a plan is the cache, and replays do not use up the rate. A rate-limit or authorization failure stops the dispatch: the
 remaining partitions are reported as NOT_STARTED, never silently skipped.
 """
 
@@ -51,9 +51,11 @@ async def dispatch(
             wait = last_start + interval - monotonic()
             if wait > 0:
                 await sleep(wait)
-        last_start = monotonic()
+        started = monotonic()
         summary = await run(key)
         runs.append(summary)
+        if not summary.replayed:  # only real provider requests count against the rate
+            last_start = started
         stop = (
             "DISABLED" if summary.status == "DISABLED" else _STOPPING.get(summary.error_code or "")
         )

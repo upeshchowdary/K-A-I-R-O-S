@@ -57,6 +57,16 @@ def test_runs_are_paced_to_the_reviewed_rate() -> None:
     assert clock.slept == [5.0, 5.0]  # 6 s between starts; each run itself took 1 s
 
 
+def test_replays_from_the_ledger_do_not_use_the_rate() -> None:
+    clock, plan = FakeTime(), keys("16.50_80.62", "17.00_81.25", "15.50_78.75", "14.50_78.12")
+    replayed = {k.run_key: RunSummary(run_key=k.run_key, status="PUBLISHED", replayed=True)
+                for k in plan[1:3]}  # fmt: skip
+    report = asyncio.run(dispatch(manifest(requests_per_minute=10), plan,
+                                  run_with(replayed, clock, cost_s=0.0),
+                                  sleep=clock.sleep, monotonic=clock.monotonic))  # fmt: skip
+    assert len(report.runs) == 4 and clock.slept == [6.0]  # one 6 s wait in total, not three
+
+
 @pytest.mark.parametrize(
     ("summary", "reason"),
     [({"status": "FAILED", "error_code": "RATE_LIMITED"}, "RATE_LIMITED"),
