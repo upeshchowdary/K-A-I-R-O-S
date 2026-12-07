@@ -51,7 +51,7 @@ export function PublicHeader({ onDark = false }: { onDark?: boolean }) {
               <SlidersHorizontal aria-hidden />
             </button>
             <Link href="/demo/start" className="btn btn-primary ph-cta">{d.nav.openDemo}</Link>
-            <button type="button" className="icon-btn ph-menu-btn" aria-expanded={menu} aria-controls="pub-menu" onClick={() => { setMenu((m) => !m); setPrefs(false); }}>
+            <button type="button" className="icon-btn ph-menu-btn" aria-expanded={menu} aria-controls="pub-menu" onClick={() => setMenu((m) => !m)}>
               {menu ? <X aria-hidden /> : <Menu aria-hidden />}<span className="sr-only">{menu ? d.public.closeMenu : d.public.menu}</span>
             </button>
           </div>
@@ -60,6 +60,7 @@ export function PublicHeader({ onDark = false }: { onDark?: boolean }) {
           <nav id="pub-menu" aria-label={d.public.menu} className="ph-menu">
             <ul>{links.map(([h, l]) => <li key={h}><Link href={h} aria-current={cur(h) ? "page" : undefined}>{l}</Link></li>)}
               <li><Link href="/app/today">{d.nav.today} — {d.common.demoBadge}</Link></li></ul>
+            <button type="button" className="btn btn-secondary btn-sm ph-menu-prefs" aria-expanded={prefs} aria-controls="pub-prefs" onClick={() => setPrefs((p) => !p)}>{d.public.settings}</button>
             <label className="fld" style={{ marginTop: 8 }}><span className="label">{d.common.language}</span>
               <select className="select" value={locale} onChange={(e) => setLocale(e.target.value as typeof locale)}>
                 {LOCALES.map((l) => <option key={l} value={l}>{d.locales[l]}</option>)}
