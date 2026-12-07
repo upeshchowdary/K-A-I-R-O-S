@@ -53,3 +53,20 @@ sources:
     evidence: [https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast, https://www.weather.gov/disclaimer]
     usage_limits: "NOMADS limits NOT_FOUND; NWS guidance: request only needed data, retry at >= 1 minute intervals"
     accessed: "2026-12-06"
+  - source_ids: [dop_pincode_directory]
+    dataset: Department of Posts "All India Pincode Directory till last month" via data.gov.in (resource 5c2f62fe-5afa-4119-a499-fec9d604d5bd, API version 2.2.0, updated 2025-10-03)
+    licence: Government Open Data License - India (GODL)  # the data.gov.in portal licence, as for ogd_market_prices
+    owner_acceptance: {date: "2026-12-07", scope: "primary candidate source for market-town weather grid mapping; validate before live ingestion"}
+    attribution: "Department of Posts, Ministry of Communications, via data.gov.in"
+    redistribution: UNKNOWN
+    use: Post-office points as town-level coordinate claims for markets (5 km precision), never as yard locations
+    accessed: "2026-12-07"
+  - source_ids: [wikidata]
+    dataset: Wikidata structured data (SPARQL endpoint query.wikidata.org), settlements with coordinate location (P625)
+    licence: CC0 1.0  # "All structured data ... is released into the public domain under Creative Commons Zero."
+    owner_acceptance: {date: "2026-12-07", scope: "supplementary coordinate source for market-town weather grid mapping (CC0, no conditions)"}
+    attribution: "Not required (CC0); cite Wikidata item URLs as provenance"
+    redistribution: "Public domain (CC0)"
+    evidence: [https://www.wikidata.org/wiki/Wikidata:Licensing]
+    use: Independent community cross-check of official coordinates; never the only source of a VERIFIED location
+    accessed: "2026-12-07"

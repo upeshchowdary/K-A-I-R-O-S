@@ -80,6 +80,8 @@ def resolve_market(
 ) -> Location:  # fmt: skip
     """VERIFIED needs `min_sources` independent claims that all agree within tolerance plus their
     precision. The coordinate used is the most precise claim, never an average."""
+    if min_sources < 2 or tolerance_m < 0:
+        raise ValueError("Market verification requires two sources and nonnegative tolerance")
     ordered = tuple(sorted(claims, key=lambda c: (c.precision_m, c.source)))
     if not ordered:
         raise ValueError("A location needs at least one coordinate claim")

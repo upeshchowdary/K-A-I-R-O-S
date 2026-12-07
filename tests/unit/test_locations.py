@@ -1,12 +1,14 @@
 """Location registry rules and grid-cell request deduplication."""
 
-from datetime import UTC, datetime
+import json
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 import yaml
 from pydantic import ValidationError
+from scripts.plan_market_weather import review_and_plan
 
 from farmmargin.domain.locations import (
     CoordinateClaim,
@@ -15,6 +17,9 @@ from farmmargin.domain.locations import (
     plan_requests,
     resolve_market,
 )
+from farmmargin.domain.sources.manifest import load_manifest
+from farmmargin.domain.sources.weather import WeatherVariable
+from farmmargin.infrastructure.providers.nasa_power import NasaPowerAdapter, PowerRequestConfig
 
 pytestmark = pytest.mark.unit
 ROOT = Path(__file__).resolve().parents[2]
@@ -84,3 +89,42 @@ def test_requests_are_deduplicated_per_cell_and_skip_unusable_locations() -> Non
     assert [(p.cell, p.location_ids) for p in plans] == [
         (None, ("IN-AP.mkt.e",)), ((213, 417), ("IN-AP.mkt.a", "IN-AP.mkt.b")),
     ]  # fmt: skip
+
+
+def test_monthly_market_plan_feeds_power_adapter(tmp_path: Path) -> None:
+    path = tmp_path / "claims.jsonl"
+    pair = [
+        claim(src, "16.31", "80.44").model_dump(mode="json") for src in ("primary", "independent")
+    ]
+    rows = [
+        dict(location_id="market:" + name, name=name, admin_scope="synthetic", claims=claims)
+        for name, claims in (("b", pair), ("a", pair), ("pending", pair[:1]))
+    ]
+    path.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    result = review_and_plan(path, date(2024, 2, 1), "r1", 500)
+    assert [loc.status for loc in result.locations] == ["VERIFIED", "VERIFIED", "UNVERIFIED"]
+    [plan] = result.partitions
+    assert plan.location_ids == ("market:a", "market:b")
+    key = plan.key
+    assert key.source_id == GRID.provider
+    manifest = load_manifest(ROOT / "data/manifests/nasa_power_daily.yaml")
+    config = PowerRequestConfig(
+        base_url="https://power.larc.nasa.gov/api/temporal/daily/point",
+        community="AG",
+        time_standard="LST",
+        fill_value=D("-999"),
+        product_class="REANALYSIS",
+    )
+    rain = WeatherVariable(
+        source_name="PRECTOTCORR",
+        source_unit="mm/day",
+        variable_id="precipitation",
+        unit="mm/day",
+        aggregation="DAILY_TOTAL",
+    )
+    provider = NasaPowerAdapter(manifest, config, (rain,))
+    url = provider.request(key).url
+    assert "end=20240229" in url and "latitude=16.50&longitude=80.62" in url
+    path.write_text("\n".join(map(json.dumps, rows + rows[:1])), encoding="utf-8")
+    with pytest.raises(ValueError, match="Duplicate market"):
+        review_and_plan(path, date(2024, 2, 1), "r1", 500)

@@ -1,0 +1,23 @@
+# Reviewed rules for harvesting market coordinates (CD-P03-03). Read by scripts/build_market_coordinates.py.
+# A market is VERIFIED only when at least two independent sources each pick a place on their own and
+# the picks agree within tolerance_m plus both precisions. The coordinate used is the most precise
+# claim, never an average. Abstentions stay UNVERIFIED and are never filled in by hand-picked guesses.
+schema_version: "1"
+state_id: IN-AP
+# Plausibility box for the state (degrees). It catches swapped or zero coordinates; it is not a boundary.
+state_bbox: {south: 12.5, west: 76.5, north: 20.0, east: 85.0}
+tolerance_m: 5000
+sources:
+  dop_pincode_directory:
+    # Official: Department of Posts, "All India Pincode Directory till last month" on data.gov.in (GODL-India).
+    resource: 5c2f62fe-5afa-4119-a499-fec9d604d5bd
+    version: "2.2.0"
+    # A post office stands for the market town, not the yard itself: the claim may be up to 5 km off.
+    precision_m: 5000
+    # DoP district names can predate the 2022 and 2025 reorganizations, so they only narrow ties.
+    require_district: false
+  wikidata:
+    # Community source (CC0), used only as an independent cross-check, never alone.
+    precision_m: 5000
+    # Wikidata states current districts, so a candidate in another district is refused.
+    require_district: true
