@@ -6,9 +6,10 @@ schema_version: "1"
 source_id: ogd_market_prices
 title: Variety-wise daily market prices of commodities (AGMARKNET via data.gov.in)
 authority: Directorate of Marketing and Inspection (DMI), Ministry of Agriculture and Farmers Welfare; published on data.gov.in
-status: BLOCKED_EXTERNAL
-blockers:
-  - "No reviewed state/district/market/crop/variety/grade alias tables for the pilot region yet; every row would be UNMAPPED_ALIAS"
+# ENABLED 2026-12-07: the IN-AP alias table was approved by the owner for entries_sha256 55ab917a...
+# (any edit voids it); the schema and live smoke were verified 2026-12-06; GODL accepted.
+status: ENABLED
+blockers: []
 owner: data-engineering
 # GODL-India accepted by the project owner on 2026-12-06 for the AVIO FarmMargin AI pilot, subject to the
 # dataset's applicable conditions. Attribution is required wherever data is shown.
@@ -37,4 +38,4 @@ stale_after_seconds: 172800
 max_rejected_fraction: "0.2"
 allows_future_effective: false
 requests_per_minute: 10  # our conservative client-side limit; provider quota unpublished
-last_verified_at: "2026-12-06T14:45:00Z"
+last_verified_at: "2026-12-07T13:50:00Z"

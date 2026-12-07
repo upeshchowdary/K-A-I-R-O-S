@@ -1,5 +1,9 @@
 # Agent State
 
+## 2026-12-07: IN-AP mapping APPROVED by the owner
+
+The owner explicitly approved the IN-AP market mapping table in chat. The hash was recomputed before recording: entries_sha256 55ab917a66ea42a8463556479a8801550b2f30b257166d02a4d5e58354bc93c1, unchanged; any edit voids the approval. The OGD market-price manifest is now ENABLED (its only blocker was this table). The CD-P03-05 OGD historical backfill is unblocked.
+
 ## 2026-12-07 (third round): owner delegates decisions; personal project
 
 - This is the owner's **personal project**, not AVIO's. Compare the options and pick the best; ask only for actions that need the owner's own identity or accounts, and for the mapping approval (55ab917a…, still pending).
