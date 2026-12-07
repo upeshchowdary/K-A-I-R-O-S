@@ -1,0 +1,25 @@
+# Reviewed NOAA GFS request configuration and field meanings (CD-P03-03). Evidence (2026-12-07):
+# - NOMADS GRIB filter probe (artifacts/gfs/filter_f012.grib2): 4 messages for cycle 2026-12-07 00z f012,
+#   box 6..38N 68..98E, 121 x 129 nodes at 0.25 deg, simple packing, centre kwbc, generatingProcess 96.
+#   tp (kg m**-2, accum) twice: 6-12 h bucket and 0-12 h run total; tmax/tmin (K) over 6-12 h.
+# - NODD inventories (.idx) for f003..f384: 6-hour buckets reset every 6 h; run totals from init.
+# - OPeNDAP is retired (NOMADS notice, SCN 25-81); GRIB2 is decoded with ECMWF ecCodes.
+source_id: noaa_gfs_0p25
+base_url: https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl
+model: GFS
+version: v16.3.16
+version_evidence: >-
+  NWS notice index (weather.gov/notification, read 2026-12-07): latest implemented GFS upgrade is
+  SCN24-65 "Upgrade NCEP Global Forecast System to v16.3.16: Effective July 2, 2024"; v17 appears only
+  as proposals (PNS 26-29). The GRIB has no version field: generatingProcessIdentifier 96 is pinned below,
+  and a change refuses payloads until reviewed.
+resolution: 0.25deg
+generating_process: 96
+box: {south: "6", west: "68", north: "38", east: "98"}  # India mainland; one small file per lead
+variables: [APCP, TMAX, TMIN]
+levels: [surface, 2_m_above_ground]
+max_lead_hours: 240
+fields:
+  - {short_name: tp, level: surface, step_type: accum, source_unit: "kg m**-2", variable_id: precipitation, unit: mm}
+  - {short_name: tmax, level: heightAboveGround, step_type: max, source_unit: K, variable_id: air_temperature_max, unit: degC}
+  - {short_name: tmin, level: heightAboveGround, step_type: min, source_unit: K, variable_id: air_temperature_min, unit: degC}

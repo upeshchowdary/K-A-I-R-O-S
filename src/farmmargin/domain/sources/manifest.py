@@ -22,7 +22,7 @@ DateFormat = Literal["iso", "dd/mm/yyyy"]
 # Media types with a byte-signature check in infrastructure.providers.http.
 MediaType = Literal[
     "application/json", "text/csv", "application/pdf", "application/zip", "application/gzip",
-    "application/xml", "text/xml", "image/tiff",
+    "application/xml", "text/xml", "image/tiff", "application/octet-stream",
 ]  # fmt: skip
 # RFC 2606 / RFC 6761 names that can never resolve to a live provider.
 _RESERVED_SUFFIXES = (".invalid", ".test", ".example")

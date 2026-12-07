@@ -1,0 +1,9 @@
+# NOAA GFS 0.25-degree global grid: nodes at k * 0.25 deg (decoded probe 2026-12-07: Ni 1440, Nj 721,
+# first point 90N 0E globally; subregion files start at the requested box corner on the same nodes).
+# A location exactly midway between nodes is ambiguous and is never assigned to either.
+provider: noaa_gfs_0p25
+lat_step: "0.25"
+lon_step: "0.25"
+lat_origin: "0"
+lon_origin: "0"
+evidence: "ecCodes decode of NODD and NOMADS GRIB2 messages, cycle 2026120700 (artifacts/gfs/)"

@@ -1,0 +1,37 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# NOAA GFS 0.25 deg forecasts via the NOMADS GRIB filter (subregion, selected fields). Verified 2026-12-07,
+# see data/reference/weather/noaa_gfs_0p25.yaml. NOMADS limit: 120 hits/min per IP (NWS SCN 21-32); NWS
+# guidance: retry at >= 1 minute intervals. We run one request at a time, 10 per minute.
+schema_version: "1"
+source_id: noaa_gfs_0p25
+title: NOAA GFS 0.25-degree forecasts (precipitation, 2 m max/min temperature)
+authority: NOAA National Weather Service, NCEP (Global Forecast System)
+status: BLOCKED_EXTERNAL
+blockers:
+  - "Location coordinates await validation against official district and state boundaries (owner, 2026-12-07); the scheduled runner for GFS is not wired yet"
+owner: data-engineering
+license_ref: "NOAA GFS terms accepted by the owner 2026-12-06 for pilot development, subject to AVIO authorization; see data/reference/licences.yaml (noaa_gfs)"
+redistribution: UNKNOWN
+permitted_purposes: [weather_context, yield_modelling_covariates]
+egress_hosts: [nomads.ncep.noaa.gov]
+media_types: [application/octet-stream]
+max_bytes: 4194304
+fields:
+  - {name: init_time, kind: text, required: true}
+  - {name: start_step, kind: text, required: true}
+  - {name: end_step, kind: text, required: true}
+  - {name: short_name, kind: text, required: true}
+  - {name: level, kind: text, required: true}
+  - {name: step_type, kind: text, required: true}
+  - {name: value, kind: decimal, required: false}
+  - {name: unit, kind: text, required: true}
+  - {name: resolution, kind: decimal, required: true}
+  - {name: latitude, kind: decimal, unit: degree, required: true}
+  - {name: longitude, kind: decimal, unit: degree, required: true}
+natural_key: [latitude, longitude, short_name, start_step, end_step, init_time]
+refresh: daily
+stale_after_seconds: 129600  # provisional: a daily 00z cycle plus 12 h of publication margin
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 10
+last_verified_at: "2026-12-07T13:30:00Z"

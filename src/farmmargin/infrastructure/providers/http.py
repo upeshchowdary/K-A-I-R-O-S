@@ -27,6 +27,8 @@ _SIGNATURES: dict[str, Callable[[bytes], bool]] = {
     "application/gzip": lambda b: b.startswith(b"\x1f\x8b"),
     "image/tiff": lambda b: b[:4] in (b"II*\x00", b"MM\x00*"),
     "text/csv": lambda b: _utf8_text(b),
+    # Generic binary is accepted only as a GRIB2 stream (magic "GRIB", edition 2).
+    "application/octet-stream": lambda b: b.startswith(b"GRIB") and b[7:8] == b"\x02",
 }
 _RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504}
 
