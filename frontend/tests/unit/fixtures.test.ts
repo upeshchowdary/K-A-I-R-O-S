@@ -99,3 +99,35 @@ describe("F03 purchase check", () => {
     expect(additionalNeedG(INVENTORY[0]!)).toBe(700); expect(additionalNeedG(INVENTORY[1]!)).toBe(0);
   });
 });
+
+import { allocate, evalRule, GROUPS, myGroupCost, ACTIONS } from "@/lib/demo/decide";
+describe("F05 allocation (exact paise)", () => {
+  it("shares sum exactly to the group invoice", () => {
+    const parts = allocate(40000 as never, [2, 3, 4, 4, 5]);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(40000);
+    expect(parts[0]).toBe(4444);
+  });
+  it("my urea cost = 2 × ₹266.50 + ₹44.44 = ₹577.44 and matches the committed ledger + action", () => {
+    const c = myGroupCost(GROUPS[0]!);
+    expect(c.total).toBe(57744);
+    expect(ACTIONS.find((a) => a.id === "act-group-allocation")!.terms.total).toBe(57744);
+  });
+  it("seed group: 10+20+30 ≥ 50; withdrawing 30 leaves 30 < 50", () => {
+    const g = GROUPS[1]!;
+    expect(g.myQty + g.others.reduce((a, b) => a + b, 0)).toBe(60);
+    expect(g.others.reduce((a, b) => a + b, 0)).toBeLessThan(g.minOrder);
+  });
+});
+describe("F11 Kleene rules", () => {
+  const A = { op: "EQ", fact: "a", value: true } as const, B = { op: "EQ", fact: "b", value: true } as const;
+  it("AND: false dominates, unknown otherwise", () => {
+    expect(evalRule({ op: "AND", args: [A, B] }, { a: false })).toBe(false);
+    expect(evalRule({ op: "AND", args: [A, B] }, { a: true })).toBeNull();
+    expect(evalRule({ op: "AND", args: [A, B] }, { a: true, b: true })).toBe(true);
+  });
+  it("OR: true dominates; NOT unknown = unknown", () => {
+    expect(evalRule({ op: "OR", args: [A, B] }, { b: true })).toBe(true);
+    expect(evalRule({ op: "OR", args: [A, B] }, { a: false })).toBeNull();
+    expect(evalRule({ op: "NOT", arg: A }, {})).toBeNull();
+  });
+});

@@ -14,6 +14,7 @@ import * as farm from "@/lib/demo/farm";
 import * as money from "@/lib/demo/money";
 import * as mk from "@/lib/demo/markets";
 import * as inp from "@/lib/demo/inputs";
+import * as dc from "@/lib/demo/decide";
 import { NOTIFICATIONS } from "@/lib/demo/notifications";
 import { FIELD_GEOMETRY, CONTEXT_PLOTS, CANAL_POLYGON } from "@/lib/demo/geo.generated";
 
@@ -96,12 +97,15 @@ const demoAdapter = {
   PRODUCTS: inp.PRODUCTS, INVENTORY: inp.INVENTORY, SAMPLE_DOCS: inp.SAMPLE_DOCS, QUOTES: inp.QUOTES,
   checkPurchase: inp.checkPurchase, deliveredPerKg: inp.deliveredPerKg, additionalNeedG: inp.additionalNeedG,
   NOTIFICATIONS, WEATHER_CELL: farm.WEATHER_CELL, DEMO_ASOF,
+  SCENARIOS: dc.SCENARIOS, GROUPS: dc.GROUPS, allocate: dc.allocate, myGroupCost: dc.myGroupCost, GUIDANCE: dc.GUIDANCE,
+  SCHEMES: dc.SCHEMES, FACT_LABELS: dc.FACT_LABELS, evalRule: dc.evalRule, ACTIONS: dc.ACTIONS, NEXT_STATES: dc.NEXT, termsHash: dc.termsHash, ASK_SCRIPTS: dc.ASK_SCRIPTS,
 };
 export type Catalog = typeof demoAdapter;
 export const catalog: Catalog = demoAdapter; // for non-component helpers
 export function useCatalog(): Catalog { return demoAdapter; }
 export type { HarvestOption } from "@/lib/demo/markets";
 export type { SampleDoc } from "@/lib/demo/inputs";
+export type { Scenario, ScenarioOption, Group, Guidance, Scheme, DemoAction, Rule, Tri } from "@/lib/demo/decide";
 
 /** Season to report money for: the farm's season with the most recent actual sale (falls back to the selected season). */
 export function useReportingSeason(): string {

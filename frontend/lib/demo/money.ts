@@ -46,7 +46,7 @@ export const LEDGER_SEED: LedgerEntry[] = [
   // ---- Rabi 2026–27 actuals so far + group commitment
   e({ id: "led-r1", seasonId: "ssn-rabi-2026", date: "2026-10-06", kind: "expense", basis: "actual", category: "inputs", r: 2400, qty: 40, unit: "kg", proof: "verified-receipt", status: "posted", description: { en: "Seed, MTU 1010", te: "విత్తనం, MTU 1010", hi: "बीज, MTU 1010" } }),
   e({ id: "led-r2", seasonId: "ssn-rabi-2026", date: "2026-11-02", kind: "expense", basis: "actual", category: "labour", r: 6000, proof: "reported", status: "posted", description: { en: "Transplanting labour", te: "నాట్లు కూలీ", hi: "रोपाई मज़दूरी" } }),
-  e({ id: "led-r3", seasonId: "ssn-rabi-2026", date: "2026-12-14", kind: "expense", basis: "committed", category: "inputs", r: 2670, qty: 90, unit: "kg", proof: "none", status: "posted", description: { en: "Urea via group purchase (committed, demo)", te: "సమూహ కొనుగోలు ద్వారా యూరియా (నిబద్ధత, డెమో)", hi: "समूह खरीद से यूरिया (प्रतिबद्ध, डेमो)" } }),
+  e({ id: "led-r3", seasonId: "ssn-rabi-2026", date: "2026-12-14", kind: "expense", basis: "committed", category: "inputs", r: 577.44, qty: 90, unit: "kg", proof: "none", status: "posted", description: { en: "Urea via group purchase, 2 bags incl. delivery share (committed, demo)", te: "సమూహ కొనుగోలు ద్వారా యూరియా (నిబద్ధత, డెమో)", hi: "समूह खरीद से यूरिया (प्रतिबद्ध, डेमो)" } }),
 ];
 
 /** Entries that count toward a basis total: reversed originals + their reversals cancel exactly. */
