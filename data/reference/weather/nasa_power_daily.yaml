@@ -1,0 +1,15 @@
+# Reviewed NASA POWER request configuration and parameter meanings (CD-P03-03).
+# Evidence: one read-only probe on 2026-12-06 (artifacts/p03_03_power_probe.json): POWER Daily API
+# v2.10.5, time_standard LST, fill_value -999.0, units PRECTOTCORR "mm/day", T2M_MAX and T2M_MIN "C".
+# A parameter is added only after its returned unit and meaning have been checked the same way.
+source_id: nasa_power_daily
+request:
+  base_url: https://power.larc.nasa.gov/api/temporal/daily/point
+  community: AG
+  time_standard: LST
+  fill_value: "-999.0"
+  product_class: REANALYSIS  # header sources GEOSIT + POWER: assimilated model output, not stations
+variables:
+  - {source_name: PRECTOTCORR, source_unit: mm/day, variable_id: precipitation, unit: mm/day, aggregation: DAILY_TOTAL}
+  - {source_name: T2M_MAX, source_unit: C, variable_id: air_temperature_max, unit: degC, aggregation: DAILY_MAX}
+  - {source_name: T2M_MIN, source_unit: C, variable_id: air_temperature_min, unit: degC, aggregation: DAILY_MIN}

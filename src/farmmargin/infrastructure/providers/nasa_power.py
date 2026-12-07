@@ -14,9 +14,11 @@ import re
 from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlencode
 
+import yaml
 from pydantic import Field
 
 from farmmargin.core.numeric import StrictModel
@@ -51,6 +53,26 @@ def _decimal_text(value: Any) -> str:
     if isinstance(value, bool) or not isinstance(value, Decimal):
         raise SourceFetchError("CONTENT_REJECTED", "Non-numeric value in a numeric field")
     return format(value, "f")
+
+
+class PowerConfig(StrictModel):
+    """Reviewed request settings and parameter meanings (data/reference/weather/*.yaml)."""
+
+    source_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{2,63}$")]
+    request: PowerRequestConfig
+    variables: tuple[WeatherVariable, ...] = Field(min_length=1)
+
+
+def load_power_config(path: Path) -> PowerConfig:
+    """YAML is read with floats refused: the fill value must be quoted so it stays exact."""
+    raw = yaml.safe_load(path.read_text("utf-8"))
+    if not isinstance(raw, dict) or not isinstance(raw.get("request"), dict):
+        raise ValueError("POWER config needs a request mapping")
+    if isinstance(raw["request"].get("fill_value"), float):
+        raise ValueError("Quote the fill value; floats are not exact")
+    raw["request"]["fill_value"] = Decimal(str(raw["request"].get("fill_value")))
+    raw["variables"] = tuple(raw.get("variables") or ())
+    return PowerConfig.model_validate(raw)
 
 
 class NasaPowerAdapter:

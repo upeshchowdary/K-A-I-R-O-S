@@ -9,7 +9,7 @@ title: NASA POWER daily point data (historical weather covariates)
 authority: NASA Langley Research Center, Prediction Of Worldwide Energy Resources (POWER) project
 status: BLOCKED_EXTERNAL
 blockers:
-  - "No verified location registry yet (market coordinates with provenance; CD-P03-03 location work)"
+  - "Owner has not confirmed the market coordinate sources (DoP pincode directory, Wikidata; 146 IN-AP markets VERIFIED, data/reference/locations/), and the scheduled runner is CD-P03-05"
 owner: data-engineering
 license_ref: "NASA POWER terms accepted by the owner 2026-12-06 for pilot development, subject to AVIO authorization; attribution and notification request in data/reference/licences.yaml"
 redistribution: UNKNOWN
