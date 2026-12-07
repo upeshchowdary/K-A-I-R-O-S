@@ -152,6 +152,8 @@ def main(harvest: Path, national: Path, state_id: str) -> int:
     eras = yaml.safe_load((REF / "admin" / f"{state_id}-district-eras.yaml").read_text("utf-8"))
     gazette_checked: list[str] = []
     for note in eras.get("notifications", []):
+        if note.get("status") != "DOCUMENTED":  # reported-only notices are never enforced
+            continue
         heads = {fold(m).split()[0] for m in note["mandals"]}
         for item in registry:
             head = item["market_id"].rsplit(".", 1)[-1].split("-")[0]

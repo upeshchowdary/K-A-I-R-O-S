@@ -37,7 +37,24 @@ notifications:
     effective_from: "2025-12-31"
     district: IN-AP.markapuram
     from_district: IN-AP.prakasam
+    status: DOCUMENTED  # primary gazette copy on file (url above)
     mandals: [Giddalur, Bestavaripeta, Racherla, Komarolu, Cumbum, Ardhaveedu, Markapuram, Tarlupadu,
               Yerragondapalem, Pullalacheruvu, Tripuranthakam, Dornala, Peddaaraveedu, Podili,
               Konakanamitla, Hanumanthunipadu, Veligandla, Kanigiri, Pedacherlopalle,
               Chandrasekharapuram, Pamur]
+  - id: "G.O.Ms.No.517 Revenue (Lands-IV) (reported)"
+    title: Formation of new district Polavaram, HQ Rampachodavaram
+    status: REPORTED  # primary gazette copy NOT on file; number and mandals from news reports only
+    reported_by: https://www.deccanchronicle.com/southern-states/andhra-pradesh/ap-issues-go-creating-polavaram-district-with-rampachodavaram-as-headquarters-1927331
+    official_presence: >-
+      https://polavaram.ap.gov.in/ (read 2026-12-07) operates as "Polavaram District" with revenue divisions
+      Rampachodavaram and Chinturu and states 12 mandals; its mandal page cites G.O.Ms.No.180 of 2022 and its
+      "About District" text describes Araku, so it is not used as evidence of the formation details.
+    effective_from: "2025-12-31"
+    district: IN-AP.polavaram
+    from_district: IN-AP.alluri-sitharama-raju
+    mandals_reported: [Rampachodavaram, Devipatnam, Y. Ramavaram, Gangavaram, Maredumilli, Rajavommangi,
+                       Addateegala, Gurthedu, Yetapaka, Chinturu, Kunavaram, Vara Ramachandrapuram]
+discrepancies:
+  - "LGD Districts on data.gov.in (updated 2026-12-07) lists 26 AP districts: Markapuram and Polavaram are not in LGD yet."
+  - "Some Dec 2025 news reported a 29-district plan (incl. Madanapalle); official portals on 2026-12-07 show Annamayya operating and no Madanapalle district portal. The register keeps 28."

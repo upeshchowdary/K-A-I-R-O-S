@@ -31,9 +31,12 @@ T = datetime(2026, 12, 6, tzinfo=UTC)
 D = Decimal
 
 
-def claim(source: str, lat: str, lon: str, precision: int = 500) -> CoordinateClaim:
-    return CoordinateClaim(source=source, reference=f"{source}:ref", lat=D(lat), lon=D(lon),
-                           precision_m=precision, retrieved_at=T)  # fmt: skip
+def claim(
+    source: str, lat: str, lon: str, precision: int = 500, kind: str = "POST_OFFICE"
+) -> CoordinateClaim:
+    return CoordinateClaim.model_validate(dict(
+        source=source, reference=f"{source}:ref", kind=kind, lat=D(lat), lon=D(lon),
+        precision_m=precision, retrieved_at=T))  # fmt: skip
 
 
 def test_grid_cells_match_the_probe() -> None:
@@ -63,14 +66,31 @@ def test_market_verification_needs_agreeing_independent_sources() -> None:
 
 def test_farm_and_proxy_rules() -> None:
     farm = dict(location_id="farm:7f3a", kind="FARM_POINT", name="Field 1",
-                admin_scope="IN-AP.guntur", claims=(claim("farmer", "16.31", "80.44", 10),),
-                status="OWNER_PROVIDED", lat=D("16.31"), lon=D("80.44"), precision_m=10)  # fmt: skip
+                admin_scope="IN-AP.guntur",
+                claims=(claim("farmer", "16.31", "80.44", 10, "FARM_POINT"),),
+                status="OWNER_PROVIDED", represents="FARM", lat=D("16.31"), lon=D("80.44"),
+                precision_m=10)  # fmt: skip
     Location.model_validate(farm)
+    with pytest.raises(ValidationError, match="represents"):
+        Location.model_validate({**farm, "represents": "MARKET_TOWN"})
     with pytest.raises(ValidationError, match="owner-provided"):
         Location.model_validate({**farm, "status": "VERIFIED"})
     proxy = Location.model_validate({**farm, "location_id": "IN-AP.guntur.proxy",
-                                     "kind": "REGIONAL_PROXY", "status": "UNVERIFIED"})  # fmt: skip
+                                     "kind": "REGIONAL_PROXY", "status": "UNVERIFIED",
+                                     "represents": "REGION"})  # fmt: skip
     assert proxy.is_proxy
+
+
+def test_post_office_and_settlement_points_only_ever_mean_the_market_town() -> None:
+    town = resolve_market("IN-AP.mkt.t", "T", "IN-AP.guntur",
+                          [claim("dop", "16.31", "80.44"),
+                           claim("wd", "16.31", "80.44", kind="SETTLEMENT_POINT")],
+                          tolerance_m=1000)  # fmt: skip
+    assert (town.status, town.represents) == ("VERIFIED", "MARKET_TOWN")
+    yard = resolve_market("IN-AP.mkt.y", "Y", "IN-AP.guntur",
+                          [claim("survey", "16.3101", "80.4401", 20, "MARKET_EXACT"),
+                           claim("dop", "16.31", "80.44")], tolerance_m=1000)  # fmt: skip
+    assert yard.represents == "MARKET_EXACT"  # the most precise claim is a yard-level point
 
 
 def test_requests_are_deduplicated_per_cell_and_skip_unusable_locations() -> None:

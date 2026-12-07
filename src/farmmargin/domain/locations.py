@@ -25,6 +25,17 @@ from farmmargin.core.numeric import StrictModel
 LocationKind = Literal["FARM_POINT", "FIELD_POLYGON", "MARKET", "REGIONAL_PROXY"]
 Verification = Literal["OWNER_PROVIDED", "VERIFIED", "UNVERIFIED", "CONFLICT"]
 LocationId = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$")]
+# What a claimed point actually is. These are different facts and never interchangeable: a post
+# office or a village point stands for a town, not a market yard; a grid cell is a provider's.
+CoordinateKind = Literal[
+    "MARKET_EXACT",
+    "POST_OFFICE",
+    "SETTLEMENT_POINT",
+    "ADMIN_CENTROID",
+    "FARM_POINT",
+]
+# What a resolved location's coordinate represents.
+Represents = Literal["MARKET_EXACT", "MARKET_TOWN", "FARM", "REGION"]
 EARTH_RADIUS_M = 6_371_008.8  # IUGG mean radius; used only for agreement checks, not areas
 
 
@@ -33,6 +44,7 @@ class CoordinateClaim(StrictModel):
 
     source: NonEmpty  # e.g. "dop_pincode_directory@2.2.0", "osm_nominatim", "farmer"
     reference: NonEmpty  # record or URL the claim came from
+    kind: CoordinateKind
     lat: Decimal = Field(ge=-90, le=90)
     lon: Decimal = Field(ge=-180, le=180)
     precision_m: int = Field(gt=0)  # how far the claimed point may be from the real place
@@ -46,12 +58,17 @@ class Location(StrictModel):
     admin_scope: NonEmpty  # e.g. "IN-AP.guntur"; for proxies, the region they stand in for
     claims: tuple[CoordinateClaim, ...] = Field(min_length=1)
     status: Verification
+    represents: Represents
     lat: Decimal = Field(ge=-90, le=90)
     lon: Decimal = Field(ge=-180, le=180)
     precision_m: int = Field(gt=0)
 
     @model_validator(mode="after")
     def consistent(self) -> "Location":
+        expected = {"FARM_POINT": ("FARM",), "FIELD_POLYGON": ("FARM",),
+                    "MARKET": ("MARKET_EXACT", "MARKET_TOWN"), "REGIONAL_PROXY": ("REGION",)}  # fmt: skip
+        if self.represents not in expected[self.kind]:
+            raise ValueError("Location kind and what its coordinate represents disagree")
         if self.kind in ("FARM_POINT", "FIELD_POLYGON") and self.status == "VERIFIED":
             raise ValueError("Farm coordinates are owner-provided, not externally verified")
         if self.kind == "MARKET" and self.status == "OWNER_PROVIDED":
@@ -93,9 +110,11 @@ def resolve_market(
     status: Verification = (
         "CONFLICT" if not agree else "VERIFIED" if len(ordered) >= min_sources else "UNVERIFIED"
     )
+    # Only a yard-level claim makes the location the market itself; otherwise it is the town.
+    represents: Represents = "MARKET_EXACT" if best.kind == "MARKET_EXACT" else "MARKET_TOWN"
     return Location(location_id=location_id, kind="MARKET", name=name, admin_scope=admin_scope,
-                    claims=ordered, status=status, lat=best.lat, lon=best.lon,
-                    precision_m=max(c.precision_m for c in ordered))  # fmt: skip
+                    claims=ordered, status=status, represents=represents, lat=best.lat,
+                    lon=best.lon, precision_m=max(c.precision_m for c in ordered))  # fmt: skip
 
 
 class GridSpec(StrictModel):

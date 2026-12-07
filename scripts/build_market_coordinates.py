@@ -157,7 +157,7 @@ def main() -> None:
                 continue
             (best,) = chosen.values()
             claims[source] = (CoordinateClaim(
-                source=source, reference=best.reference, lat=best.lat, lon=best.lon,
+                source=source, reference=best.reference, kind=rule["kind"], lat=best.lat, lon=best.lon,
                 precision_m=int(rule["precision_m"]),
                 retrieved_at=datetime.fromisoformat(retrieved[best.reference]),
             ), best)  # fmt: skip

@@ -1,5 +1,22 @@
 # Agent State
 
+## Owner decisions 2026-12-07 (second round) and progress
+
+- **India-WRIS:** do not ingest, bulk-download, persist or redistribute boundary or Census layers until licensing is established. The permission request is drafted in `docs/drafts/india-wris-permission-request.md` and must NOT be sent without owner approval.
+- **Boundary sources:** evaluated in `docs/reviews/IN-AP-boundaries-and-coordinates.md`.
+  - LGD is adopted for codes and mandals (26 districts; the 2025 districts are not in LGD yet).
+  - G.O.Ms.No.524 is documented; Polavaram is reported only.
+  - geoBoundaries is the 2021 vintage, usable for historical validation only.
+  - NWDP has no licence terms.
+  - The OSM check is deferred (Overpass down).
+  - Survey of India terms need a person.
+  - Point-in-polygon validation is still blocked, so the weather manifests stay BLOCKED.
+- **Versioned districts:** `domain/admin.py` and `IN-AP-admin-history.yaml` (13/26/28 versions with evidence status). Coordinate kinds and `represents` are enforced.
+- **Quarantine:** 17 conflicts stay quarantined; none is explained by restructuring. The 391 reversed DoP records are rejected, with evidence and 4 leads that are not promoted.
+- **GFS:** forecast model and adapter done (53a79f8). Live smoke passed.
+- **CD-P03-05:** `docs/operations/ingestion-scheduling.md` covers free schedulers, the pgpass/secret-store password, and recovery.
+- **Mapping:** final approval for 55ab917a… stays pending owner review. The verifier re-run on 2026-12-07 gave an unchanged hash.
+
 ## Branch layout and CD-P03-05 weather runner (2026-12-07)
 
 - **Branches:**

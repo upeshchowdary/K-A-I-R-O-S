@@ -171,7 +171,9 @@ def test_registry_agrees_with_official_notifications_and_eras() -> None:
     assert starts == sorted(starts) and eras["eras"][-1]["effective_to"] is None
     registry = yaml.safe_load((REF / "markets" / "IN-AP.yaml").read_text(encoding="utf-8"))
     current = {m["market_id"]: m["current_district"] for m in registry["markets"]}
-    (go524,) = eras["notifications"]  # Markapuram, in force 31 Dec 2025
+    notes = {n["district"]: n for n in eras["notifications"]}
+    go524 = notes["IN-AP.markapuram"]  # Markapuram, in force 31 Dec 2025 (gazette on file)
+    assert go524["status"] == "DOCUMENTED" and notes["IN-AP.polavaram"]["status"] == "REPORTED"
     assert go524["effective_from"] == "2025-12-31" and len(go524["mandals"]) == 21
     for name in ("cumbum", "giddalur", "kanigiri", "markapur", "podili", "yerragondapalem"):
         assert current[f"IN-AP.mkt.{name}-apmc"] == go524["district"]

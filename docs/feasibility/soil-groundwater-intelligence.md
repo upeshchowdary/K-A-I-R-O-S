@@ -85,3 +85,32 @@
 - a regional estimate shown as a field measurement;
 - a guaranteed borewell, or any statement of borewell yield;
 - use of a private or undocumented API without written permission.
+
+## 4. Research update (2026-12-07): evidence classes, legal use, suitability
+
+**Every soil or groundwater value carries exactly one evidence class.** Classes are never merged, and none is shown as another:
+
+| Class | Examples | May be shown as |
+|---|---|---|
+| LAB_MEASURED | Soil Health Card or lab report for the farmer's own field (uploaded with consent, confirmed) | That field's measured value, with test date and lab |
+| FIELD_OBSERVED | A farmer's or agronomist's own observation or reading | An observation, with who and when |
+| REGIONAL_OBSERVED | CGWB well levels (point stations), district groundwater categories | Values at a station or for a region, with distance and aquifer; never "your borewell" |
+| MODELLED | SoilGrids 250 m priors, satellite wetness indices, our interpolations | An estimate with interval, support (250 m, 9 km, district) and model card; never "your soil" |
+
+**Licensing status:**
+- **SoilGrids 2.0:** CC-BY 4.0. Verified 2026-12-06 and owner-accepted for pilot development. Legally usable now. Scientifically a weak prior: very wide 90% intervals, and nulls at some AP points.
+- **Soil Health Card:** no open soil-test values. Field values only through farmer uploads with consent. Nothing is scraped.
+- **CGWB groundwater levels (via India-WRIS):**
+  - The 2013 Hydro-Meteorological Data Dissemination Policy allows free download of unclassified CGWB/CWC data by registered users, with source acknowledgement.
+  - India-WRIS-specific terms were not found.
+  - Commercial-use conditions are unclear.
+  - Decision: **not enabled.** The permission request in `docs/drafts/india-wris-permission-request.md` should be extended to the groundwater level dataset before sending.
+- **NWIC/NWDP datasets:** "Other (Open)" with no terms. Same treatment.
+- **AP Groundwater Dept / APWRIMS:** no public time series or terms. Needs a data-sharing agreement (AVIO).
+
+**Scientific suitability:**
+- Station levels support regional depth-to-water with intervals, only within the same aquifer.
+- Borewell yield or availability is never inferred.
+- Point-in-time reads (`available_at`) apply to every class, so models train only on what was known at the time.
+
+**Next independent step, needing no new rights:** a SoilGrids adapter that keeps quantiles as uncertainty and nulls as missing. It waits only for the owner's go-ahead on Phase A of this study.

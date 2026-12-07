@@ -11,6 +11,7 @@ sources:
   dop_pincode_directory:
     # Official: Department of Posts, "All India Pincode Directory till last month" on data.gov.in (GODL-India).
     resource: 5c2f62fe-5afa-4119-a499-fec9d604d5bd
+    kind: POST_OFFICE  # a post office point, standing for the market town
     version: "2.2.0"
     # A post office stands for the market town, not the yard itself: the claim may be up to 5 km off.
     precision_m: 5000
@@ -18,6 +19,7 @@ sources:
     require_district: false
   wikidata:
     # Community source (CC0), used only as an independent cross-check, never alone.
+    kind: SETTLEMENT_POINT  # a village or town point, standing for the market town
     precision_m: 5000
     # Wikidata states current districts, so a candidate in another district is refused.
     require_district: true
