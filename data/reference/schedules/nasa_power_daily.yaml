@@ -15,3 +15,5 @@ manifest: data/manifests/nasa_power_daily.yaml
 registries:
   - claims: data/reference/locations/IN-AP.market-claims.jsonl
     rules: data/reference/locations/market_coordinate_rules.yaml
+    # Required: a market is planned only when its boundary check decision is PASS.
+    boundary_checks: data/reference/locations/IN-AP.boundary-checks.json

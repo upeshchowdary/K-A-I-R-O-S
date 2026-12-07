@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-07 (third round): owner delegates decisions; personal project
+
+- This is the owner's **personal project**, not AVIO's. Compare the options and pick the best; ask only for actions that need the owner's own identity or accounts, and for the mapping approval (55ab917a…, still pending).
+- **Boundaries:** OpenStreetMap was chosen (current 28 districts, ODbL). India-WRIS is shelved.
+  - All 146 VERIFIED markets PASS the district-polygon check. The 17 conflicts stay HELD.
+  - The NASA POWER manifest is ENABLED (runs only when started by the owner).
+- **Next:** wire GFS into the runner; SoilGrids adapter (Phase A, CC-BY accepted).
+
 ## Owner decisions 2026-12-07 (second round) and progress
 
 - **India-WRIS:** do not ingest, bulk-download, persist or redistribute boundary or Census layers until licensing is established. The permission request is drafted in `docs/drafts/india-wris-permission-request.md` and must NOT be sent without owner approval.

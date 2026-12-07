@@ -48,6 +48,7 @@ DEFAULT_SCHEDULE = ROOT / "data/reference/schedules/nasa_power_daily.yaml"
 class Registry(StrictModel):
     claims: Path
     rules: Path
+    boundary_checks: Path
 
 
 class Schedule(StrictModel):
@@ -65,7 +66,8 @@ def load_schedule(path: Path) -> Schedule:
     return schedule.model_copy(update={
         "grid": ROOT / schedule.grid, "request_config": ROOT / schedule.request_config,
         "manifest": ROOT / schedule.manifest,
-        "registries": tuple(Registry(claims=ROOT / r.claims, rules=ROOT / r.rules)
+        "registries": tuple(Registry(claims=ROOT / r.claims, rules=ROOT / r.rules,
+                                     boundary_checks=ROOT / r.boundary_checks)
                             for r in schedule.registries),
     })  # fmt: skip
 
@@ -74,9 +76,14 @@ def locations(schedule: Schedule) -> tuple[Location, ...]:
     found: dict[str, Location] = {}
     for registry in schedule.registries:
         rules = yaml.safe_load(registry.rules.read_text("utf-8"))
+        checks = json.loads(registry.boundary_checks.read_text("utf-8"))["markets"]
         for location in resolve_claims(registry.claims, int(rules["tolerance_m"])):
             if location.location_id in found:
                 raise ValueError("A location ID appears in two registries")
+            check = checks.get(location.location_id, {})
+            if location.status == "VERIFIED" and check.get("decision") != "PASS":
+                # Fail closed: no boundary check, or a failed one, keeps the market out of requests.
+                location = location.model_copy(update={"status": "CONFLICT"})
             found[location.location_id] = location
     return tuple(found[k] for k in sorted(found))
 

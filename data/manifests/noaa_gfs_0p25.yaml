@@ -10,7 +10,7 @@ status: BLOCKED_EXTERNAL
 blockers:
   - "Location coordinates await validation against official district and state boundaries (owner, 2026-12-07); the scheduled runner for GFS is not wired yet"
 owner: data-engineering
-license_ref: "NOAA GFS terms accepted by the owner 2026-12-06 for pilot development, subject to AVIO authorization; see data/reference/licences.yaml (noaa_gfs)"
+license_ref: "NOAA GFS terms accepted by the owner 2026-12-06 for pilot development (owner's personal project); see data/reference/licences.yaml (noaa_gfs)"
 redistribution: UNKNOWN
 permitted_purposes: [weather_context, yield_modelling_covariates]
 egress_hosts: [nomads.ncep.noaa.gov]

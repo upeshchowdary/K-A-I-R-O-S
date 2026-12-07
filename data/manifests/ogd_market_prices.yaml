@@ -11,8 +11,8 @@ blockers:
   - "No reviewed state/district/market/crop/variety/grade alias tables for the pilot region yet; every row would be UNMAPPED_ALIAS"
 owner: data-engineering
 # GODL-India accepted by the project owner on 2026-12-06 for the AVIO FarmMargin AI pilot, subject to the
-# dataset's applicable conditions and company authorization. Attribution is required wherever data is shown.
-license_ref: "Government Open Data License - India; accepted 2026-12-06 for the pilot, subject to dataset conditions and company authorization; attribution: AGMARKNET / DMI via data.gov.in"
+# dataset's applicable conditions. Attribution is required wherever data is shown.
+license_ref: "Government Open Data License - India; accepted 2026-12-06 for the pilot, subject to dataset conditions (owner's personal project); attribution: AGMARKNET / DMI via data.gov.in"
 redistribution: UNKNOWN  # raw-row redistribution not needed for the pilot; decide per dataset conditions
 permitted_purposes: [price_forecasting, market_comparison]
 egress_hosts: [api.data.gov.in]

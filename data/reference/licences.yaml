@@ -1,19 +1,19 @@
 # Licence register for external data sources (owner-accepted terms; records rights, never grants them).
 # Every quote was read from the cited page on the access date. NOT_FOUND = the pages read do not say;
-# it is never filled from memory. Owner acceptance does not replace AVIO authorization.
+# it is never filled from memory. This is the owner's personal project; the owner is the accepting party.
 schema_version: "1"
 sources:
   - source_ids: [ogd_market_prices]
     dataset: AGMARKNET variety-wise daily prices via data.gov.in (resource 35985678-0d79-46b4-9ed6-6f13308a1d24)
     licence: Government Open Data License - India (GODL)
-    owner_acceptance: {date: "2026-12-06", scope: "AVIO FarmMargin AI pilot, subject to dataset conditions and company authorization"}
+    owner_acceptance: {date: "2026-12-06", scope: "AVIO FarmMargin AI pilot (owner's personal project), subject to dataset conditions"}
     attribution: "AGMARKNET / DMI via data.gov.in"
     redistribution: UNKNOWN
     accessed: "2026-12-06"
   - source_ids: [nasa_power_daily]
     dataset: NASA POWER Daily API (header api.version v2.10.5; "POWER Data v10" release notice on /docs/)
     licence: NOT_FOUND  # no licence name on the pages read; the homepage calls the data "free"
-    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development (owner's personal project)"}
     attribution: >-
       The data was obtained from National Aeronautics and Space Administration (NASA) Langley Research
       Center's Prediction Of Worldwide Energy Resources (POWER) project funded through the NASA Earth
@@ -25,7 +25,7 @@ sources:
   - source_ids: [soilgrids]
     dataset: SoilGrids250m version 2.0 (ISRIC)
     licence: CC-BY 4.0  # ISRIC data policy: SoilGrids "may be freely distributed by ISRIC under a CC-BY 4.0 licence"
-    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development (owner's personal project)"}
     attribution: >-
       Poggio, L., de Sousa, L. M., Batjes, N. H., Heuvelink, G. B. M., Kempen, B., Ribeiro, E., and
       Rossiter, D.: SoilGrids 2.0: producing soil information for the globe with quantified spatial
@@ -37,7 +37,7 @@ sources:
   - source_ids: [chirps]
     dataset: CHIRPS v2 (CHC, UCSB); "Production of CHIRPS v2 will end after December 2026"; "CHIRPS v3 is now available"
     licence: Public domain (CC0-style waiver)  # "CHIRPS data is in the public domain as registered with Creative Commons."
-    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development (owner's personal project)"}
     attribution: NOT_FOUND  # page links https://www.nature.com/articles/sdata201566; cite it once read
     redistribution: "Public domain"
     evidence: [https://www.chc.ucsb.edu/data/chirps]
@@ -47,7 +47,7 @@ sources:
   - source_ids: [noaa_gfs]
     dataset: NOAA GFS 0.25 deg (NCEI/NODD; NOMADS v2.3.29)
     licence: NOT_FOUND for GFS files  # NWS web pages: public domain unless noted otherwise
-    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development (owner's personal project)"}
     attribution: "Do not claim as own, imply NOAA/NWS endorsement, or present modified content as official (weather.gov disclaimer)"
     redistribution: "NWS information may be used without charge for any lawful purpose (weather.gov disclaimer)"
     evidence: [https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast, https://www.weather.gov/disclaimer]
@@ -69,4 +69,21 @@ sources:
     redistribution: "Public domain (CC0)"
     evidence: [https://www.wikidata.org/wiki/Wikidata:Licensing]
     use: Independent community cross-check of official coordinates; never the only source of a VERIFIED location
+    accessed: "2026-12-07"
+  - source_ids: [openstreetmap_boundaries]
+    dataset: OpenStreetMap administrative boundary relations (admin_level 5, Andhra Pradesh), via the OSM API 0.6 and an Overpass tags listing
+    licence: ODbL 1.0  # openstreetmap.org/copyright
+    owner_acceptance: {date: "2026-12-07", scope: "current district polygons for location validation (owner's personal project; option chosen by comparison under the owner's delegation)"}
+    attribution: "(c) OpenStreetMap contributors"
+    redistribution: "ODbL share-alike applies to a publicly used derivative database; derived boundary checks carry the ODbL notice and stay separate from other licences"
+    evidence: [https://www.openstreetmap.org/copyright]
+    vintage: "Overpass timestamp_osm_base 2026-12-07T13:29:20Z; all 28 current districts incl. Markapuram and Polavaram"
+    accessed: "2026-12-07"
+  - source_ids: [lgd_districts, lgd_subdistricts]
+    dataset: Local Government Directory Districts and Sub-Districts via data.gov.in (resources 37231365-78ba-44d5-ac22-3deec40b9197, 6be51a29-876a-403a-a6da-42fde795e751)
+    licence: Government Open Data License - India (GODL)
+    owner_acceptance: {date: "2026-12-07", scope: "official district codes and mandal membership (owner's personal project)"}
+    attribution: "Local Government Directory, Ministry of Panchayati Raj, via data.gov.in"
+    redistribution: UNKNOWN
+    vintage: "updated 2026-12-07; 26 AP districts (LGD has not added the 2025 districts)"
     accessed: "2026-12-07"

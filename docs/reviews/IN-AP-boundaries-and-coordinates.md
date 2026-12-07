@@ -8,7 +8,7 @@ Evidence is in `artifacts/` (git-ignored); hashes and sources are given inline. 
 |---|---|---|---|
 | **LGD Districts and Sub-Districts** (data.gov.in resources 37231365-…, 6be51a29-…) | GODL via data.gov.in | Updated 2026-12-07; **26 AP districts, 679 mandals**; no geometry | **Adopted** for official codes and mandal→district membership in the 26-district configuration. LGD has **not** added Markapuram or Polavaram. |
 | **AP gazette / G.O.s** | Government publication | G.O.Ms.No.524 (Markapuram, 30.12.2025, gazette PDF on file) | **Adopted** as DOCUMENTED. Polavaram's G.O.Ms.No.517 is REPORTED only (news), with no gazette copy. |
-| Survey of India online maps | Terms are rendered by JavaScript; not readable by our tools | — | **Not adopted.** Needs a person to read the terms and register (owner/AVIO). |
+| Survey of India online maps | Terms are rendered by JavaScript; not readable by our tools | — | **Not adopted.** Needs a person to read the terms and register (owner). |
 | geoBoundaries IND ADM2 | ODbL 1.0 (source: Pathways Data, LGD) | `boundaryYearRepresented` **2021**; build date Nov 2026 | Historical era only (13 pre-2022 AP districts). Must never establish current membership. |
 | National Water Data Portal "District Boundary" | "Other (Open)" with no URL or terms | Modified 2025-05 (before the 2025 districts) | **Not adopted** until the licence is clarified. |
 | OpenStreetMap (ODbL) | ODbL 1.0 | Not checked: both Overpass endpoints failed on 2026-12-07 (502; mirror database error) | Retry one query later. Provenance and licence would be kept separate. |
@@ -85,3 +85,21 @@ Both Wikidata items are city items with no "district" label, which is why the ch
 
 - `Location.represents` is MARKET_EXACT only when the most precise claim is yard-level. Otherwise it is MARKET_TOWN, as for all 146 verified IN-AP markets today.
 - Weather request points are provider **grid-cell** coordinates. They are labelled per cell, never as a market or farm location.
+
+## 7. Decision and result (2026-12-07, owner delegated the choice)
+
+**Choice:** OpenStreetMap (ODbL 1.0) for current district polygons.
+- It was the only option that is current (all 28 districts, including Markapuram and Polavaram, at OSM data time 2026-12-07 13:29Z), clearly licensed and cheap.
+- geoBoundaries stays for the pre-2022 era only.
+- The India-WRIS request is **shelved, not needed**. Survey of India and NWDP are not pursued.
+
+**Harvest:** `scripts/harvest_osm_boundaries.py`, 28 relations, paced, through the OSM API. Raw files with SHA-256 are in `artifacts/admin/osm_full/`. Names resolve through the reviewed register; "Anantapuramu" was added as an alias.
+
+**Check:** `scripts/validate_market_boundaries.py` → `data/reference/locations/IN-AP.boundary-checks.json`, which carries the ODbL notice. The 28 polygons do not overlap.
+- **146 VERIFIED: all PASS.** The chosen point is inside, or within its 5 km precision of the border of, the official 2025 district, and no claim is outside the state.
+- **17 CONFLICT: still HELD.** The polygons show which claim is inconsistent in 15 of them, for example DoP Mummidivaram is outside the state (sea) and DoP Addanki, Jaggayyapeta, Nandikotkur and Ravulapalem are outside their districts.
+  - Somala and Atmakur have both points inside the district but 35–42 km apart, so the check can't decide.
+  - A single surviving point is still one source, and a district spans several weather cells. They stay quarantined until a second source agrees.
+- **Planning fails closed:** a VERIFIED market without a PASS is treated as CONFLICT (`ingest_cli.locations`).
+
+**Status change:** the NASA POWER manifest is now **ENABLED**, because every pre-live check is done. It runs only when the owner starts `ingest-weather` with the restricted login. GFS stays BLOCKED until its runner is wired.

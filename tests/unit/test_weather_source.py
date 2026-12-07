@@ -171,11 +171,15 @@ def test_lst_offset_is_exact_for_west_and_east() -> None:
     )  # 82.5°E is the IST meridian: here LST and IST days coincide
 
 
-def test_reviewed_manifest_is_blocked_until_locations_are_verified() -> None:
+def test_reviewed_manifest_is_enabled_only_with_boundary_checked_locations() -> None:
     reviewed = load_manifest(ROOT / "data" / "manifests" / "nasa_power_daily.yaml")
     assert (
-        reviewed.status == "BLOCKED_EXTERNAL"
-        and len(reviewed.blockers) == 1
+        reviewed.status == "ENABLED"
+        and not reviewed.blockers
         and "accepted" in reviewed.license_ref
     )
+    checks = json.loads((ROOT / "data/reference/locations/IN-AP.boundary-checks.json")
+                        .read_text("utf-8"))  # fmt: skip
+    assert checks["notice"].startswith("Derived from OpenStreetMap") and not checks["overlaps_km2"]
+    assert checks["counts"] == {"HELD": 66, "PASS": 146}
     assert tuple(f.name for f in reviewed.fields) == COLUMNS

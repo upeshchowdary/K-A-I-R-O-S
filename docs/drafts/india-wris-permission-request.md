@@ -1,6 +1,6 @@
 # DRAFT, NOT SENT: permission request to India-WRIS / NWIC
 
-**Status:** draft for owner review (2026-12-07). Do not send without the owner's explicit approval. Recipient address and sender details are to be filled by AVIO; none are guessed here.
+**Status:** SHELVED 2026-12-07: OpenStreetMap was chosen for boundaries, so this request is not needed. Kept for reference only; never send without the owner's approval, from the owner's own account.
 
 ---
 

@@ -2,6 +2,7 @@
 
 import json
 from datetime import date
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -68,3 +69,18 @@ def test_ingest_login_url_is_validated_and_local_only() -> None:
     for bad in ("mysql://ingest@localhost/fm", "postgresql://ingest@db.example.com/fm"):
         with pytest.raises(ValidationError):
             Settings.model_validate({**base, "FARMMARGIN_INGEST_DATABASE_URL": bad})
+
+
+def test_a_missing_or_failed_boundary_check_keeps_a_market_out(tmp_path: Path) -> None:
+    schedule = ingest_cli.load_schedule(ingest_cli.DEFAULT_SCHEDULE)
+    registry = schedule.registries[0]
+    checks = json.loads(registry.boundary_checks.read_text("utf-8"))
+    first = next(k for k, v in checks["markets"].items() if v["decision"] == "PASS")
+    del checks["markets"][first]
+    edited = tmp_path / "checks.json"
+    edited.write_text(json.dumps(checks), "utf-8")
+    narrowed = schedule.model_copy(update={"registries": (
+        registry.model_copy(update={"boundary_checks": edited}),)})  # fmt: skip
+    statuses = {loc.location_id: loc.status for loc in ingest_cli.locations(narrowed)}
+    assert statuses[first] == "CONFLICT"
+    assert sum(s == "VERIFIED" for s in statuses.values()) == 145

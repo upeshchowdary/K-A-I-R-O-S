@@ -23,7 +23,7 @@ from farmmargin.domain.admin import AdminHistory, label_key
 ROOT = Path(__file__).resolve().parents[1]
 # Reviewed spellings used by sources (LGD, DoP, OGD, the 2014-era names) -> district identity.
 ALIASES = {
-    "Anantapur": "ananthapuramu", "Ananthapuramu": "ananthapuramu",
+    "Anantapur": "ananthapuramu", "Ananthapuramu": "ananthapuramu", "Anantapuramu": "ananthapuramu",
     "Kadapa": "ysr-kadapa", "Cuddapah": "ysr-kadapa", "Y.S.R.": "ysr-kadapa",
     "YSR Kadapa": "ysr-kadapa", "Y.S.R. Kadapa": "ysr-kadapa",
     "Nellore": "sri-potti-sriramulu-nellore", "SPSR Nellore": "sri-potti-sriramulu-nellore",

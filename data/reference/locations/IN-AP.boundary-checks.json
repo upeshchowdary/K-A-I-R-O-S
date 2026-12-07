@@ -1,0 +1,2230 @@
+{
+ "notice": "Derived from OpenStreetMap boundary data (c) OpenStreetMap contributors, ODbL 1.0",
+ "boundary_source": {
+  "source": "openstreetmap",
+  "licence": "ODbL-1.0",
+  "era": "2025",
+  "osm_data_timestamp": "2026-12-07T13:29:20Z",
+  "relations": [
+   {
+    "file": "13997802.json",
+    "sha256": "ce43848e580b8ecb0b1836e95b4f900b6b5019b0b832f771014f020d9dd39905",
+    "retrieved_at": "2026-12-07T13:33:46.161272+00:00"
+   },
+   {
+    "file": "13997864.json",
+    "sha256": "49fa926974fc555da2e8b6bc11fcdb4219e307cca911151b6bafa0f1bf49f942",
+    "retrieved_at": "2026-12-07T13:33:50.588513+00:00"
+   },
+   {
+    "file": "13997968.json",
+    "sha256": "93149b55daa8ffa6010671beea9c3f779012ad7d546228faffd4876c7ad58497",
+    "retrieved_at": "2026-12-07T13:33:55.251612+00:00"
+   },
+   {
+    "file": "13998258.json",
+    "sha256": "cdb9ffac4f5ab8897313a59fa0b6bcd4186012329cf13df7765cd6bf310a3b82",
+    "retrieved_at": "2026-12-07T13:33:59.729912+00:00"
+   },
+   {
+    "file": "13998425.json",
+    "sha256": "0e8eb129af2b6acd5332c4ec28bd8f1fa53d2ecc4bf26ed60d034ebce188123b",
+    "retrieved_at": "2026-12-07T13:34:04.388268+00:00"
+   },
+   {
+    "file": "13999189.json",
+    "sha256": "1e53893daa50b4630d8435ebd810d18f8658c56bdfc224e313c0112ce7fe0917",
+    "retrieved_at": "2026-12-07T13:34:09.077902+00:00"
+   },
+   {
+    "file": "13999461.json",
+    "sha256": "0731485ea3370b1e4473ae32b4e5bbac61fdda3d6635e64712a0e3fb0c30b899",
+    "retrieved_at": "2026-12-07T13:34:14.094832+00:00"
+   },
+   {
+    "file": "13999603.json",
+    "sha256": "0297ae91229defd0920c08541fd345b89be62e9a66b45b07c05e3bd6dd6d96aa",
+    "retrieved_at": "2026-12-07T13:34:18.623707+00:00"
+   },
+   {
+    "file": "13999862.json",
+    "sha256": "71cfd9dffb6176ff43ea630d9148f434c46f0ce1a0cba7ad2557b88bfc162317",
+    "retrieved_at": "2026-12-07T13:34:23.363206+00:00"
+   },
+   {
+    "file": "13999884.json",
+    "sha256": "2221f4b9e9e250d6e0653902530dc1f6ef8dec640559dc30f9aeb764b2755119",
+    "retrieved_at": "2026-12-07T13:34:27.963829+00:00"
+   },
+   {
+    "file": "14000280.json",
+    "sha256": "6e9667c8cb35ba05628b792d81afa2f9f24e522b91e9620b42a0853bf25fb5f2",
+    "retrieved_at": "2026-12-07T13:34:32.463062+00:00"
+   },
+   {
+    "file": "14000341.json",
+    "sha256": "7f90df617eb0d344a785691168a7dd1ae899f730557275bf8d9b5269dc8f9acf",
+    "retrieved_at": "2026-12-07T13:34:36.924329+00:00"
+   },
+   {
+    "file": "14000417.json",
+    "sha256": "f58b662847740215b355c25f1b4cc149c3fb81a22c4caf20b579c8ec9dfd2a12",
+    "retrieved_at": "2026-12-07T13:34:41.450968+00:00"
+   },
+   {
+    "file": "20181344.json",
+    "sha256": "3ee4359b077b7c1b84a9ef6ea07c81778767c6376407e23b0d573340caf768ba",
+    "retrieved_at": "2026-12-07T13:34:45.952605+00:00"
+   },
+   {
+    "file": "20182419.json",
+    "sha256": "e60dc0622dc42686f7b22a19cb2255200d6846e6bf913b84f9ead2f72de70430",
+    "retrieved_at": "2026-12-07T13:34:50.497745+00:00"
+   },
+   {
+    "file": "2022096.json",
+    "sha256": "77263683d92efaab6c89b9ea45ccdfd094307e158b099caa52ec6f48e656f3ca",
+    "retrieved_at": "2026-12-07T13:32:46.873999+00:00"
+   },
+   {
+    "file": "2022097.json",
+    "sha256": "018f9576fb5875872617e33bfb7f303fab6175c4db0ea052221293f1d3035337",
+    "retrieved_at": "2026-12-07T13:32:51.571696+00:00"
+   },
+   {
+    "file": "2022111.json",
+    "sha256": "195447a8a005a07c382469d13e0fc4e797ed54de6d8c74596ce560ed0192e2d9",
+    "retrieved_at": "2026-12-07T13:32:56.181890+00:00"
+   },
+   {
+    "file": "2022126.json",
+    "sha256": "0b0cdb689ac0c004af481bf3953b6abc49960f1fcbc5225cf15100126e1a66d9",
+    "retrieved_at": "2026-12-07T13:33:00.792256+00:00"
+   },
+   {
+    "file": "2022127.json",
+    "sha256": "0199b6534aaebc4f9ad95b85e5fa4e99576a005a1a13e60b27f9d6c9ecb2c52d",
+    "retrieved_at": "2026-12-07T13:33:05.154263+00:00"
+   },
+   {
+    "file": "2022135.json",
+    "sha256": "c2345567ce35a2fc0d4045a10029a9aa762df5b14fdb4a70bd466293c1901219",
+    "retrieved_at": "2026-12-07T13:33:09.616767+00:00"
+   },
+   {
+    "file": "2022220.json",
+    "sha256": "135a37d1000b0b85254134168360f7c5fee1f60ff3ebdc26ebb20886b33c9d18",
+    "retrieved_at": "2026-12-07T13:33:14.096955+00:00"
+   },
+   {
+    "file": "2022277.json",
+    "sha256": "6587495e255adbd73da60224e4334750b3bc4ab2cdf9b59d98f3ff884c24ff05",
+    "retrieved_at": "2026-12-07T13:33:18.593646+00:00"
+   },
+   {
+    "file": "2022278.json",
+    "sha256": "666f1b636b675ac6afb9ae3284364520027f54e8b51c5e5fff9ee5e04a4b0c15",
+    "retrieved_at": "2026-12-07T13:33:23.276339+00:00"
+   },
+   {
+    "file": "2022290.json",
+    "sha256": "932c16aa8a7fb56d02f2b04ada4b0217d6ca7167b2c7878e0462060c6ea03ffa",
+    "retrieved_at": "2026-12-07T13:33:27.774674+00:00"
+   },
+   {
+    "file": "2022291.json",
+    "sha256": "61210a4aaa6eea33a81052ca8bfeb4991db56e900c437734bf84b061443403c7",
+    "retrieved_at": "2026-12-07T13:33:32.289972+00:00"
+   },
+   {
+    "file": "2022303.json",
+    "sha256": "9464f4db9dcbc3ad436c08dca55a02b0ea34aeafd9031d307d25e91234ca1f86",
+    "retrieved_at": "2026-12-07T13:33:36.803740+00:00"
+   },
+   {
+    "file": "2022304.json",
+    "sha256": "c6c1a15da31fbe93590084900f87a1ee4aea610473e45823909ea4d770c45d4c",
+    "retrieved_at": "2026-12-07T13:33:41.541646+00:00"
+   }
+  ]
+ },
+ "validated_on": "2026-12-07",
+ "overlaps_km2": [],
+ "counts": {
+  "HELD": 66,
+  "PASS": 146
+ },
+ "markets": {
+  "IN-AP.mkt.achanta-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.addanki-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.prakasam",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.adoni-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kurnool",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.akiveedu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.alamuru-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.allagadda-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.nandyal",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.alur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kurnool",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.amadalavalasa-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.amalapuram-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.ambajipeta-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.anakapally-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.anakapalli",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.anantapur-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.anaparthy-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.east-godavari",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.atmakur-nandyal-district-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.nandyal",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.attili-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.b-kothakota-h-q-angallu": {
+   "status": "CONFLICT",
+   "district": "IN-AP.annamayya",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.badvel-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.banaganapalli-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.nandyal",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.bangarupalyam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.chittoor",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.bapatla-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.bapatla",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.bhimadole-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.eluru",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.bhimavaram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.bhimunipatnam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.visakhapatnam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.bobbili-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.vizianagaram",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.chandragiri-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.chilakaluripet-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.chintalapudi-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.eluru",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.chintapally-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.alluri-sitharama-raju",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.chipurupalli-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.vizianagaram",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.chirala-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.bapatla",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.chittoor-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.chittoor",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.chodavaram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.anakapalli",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.cumbum-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.markapuram",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.darsi-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.prakasam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.denduluru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.eluru",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.dharmavaram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.sri-sathya-sai",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.dhone-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.nandyal",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.divi-hq-avanigadda-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.duggirala-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.guntur",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.durgi-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.eluru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.eluru",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.etcherla-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gajapathinagaram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.vizianagaram",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gannavaram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.ghantsala-hq-kodali-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.giddalur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.markapuram",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gooti-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gopalapuram-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.east-godavari",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gorantla-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.sri-sathya-sai",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gudiwada-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gudlavalleru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.guntakal-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.guntur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.guntur",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.guramkonda-sub-yard-of-amc-valmikipuram": {
+   "status": "VERIFIED",
+   "district": "IN-AP.annamayya",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gurazala-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.hindupur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.sri-sathya-sai",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.hiramandalam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.ichapuram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.ipur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.jaggampet-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.jaggayyapeta-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.ntr",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.jalumuru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.jammalamadugu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kadapa": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kadiri-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.sri-sathya-sai",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kaikaluru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.eluru",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kakinada-urban-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.kalidindi-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.eluru",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.kalikiri-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.annamayya",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kalyandurg-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kamalapuram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kanchekacherla-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ntr",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kanchili-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.kandukur-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.prakasam",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE"
+   }
+  },
+  "IN-AP.mkt.kanigiri-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.markapuram",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.karapa-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kavali-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.sri-potti-sriramulu-nellore",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kodumur-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.kurnool",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kondapi-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.prakasam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kothabommali-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kothavalasa-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.vizianagaram",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.kovur-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.sri-potti-sriramulu-nellore",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kovvur-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.east-godavari",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.krosuru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kuchinapudi-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.bapatla",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kuppam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.chittoor",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.kurnool-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kurnool",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.kurupam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.parvathipuram-manyam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.lakkireddipally-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.annamayya",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.macharla-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.machilipatnam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.madakasira-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.sri-sathya-sai",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.madanapalli-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.annamayya",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.maddipadu-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.prakasam",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.madugula-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.anakapalli",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.malleswaram-hq-bantumili-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.mandapeta-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.east-godavari",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.mangalagiri-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.guntur",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.mantralayam-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.kurnool",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.markapur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.markapuram",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.merakamudidam-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.vizianagaram",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.movva-hq-kuchipudi-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.mummidivaram-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE_STATE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE_STATE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.mydukur-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.mylavaram-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.ntr",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.nagalapuram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.nagaram-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.nagari-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.chittoor",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.naidupet-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE"
+   }
+  },
+  "IN-AP.mkt.nandigama-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ntr",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE"
+   }
+  },
+  "IN-AP.mkt.nandikotkur-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.nandyal",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.nandyal-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.nandyal",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.narasannapet-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.narasaraopet-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.narsapuram-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE"
+   }
+  },
+  "IN-AP.mkt.narsipatnam-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.anakapalli",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.nellore-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.sri-potti-sriramulu-nellore",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.nidadavolu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.east-godavari",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.nuzvid-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.eluru",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.ongole-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.prakasam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.paderu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.alluri-sitharama-raju",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.pakala-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.palakole-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.palakonda-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.parvathipuram-manyam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.palamaner-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.chittoor",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.palasa-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.pamarru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.panyam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.nandyal",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.parchur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.bapatla",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.parvathipuram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.parvathipuram-manyam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.pathapatnam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.pattikonda-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kurnool",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.payakaraopeta-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.anakapalli",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.pedana-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.peddapuram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.penamaluru-hq-kankipadu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.pendurthi-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.visakhapatnam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.penugonda-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.penukonda-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.sri-sathya-sai",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.penumuru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.chittoor",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.phirangipuram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.guntur",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.pidugurala-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.piler-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.annamayya",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.pithapuram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.podili-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.markapuram",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.polavaram-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.eluru",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.ponduru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.ponnur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.guntur",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.prathipadu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.guntur",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.prattipadu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.proddatur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.pulivendala-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.punganur-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.annamayya",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.pusapatirega-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.vizianagaram",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.puttaparthi-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.sri-sathya-sai",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.puttur-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.railway-koduru-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.rajahmundry-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.east-godavari",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.rajam-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.vizianagaram",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.rajampet-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.rajanagaram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.east-godavari",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.rajupalem-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.ramachandrapuram-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.rampachodvaram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.polavaram",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.rapthadu-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.rapur-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.sri-potti-sriramulu-nellore",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.ravulapalem-kothapeta-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "HELD",
+   "chosen_point": "OUTSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.rayachoti-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.annamayya",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.rayadurg-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.razole-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.repalli-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.bapatla",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.rompicherla-apmc-chittoor": {
+   "status": "VERIFIED",
+   "district": "IN-AP.chittoor",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.rompicherla-apmc-palnadu": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.s-r-puram-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.chittoor",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.saluru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.parvathipuram-manyam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.samalkot-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.sampara-kakinada-rural-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.santhamaguluru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.prakasam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.sarvepalli-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.sri-potti-sriramulu-nellore",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "OUTSIDE_STATE"
+   }
+  },
+  "IN-AP.mkt.sattenapalli-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.siddavatam-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.simhadhripuram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.singanamala-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.somala-apmc": {
+   "status": "CONFLICT",
+   "district": "IN-AP.annamayya",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.srikakulam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.srikakulam",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.srikalahasti-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.sullurpet-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.tadepalligudem-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.tadikonda-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.guntur",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.tadipatri-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.tanuku-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.tenakallu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.sri-sathya-sai",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.tenali-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.guntur",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.thiruchanur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.tiruvuru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ntr",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.tuni-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kakinada",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.udayagiri-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.sri-potti-sriramulu-nellore",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.undi-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.west-godavari",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.ungatur-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.eluru",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.urvakonda-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.ananthapuramu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.vakadu-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.valmikipuram-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.annamayya",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.vemuru-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.bapatla",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.venkatagiri-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.tirupati",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.vijayawada-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ntr",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.vinukonda-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.palnadu",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.visakhapatnam-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.visakhapatnam",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.vuyyur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.krishna",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.yellamanchili-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.anakapalli",
+   "decision": "HELD",
+   "chosen_point": "NEAR_BORDER",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.yemmiganur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.kurnool",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.yerragondapalem-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.markapuram",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.yerraguntla-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.ysr-kadapa",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "wikidata": "INSIDE"
+   }
+  }
+ }
+}

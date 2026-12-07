@@ -36,7 +36,7 @@
    - Becomes the field-level truth when present. Nothing is scraped.
 4. **AP Groundwater Dept hourly telemetry: BLOCKED.**
    - Station metadata is visible, but no public time series or terms exist.
-   - Needs a formal data-sharing agreement or API access from the AP Water Resources / Groundwater Department (an AVIO task).
+   - Needs a formal data-sharing agreement or API access from the AP Water Resources / Groundwater Department (owner action).
 5. **CGWB / India-WRIS integration: FEASIBLE now** (CGWB telemetric and manual levels, stations, resource categories).
    - **Blocker:** the WRIS terms of use have not been read yet. They must be read before enabling, as was done with GODL.
    - Data-quality rules are needed. The sign convention looks like negative = metres below ground, and one record held a positive outlier (1.0 among −4.9 values). Both must be confirmed from WRIS documentation, not assumed.
@@ -74,7 +74,7 @@
 | Phase | Work | Gate before starting |
 |---|---|---|
 | A: P03 adapters | WRIS groundwater-level adapter (CGWB first) through the existing framework; groundwater stations into the location registry; CGWB resource categories; SoilGrids adapter with intervals | Owner approves this ADR; WRIS terms read and accepted |
-| B: P06 | Sentinel-1 change-detection wetness index and Sentinel-2 NDVI/NDMI per field polygon, with quality gates (cloud, canopy, terrain, small fields) | CDSE account (owner/AVIO); field polygons (P04) |
+| B: P06 | Sentinel-1 change-detection wetness index and Sentinel-2 NDVI/NDMI per field polygon, with quality gates (cloud, canopy, terrain, small fields) | CDSE account (owner); field polygons (P04) |
 | C: P05 models | Aquifer-aware depth model, seasonal forecast, FAO-56 water balance, each with a model card and spatial-CV validation | Phase A data history; aquifer polygons; crop profiles for Kc |
 | D: P07/P09 | Suitability and irrigation decision support | Phases A–C validated; crop profiles approved |
 | Optional | AP Groundwater Dept telemetry | Formal data-sharing agreement |
@@ -106,7 +106,7 @@
   - Commercial-use conditions are unclear.
   - Decision: **not enabled.** The permission request in `docs/drafts/india-wris-permission-request.md` should be extended to the groundwater level dataset before sending.
 - **NWIC/NWDP datasets:** "Other (Open)" with no terms. Same treatment.
-- **AP Groundwater Dept / APWRIMS:** no public time series or terms. Needs a data-sharing agreement (AVIO).
+- **AP Groundwater Dept / APWRIMS:** no public time series or terms. Needs a data-sharing agreement (owner).
 
 **Scientific suitability:**
 - Station levels support regional depth-to-water with intervals, only within the same aquifer.
