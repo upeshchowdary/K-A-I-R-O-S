@@ -1,0 +1,19 @@
+# Reviewed per-state source configuration (pan-India; data, not code). A state that is not listed
+# here is NOT_CONFIGURED for every source. Adding a state needs its reviewed reference files first:
+# an APPROVED alias table, market registry and district register (markets); verified coordinate
+# claims with boundary checks (weather locations).
+country: IN
+states:
+  IN-AP:
+    market_prices:
+      provider_state_name: Andhra Pradesh   # exactly as AGMARKNET / OGD spells it
+      alias_table: data/reference/market_aliases/IN-AP.yaml
+      market_registry: data/reference/markets/IN-AP.yaml
+      # Earliest IST market day requested. AP data before 2014-06-02 is the undivided state and is
+      # out of scope until reviewed (IN-AP-district-eras.yaml open item).
+      history_start: "2014-06-02"
+    admin_history: data/reference/admin/IN-AP-admin-history.yaml
+    locations:
+      claims: data/reference/locations/IN-AP.market-claims.jsonl
+      rules: data/reference/locations/market_coordinate_rules.yaml
+      boundary_checks: data/reference/locations/IN-AP.boundary-checks.json

@@ -83,3 +83,16 @@ def plan(
             partitions.append(PlannedPartition(key=key, cell=request.cell,
                                                location_ids=request.location_ids))  # fmt: skip
     return WeatherPlan(locations=located, partitions=tuple(partitions))
+
+
+class PlannedCell(StrictModel):
+    point: GridPoint  # two-decimal request point inside the cell (or the location itself)
+    cell: tuple[int, int] | None  # None: a location exactly on a cell edge, requested alone
+    location_ids: tuple[LocationId, ...]
+
+
+def plan_cells(locations: Iterable[Location], grid: GridSpec) -> tuple[PlannedCell, ...]:
+    """One request point per native cell, with the locations it serves."""
+    return tuple(PlannedCell(point=GridPoint(lat=r.lat, lon=r.lon), cell=r.cell,
+                             location_ids=r.location_ids)
+                 for r in plan_requests(locations, grid))  # fmt: skip

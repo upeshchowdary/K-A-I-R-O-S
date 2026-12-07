@@ -174,9 +174,7 @@ def test_as_of_sees_only_runs_we_had_and_marks_expired_windows() -> None:
 def test_reviewed_files_agree() -> None:
     reviewed = load_manifest(ROOT / "data/manifests/noaa_gfs_0p25.yaml")
     cfg = load_gfs_config(ROOT / "data/reference/weather/noaa_gfs_0p25.yaml")
-    assert (
-        reviewed.status == "BLOCKED_EXTERNAL" and tuple(f.name for f in reviewed.fields) == COLUMNS
-    )
+    assert reviewed.status == "ENABLED" and tuple(f.name for f in reviewed.fields) == COLUMNS
     assert reviewed.source_id == cfg.source_id and cfg.generating_process == 96
     with pytest.raises(ValidationError):
         ForecastField(short_name="tp", level="surface", step_type="max", source_unit="kg m**-2",

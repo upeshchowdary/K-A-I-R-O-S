@@ -1,20 +1,26 @@
-"""Which monthly partitions are due, and under which requested version (CD-P03-05).
+"""Which partitions are due, and under which requested version (CD-P03-05).
 
 A run key is (source, partition, requested_version), and a finished run key replays without a
-provider request. So the version decides what gets re-fetched:
-- A month that may still change (it ended fewer than `settle_after_days` ago, or has not ended)
-  is requested again each UTC day under version `dYYYYMMDD`. POWER fills recent days late:
-  verified 2026-12-07, when only 1 Dec of December had a rain value. Late values arrive as new
-  revisions, never overwrites.
-- An older month is requested once more under version `s<N>d`, after which it replays. A later
-  provider reprocessing needs a new reviewed version, never a silent refetch.
+provider request. The version therefore decides what is fetched again:
+- **Mutable** partitions (recent days or months that a provider may still fill in or correct) get
+  a version per UTC/IST day, `dYYYYMMDD`. They are requested once a day, and changed values become
+  new revisions, never overwrites. Verified 2026-12-07: POWER had filled values only up to
+  1 Dec on 7 Dec, so its recent values arrive late.
+- **Settled** partitions get the schedule's reviewed `settled_version` tag (e.g. `s45d`). They are
+  fetched once more after settling and then replay. If a provider reprocesses history, bumping
+  the tag in the reviewed config (e.g. `s45d-r2`) re-requests every settled partition. That is
+  an explicit decision, never a silent refetch, and caching never hides a legitimate revision.
+- **Immutable** model runs (a published forecast cycle) have one version, planned only after the
+  provider's publication lag.
 """
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from pydantic import Field, model_validator
 
 from farmmargin.core.numeric import StrictModel
+
+Tag = str
 
 
 def month_start(day: date) -> date:
@@ -25,9 +31,18 @@ def next_month(first: date) -> date:
     return (first.replace(day=28) + timedelta(days=4)).replace(day=1)
 
 
-class MonthlyCadence(StrictModel):
+class _Settling(StrictModel):
+    settle_after_days: int = Field(ge=1, le=3660)  # provisional until provider latency is measured
+    settled_version: Tag = Field(pattern=r"^s[0-9A-Za-z._=-]{1,62}$")
+
+    def version(self, last_day: date, today: date) -> str:
+        if (today - last_day).days > self.settle_after_days:
+            return self.settled_version
+        return f"d{today:%Y%m%d}"
+
+
+class MonthlyCadence(_Settling):
     history_start: date  # first month requested (an operator choice, recorded in the config)
-    settle_after_days: int = Field(ge=1, le=366)  # provisional until provider latency is measured
 
     @model_validator(mode="after")
     def first_of_month(self) -> "MonthlyCadence":
@@ -37,13 +52,53 @@ class MonthlyCadence(StrictModel):
 
     def due(self, today: date) -> tuple[tuple[date, str], ...]:
         """(month, requested_version) for every month from history_start to today's month."""
-        if today < self.history_start:
-            return ()
         out: list[tuple[date, str]] = []
         month = self.history_start
         while month <= today:
-            last_day = next_month(month) - timedelta(days=1)
-            settled = (today - last_day).days > self.settle_after_days
-            out.append((month, f"s{self.settle_after_days}d" if settled else f"d{today:%Y%m%d}"))
+            out.append((month, self.version(next_month(month) - timedelta(days=1), today)))
             month = next_month(month)
+        return tuple(out)
+
+
+class DailyCadence(_Settling):
+    history_start: date
+
+    def due(self, today: date) -> tuple[tuple[date, str], ...]:
+        """(day, requested_version) for every day from history_start to today, newest first."""
+        if today < self.history_start:
+            return ()
+        days = (today - self.history_start).days
+        return tuple((day, self.version(day, today))
+                     for day in (today - timedelta(days=i) for i in range(days + 1)))  # fmt: skip
+
+
+class CycleCadence(StrictModel):
+    cycle_hours: tuple[int, ...] = Field(min_length=1)  # e.g. (0,) or (0, 12)
+    lookback_hours: int = Field(ge=6, le=240)  # how far back to fill missed cycles
+    publish_lag_hours: int = Field(ge=0, le=24)  # do not plan a run before it can be complete
+    lead_step_hours: int = Field(ge=1, le=24)
+    max_lead_hours: int = Field(ge=1, le=384)
+
+    @model_validator(mode="after")
+    def synoptic(self) -> "CycleCadence":
+        if any(h not in (0, 6, 12, 18) for h in self.cycle_hours):
+            raise ValueError("Cycles start at 00, 06, 12 or 18 UTC")
+        if self.max_lead_hours % self.lead_step_hours:
+            raise ValueError("Leads must divide evenly")
+        return self
+
+    def due(self, now: datetime) -> tuple[tuple[datetime, int], ...]:
+        """(init, lead) pairs, newest run first; runs younger than the publication lag wait."""
+        if now.tzinfo is None:
+            raise ValueError("now must be timezone-aware")
+        now = now.astimezone(UTC)
+        start = (now - timedelta(hours=self.lookback_hours)).replace(minute=0, second=0,
+                                                                     microsecond=0)  # fmt: skip
+        out: list[tuple[datetime, int]] = []
+        t = now.replace(minute=0, second=0, microsecond=0)
+        while t >= start:
+            if t.hour in self.cycle_hours and t + timedelta(hours=self.publish_lag_hours) <= now:
+                leads = range(self.lead_step_hours, self.max_lead_hours + 1, self.lead_step_hours)
+                out.extend((t, lead) for lead in leads)
+            t -= timedelta(hours=1)
         return tuple(out)

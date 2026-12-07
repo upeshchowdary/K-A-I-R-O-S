@@ -1,0 +1,16 @@
+# OGD / AGMARKNET variety-wise mandi prices (CD-P03-02/05). One partition per IST market day per configured
+# state (data/reference/coverage/IN-sources.yaml, APPROVED alias tables only). The same schedule is the
+# historical backfill: each state's history_start reaches back, finished days replay from the ledger, and
+# failed days are re-claimed. The OGD key and resource id come from the environment (never printed).
+kind: ogd_daily
+source_id: ogd_market_prices
+manifest: data/manifests/ogd_market_prices.yaml
+request:
+  base_url: https://api.data.gov.in/resource
+  date_filter_field: Arrival_Date
+  page_limit: 50000
+cadence:
+  # Late uploads and corrections: a market day is re-requested daily for this long, then fetched once more.
+  # Provisional; measure late-arrival behaviour from run history.
+  settle_after_days: 14
+  settled_version: s14d

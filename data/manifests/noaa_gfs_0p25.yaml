@@ -6,9 +6,10 @@ schema_version: "1"
 source_id: noaa_gfs_0p25
 title: NOAA GFS 0.25-degree forecasts (precipitation, 2 m max/min temperature)
 authority: NOAA National Weather Service, NCEP (Global Forecast System)
-status: BLOCKED_EXTERNAL
-blockers:
-  - "Location coordinates await validation against official district and state boundaries (owner, 2026-12-07); the scheduled runner for GFS is not wired yet"
+# ENABLED 2026-12-07: the runner is wired (data/reference/schedules/noaa_gfs_0p25.yaml); locations are the
+# boundary-checked VERIFIED markets; the live smoke passed (8 records, 0 rejected). Runs only when started.
+status: ENABLED
+blockers: []
 owner: data-engineering
 license_ref: "NOAA GFS terms accepted by the owner 2026-12-06 for pilot development (owner's personal project); see data/reference/licences.yaml (noaa_gfs)"
 redistribution: UNKNOWN

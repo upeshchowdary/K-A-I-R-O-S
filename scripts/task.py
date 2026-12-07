@@ -50,6 +50,25 @@ def cmd_ingest_report() -> int:
     return _run([sys.executable, "-m", "farmmargin.ingest_cli", "report"])
 
 
+def _schedule(name: str) -> list[str]:
+    return [
+        "--schedule",
+        str(Path(__file__).resolve().parents[1] / f"data/reference/schedules/{name}.yaml"),
+    ]
+
+
+def cmd_ingest_gfs() -> int:
+    """One paced NOAA GFS cycle (daily, after 06:00 UTC)."""
+    return _run([sys.executable, "-m", "farmmargin.ingest_cli", "run", *_schedule("noaa_gfs_0p25")])
+
+
+def cmd_ingest_prices() -> int:
+    """One paced OGD mandi price cycle; also resumes the historical backfill."""
+    return _run(
+        [sys.executable, "-m", "farmmargin.ingest_cli", "run", *_schedule("ogd_market_prices")]
+    )
+
+
 def cmd_migrate() -> int:
     return _run([sys.executable, "-m", "farmmargin.infrastructure.migrations"])
 
@@ -243,6 +262,8 @@ COMMANDS = {
     "scheduler": cmd_scheduler,
     "ingest-weather": cmd_ingest_weather,
     "ingest-report": cmd_ingest_report,
+    "ingest-gfs": cmd_ingest_gfs,
+    "ingest-prices": cmd_ingest_prices,
 }
 
 
