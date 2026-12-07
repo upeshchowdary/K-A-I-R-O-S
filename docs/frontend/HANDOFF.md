@@ -1,5 +1,15 @@
 # Frontend Handoff — live status
 
+## Overview v3 (active, 2026-12-07)
+The authority is `KAIROS_Overview_Cinematic_Master_Prompt_v3 (1).md` (Overview route only). The docs are in `docs/frontend/overview/`.
+| Phase | Status | Evidence |
+|---|---|---|
+| OV-00 Audit & boundaries | DONE | BASELINE.md, DECISIONS.md (D-OV-001…008), TOOLS_LOCK.md, `tests/unit/protected-routes.test.ts`, `scripts/trace-overview.mjs`, captures in `artifacts/frontend/overview/baseline/` |
+| OV-01 Research & art direction | NEXT | — |
+| OV-02…OV-07 | BLOCKED for rendering | Needs authorized GPU compute (D-OV-003/004) and the Blender LTS zip (D-OV-005). Non-render work can proceed. |
+
+The FE-05 overview below stays live until OV-05 replaces it. The FE phase table below is historical: FE-03 to FE-05 were committed (29d50d2, 78795fc, 5459b6d).
+
 _Last updated: 2026-12-07 (Claude Code). Update at every phase checkpoint._
 
 ## Phase status
