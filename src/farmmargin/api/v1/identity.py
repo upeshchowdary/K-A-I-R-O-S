@@ -23,16 +23,21 @@ from farmmargin.infrastructure.tenant_session import tenant_transaction
 
 router = APIRouter(prefix="/api/v1", tags=["identity"])
 bearer = HTTPBearer(auto_error=False)
-Purpose = Literal["farm_records", "margin_analysis", "price_benchmark", "scheme_eligibility"]
-FieldName = Literal["area", "crop", "expenses", "sales", "prices", "eligibility_facts"]
+Purpose = Literal[
+    "farm_records", "margin_analysis", "price_benchmark", "scheme_eligibility", "farm_media"
+]
+FieldName = Literal["area", "crop", "expenses", "sales", "prices", "eligibility_facts", "photos"]
 # price_benchmark: the farm's recorded quotes join the tenant's anonymous price pool, and nothing else.
 # scheme_eligibility: facts the farmer states for a scheme screening (age, land, income tax status)
 # are kept with that screening only; they never feed the farm ledger or margins.
+# farm_media: photos the farmer uploads for a season (crop, receipt, product label), kept only as a
+# metadata-free re-encoding; revoking it hides them.
 SCOPES: dict[str, frozenset[str]] = {
     "farm_records": frozenset({"area", "crop"}),
     "margin_analysis": frozenset({"area", "crop", "expenses", "sales"}),
     "price_benchmark": frozenset({"prices"}),
     "scheme_eligibility": frozenset({"eligibility_facts"}),
+    "farm_media": frozenset({"photos"}),
 }
 
 

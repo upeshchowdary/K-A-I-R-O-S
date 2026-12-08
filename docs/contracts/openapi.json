@@ -2607,6 +2607,165 @@
           }
         }
       }
+    },
+    "/api/v1/seasons/{season_id}/media": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Upload Media",
+        "operationId": "upload_media_api_v1_seasons__season_id__media_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "season_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Season Id"
+            }
+          },
+          {
+            "name": "consent_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consent Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "CROP_PHOTO",
+                "RECEIPT",
+                "PRODUCT_LABEL"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/media/{media_id}": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Get Media",
+        "operationId": "get_media_api_v1_media__media_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3340,7 +3499,8 @@
               "farm_records",
               "margin_analysis",
               "price_benchmark",
-              "scheme_eligibility"
+              "scheme_eligibility",
+              "farm_media"
             ],
             "title": "Purpose"
           },
@@ -3353,7 +3513,8 @@
                 "expenses",
                 "sales",
                 "prices",
-                "eligibility_facts"
+                "eligibility_facts",
+                "photos"
               ]
             },
             "type": "array",
@@ -4041,6 +4202,117 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "ImageFacts": {
+        "properties": {
+          "source_format": {
+            "type": "string",
+            "enum": [
+              "JPEG",
+              "PNG",
+              "WEBP"
+            ],
+            "title": "Source Format"
+          },
+          "original_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Original Sha256"
+          },
+          "original_bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Original Bytes"
+          },
+          "source_width": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Source Width"
+          },
+          "source_height": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Source Height"
+          },
+          "orientation": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Orientation"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "CONVERTED_TO_SRGB",
+              "ASSUMED_SRGB"
+            ],
+            "title": "Color"
+          },
+          "metadata_removed": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "COMMENT",
+                "EXIF",
+                "GPS",
+                "ICC_PROFILE",
+                "IPTC",
+                "TEXT",
+                "XMP"
+              ]
+            },
+            "type": "array",
+            "title": "Metadata Removed"
+          },
+          "stored_format": {
+            "type": "string",
+            "const": "JPEG",
+            "title": "Stored Format"
+          },
+          "stored_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Stored Sha256"
+          },
+          "stored_bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Stored Bytes"
+          },
+          "width": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Height"
+          },
+          "encoder": {
+            "type": "string",
+            "title": "Encoder"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_format",
+          "original_sha256",
+          "original_bytes",
+          "source_width",
+          "source_height",
+          "orientation",
+          "color",
+          "metadata_removed",
+          "stored_format",
+          "stored_sha256",
+          "stored_bytes",
+          "width",
+          "height",
+          "encoder"
+        ],
+        "title": "ImageFacts"
+      },
       "InputPlanOut": {
         "properties": {
           "season_id": {
@@ -4404,6 +4676,105 @@
         ],
         "title": "ManifestSummary",
         "description": "Sanitized reviewed manifest summary (license, status, egress hosts; zero credentials)."
+      },
+      "MediaOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "RETAKE"
+            ],
+            "title": "Status"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "title": "Duplicate"
+          },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality": {
+            "$ref": "#/components/schemas/QualityCheck"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "duplicate",
+          "media",
+          "quality"
+        ],
+        "title": "MediaOut"
+      },
+      "MediaRecord": {
+        "properties": {
+          "media_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Media Id"
+          },
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "season_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Season Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CROP_PHOTO",
+              "RECEIPT",
+              "PRODUCT_LABEL"
+            ],
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ImageFacts"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/QualityCheck"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "original_retained": {
+            "type": "boolean",
+            "const": false,
+            "title": "Original Retained",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "media_id",
+          "farm_id",
+          "season_id",
+          "kind",
+          "created_at",
+          "image",
+          "quality",
+          "policy_version"
+        ],
+        "title": "MediaRecord"
       },
       "Member": {
         "properties": {
@@ -5901,6 +6272,83 @@
           "expires_at"
         ],
         "title": "PurchasePreview"
+      },
+      "QualityCheck": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "RETAKE"
+            ],
+            "title": "Verdict"
+          },
+          "reasons": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "TOO_SMALL",
+                "BLURRY",
+                "UNDEREXPOSED",
+                "OVEREXPOSED"
+              ]
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/QualityMetrics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "reasons",
+          "metrics"
+        ],
+        "title": "QualityCheck"
+      },
+      "QualityMetrics": {
+        "properties": {
+          "analysis_width": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Analysis Width"
+          },
+          "analysis_height": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Analysis Height"
+          },
+          "laplacian_variance": {
+            "type": "string",
+            "title": "Laplacian Variance"
+          },
+          "mean_luma": {
+            "type": "string",
+            "title": "Mean Luma"
+          },
+          "dark_fraction": {
+            "type": "string",
+            "title": "Dark Fraction"
+          },
+          "bright_fraction": {
+            "type": "string",
+            "title": "Bright Fraction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "analysis_width",
+          "analysis_height",
+          "laplacian_variance",
+          "mean_luma",
+          "dark_fraction",
+          "bright_fraction"
+        ],
+        "title": "QualityMetrics"
       },
       "Quote": {
         "properties": {
