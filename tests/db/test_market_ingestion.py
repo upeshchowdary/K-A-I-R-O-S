@@ -24,10 +24,12 @@ from farmmargin.application.ingestion import RunSummary, run_partition
 from farmmargin.application.source_report import source_report
 from farmmargin.domain.sources.batch import PartitionKey
 from farmmargin.infrastructure.db_guard import assert_safe_test_database_url
+from farmmargin.infrastructure.market_series import load_history
 from farmmargin.infrastructure.migrations import upgrade
 from farmmargin.infrastructure.providers.http import FetchPolicy, build_client
 from farmmargin.infrastructure.providers.ogd import OgdMarketAdapter, OgdRequestConfig
 from farmmargin.infrastructure.providers.raw_store import RawStore
+from farmmargin.intelligence.ml.forecast import SeriesKey
 
 pytestmark = pytest.mark.db
 HEADER = ",".join(MANDI_COLUMNS).encode() + b"\n"
@@ -196,3 +198,24 @@ async def _scenario(conn: AsyncConnection, tmp_path: Path) -> None:
     assert report.health.freshness == "FRESH"
     assert len(report.markets) == 1 and report.markets[0].closed_records == 1
     assert report.markets[0].markets == 2 and report.markets[0].latest_market_date is not None
+
+    # M01 replays history from every revision; it must agree with the as-of projection.
+    key = SeriesKey(
+        market_id="MKT-TENALI", crop_id="paddy", variety_id="paddy-common", grade_id="UNSPECIFIED"
+    )
+    history = await load_history(conn, m.source_id, key)
+    for at in (timedelta(0), timedelta(minutes=30), timedelta(hours=2), timedelta(hours=3)):
+        projected = {
+            d: (r.price_status, r.modal_inr_per_kg, r.revision)
+            for (market, d), r in (await prices(at)).items()
+            if market == "MKT-TENALI"
+        }
+        replayed = {
+            str(d): (o.status, o.modal, o.revision)
+            for d in history.dates_between(date(2019, 1, 1), date(2026, 12, 31))
+            if (o := history.at(d, T0 + at)) is not None
+        }
+        assert replayed == projected, at
+    assert len(projected) == 3  # 2019-07-01, 2026-12-04 (closed), 2026-12-05 (revised)
+    other = key.model_copy(update=dict(grade_id="FAQ"))  # a named grade is another series
+    assert (await load_history(conn, m.source_id, other)).dates_between(date.min, date.max) == []

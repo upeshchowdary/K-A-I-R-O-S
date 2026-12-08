@@ -1,5 +1,27 @@
 # Agent State
 
+## 2026-12-08 P05-T01 M01 point-in-time price features, naive baselines, backtest (`CD-P05-01` VERIFIED_LOCAL)
+
+- `intelligence/ml/forecast/` (pure). `series.py` (feature version `m01-features-2026-12`):
+  - One series per market x crop x variety x grade. A missing variety or grade is `UNSPECIFIED` and never merges with a named one.
+  - "Known at t" is the highest revision with `available_at <= t`, the same rule as `fm.market_prices_as_of`. A price cannot be published before its market day begins.
+  - Features: calendar lags 1/3/7/14/28 with status (REPORTED / SOURCE_CLOSED / NOT_REPORTED, never filled), last reported price and its age, median 7/28, MAD 28, counts, the same-weekday price, target weekday and month, reported days in the last 365, data cutoff, and an inputs hash.
+  - Label: the target day's price as later published. Closed or unreported targets are counted, never scored as zero.
+- `baselines.py` (policy `m01-baselines-2026-12`), daily issue at 09:00 India time, horizons 1/3/7/14:
+  - Methods: LAST_OBSERVED (at most 14 days old), SEASONAL_NAIVE_7 (same weekday, at most 4 weeks back), ROLLING_MEDIAN_28 (needs at least 5 prices). Each abstains when it has no basis.
+  - Under 56 reported days in the last year is UNSUPPORTED.
+  - P10/P90 come from the method's own errors over the last 90 supported past issues whose target was already published, using inverted-CDF quantiles. Fewer than 20 errors gives no interval. Bounds are clamped so P10 <= P50 <= P90 and P10 >= 0.
+  - Each forecast carries the typed contract: target, unit INR/kg, issue, target date, expiry (+1 day), support, reason, model and feature version, data cutoff, inputs hash, and `registry_status=UNREGISTERED_BASELINE`.
+- `backtest.py`: rolling-origin over issue dates. Point metrics (MAE, RMSE, bias, MASE, P50 pinball) use one shared set per horizon where every method forecast and the target has a label. Interval metrics (P10/P90 pinball, coverage, width) report their own count. The MASE scale is the mean one-day change before the first issue, and is None when it is 0. No MAPE.
+- `infrastructure/market_series.py`: `load_history` replays every revision of a series. The DB test checks it equals `fm.market_prices_as_of` at 4 as-of times.
+- Known limits:
+  - No real mandi history yet: OGD ingestion waits on the reviewed AP alias tables (BLK-005 scope). No baseline metrics on authorized data exist, so nothing is claimed.
+  - No arrivals or weather features yet.
+  - No StatsForecast, CatBoost, LightGBM or Chronos challengers, and no registry, model cards, MLflow/DVC or training CLI. These need real data first.
+  - Calendar-day lags: on a Monday, lag 1 is usually a Sunday closure.
+- **Verified:** 436 unit/property (9 new, including a Hypothesis no-leakage property), 11 db/integration, lint, traceability.
+- **Next:** P05 model registry (model card schema, reviewer-approved champion pointer, no auto-promote) and M05 quote anomaly baseline (median/MAD cohort, already partly in F03 pricing), or P06-T01 secure image upload and quality gate. Real-data M01 metrics are blocked until OGD history is ingested with reviewed aliases.
+
 ## 2026-12-08 F10 in-person purchase preview (`CD-P10-01` VERIFIED_LOCAL)
 
 - `POST /actions/previews {purchase_check_id}` (Idempotency-Key), `GET /actions/{id}`, `POST /actions/{id}/cancel`. Farmer only, own farm. Built only from an unexpired, approvable purchase check that names a recorded quote (else 422 `QUOTE_REQUIRED` / 409 `CHECK_EXPIRED` / `CHECK_NOT_APPROVABLE`). The check is re-run now under its own consent (it does not count itself as a later purchase); any change in results or evidence (twin revision, plans, stock count, label/catalog, quote superseded or expired, another check of the product since) is 409 `CHECK_STALE` naming what changed. Revoked consent is 403.
