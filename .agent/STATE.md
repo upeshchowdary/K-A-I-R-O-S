@@ -1,5 +1,22 @@
 # Agent State
 
+## 2026-12-08 Real-world ledger behaviour review (`CD-P04-03` VERIFIED_LOCAL)
+
+Walked the farmer route against everyday AP use and fixed what broke:
+- Credit (udhaar) bills and late trader or subsidy payments: a SETTLED posting with `settles` pays off a PENDING cost or receipt, in instalments, never above the outstanding net. The cost or revenue is counted once, and cash moves on the payment day. Sale deductions are realized with the first payment. A posting with active payments cannot be reversed until its payments are. Before this, the only route was reverse-then-repost, which could show an unpaid cost as zero in between.
+- Intake guards for new farmer entries (`check_intake`):
+  - Dates are exact ASCII YYYY-MM-DD India dates. A money date or `closed_at` must equal the IST date of `effective_at`, so nothing lands on a future day.
+  - 5 min phone clock skew tolerated; sowing at most 120 days ahead (pre-sowing costs need a registered season).
+  - Per-entry cap Rs 1 crore (`AMOUNT_IMPLAUSIBLE`).
+- Double taps are flagged, not blocked: `possible_duplicate_of` on the POST response (also on replays, excluding self).
+- Area units `cent` and `gunta`, exact from the acre factor.
+- Deliberately unchanged: money may still post to a CLOSED season (late bills and late payments are real), and pre-sowing costs are allowed.
+- Known limits:
+  - Refunds apply only to originally settled costs.
+  - Every request replays the full farm log (fine at smallholder volume; snapshot caching is a later optimisation).
+  - Paddy "bag" stays unsupported (bag weight varies, so it is never guessed).
+- Next: F03 API (`/purchase-checks`, `/quotes`) on the event store, or `GET /farms/{id}/snapshot?as_of=`.
+
 ## 2026-12-08 Durable farm event log + season ledger API (`CD-P04-02` VERIFIED_LOCAL; P04 synthetic e2e)
 
 - Migration `011_farm_event_store`:

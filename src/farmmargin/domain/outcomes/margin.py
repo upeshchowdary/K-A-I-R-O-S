@@ -81,7 +81,7 @@ def compute_season_margin(
         + (t.noncash_costs if policy.include_noncash_costs else 0)
     )
 
-    crop_sales = [e for e in entries if e.category == "CROP_SALE"]
+    crop_sales = [e for e in entries if e.category == "CROP_SALE" and e.settles is None]
     sold_kg: Decimal | None = None
     gaps: list[str] = []
     if season.status != "CLOSED":

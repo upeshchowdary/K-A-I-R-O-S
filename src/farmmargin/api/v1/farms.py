@@ -22,8 +22,11 @@ from farmmargin.application.farm_ledger import (
     MARGIN,
     MARGIN_FIELDS,
     FarmerKind,
+    IntakeRejected,
     TargetNotFound,
     canonical_uuid,
+    check_intake,
+    similar_posting,
     write_scope,
 )
 from farmmargin.core.clock import Clock
@@ -78,6 +81,7 @@ class EventOut(BaseModel):
     kind: str
     revision: int
     created: bool
+    possible_duplicate_of: UUID | None = None  # an identical active posting already exists
 
 
 def _missing() -> AppError:
@@ -138,10 +142,13 @@ async def post_event(
     now: datetime = clock.now_utc()
     key = str(idempotency_key)
     prior = twin.find_by_idempotency(key)
-    if prior is None and body.effective_at > now:
-        raise AppError(
-            code="FUTURE_EFFECTIVE_AT", message="Actuals cannot be in the future", status_code=422
-        )
+    if prior is None:
+        try:
+            check_intake(body.kind, body.payload, body.effective_at, now)
+        except IntakeRejected as exc:
+            raise _rejected(exc.code, exc) from None
+    snap = twin.snapshot_incremental(tenant_id=str(ctx.member.tenant_id))
+    duplicate = similar_posting(snap, body.kind, body.payload, prior.event_id if prior else None)
     try:
         ev, created = twin.append(
             FarmEventInput(
@@ -176,6 +183,7 @@ async def post_event(
         kind=ev.kind,
         revision=twin.current_revision,
         created=created,
+        possible_duplicate_of=UUID(duplicate) if duplicate else None,
     )
     if created:
         await ctx.audit("FARM_EVENT_APPENDED", out)

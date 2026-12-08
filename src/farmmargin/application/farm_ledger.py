@@ -5,12 +5,26 @@ area/crop/expenses/sales). Every write and read names one consent and is recheck
 transaction. Kinds that carry provider, laboratory or reviewer authority (weather, indices, soil
 verification, verified outcomes) are never accepted from the farmer route. Farmer entries are always
 REPORTED; nothing posted here can claim VERIFIED quality.
+
+Intake rules for new farmer entries (real-world guards, provisional policy):
+- Dates are India calendar dates (Asia/Kolkata), written exactly as YYYY-MM-DD. A money date or a
+  season close date is the India date of `effective_at`, so nothing lands on a future day.
+- Phones drift: `effective_at` may run up to MAX_CLOCK_SKEW ahead of the server, never more.
+- A season may be registered before sowing (pre-sowing costs need a season), at most
+  MAX_SOWING_LEAD ahead.
+- One farmer entry above MAX_ENTRY_PAISE (Rs 1 crore) is refused as an implausible typo backstop.
+- An entry identical to an active one is accepted but flagged, since double taps are common and
+  two identical purchases are also real.
 """
 
-from typing import Literal
+import re
+from datetime import date, datetime, timedelta
+from typing import Any, Literal
 from uuid import UUID
 
-from farmmargin.domain.farm import FarmEvent
+from farmmargin.core.clock import local_india_date
+from farmmargin.domain.farm import FarmEvent, FarmSnapshot
+from farmmargin.domain.farm.ledger import active_entries, build_entry
 
 FarmerKind = Literal[
     "FIELD_GEOMETRY_VERSIONED",
@@ -64,3 +78,77 @@ def canonical_uuid(value: object) -> str | None:
     except ValueError:
         return None
     return value if str(parsed) == value else None
+
+
+MAX_CLOCK_SKEW = timedelta(minutes=5)
+MAX_SOWING_LEAD = timedelta(days=120)
+MAX_ENTRY_PAISE = 1_000_000_000
+_ISO_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+MONEY_KINDS = frozenset({"EXPENSE_POSTED", "SALE_POSTED"})
+
+
+class IntakeRejected(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def _iso_date(payload: dict[str, Any], name: str) -> date | None:
+    value = payload.get(name)
+    if value is None:
+        return None
+    if not isinstance(value, str) or not _ISO_DATE.match(value):
+        raise IntakeRejected("INVALID_DATE", f"{name} must be a YYYY-MM-DD date")
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise IntakeRejected("INVALID_DATE", f"{name} is not a calendar date") from None
+
+
+def _paise_cap(payload: dict[str, Any], name: str) -> None:
+    value = payload.get(name)
+    if isinstance(value, int) and not isinstance(value, bool) and value > MAX_ENTRY_PAISE:
+        raise IntakeRejected("AMOUNT_IMPLAUSIBLE", f"{name} exceeds the per-entry limit")
+
+
+def check_intake(kind: str, payload: dict[str, Any], effective_at: datetime, now: datetime) -> None:
+    """Real-world date and amount guards for a new farmer entry; raises IntakeRejected."""
+    if effective_at > now + MAX_CLOCK_SKEW:
+        raise IntakeRejected("FUTURE_EFFECTIVE_AT", "Actuals cannot be in the future")
+    day = local_india_date(effective_at)
+    if kind in MONEY_KINDS:
+        _paise_cap(payload, "amount_paise")
+        on = _iso_date(payload, "occurred_on")
+        if on is not None and on != day:
+            raise IntakeRejected(
+                "DATE_MISMATCH", "occurred_on must be the India date of effective_at"
+            )
+    elif kind == "SEASON_CLOSED":
+        on = _iso_date(payload, "closed_at")
+        if on is not None and on != day:
+            raise IntakeRejected(
+                "DATE_MISMATCH", "closed_at must be the India date of effective_at"
+            )
+    elif kind == "SEASON_STARTED":
+        _paise_cap(payload, "planned_budget_paise")
+        sown = _iso_date(payload, "sowing_date")
+        if sown is not None and sown > local_india_date(now + MAX_SOWING_LEAD):
+            raise IntakeRejected("SOWING_TOO_FAR", "sowing_date is too far in the future")
+
+
+def similar_posting(
+    snap: FarmSnapshot, kind: str, payload: dict[str, Any], exclude: str | None = None
+) -> str | None:
+    """First active posting identical in kind, season, category, amount, date and link."""
+    if kind not in MONEY_KINDS:
+        return None
+    try:
+        new = build_entry("candidate", kind, "REPORTED", payload)
+    except ValueError:
+        return None
+    fields = ("direction", "season_id", "category", "amount_paise", "occurred_on", "settlement")
+    links = ("refund_of", "settles")
+    for e in active_entries(snap.ledger, snap.corrected_event_ids):
+        if e.event_id != exclude and all(getattr(e, f) == getattr(new, f) for f in fields + links):
+            return e.event_id
+    return None

@@ -105,10 +105,25 @@ async def exercise_farm_ledger(
     )
     assert (await post("SALE_POSTED", sale, on="2025-11-20")).status_code == 201
     pending = money("MACHINERY", 400_000, "2025-08-01", settlement="PENDING")
-    assert (await post("EXPENSE_POSTED", pending, on="2025-08-01")).status_code == 201
+    owed = await post("EXPENSE_POSTED", pending, on="2025-08-01")
+    assert owed.status_code == 201 and owed.json()["possible_duplicate_of"] is None
+    # Double tap with a fresh key: accepted, flagged, then undone by the farmer.
+    dup = await post("EXPENSE_POSTED", inputs, on="2025-07-10")
+    assert dup.status_code == 201 and dup.json()["possible_duplicate_of"] == cost_id, dup.text
+    undo = await post("EVENT_CORRECTED", {"target_event_id": dup.json()["event_id"]})
+    assert undo.status_code == 201
+    # Credit bill paid off after harvest: payable becomes cash on the payment day.
+    payoff = money("MACHINERY", 400_000, "2025-11-25", settles=owed.json()["event_id"])
+    assert (await post("EXPENSE_POSTED", payoff, on="2025-11-25")).status_code == 201
+    over = money("MACHINERY", 1, "2025-11-26", settles=owed.json()["event_id"])
+    assert (await post("EXPENSE_POSTED", over, on="2025-11-26")).status_code == 422
+    skewed = await post("EXPENSE_POSTED", inputs, on="2025-07-11")
+    assert skewed.status_code == 422 and skewed.json()["error"]["code"] == "DATE_MISMATCH"
     future = (datetime.now(UTC) + timedelta(days=2)).date().isoformat()
     assert (await post("EXPENSE_POSTED", inputs, on=future)).status_code == 422
-    assert (await post("EXPENSE_POSTED", money("INPUTS", -1, "2025-07-10"))).status_code == 422
+    assert (
+        await post("EXPENSE_POSTED", money("INPUTS", -1, "2025-07-10"), on="2025-07-10")
+    ).status_code == 422
 
     async def read(what: str, cid: str = full, hdr: dict[str, str] = owner) -> httpx.Response:
         return await client.get(
@@ -118,10 +133,11 @@ async def exercise_farm_ledger(
     flow = await read("cashflow")
     assert flow.status_code == 200, flow.text
     cf = flow.json()
-    operating = 8_000_000 - 200_000 - 3_000_000 + 500_000
+    operating = 8_000_000 - 200_000 - 3_000_000 + 500_000 - 400_000
     assert cf["operating_net"]["amount_paise"] == operating
-    assert [d["on"] for d in cf["days"]] == ["2025-07-10", "2025-07-12", "2025-11-20"]
-    assert cf["payables_pending"]["amount_paise"] == 400_000
+    days = ["2025-07-10", "2025-07-12", "2025-11-20", "2025-11-25"]
+    assert [d["on"] for d in cf["days"]] == days
+    assert cf["payables_pending"]["amount_paise"] == 0
     margin = await read("margin")
     assert margin.status_code == 200 and margin.json()["cash_net"]["amount_paise"] == operating
     assert "NO_VERIFIED_HARVEST" in margin.json()["gaps"]
@@ -140,7 +156,7 @@ async def exercise_farm_ledger(
             FROM fm.farm_events WHERE farm_id=:f ORDER BY sequence"""),
             {"f": farm},
         ).all()
-        assert [r[0] for r in rows] == list(range(1, 8))
+        assert [r[0] for r in rows] == list(range(1, 11))
         assert {(r[1], r[2], r[3]) for r in rows} == {("REPORTED", "farmer_api", True)}
         for statement in (
             "UPDATE fm.farm_events SET payload=payload WHERE farm_id=:f",

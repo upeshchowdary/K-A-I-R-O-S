@@ -14,6 +14,9 @@ QuantitySource = Literal["manual", "geodesic", "observed", "derived", "unspecifi
 FACTORS: dict[str, tuple[Dimension, str, Decimal]] = {
     "ha": ("area", "ha", Decimal("1")),
     "acre": ("area", "ha", Decimal("0.40468564224")),
+    # Land-record units in AP/Telangana, exact from the acre: 100 cents = 40 guntas = 1 acre.
+    "cent": ("area", "ha", Decimal("0.0040468564224")),
+    "gunta": ("area", "ha", Decimal("0.010117141056")),
     "kg": ("mass", "kg", Decimal("1")),
     "g": ("mass", "kg", Decimal("0.001")),
     "quintal": ("mass", "kg", Decimal("100")),

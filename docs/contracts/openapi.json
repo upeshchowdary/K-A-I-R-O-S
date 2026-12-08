@@ -1385,6 +1385,18 @@
           "created": {
             "type": "boolean",
             "title": "Created"
+          },
+          "possible_duplicate_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possible Duplicate Of"
           }
         },
         "type": "object",

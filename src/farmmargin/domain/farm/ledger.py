@@ -7,6 +7,10 @@ Accounting rules (provisional policy, ADR-0005 half-up; owner sign-off pending):
 - Only REPORTED or VERIFIED actual flows post; estimates/projections never enter the ledger.
 - Amounts are positive integer paise. Reversal is an EVENT_CORRECTED; a supplier refund is an
   EXPENSE_POSTED with ``refund_of`` (partial allowed, never above the remaining amount).
+- Credit (PENDING) costs and sales are paid off by a SETTLED posting of the same kind with
+  ``settles`` (instalments allowed, never above the outstanding net). The payment moves money from
+  payable/receivable to cash on its own date and never counts the cost or revenue a second time.
+  Sale deductions are realized with the first payment (the trader deducts them up front).
 - Loan disbursement/principal are financing flows, never revenue or cost; interest is a cost.
 - Sale deductions (commission, transport, hamali) reduce the cash received and count once as
   costs; they are never also posted as a separate outflow by the same sale.
@@ -83,6 +87,7 @@ class MoneyPayload(BaseModel):
     settlement: Settlement = "SETTLED"
     deductions: tuple[Deduction, ...] = ()
     refund_of: NonEmpty | None = None
+    settles: NonEmpty | None = None
     quantity: Decimal | None = Field(default=None, gt=0)
     quantity_unit: NonEmpty | None = None
     document_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
@@ -109,6 +114,12 @@ class MoneyPayload(BaseModel):
             raise ValueError("quantity and quantity_unit must be given together")
         if self.invoice_ref is not None and self.counterparty_id is None:
             raise ValueError("invoice_ref requires counterparty_id")
+        if self.settles is not None and (
+            self.settlement != "SETTLED" or self.deductions or self.refund_of is not None
+        ):
+            raise ValueError("A payment against a pending posting is settled, without deductions")
+        if self.settles is not None and self.quantity is not None:
+            raise ValueError("Quantity belongs on the original posting, not its payment")
         if sum(d.amount_paise for d in self.deductions) > self.amount_paise:
             raise ValueError("Sale deductions exceed the gross amount; post the excess as a cost")
         return self
@@ -157,6 +168,7 @@ class PostedEntry(StrictModel):
     quality: Literal["REPORTED", "VERIFIED"]
     occurred_on: date
     refund_of: NonEmpty | None = None
+    settles: NonEmpty | None = None
     quantity_kg: Decimal | None = None
     dedupe_keys: tuple[str, ...] = ()
 
@@ -171,7 +183,7 @@ def build_entry(event_id: str, kind: str, quality: str, payload: dict[str, Any])
     line = mp.line_ref or ""
     if mp.document_sha256:
         keys.append(f"doc:{mp.document_sha256}:{line}")
-    if mp.invoice_ref:
+    if mp.invoice_ref and mp.settles is None:  # a payment cites its original's invoice
         keys.append(f"inv:{mp.counterparty_id}:{mp.invoice_ref}:{line}")
     return PostedEntry(
         event_id=event_id,
@@ -185,6 +197,7 @@ def build_entry(event_id: str, kind: str, quality: str, payload: dict[str, Any])
         quality=quality,  # type: ignore[arg-type]
         occurred_on=mp.occurred_on,
         refund_of=mp.refund_of,
+        settles=mp.settles,
         quantity_kg=mp.quantity_kg,
         dedupe_keys=tuple(keys),
     )
@@ -193,14 +206,26 @@ def build_entry(event_id: str, kind: str, quality: str, payload: dict[str, Any])
 def active_entries(
     ledger: dict[str, PostedEntry], corrected: tuple[str, ...] | set[str]
 ) -> list[PostedEntry]:
-    """Uncorrected postings; a refund counts only while its original is active and visible."""
+    """Uncorrected postings; a refund or payment counts only while its original is active."""
     gone = set(corrected)
     live = {eid: e for eid, e in ledger.items() if eid not in gone}
-    return [e for e in live.values() if e.refund_of is None or e.refund_of in live]
+    return [
+        e
+        for e in live.values()
+        if (e.refund_of is None or e.refund_of in live) and (e.settles is None or e.settles in live)
+    ]
 
 
 def refunded_paise(target_id: str, active: list[PostedEntry]) -> int:
     return sum(e.amount_paise for e in active if e.refund_of == target_id)
+
+
+def paid_paise(target_id: str, active: list[PostedEntry]) -> int:
+    return sum(e.amount_paise for e in active if e.settles == target_id)
+
+
+def net_paise(entry: PostedEntry) -> int:
+    return entry.amount_paise - sum(d.amount_paise for d in entry.deductions)
 
 
 def check_posting(
@@ -216,7 +241,7 @@ def check_posting(
         target = ledger.get(entry.refund_of)
         if target is None or entry.refund_of in corrected:
             raise ValueError(f"refund_of {entry.refund_of!r} is not an active posting")
-        if target.direction != "EXPENSE" or target.refund_of is not None:
+        if target.direction != "EXPENSE" or target.refund_of is not None or target.settles:
             raise ValueError("Refunds apply to original expense postings only")
         if target.flow != "CASH_COST" or target.settlement != "SETTLED":
             raise ValueError("Only settled cash costs can be refunded")
@@ -227,14 +252,34 @@ def check_posting(
         remaining = target.amount_paise - refunded_paise(target.event_id, active)
         if entry.amount_paise > remaining:
             raise ValueError(f"Refund exceeds remaining refundable amount ({remaining} paise)")
+    if entry.settles is not None:
+        target = ledger.get(entry.settles)
+        if target is None or entry.settles in corrected:
+            raise ValueError(f"settles {entry.settles!r} is not an active posting")
+        if target.settlement != "PENDING" or target.settles or target.refund_of:
+            raise ValueError("Only an original pending posting can be paid off")
+        if target.flow not in ("CASH_COST", "RECEIPT"):
+            raise ValueError("Only pending cash costs and receipts can be paid off")
+        if (target.direction, target.season_id, target.category) != (
+            entry.direction,
+            entry.season_id,
+            entry.category,
+        ):
+            raise ValueError("Payment must match the original kind, season and category")
+        outstanding = net_paise(target) - paid_paise(target.event_id, active)
+        if entry.amount_paise > outstanding:
+            raise ValueError(f"Payment exceeds the outstanding amount ({outstanding} paise)")
 
 
 def check_reversal(
     target_id: str, ledger: dict[str, PostedEntry], corrected: tuple[str, ...]
 ) -> None:
-    """A posting with active refunds cannot be reversed until its refunds are reversed."""
-    if refunded_paise(target_id, active_entries(ledger, corrected)):
+    """A posting with active refunds or payments cannot be reversed until those are reversed."""
+    active = active_entries(ledger, corrected)
+    if refunded_paise(target_id, active):
         raise ValueError(f"Posting {target_id!r} has active refunds; reverse the refunds first")
+    if paid_paise(target_id, active):
+        raise ValueError(f"Posting {target_id!r} has active payments; reverse the payments first")
 
 
 class LedgerTotals(StrictModel):
@@ -279,8 +324,15 @@ def ledger_totals(entries: list[PostedEntry]) -> LedgerTotals:
     }
     costs: dict[str, int] = {}
     receipts: dict[str, int] = {}
+    paid: dict[str, int] = {}
     for e in entries:
+        if e.settles is not None:
+            paid[e.settles] = paid.get(e.settles, 0) + e.amount_paise
+    for e in entries:
+        if e.settles is not None:
+            continue  # a payment is accounted through the pending posting it pays off
         settled = e.settlement == "SETTLED"
+        s = paid.get(e.event_id, 0)
         if e.flow == "FINANCING_IN":
             t["financing_in"] += e.amount_paise if settled else 0
         elif e.flow == "FINANCING_OUT":
@@ -291,8 +343,15 @@ def ledger_totals(entries: list[PostedEntry]) -> LedgerTotals:
                 t["gross_receipts_settled"] += e.amount_paise
                 t["deductions_settled"] += ded
             elif e.category == "SUBSIDY":
-                t["subsidy_pending"] += e.amount_paise
-                continue  # sanctioned-not-received subsidy is never recognized
+                t["subsidy_pending"] += e.amount_paise - s
+                t["gross_receipts_settled"] += s
+                if s:  # only the received part of a subsidy is ever recognized
+                    receipts[e.category] = receipts.get(e.category, 0) + s
+                continue
+            elif s:
+                t["gross_receipts_settled"] += s + ded
+                t["deductions_settled"] += ded
+                t["receipts_pending"] += e.amount_paise - ded - s
             else:
                 t["receipts_pending"] += e.amount_paise
                 t["deductions_pending"] += ded
@@ -306,8 +365,12 @@ def ledger_totals(entries: list[PostedEntry]) -> LedgerTotals:
             t["refunds"] += e.amount_paise
             t["cash_outflows_settled"] -= e.amount_paise
             costs[e.category] = costs.get(e.category, 0) - e.amount_paise
+        elif settled:
+            t["cash_outflows_settled"] += e.amount_paise
+            costs[e.category] = costs.get(e.category, 0) + e.amount_paise
         else:
-            t["cash_outflows_settled" if settled else "cash_costs_pending"] += e.amount_paise
+            t["cash_outflows_settled"] += s
+            t["cash_costs_pending"] += e.amount_paise - s
             costs[e.category] = costs.get(e.category, 0) + e.amount_paise
     return LedgerTotals(
         **t,
