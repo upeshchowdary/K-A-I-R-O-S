@@ -5,12 +5,41 @@ The authority is `KAIROS_Overview_Cinematic_Master_Prompt_v3 (1).md` (Overview r
 | Phase | Status | Evidence |
 |---|---|---|
 | OV-00 Audit & boundaries | DONE | BASELINE.md, DECISIONS.md (D-OV-001…008), TOOLS_LOCK.md, `tests/unit/protected-routes.test.ts`, `scripts/trace-overview.mjs`, captures in `artifacts/frontend/overview/baseline/` |
-| OV-01 Research & art direction | NEXT | — |
-| OV-02…OV-07 | BLOCKED for rendering | Needs authorized GPU compute (D-OV-003/004) and the Blender LTS zip (D-OV-005). Non-render work can proceed. |
+| OV-01 Research & art direction | IN PROGRESS | Done: SHOT_MANIFEST.json (11 chapters, 2016 f; tested by `tests/unit/shot-manifest.test.ts`), generated STORYBOARD.md, STORY_BIBLE.md, FEATURE_TRUTH_MATRIX.md, `asset-pipeline/cinema/config/world.json`. Open: RESEARCH.md / SKILL_RUNS, 3 art-direction comps (they wait on lookdev stills), static prototype |
+| OV-02 World & technical proof | IN PROGRESS (lookdev) | Blender 5.2.5 LTS via official `bpy` wheel in `~/kairos-tools/bpy-5.2.5` (Python 3.13). Scripts in `asset-pipeline/cinema/{lib,scripts}`: kw_terrain (shared numpy heightfield + field cells), build_world, build_vegetation (kw_veg tree generator), render_still, specimen, fetch_assets (48 CC0 Poly Haven maps → ASSET_MANIFEST.json). Lookdev stills: `artifacts/frontend/cinema/lookdev/` (ch01 v1–v8, specimen v1–v2). Local RTX 4070: OK (CUDA faster than OptiX on the smoke scene). |
+| OV-03…OV-07 | TODO | Compute: local GPU ≤2 h/day (D-OV-011); Kaggle withdrawn (D-OV-003b). Cloud routes are in PRODUCTION_PLAN §10. |
+
+**Lookdev status (2026-12-07, local RTX 4070, Blender 5.2.5 LTS):**
+- ch01 opening v15: granite heroTor foreground, bund-lined valley, groves, rain shaft. Blocking-lookdev quality, not yet photographic at distance.
+- ch02 macro v4: guava leaf (physical-space venation, bullate lamina), sessile beads, pendant drop. Native 4K full frame 291 s @192 spp; 100% crops verified.
+- ch07 label v3: shed set, sealed HDPE jar, fictional label (`assets/label/label.html` → `scripts/render_label.mjs`, OCR boxes in `label_boxes.json`). Native 4K 171 s; text verified sharp at 100%.
+- Kaggle `kairos-ov-env-smoke` v2: still QUEUED while quota rises (1.69 h used). It needs cancelling from the Kaggle web UI (the CLI has no cancel command).
+
+**2026-12-08 (plan delivered, awaiting owner approval):**
+- **Authority:** `overview/PRODUCTION_PLAN.md`, which supersedes DIRECTION.md.
+  - The story is a morning walk from storm to harvest, with the bookend at Pose B and rephotography at Pose R.
+  - It contains the 11-chapter shot plan with frames and cameras, an English copy deck, realism and physics recipes, the page design, gates G0–G7, compute routes and the keep/remove list.
+- **Continuation prompt:** `overview/NEXT_SESSION_PROMPT.md`.
+- **Kaggle withdrawn (D-OV-003b):** its AUP bans "activity unrelated to ML data science". Owner actions: cancel and delete `kairos-ov-env-smoke` and revoke the API token.
+- **Compute (D-OV-011a):** local ≤2 h/day, plus Modal's $30/month free credit, plus optional Lightning AI. **The owner chose route A (free only, D-OV-011b).** Waste cleanup is done (Recycle Bin, D-OV-018).
+- **New decisions:** D-OV-013 English only; D-OV-014 Pose B low outcrop and Pose R; D-OV-015 SW monsoon (kharif), wind from 225°; D-OV-016 living holds and sharp-at-rest stills; D-OV-017 tools.
+- **Best stills so far:** `lookdev/ch02_branch_v10_4k.png` (realistic leaf and drop) and `lookdev/ch07_label_v3_4k.png`. `lookdev/ch01_eye_v1.png` is a negative example (the vantage is too high).
+
+**Next (precise):** after owner approval, run NEXT_SESSION_PROMPT §4 steps 0–5:
+1. Preflight, then cleanup.
+2. world.json v0.3.
+3. SHOT_MANIFEST v0.2 and tests.
+4. Camera rigs and the 960×540 clay animatic.
+5. A scroll prototype at `/overview-next` that uses the animatic, so pacing is fixed before any final render.
+
+**Commands:** `PY=~/kairos-tools/bpy-5.2.5/Scripts/python.exe`
+- `$PY -I frontend/asset-pipeline/cinema/scripts/build_world.py --out artifacts/frontend/cinema/scenes/world_P1_preview.blend --phase P1_overcast_rain --lod preview`
+- `$PY -I .../build_vegetation.py --blend <world> --out <world_veg>`
+- `$PY -I .../render_still.py --blend <world_veg> --frame 0 --res 960x540 --samples 64 --out <png>` (diagnostics: `--hide`, `--exposure`, `--override-black`)
 
 The FE-05 overview below stays live until OV-05 replaces it. The FE phase table below is historical: FE-03 to FE-05 were committed (29d50d2, 78795fc, 5459b6d).
 
-_Last updated: 2026-12-07 (Claude Code). Update at every phase checkpoint._
+_Last updated: 2026-12-08 (Claude Code). Update at every phase checkpoint._
 
 ## Phase status
 | Phase | Status | Evidence |

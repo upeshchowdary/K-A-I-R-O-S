@@ -1,0 +1,390 @@
+{
+  "$comment": "Overview v3 canonical world (brief §03). Fictional South Indian watershed inspired by Eastern Ghats foothills; NOT a real farm, survey or satellite scene. Proposal values; tune at clay blocking and bump version.",
+  "version": "0.2.0",
+  "seed": 20261207,
+  "units": "metre",
+  "axes": {
+    "x": "east",
+    "y": "north",
+    "z": "up"
+  },
+  "tile": {
+    "size": [
+      2000,
+      2000
+    ],
+    "center": [
+      0,
+      0
+    ],
+    "heightfieldVersion": "hf-0.1.0",
+    "heightRange": [
+      96,
+      345
+    ]
+  },
+  "horizonMatte": {
+    "bearingDeg": 225,
+    "distanceM": 6500,
+    "note": "Distant SW hill silhouette only; no meaningful parallax at that range (§05.2). Same silhouette in ch01 and ch11."
+  },
+  "landmarks": {
+    "ridgeNE": {
+      "type": "granite-ridge",
+      "crest": [
+        [
+          300,
+          950
+        ],
+        [
+          620,
+          640
+        ],
+        [
+          1000,
+          300
+        ]
+      ],
+      "crestZ": [
+        300,
+        345
+      ],
+      "note": "Exposed granite tors and boulder fields; ch01 opening edge, ch11 return"
+    },
+    "spur": {
+      "type": "granite-spur",
+      "crest": [
+        [
+          230,
+          470
+        ],
+        [
+          330,
+          330
+        ]
+      ],
+      "crestZ": 205,
+      "note": "Foreground granite edge the ch01 camera dollies past"
+    },
+    "farmPatch": {
+      "type": "cultivated-patch",
+      "bounds": [
+        [
+          -175,
+          -125
+        ],
+        [
+          175,
+          125
+        ]
+      ],
+      "baseZ": [
+        116,
+        127
+      ],
+      "slope": "down to SW, ~3%"
+    },
+    "orchard": {
+      "type": "orchard",
+      "bounds": [
+        [
+          40,
+          20
+        ],
+        [
+          175,
+          125
+        ]
+      ],
+      "blocks": [
+        {
+          "species": "Mangifera indica (mango)",
+          "spacing": [
+            8,
+            8
+          ],
+          "ages": [
+            "young",
+            "mature"
+          ],
+          "bounds": [
+            [
+              80,
+              20
+            ],
+            [
+              175,
+              125
+            ]
+          ]
+        },
+        {
+          "species": "Psidium guajava (guava)",
+          "spacing": [
+            5,
+            5
+          ],
+          "ages": [
+            "young",
+            "mature"
+          ],
+          "bounds": [
+            [
+              40,
+              20
+            ],
+            [
+              78,
+              125
+            ]
+          ]
+        }
+      ]
+    },
+    "heroTree": {
+      "type": "guava-tree",
+      "base": [
+        46,
+        26
+      ],
+      "note": "SW orchard corner; overhangs the head of furrow F-B3 (ch02 hero drop)"
+    },
+    "plotA": {
+      "type": "vegetable-plot",
+      "crop": "Solanum lycopersicum (tomato), staked",
+      "bounds": [
+        [
+          -130,
+          -90
+        ],
+        [
+          -50,
+          15
+        ]
+      ],
+      "rows": "along contour, NW-SE"
+    },
+    "plotB": {
+      "type": "vegetable-plot",
+      "crop": "Solanum lycopersicum (tomato), staked",
+      "bounds": [
+        [
+          -45,
+          -90
+        ],
+        [
+          35,
+          15
+        ]
+      ],
+      "rows": "along contour, NW-SE",
+      "note": "Same crop and starting state as plotA (ch06 alternatives are a visualization, not two treatments)"
+    },
+    "channelMain": {
+      "type": "earth-channel",
+      "width": 0.9,
+      "path": [
+        [
+          150,
+          125
+        ],
+        [
+          60,
+          40
+        ],
+        [
+          -10,
+          0
+        ],
+        [
+          -47,
+          -20
+        ],
+        [
+          -160,
+          -150
+        ],
+        [
+          -330,
+          -310
+        ]
+      ],
+      "flow": "downhill to reservoir"
+    },
+    "channelBranch": {
+      "type": "earth-channel",
+      "width": 0.5,
+      "path": [
+        [
+          -47,
+          -20
+        ],
+        [
+          -47,
+          -90
+        ]
+      ],
+      "note": "Seam between plotA and plotB (ch06)"
+    },
+    "furrowHero": {
+      "id": "F-B3",
+      "path": [
+        [
+          40,
+          20
+        ],
+        [
+          30,
+          12
+        ],
+        [
+          18,
+          4
+        ]
+      ],
+      "note": "ch03 runoff track, plotB NE corner"
+    },
+    "shed": {
+      "type": "storage-shed",
+      "center": [
+        120,
+        -70
+      ],
+      "size": [
+        8,
+        6,
+        3.4
+      ],
+      "openingFacing": "west",
+      "materials": [
+        "timber posts",
+        "corrugated sheet",
+        "concrete floor"
+      ]
+    },
+    "road": {
+      "type": "gravel-farm-road",
+      "width": 3.2,
+      "path": [
+        [
+          124,
+          -73
+        ],
+        [
+          220,
+          -90
+        ],
+        [
+          420,
+          -200
+        ],
+        [
+          700,
+          -330
+        ],
+        [
+          980,
+          -420
+        ]
+      ],
+      "exitsTo": "illustrative unpopulated storage/market area beyond tile (east)"
+    },
+    "reservoir": {
+      "type": "reservoir",
+      "center": [
+        -420,
+        -380
+      ],
+      "size": [
+        220,
+        140
+      ],
+      "waterZ": 100
+    },
+    "heroTor": {
+      "type": "granite-tor",
+      "center": [
+        404,
+        487
+      ],
+      "boulders": 9,
+      "sizeM": [
+        5,
+        13
+      ],
+      "note": "ch01 foreground granite edge (camera dollies past its left/SE side); high-detail, non-instanced"
+    }
+  },
+  "wind": {
+    "fromBearingDeg": 45,
+    "note": "NE monsoon season (Oct–Dec) drift toward SW; one shared field for clouds, rain, foliage",
+    "meanMs": 3.5,
+    "gustMs": [
+      5,
+      7
+    ]
+  },
+  "lightingPhases": {
+    "P1_overcast_rain": {
+      "sunAzDeg": 100,
+      "sunElDeg": 22,
+      "cloudCover": 0.85,
+      "rain": "mid-ground curtains",
+      "chapters": [
+        "ch01",
+        "ch02"
+      ]
+    },
+    "P2_clearing": {
+      "sunAzDeg": 108,
+      "sunElDeg": 30,
+      "cloudCover": 0.55,
+      "rain": "tapering",
+      "chapters": [
+        "ch03"
+      ]
+    },
+    "P3_cleared": {
+      "sunAzDeg": 118,
+      "sunElDeg": 42,
+      "cloudCover": 0.25,
+      "rain": "none",
+      "chapters": [
+        "ch04",
+        "ch05",
+        "ch06",
+        "ch07",
+        "ch08",
+        "ch09"
+      ]
+    },
+    "P4_late_golden": {
+      "sunAzDeg": 248,
+      "sunElDeg": 9,
+      "cloudCover": 0.2,
+      "rain": "none",
+      "label": "Later in the season (time-lapse, illustrative)",
+      "chapters": [
+        "ch10",
+        "ch11"
+      ]
+    }
+  },
+  "scaleChecks": {
+    "raindropMm": [
+      2,
+      4
+    ],
+    "waterIor": 1.333,
+    "gravity": 9.81,
+    "tomatoStakeM": 1.2,
+    "mangoCanopyM": [
+      6,
+      10
+    ],
+    "guavaCanopyM": [
+      3,
+      5
+    ]
+  }
+}
