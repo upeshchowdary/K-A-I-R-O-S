@@ -1,5 +1,24 @@
 # Agent State
 
+## 2026-12-08 F03 farmer-recorded quotes `POST /quotes`, `POST /quotes/{id}/compare` (`CD-P04-08` VERIFIED_LOCAL)
+
+- `application/quotes.py`: the farm owner records what a shop quoted, refused (`NO_RESPONSE`) or withdrew (`WITHDRAWN`, e.g. out of stock).
+  - The supplier is the farmer-stated shop name (`supplier_verified=false`; there is no supplier registry). The product must be an EXACT catalog identity.
+  - Pack content counts as verified only when it is a catalog-listed pack size; other sizes are stored, never ranked.
+  - Every cost is stated: tax amount or included, delivery (the shop's fee, or for PICKUP the farmer's own cost to fetch it), other charges, discount (0 when none). Payment is CASH or CREDIT with days.
+  - India dates: `received_on` ≤ today, within 30 days. Valid through the end of a stated day, at most 30 days after receipt.
+- `domain/procurement/quotes.py`: only a shop's latest quote per product counts (`SUPERSEDED`). With a basis, ranking is like-for-like on total quantity (`DIFFERENT_QUANTITY`: a bulk price is not a 2-bag price) and payment terms (`DIFFERENT_TERMS`: a credit price is not a cash price).
+- Compare: ranks the anchor quote against the farm's current quotes for the same product by delivered unit cost. The result is frozen (append-only `quote_comparisons` with each quote's SHA-256) and expires with the earliest ranked quote. An anchor that is expired, superseded, withdrawn or not a catalog pack size gets 409 `QUOTE_NOT_COMPARABLE`. Quotes under a revoked consent are not processed.
+- Migration `015_quotes`: append-only, owner-only `quotes` and `quote_comparisons`. The comparison must reference a quote of the same farm.
+- Consent: `margin_analysis` with `expenses`.
+- Known limits:
+  - Supplier identity is unverified.
+  - No MRP ceiling check (the catalog has no MRP).
+  - Quotes do not yet feed the price cohort; the purchase check does not reference a quote id.
+  - There is no F10 preview.
+- **Verified:** 407 unit/property, 11 integration, 9 db, drill (0 HTTP 500), lint, traceability. OpenAPI regenerated.
+- **Next:** a price observation store (observed purchases and quotes pooled across the tenant under consent, with available_at), so the purchase check price assessment can give a verdict.
+
 ## 2026-12-08 F03 need inputs: input plans + stock counts (`CD-P04-07` VERIFIED_LOCAL)
 
 - `application/input_plan.py`:

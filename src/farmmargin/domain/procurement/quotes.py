@@ -5,6 +5,10 @@ INR/L). Pack price is never compared. Only quotes for the same catalog product (
 grade and canonical unit) are ranked against each other; anything else is reported as excluded
 with a reason, never silently normalized. A supplier that did not respond has no price (it is never
 fabricated). A preview built from quotes becomes invalid as soon as any of them expires.
+
+Only a supplier's latest quote for the product counts (a later price, refusal or withdrawal from the
+same shop supersedes the earlier one). With a basis, only quotes for the same total quantity and
+payment terms are ranked: a bulk or credit price is not comparable with a one-bag cash price.
 """
 
 from datetime import datetime
@@ -27,6 +31,9 @@ Exclusion = Literal[
     "UNVERIFIED_NET_CONTENT",
     "DIFFERENT_PRODUCT",
     "DIFFERENT_UNIT",
+    "SUPERSEDED",
+    "DIFFERENT_QUANTITY",
+    "DIFFERENT_TERMS",
 ]
 UNIT_COST_PLACES = Decimal("1e-18")
 
@@ -43,6 +50,7 @@ class Quote(StrictModel):
     product_id: NonEmpty
     status: QuoteStatus
     received_at: UTCInstant
+    recorded_at: UTCInstant | None = None  # orders two quotes from one supplier on one day
     valid_until: UTCInstant | None = None
     pack_net_content: NormalizedQuantity | None = None
     net_content_verified: bool = False
@@ -156,19 +164,41 @@ class QuoteComparison(StrictModel):
     as_of: UTCInstant
 
 
-def compare_quotes(product_id: str, quotes: list[Quote], as_of: datetime) -> QuoteComparison:
+class RankBasis(StrictModel):
+    """What the farmer would buy: total verified quantity and payment terms."""
+
+    quantity: NormalizedQuantity
+    payment_terms: NonEmpty | None
+
+
+def _order(q: Quote) -> tuple[datetime, datetime, str]:
+    return (q.received_at, q.recorded_at or q.received_at, q.quote_id)
+
+
+def compare_quotes(
+    product_id: str, quotes: list[Quote], as_of: datetime, basis: RankBasis | None = None
+) -> QuoteComparison:
     ranked: list[RankedQuote] = []
     excluded: list[tuple[str, Exclusion]] = []
     unit: str | None = None
+    latest: dict[str, Quote] = {}
+    for q in quotes:
+        if q.product_id == product_id and q.received_at <= as_of:
+            prior = latest.get(q.supplier_id)
+            if prior is None or _order(q) > _order(prior):
+                latest[q.supplier_id] = q
     for q in sorted(quotes, key=lambda x: x.quote_id):
         if q.product_id != product_id:
             excluded.append((q.quote_id, "DIFFERENT_PRODUCT"))
             continue
-        if q.status != "RESPONDED":
-            excluded.append((q.quote_id, q.status))
-            continue
         if q.received_at > as_of:
             excluded.append((q.quote_id, "NOT_YET_RECEIVED"))
+            continue
+        if latest[q.supplier_id] is not q:
+            excluded.append((q.quote_id, "SUPERSEDED"))
+            continue
+        if q.status != "RESPONDED":
+            excluded.append((q.quote_id, q.status))
             continue
         assert q.valid_until is not None
         if q.valid_until <= as_of:
@@ -178,15 +208,24 @@ def compare_quotes(product_id: str, quotes: list[Quote], as_of: datetime) -> Quo
         if qty is None:
             excluded.append((q.quote_id, "UNVERIFIED_NET_CONTENT"))
             continue
+        if basis is not None:
+            unit = basis.quantity.unit
         if unit is None:
             unit = qty.unit
         elif qty.unit != unit:
             excluded.append((q.quote_id, "DIFFERENT_UNIT"))
             continue
         assert q.pack_count is not None
-        total = q.total_delivered()
         with localcontext(WORK_CONTEXT):
             quantity = qty.value * q.pack_count
+        if basis is not None:
+            if quantity != basis.quantity.value:
+                excluded.append((q.quote_id, "DIFFERENT_QUANTITY"))
+                continue
+            if q.payment_terms != basis.payment_terms:
+                excluded.append((q.quote_id, "DIFFERENT_TERMS"))
+                continue
+        total = q.total_delivered()
         ranked.append(
             RankedQuote(
                 quote_id=q.quote_id,

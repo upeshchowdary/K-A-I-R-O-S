@@ -1613,6 +1613,218 @@
           }
         }
       }
+    },
+    "/api/v1/quotes": {
+      "post": {
+        "tags": [
+          "quotes"
+        ],
+        "summary": "Record Quote",
+        "operationId": "record_quote_api_v1_quotes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes/{quote_id}": {
+      "get": {
+        "tags": [
+          "quotes"
+        ],
+        "summary": "Get Quote",
+        "operationId": "get_quote_api_v1_quotes__quote_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quote Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes/{quote_id}/compare": {
+      "post": {
+        "tags": [
+          "quotes"
+        ],
+        "summary": "Compare Quote",
+        "operationId": "compare_quote_api_v1_quotes__quote_id__compare_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quote Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quote-comparisons/{comparison_id}": {
+      "get": {
+        "tags": [
+          "quotes"
+        ],
+        "summary": "Get Comparison",
+        "operationId": "get_comparison_api_v1_quote_comparisons__comparison_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "comparison_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Comparison Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1950,6 +2162,80 @@
           "farmer_reported"
         ],
         "title": "CheckEvidence"
+      },
+      "ComparisonOut": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ComparisonRecord"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "farm_id",
+          "record",
+          "expired"
+        ],
+        "title": "ComparisonOut"
+      },
+      "ComparisonRecord": {
+        "properties": {
+          "comparison_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Comparison Id"
+          },
+          "anchor_quote_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Anchor Quote Id"
+          },
+          "anchor_rank": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Anchor Rank"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/RankBasis"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/QuoteComparison"
+          },
+          "quote_sha256": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Quote Sha256"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "comparison_id",
+          "anchor_quote_id",
+          "anchor_rank",
+          "basis",
+          "comparison",
+          "quote_sha256",
+          "expires_at"
+        ],
+        "title": "ComparisonRecord"
       },
       "ConsentInput": {
         "properties": {
@@ -3855,6 +4141,383 @@
         ],
         "title": "PurchaseCheckResult"
       },
+      "Quote": {
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Quote Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Supplier Id"
+          },
+          "supplier_verified": {
+            "type": "boolean",
+            "title": "Supplier Verified"
+          },
+          "product_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Product Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RESPONDED",
+              "NO_RESPONSE",
+              "WITHDRAWN"
+            ],
+            "title": "Status"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "recorded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded At"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "pack_net_content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NormalizedQuantity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "net_content_verified": {
+            "type": "boolean",
+            "title": "Net Content Verified",
+            "default": false
+          },
+          "pack_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Count"
+          },
+          "price_per_pack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tax_included": {
+            "type": "boolean",
+            "title": "Tax Included",
+            "default": false
+          },
+          "delivery_fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "other_fees": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum_order_packs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Order Packs"
+          },
+          "payment_terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quote_id",
+          "supplier_id",
+          "supplier_verified",
+          "product_id",
+          "status",
+          "received_at"
+        ],
+        "title": "Quote"
+      },
+      "QuoteBody": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "quote": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "farm_id",
+          "consent_id",
+          "quote"
+        ],
+        "title": "QuoteBody"
+      },
+      "QuoteComparison": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Product Id"
+          },
+          "ranked": {
+            "items": {
+              "$ref": "#/components/schemas/RankedQuote"
+            },
+            "type": "array",
+            "title": "Ranked"
+          },
+          "excluded": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "NO_RESPONSE",
+                    "WITHDRAWN",
+                    "EXPIRED",
+                    "NOT_YET_RECEIVED",
+                    "UNVERIFIED_NET_CONTENT",
+                    "DIFFERENT_PRODUCT",
+                    "DIFFERENT_UNIT",
+                    "SUPERSEDED",
+                    "DIFFERENT_QUANTITY",
+                    "DIFFERENT_TERMS"
+                  ]
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "ranked",
+          "excluded",
+          "as_of"
+        ],
+        "title": "QuoteComparison"
+      },
+      "QuoteOut": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "record": {
+            "$ref": "#/components/schemas/StoredQuoteView"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "farm_id",
+          "record",
+          "expired"
+        ],
+        "title": "QuoteOut"
+      },
+      "RankBasis": {
+        "properties": {
+          "quantity": {
+            "$ref": "#/components/schemas/NormalizedQuantity"
+          },
+          "payment_terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quantity",
+          "payment_terms"
+        ],
+        "title": "RankBasis",
+        "description": "What the farmer would buy: total verified quantity and payment terms."
+      },
+      "RankedQuote": {
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Quote Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Supplier Id"
+          },
+          "supplier_verified": {
+            "type": "boolean",
+            "title": "Supplier Verified"
+          },
+          "total_delivered": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "kg",
+              "L"
+            ],
+            "title": "Unit"
+          },
+          "unit_cost_inr": {
+            "type": "string",
+            "title": "Unit Cost Inr"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quote_id",
+          "supplier_id",
+          "supplier_verified",
+          "total_delivered",
+          "quantity",
+          "unit",
+          "unit_cost_inr",
+          "valid_until"
+        ],
+        "title": "RankedQuote"
+      },
       "ReadinessResponse": {
         "properties": {
           "status": {
@@ -4675,6 +5338,42 @@
           "count"
         ],
         "title": "StockCountOut"
+      },
+      "StoredQuoteView": {
+        "properties": {
+          "quote": {
+            "$ref": "#/components/schemas/Quote"
+          },
+          "supplier_name": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Supplier Name"
+          },
+          "fulfilment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DELIVERED",
+                  "PICKUP"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quote",
+          "supplier_name",
+          "fulfilment"
+        ],
+        "title": "StoredQuoteView"
       },
       "Uploaded": {
         "properties": {
