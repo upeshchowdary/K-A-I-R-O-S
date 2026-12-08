@@ -1,5 +1,29 @@
 # Agent State
 
+## 2026-12-08 Durable farm event log + season ledger API (`CD-P04-02` VERIFIED_LOCAL; P04 synthetic e2e)
+
+- Migration `011_farm_event_store`:
+  - `fm.farm_events` gains actor, recorded/available time, source, quality, expected revision and content hash, plus kind and quality checks. It fails loudly if legacy rows exist, rather than inventing provenance for them.
+  - A trigger makes the log append-only (UPDATE, DELETE and TRUNCATE raise) and requires contiguous sequences.
+  - A restrictive owner-only RLS policy is added, and its write check pins the actor to the bound member.
+  - New `fm.season_farms` table (season to farm lookup), with tenant and owner RLS.
+- `FarmDigitalTwin.restore`: replays the stored log through the normal append path. A gap, reordering, foreign scope or inexact replay fails closed. The stored log replays under its historical grant; the caller's verified consent governs only new appends.
+- `infrastructure/farm_store.py`: owner check with a per-farm advisory lock for writers. Every loaded row is re-hashed against its stored content hash, so tampering gives 500 `LEDGER_INTEGRITY`. Unique-constraint races give 409 `WRITE_CONFLICT`.
+- `application/farm_ledger.py`:
+  - The farmer route accepts only geometry, season start/close, expense, sale and correction events. Quality is forced to REPORTED and the source to `farmer_api`.
+  - Consent scopes: geometry needs area, season events need crop (`farm_records` or `margin_analysis`), expenses and sales need `margin_analysis`. A correction inherits its target's scope.
+- API:
+  - `POST /api/v1/farms/{id}/events` requires an `Idempotency-Key`. A retry replays with the stored server stamps (200); different content gives 409; a stale revision gives 409; a future `effective_at` gives 422; season_id must be a lower-case UUID.
+  - `GET /api/v1/seasons/{id}/cashflow` needs consent for expenses and sales. `GET /api/v1/seasons/{id}/margin` needs consent for all four fields.
+  - Only the owner can post or read; anyone else gets 404, and a non-farmer role gets 403. Consent is rechecked under a share lock in the same transaction.
+- `scripts/farm_ledger_acceptance.py` runs inside `scripts/drill_identity.py` (real PostgreSQL, over HTTP). It covers:
+  - outsider 404, a records-only consent being denied money (403), the stale-revision 409, and the idempotent replay and conflict;
+  - refund and deductions, with cashflow equal to margin cash net (5,300,000 paise), and the payable kept out of the dated series;
+  - the correction removing the refund, the DB refusing UPDATE and DELETE, and revocation blocking both reads and writes.
+- **Deviation:** the relational `fm.seasons` and `fm.ledger_entries` tables (v002) remain unused. The event log is the single money source (F07 decision), so they are not dual-written.
+- **Verified:** 372 unit/property, 11 integration, 9 db tests and the identity drill pass; lint, mypy and traceability pass. The OpenAPI snapshot was regenerated.
+- **Next:** F03 API (`/purchase-checks`, `/quotes`) on top of this store, or a GET snapshot (`/farms/{id}/snapshot?as_of=`).
+
 ## 2026-12-08 C02 actual cashflow + F03 step-5 budget check (`C02` VERIFIED_LOCAL)
 
 - `src/farmmargin/domain/outcomes/cashflow.py`:

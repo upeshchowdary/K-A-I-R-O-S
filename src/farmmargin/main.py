@@ -13,6 +13,7 @@ from valkey.asyncio import Valkey
 from farmmargin.api.errors import register_exception_handlers
 from farmmargin.api.middleware import register_middleware
 from farmmargin.api.v1.artifacts import router as artifact_router
+from farmmargin.api.v1.farms import router as farm_router
 from farmmargin.api.v1.identity import router as identity_router
 from farmmargin.api.v1.jobs import router as jobs_router
 from farmmargin.api.v1.router import api_v1_router
@@ -125,4 +126,5 @@ def create_app(
     app.include_router(identity_router)
     app.include_router(jobs_router)
     app.include_router(artifact_router)
+    app.include_router(farm_router)
     return app

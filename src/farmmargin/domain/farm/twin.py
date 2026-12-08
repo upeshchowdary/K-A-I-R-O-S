@@ -217,6 +217,39 @@ class FarmDigitalTwin:
         self._snapshot = _empty_snapshot(tenant_id, farm_id, farm_name)
         self._lock = threading.Lock()
 
+    @classmethod
+    def restore(
+        cls,
+        *,
+        tenant_id: str,
+        farm_id: str,
+        farm_name: str,
+        events: list[FarmEvent],
+        consent: ConsentGuard,
+    ) -> "FarmDigitalTwin":
+        """Rebuild from a persisted log through the same validation path used on append.
+
+        Stored events were authorized when written, so replay runs under the full historical grant;
+        `consent` (the caller's current, verified grant) governs only what is appended next. A gap,
+        reordering, foreign scope or any field that replays differently fails closed.
+        """
+        twin = cls(tenant_id=tenant_id, farm_id=farm_id, farm_name=farm_name)
+        for expected, ev in enumerate(events, start=1):
+            if ev.sequence != expected:
+                raise EventRejected(f"Persisted farm log is not contiguous at sequence {expected}")
+            got, created = twin.append(
+                FarmEventInput(
+                    **ev.model_dump(exclude={"sequence"}),
+                )
+            )
+            if not created or got != ev:
+                raise EventRejected(f"Persisted farm event {ev.event_id!r} does not replay exactly")
+        twin.consent = consent
+        return twin
+
+    def find_by_idempotency(self, key: str) -> FarmEvent | None:
+        return self._by_idempotency.get(key)
+
     @property
     def events(self) -> tuple[FarmEvent, ...]:
         return tuple(self._events)

@@ -734,6 +734,190 @@
           }
         }
       }
+    },
+    "/api/v1/farms/{farm_id}/events": {
+      "post": {
+        "tags": [
+          "farm-ledger"
+        ],
+        "summary": "Post Event",
+        "operationId": "post_event_api_v1_farms__farm_id__events_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seasons/{season_id}/cashflow": {
+      "get": {
+        "tags": [
+          "farm-ledger"
+        ],
+        "summary": "Get Cashflow",
+        "operationId": "get_cashflow_api_v1_seasons__season_id__cashflow_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "season_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Season Id"
+            }
+          },
+          {
+            "name": "consent_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonCashflow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seasons/{season_id}/margin": {
+      "get": {
+        "tags": [
+          "farm-ledger"
+        ],
+        "summary": "Get Margin",
+        "operationId": "get_margin_api_v1_seasons__season_id__margin_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "season_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Season Id"
+            }
+          },
+          {
+            "name": "consent_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonMargin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -840,6 +1024,61 @@
         ],
         "title": "CapabilitiesResponse",
         "description": "Safe capability registry response for Stage 01 bootstrap."
+      },
+      "CashflowDay": {
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "receipts_paise": {
+            "type": "integer",
+            "title": "Receipts Paise"
+          },
+          "refunds_paise": {
+            "type": "integer",
+            "title": "Refunds Paise"
+          },
+          "cash_costs_paise": {
+            "type": "integer",
+            "title": "Cash Costs Paise"
+          },
+          "financing_in_paise": {
+            "type": "integer",
+            "title": "Financing In Paise"
+          },
+          "financing_out_paise": {
+            "type": "integer",
+            "title": "Financing Out Paise"
+          },
+          "operating_net_paise": {
+            "type": "integer",
+            "title": "Operating Net Paise"
+          },
+          "net_paise": {
+            "type": "integer",
+            "title": "Net Paise"
+          },
+          "cumulative_paise": {
+            "type": "integer",
+            "title": "Cumulative Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on",
+          "receipts_paise",
+          "refunds_paise",
+          "cash_costs_paise",
+          "financing_in_paise",
+          "financing_out_paise",
+          "operating_net_paise",
+          "net_paise",
+          "cumulative_paise"
+        ],
+        "title": "CashflowDay"
       },
       "ConsentInput": {
         "properties": {
@@ -1071,6 +1310,92 @@
         ],
         "title": "ErrorEnvelope",
         "description": "Canonical error response envelope."
+      },
+      "EventIn": {
+        "properties": {
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FIELD_GEOMETRY_VERSIONED",
+              "SEASON_STARTED",
+              "SEASON_CLOSED",
+              "EXPENSE_POSTED",
+              "SALE_POSTED",
+              "EVENT_CORRECTED"
+            ],
+            "title": "Kind"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective At"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "consent_id",
+          "kind",
+          "effective_at",
+          "payload"
+        ],
+        "title": "EventIn"
+      },
+      "EventOut": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "sequence",
+          "kind",
+          "revision",
+          "created"
+        ],
+        "title": "EventOut"
       },
       "EvidenceInfo": {
         "properties": {
@@ -1423,6 +1748,28 @@
         ],
         "title": "Member"
       },
+      "Money": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "const": "INR",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "minimum": -9.223372036854776e+18,
+            "title": "Amount Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount_paise"
+        ],
+        "title": "Money"
+      },
       "PilotScope": {
         "properties": {
           "region": {
@@ -1552,6 +1899,261 @@
           "consent_id"
         ],
         "title": "ReviewRequest"
+      },
+      "SeasonCashflow": {
+        "properties": {
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "label": {
+            "type": "string",
+            "const": "ACTUAL",
+            "title": "Label",
+            "default": "ACTUAL"
+          },
+          "basis": {
+            "type": "string",
+            "const": "CASH",
+            "title": "Basis",
+            "default": "CASH"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/CashflowDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "operating_net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "financing_net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "lowest_cumulative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receivables_pending": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payables_pending": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "subsidy_not_received": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "season_id",
+          "days",
+          "operating_net",
+          "financing_net",
+          "net",
+          "lowest_cumulative",
+          "receivables_pending",
+          "payables_pending",
+          "subsidy_not_received",
+          "gaps"
+        ],
+        "title": "SeasonCashflow"
+      },
+      "SeasonMargin": {
+        "properties": {
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "policy_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Policy Id"
+          },
+          "policy_status": {
+            "type": "string",
+            "enum": [
+              "PROVISIONAL",
+              "APPROVED"
+            ],
+            "title": "Policy Status"
+          },
+          "label": {
+            "type": "string",
+            "const": "ACTUAL",
+            "title": "Label",
+            "default": "ACTUAL"
+          },
+          "completeness": {
+            "type": "string",
+            "enum": [
+              "COMPLETE",
+              "INCOMPLETE"
+            ],
+            "title": "Completeness"
+          },
+          "gaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "evidence_quality": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "REPORTED",
+              "NONE"
+            ],
+            "title": "Evidence Quality"
+          },
+          "cash_net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "economic_net": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "gross_receipts": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "sale_deductions": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "cash_outflows": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "refunds": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "receivables": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "payables": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "subsidy_not_received": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "noncash_costs": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "financing_in": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "financing_out": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "cost_by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Cost By Category"
+          },
+          "harvested_kg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Harvested Kg"
+          },
+          "sold_kg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold Kg"
+          },
+          "area_ha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Ha"
+          },
+          "cash_net_per_ha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "area_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "season_id",
+          "policy_id",
+          "policy_status",
+          "completeness",
+          "gaps",
+          "evidence_quality",
+          "cash_net",
+          "economic_net",
+          "gross_receipts",
+          "sale_deductions",
+          "cash_outflows",
+          "refunds",
+          "receivables",
+          "payables",
+          "subsidy_not_received",
+          "noncash_costs",
+          "financing_in",
+          "financing_out"
+        ],
+        "title": "SeasonMargin"
       },
       "Uploaded": {
         "properties": {

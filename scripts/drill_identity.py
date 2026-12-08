@@ -30,6 +30,7 @@ from farmmargin.infrastructure.tenant_session import tenant_transaction
 from farmmargin.main import create_app
 from scripts.artifact_acceptance import exercise_artifacts
 from scripts.drill_schema_restore import IMAGE, docker
+from scripts.farm_ledger_acceptance import exercise_farm_ledger
 from scripts.job_acceptance import exercise_jobs
 
 
@@ -200,6 +201,7 @@ async def exercise(url: URL) -> None:
             artifact_urls = await exercise_artifacts(
                 client, engine, owner, headers("other", foreign), cid
             )
+            await exercise_farm_ledger(client, engine, owner, headers("other", foreign), farm)
             path = f"/api/v1/consents/{cid}/revoke"
             assert (await client.post(path, headers=headers("other", foreign))).status_code == 404
             first = await client.post(path, headers=owner)
@@ -234,7 +236,7 @@ async def exercise(url: URL) -> None:
                     text(
                         "SELECT kind,count(*) FROM fm.audit_events WHERE kind LIKE 'CONSENT_%' GROUP BY kind ORDER BY kind"
                     )
-                ).all() == [("CONSENT_GRANTED", 1), ("CONSENT_REVOKED", 1)]
+                ).all() == [("CONSENT_GRANTED", 3), ("CONSENT_REVOKED", 2)]
             assert isinstance(expired, UUID) and not await permit("sales", expired)
             engine.dispose()
 
@@ -285,7 +287,7 @@ def main() -> None:
                 )
             )
         print(
-            "Verified signed identity, membership, owner-only grants, live field authorization and idempotent revocation."
+            "Verified signed identity, membership, owner-only grants, live field authorization, idempotent revocation and the farm ledger e2e."
         )
     finally:
         docker("stop", name)

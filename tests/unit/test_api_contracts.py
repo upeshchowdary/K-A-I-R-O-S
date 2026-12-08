@@ -234,6 +234,7 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
         "/api/v1/consents",
         "/api/v1/consents/{consent_id}/revoke",
         "/api/v1/evidence/{evidence_id}",
+        "/api/v1/farms/{farm_id}/events",
         "/api/v1/health/live",
         "/api/v1/health/ready",
         "/api/v1/jobs/consent-review",
@@ -241,6 +242,8 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
         "/api/v1/jobs/{job_id}/cancel",
         "/api/v1/jobs/{job_id}/events",
         "/api/v1/me",
+        "/api/v1/seasons/{season_id}/cashflow",
+        "/api/v1/seasons/{season_id}/margin",
         "/api/v1/sources/coverage",
         "/api/v1/sources/manifests",
     ]
