@@ -235,6 +235,7 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
         "/api/v1/consents/{consent_id}/revoke",
         "/api/v1/evidence/{evidence_id}",
         "/api/v1/farms/{farm_id}/events",
+        "/api/v1/farms/{farm_id}/snapshot",
         "/api/v1/health/live",
         "/api/v1/health/ready",
         "/api/v1/jobs/consent-review",

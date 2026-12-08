@@ -7,7 +7,7 @@ content replays and a retry with different content is a 409.
 """
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, Query, Response
@@ -21,11 +21,13 @@ from farmmargin.application.farm_ledger import (
     FARMER_SOURCE,
     MARGIN,
     MARGIN_FIELDS,
+    SNAPSHOT_SECTIONS,
     FarmerKind,
     IntakeRejected,
     TargetNotFound,
     canonical_uuid,
     check_intake,
+    outstanding_paise,
     similar_posting,
     write_scope,
 )
@@ -38,10 +40,13 @@ from farmmargin.domain.farm import (
     EventRejected,
     FarmDigitalTwin,
     FarmEventInput,
+    FieldGeometryVersion,
     IdempotencyConflict,
     RevisionConflict,
+    SeasonState,
 )
 from farmmargin.domain.farm.events import EVENT_CONSENT_PURPOSE
+from farmmargin.domain.farm.ledger import LedgerTotals, PostedEntry
 from farmmargin.domain.outcomes import (
     SeasonCashflow,
     SeasonMargin,
@@ -92,14 +97,22 @@ def _rejected(code: str, exc: Exception, status: int = 422) -> AppError:
     return AppError(code=code, message=str(exc)[:200] or code, status_code=status)
 
 
-async def _consented(
+async def _permits(
     ctx: Context, consent: UUID, farm: UUID, purposes: frozenset[str], fields: frozenset[str]
-) -> None:
+) -> bool:
     for purpose in sorted(purposes):
         if await permits_processing(
             ctx.db, consent_id=consent, farm_id=farm, purpose=purpose, fields=fields, version=1
         ):
-            return
+            return True
+    return False
+
+
+async def _consented(
+    ctx: Context, consent: UUID, farm: UUID, purposes: frozenset[str], fields: frozenset[str]
+) -> None:
+    if await _permits(ctx, consent, farm, purposes, fields):
+        return
     raise AppError(
         code="CONSENT_REQUIRED", message="Active consent for this data required", status_code=403
     )
@@ -221,3 +234,79 @@ async def get_margin(
 ) -> SeasonMargin:
     twin, sid = await _season(ctx, season_id, consent_id, MARGIN_FIELDS)
     return compute_season_margin(twin.snapshot(tenant_id=twin.tenant_id), sid)
+
+
+class SnapshotMoney(BaseModel):
+    totals: LedgerTotals
+    entries: list[PostedEntry]  # every posting known at as_of, including corrected ones
+    corrected_event_ids: list[str]
+    outstanding_paise: dict[str, int]  # open credit bills and unpaid sales or subsidy, by posting
+
+
+class SnapshotOut(BaseModel):
+    """Farm records as the system knew them at `as_of`.
+
+    `as_of` selects what had been recorded by that instant, not what happened by then: a July bill
+    first entered in August is absent from a 31 July view. Sections the consent does not cover are
+    null and listed in `withheld`, never shown as empty.
+    """
+
+    farm_id: UUID
+    revision: int
+    as_of: datetime
+    basis: Literal["RECORDED_BY_AS_OF"] = "RECORDED_BY_AS_OF"
+    fields: dict[str, FieldGeometryVersion] | None = None
+    geometry_history: dict[str, list[FieldGeometryVersion]] | None = None
+    seasons: dict[str, SeasonState] | None = None
+    money: SnapshotMoney | None = None
+    withheld: list[str]
+
+
+@router.get("/farms/{farm_id}/snapshot")
+async def get_snapshot(
+    farm_id: UUID,
+    consent_id: Annotated[UUID, Query()],
+    ctx: Authorized,
+    clock: Annotated[Clock, Depends(get_clock)],
+    as_of: Annotated[AwareDatetime | None, Query()] = None,
+) -> SnapshotOut:
+    if ctx.member.role != "farmer":
+        raise denied()
+    name = await farm_store.owned_farm_name(ctx.db, farm_id, lock=False)
+    if name is None:
+        raise _missing()
+    if as_of is not None and as_of > clock.now_utc():
+        raise AppError(
+            code="FUTURE_AS_OF", message="as_of cannot be in the future", status_code=422
+        )
+    allowed = {
+        section
+        for section, (purposes, fields) in SNAPSHOT_SECTIONS.items()
+        if await _permits(ctx, consent_id, farm_id, purposes, fields)
+    }
+    if not allowed:
+        raise AppError(
+            code="CONSENT_REQUIRED",
+            message="Active consent for this data required",
+            status_code=403,
+        )
+    twin = await _twin(ctx, farm_id, name, ConsentGuard(granted_purposes=frozenset()))
+    snap = twin.snapshot(tenant_id=twin.tenant_id, as_of=as_of)
+    money = None
+    if "money" in allowed:
+        money = SnapshotMoney(
+            totals=snap.totals,
+            entries=list(snap.ledger.values()),
+            corrected_event_ids=list(snap.corrected_event_ids),
+            outstanding_paise=outstanding_paise(snap),
+        )
+    return SnapshotOut(
+        farm_id=farm_id,
+        revision=snap.revision,
+        as_of=snap.as_of,
+        fields=snap.fields if "fields" in allowed else None,
+        geometry_history=snap.geometry_history if "fields" in allowed else None,
+        seasons=snap.seasons if "seasons" in allowed else None,
+        money=money,
+        withheld=sorted(set(SNAPSHOT_SECTIONS) - allowed),
+    )

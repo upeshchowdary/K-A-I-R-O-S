@@ -918,6 +918,81 @@
           }
         }
       }
+    },
+    "/api/v1/farms/{farm_id}/snapshot": {
+      "get": {
+        "tags": [
+          "farm-ledger"
+        ],
+        "summary": "Get Snapshot",
+        "operationId": "get_snapshot_api_v1_farms__farm_id__snapshot_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          },
+          {
+            "name": "consent_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consent Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1214,6 +1289,28 @@
           "trace_id"
         ],
         "title": "CoverageResponse"
+      },
+      "Deduction": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Category"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "amount_paise"
+        ],
+        "title": "Deduction"
       },
       "DependencyCheckResult": {
         "properties": {
@@ -1548,6 +1645,86 @@
         "title": "FieldErrorDetail",
         "description": "Sanitized field-level validation issue without raw input echo."
       },
+      "FieldGeometryVersion": {
+        "properties": {
+          "field_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Field Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid From"
+          },
+          "polygon_geojson": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polygon Geojson"
+          },
+          "polygon_area_ha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polygon Area Ha"
+          },
+          "manual_area": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NormalizedQuantity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "needs_review": {
+            "type": "boolean",
+            "title": "Needs Review",
+            "default": false
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field_id",
+          "version",
+          "valid_from"
+        ],
+        "title": "FieldGeometryVersion",
+        "description": "Immutable geometry revision for a field; never silently edits earlier seasons."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1604,6 +1781,83 @@
           "result_ref"
         ],
         "title": "Job"
+      },
+      "LedgerTotals": {
+        "properties": {
+          "gross_receipts_settled": {
+            "type": "integer",
+            "title": "Gross Receipts Settled",
+            "default": 0
+          },
+          "deductions_settled": {
+            "type": "integer",
+            "title": "Deductions Settled",
+            "default": 0
+          },
+          "cash_outflows_settled": {
+            "type": "integer",
+            "title": "Cash Outflows Settled",
+            "default": 0
+          },
+          "receipts_pending": {
+            "type": "integer",
+            "title": "Receipts Pending",
+            "default": 0
+          },
+          "deductions_pending": {
+            "type": "integer",
+            "title": "Deductions Pending",
+            "default": 0
+          },
+          "subsidy_pending": {
+            "type": "integer",
+            "title": "Subsidy Pending",
+            "default": 0
+          },
+          "cash_costs_pending": {
+            "type": "integer",
+            "title": "Cash Costs Pending",
+            "default": 0
+          },
+          "noncash_costs": {
+            "type": "integer",
+            "title": "Noncash Costs",
+            "default": 0
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds",
+            "default": 0
+          },
+          "financing_in": {
+            "type": "integer",
+            "title": "Financing In",
+            "default": 0
+          },
+          "financing_out": {
+            "type": "integer",
+            "title": "Financing Out",
+            "default": 0
+          },
+          "cost_by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Cost By Category"
+          },
+          "receipts_by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Receipts By Category"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LedgerTotals",
+        "description": "Exact paise aggregates over active postings; every amount counted exactly once."
       },
       "LivenessResponse": {
         "properties": {
@@ -1782,6 +2036,95 @@
         ],
         "title": "Money"
       },
+      "NormalizedQuantity": {
+        "properties": {
+          "original_value": {
+            "type": "string",
+            "title": "Original Value"
+          },
+          "original_unit": {
+            "type": "string",
+            "title": "Original Unit"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "ha",
+              "kg",
+              "m",
+              "L"
+            ],
+            "title": "Unit"
+          },
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "area",
+              "mass",
+              "length",
+              "volume"
+            ],
+            "title": "Dimension"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "geodesic",
+              "observed",
+              "derived",
+              "unspecified"
+            ],
+            "title": "Source",
+            "default": "unspecified"
+          },
+          "package_weight": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackageWeight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "original_value",
+          "original_unit",
+          "value",
+          "unit",
+          "dimension"
+        ],
+        "title": "NormalizedQuantity"
+      },
+      "PackageWeight": {
+        "properties": {
+          "value_kg": {
+            "type": "string",
+            "title": "Value Kg"
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Evidence Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value_kg",
+          "evidence_id"
+        ],
+        "title": "PackageWeight",
+        "description": "Reference to a verified net-weight record; caller must authorize that evidence."
+      },
       "PilotScope": {
         "properties": {
           "region": {
@@ -1837,6 +2180,141 @@
         "type": "object",
         "title": "PilotScope",
         "description": "Pilot scope (BLK-005 region/crop confirmed by the project owner on 2026-12-06).\n\nAndhra Pradesh is the initial pilot geography, not a product restriction. The product is\ncrop-agnostic: any crop with verified data and reviewed mappings is in scope, and anything\nelse is reported as unsupported. Languages remain provisional, and production use still\nneeds AVIO approval."
+      },
+      "PostedEntry": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Event Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "EXPENSE",
+              "SALE"
+            ],
+            "title": "Direction"
+          },
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Category"
+          },
+          "flow": {
+            "type": "string",
+            "enum": [
+              "CASH_COST",
+              "NONCASH_COST",
+              "FINANCING_OUT",
+              "RECEIPT",
+              "FINANCING_IN"
+            ],
+            "title": "Flow"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Paise"
+          },
+          "deductions": {
+            "items": {
+              "$ref": "#/components/schemas/Deduction"
+            },
+            "type": "array",
+            "title": "Deductions",
+            "default": []
+          },
+          "settlement": {
+            "type": "string",
+            "enum": [
+              "SETTLED",
+              "PENDING"
+            ],
+            "title": "Settlement"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "REPORTED",
+              "VERIFIED"
+            ],
+            "title": "Quality"
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Occurred On"
+          },
+          "refund_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Of"
+          },
+          "settles": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settles"
+          },
+          "quantity_kg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Kg"
+          },
+          "dedupe_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dedupe Keys",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "direction",
+          "season_id",
+          "category",
+          "flow",
+          "amount_paise",
+          "settlement",
+          "quality",
+          "occurred_on"
+        ],
+        "title": "PostedEntry",
+        "description": "An active-or-corrected ledger posting; immutable once projected."
       },
       "ReadinessResponse": {
         "properties": {
@@ -2166,6 +2644,267 @@
           "financing_out"
         ],
         "title": "SeasonMargin"
+      },
+      "SeasonState": {
+        "properties": {
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "field_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Field Id"
+          },
+          "crop_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Crop Id"
+          },
+          "variety_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variety Id"
+          },
+          "region_id": {
+            "type": "string",
+            "pattern": "^IN-[A-Z]{2}(?:\\.[a-z0-9-]+)?$",
+            "title": "Region Id"
+          },
+          "season": {
+            "type": "string",
+            "enum": [
+              "KHARIF",
+              "RABI",
+              "ZAID",
+              "PERENNIAL"
+            ],
+            "title": "Season"
+          },
+          "sowing_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Sowing Date"
+          },
+          "geometry_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Geometry Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "CLOSED"
+            ],
+            "title": "Status",
+            "default": "ACTIVE"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "planned_budget_paise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Budget Paise"
+          },
+          "verified_outcome_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Outcome Event Id"
+          },
+          "harvested_kg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Harvested Kg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "season_id",
+          "field_id",
+          "crop_id",
+          "region_id",
+          "season",
+          "sowing_date",
+          "geometry_version"
+        ],
+        "title": "SeasonState",
+        "description": "Seasonal crop registration pinned to its creation geometry version."
+      },
+      "SnapshotMoney": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/LedgerTotals"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PostedEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "corrected_event_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Corrected Event Ids"
+          },
+          "outstanding_paise": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Outstanding Paise"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totals",
+          "entries",
+          "corrected_event_ids",
+          "outstanding_paise"
+        ],
+        "title": "SnapshotMoney"
+      },
+      "SnapshotOut": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "basis": {
+            "type": "string",
+            "const": "RECORDED_BY_AS_OF",
+            "title": "Basis",
+            "default": "RECORDED_BY_AS_OF"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FieldGeometryVersion"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "geometry_history": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/FieldGeometryVersion"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometry History"
+          },
+          "seasons": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/SeasonState"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seasons"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotMoney"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withheld": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Withheld"
+          }
+        },
+        "type": "object",
+        "required": [
+          "farm_id",
+          "revision",
+          "as_of",
+          "withheld"
+        ],
+        "title": "SnapshotOut",
+        "description": "Farm records as the system knew them at `as_of`.\n\n`as_of` selects what had been recorded by that instant, not what happened by then: a July bill\nfirst entered in August is absent from a 31 July view. Sections the consent does not cover are\nnull and listed in `withheld`, never shown as empty."
       },
       "Uploaded": {
         "properties": {

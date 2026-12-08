@@ -144,6 +144,27 @@ async def exercise_farm_ledger(
     assert (await read("cashflow", hdr=outsider)).status_code == 404
     assert (await read("cashflow", cid=records)).status_code == 403
 
+    async def snapshot(cid: str = full, hdr: dict[str, str] = owner, **q: str) -> httpx.Response:
+        return await client.get(
+            f"/api/v1/farms/{farm}/snapshot", headers=hdr, params={"consent_id": cid} | q
+        )
+
+    snap = await snapshot()
+    assert snap.status_code == 200, snap.text
+    body = snap.json()
+    assert body["withheld"] == [] and body["money"]["outstanding_paise"] == {}
+    assert body["money"]["totals"]["cost_by_category"]["MACHINERY"] == 400_000
+    assert season in body["seasons"] and field in body["fields"]
+    # Records-only consent sees land and seasons, never money.
+    rec = (await snapshot(cid=records)).json()
+    assert rec["money"] is None and rec["withheld"] == ["money"] and season in rec["seasons"]
+    early = await snapshot(as_of="2020-01-01T00:00:00+00:00")
+    assert early.status_code == 200 and early.json()["revision"] == 0, early.text
+    assert early.json()["seasons"] == {}
+    ahead = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+    assert (await snapshot(as_of=ahead)).json()["error"]["code"] == "FUTURE_AS_OF"
+    assert (await snapshot(hdr=outsider)).status_code == 404
+
     # Reversal is an appended correction; the refund goes, the original cost stays.
     fix = await post("EVENT_CORRECTED", {"target_event_id": refund.json()["event_id"]})
     assert fix.status_code == 201, fix.text

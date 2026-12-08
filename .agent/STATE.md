@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-08 Farm snapshot `GET /farms/{id}/snapshot?as_of=` (`CD-P04-04` VERIFIED_LOCAL)
+
+- Owner-only (role farmer, others 404/403); names a consent. Sections are shown by consent: `fields`+`geometry_history` need area, `seasons` need crop (farm_records or margin_analysis), `money` needs expenses AND sales under margin_analysis (totals mix both). Uncovered sections are null and listed in `withheld`; none covered gives 403. Provider/lab data (weather, indices, observations) is outside the farmer consent taxonomy and never shown.
+- `as_of` means what had been recorded by that instant (`basis: RECORDED_BY_AS_OF`), not what happened by then: a July bill entered in August is absent from a 31 July view. Future `as_of` gives 422 `FUTURE_AS_OF`; before the first event gives revision 0, empty.
+- `money.outstanding_paise`: per open PENDING posting, still owed (credit bill) or still to come (trader net of mandi fees, subsidy); fully paid ones drop out, an undone payment reopens the debt. This answers "how much do I still owe the shop".
+- **Verified:** 381 unit/property, 11 integration, 9 db, identity drill (0 HTTP 500), lint, traceability. OpenAPI regenerated.
+- **Next:** F03 API (`/purchase-checks`, `/quotes`) needs an approved catalog and label rules; without real data it can only answer NOT_ASSESSED. Decide between persisting catalog/label-rule versions (operator-reviewed, no fake rows) and other unblocked P04 items.
+
 ## 2026-12-08 Real-world ledger behaviour review (`CD-P04-03` VERIFIED_LOCAL)
 
 Walked the farmer route against everyday AP use and fixed what broke:

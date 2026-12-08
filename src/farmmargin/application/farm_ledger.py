@@ -24,7 +24,7 @@ from uuid import UUID
 
 from farmmargin.core.clock import local_india_date
 from farmmargin.domain.farm import FarmEvent, FarmSnapshot
-from farmmargin.domain.farm.ledger import active_entries, build_entry
+from farmmargin.domain.farm.ledger import active_entries, build_entry, net_paise, paid_paise
 
 FarmerKind = Literal[
     "FIELD_GEOMETRY_VERSIONED",
@@ -48,6 +48,14 @@ _WRITE_SCOPE: dict[str, tuple[frozenset[str], str]] = {
 }
 CASHFLOW_FIELDS = frozenset({"expenses", "sales"})
 MARGIN_FIELDS = frozenset({"area", "crop", "expenses", "sales"})  # per-ha uses area, crop gaps
+# Snapshot sections and the consent each needs. Money shows only with both directions, because
+# totals mix costs and receipts. Provider and lab data (weather, indices, observations) are not in
+# the farmer consent taxonomy, so the farmer snapshot never shows them.
+SNAPSHOT_SECTIONS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+    "fields": (RECORDS, frozenset({"area"})),
+    "seasons": (RECORDS, frozenset({"crop"})),
+    "money": (MARGIN, frozenset({"expenses", "sales"})),
+}
 
 
 class TargetNotFound(LookupError):
@@ -152,3 +160,14 @@ def similar_posting(
         if e.event_id != exclude and all(getattr(e, f) == getattr(new, f) for f in fields + links):
             return e.event_id
     return None
+
+
+def outstanding_paise(snap: FarmSnapshot) -> dict[str, int]:
+    """Still owed (credit bill) or still to come (trader, subsidy) per open PENDING posting."""
+    active = active_entries(snap.ledger, snap.corrected_event_ids)
+    left = {
+        e.event_id: net_paise(e) - paid_paise(e.event_id, active)
+        for e in active
+        if e.settlement == "PENDING" and e.settles is None
+    }
+    return {k: v for k, v in left.items() if v > 0}

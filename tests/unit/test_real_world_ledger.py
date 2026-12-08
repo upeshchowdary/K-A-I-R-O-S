@@ -10,6 +10,7 @@ from farmmargin.application.farm_ledger import (
     MAX_ENTRY_PAISE,
     IntakeRejected,
     check_intake,
+    outstanding_paise,
     similar_posting,
 )
 from farmmargin.core.money import Money
@@ -218,3 +219,26 @@ def test_ap_land_units_are_exact() -> None:
     assert normalize_quantity(Decimal("40"), "gunta", source="manual").value == acre
     two_35 = normalize_quantity(Decimal("235"), "cent", source="manual").value
     assert two_35 == normalize_quantity(Decimal("2.35"), "acre", source="manual").value
+
+
+def test_what_is_still_owed_per_bill_and_as_of_is_what_was_recorded() -> None:
+    led = _Ledger()
+    shop = led.money("EXPENSE_POSTED", "INPUTS", 1_000_000, "2025-07-05", settlement="PENDING")
+    tractor = led.money("EXPENSE_POSTED", "MACHINERY", 300_000, "2025-07-06", settlement="PENDING")
+    fees = [{"category": "MARKET_FEES", "amount_paise": 200_000}]
+    trader = led.money(
+        "SALE_POSTED", "CROP_SALE", 8_000_000, "2025-11-20", settlement="PENDING", deductions=fees
+    )
+    cut = led.twin.events[-1].available_at
+    led.money("EXPENSE_POSTED", "INPUTS", 400_000, "2025-08-01", settles=shop)
+    led.money("EXPENSE_POSTED", "MACHINERY", 300_000, "2025-08-02", settles=tractor)
+    led.money("SALE_POSTED", "CROP_SALE", 5_000_000, "2025-11-25", settles=trader)
+    # Fully paid bills drop out; a sale is owed net of the mandi fees.
+    assert outstanding_paise(led.snap()) == {shop: 600_000, trader: 2_800_000}
+    then = led.twin.snapshot(tenant_id="t", as_of=cut)
+    assert outstanding_paise(then) == {shop: 1_000_000, tractor: 300_000, trader: 7_800_000}
+    assert then.revision == 5 and led.snap().revision == 8
+    before_season = led.twin.snapshot(tenant_id="t", as_of=led.twin.events[0].available_at)
+    assert before_season.seasons == {} and before_season.ledger == {}
+    led.add("EVENT_CORRECTED", {"target_event_id": led.twin.events[-1].event_id})
+    assert outstanding_paise(led.snap())[trader] == 7_800_000  # undone payment reopens the debt
