@@ -116,7 +116,7 @@ class SeasonState(StrictModel):
     geometry_version: int = Field(ge=1)
     status: Literal["ACTIVE", "CLOSED"] = "ACTIVE"
     closed_at: date | None = None
-    planned_budget_paise: int = Field(default=0, ge=0)
+    planned_budget_paise: int | None = Field(default=None, ge=0)  # None: not recorded
     verified_outcome_event_id: NonEmpty | None = None
     harvested_kg: Decimal | None = Field(default=None, gt=0)
 
@@ -482,7 +482,7 @@ def apply_event(
                 season=p["season"],
                 sowing_date=date.fromisoformat(str(p["sowing_date"])),
                 geometry_version=p["geometry_version"],
-                planned_budget_paise=p.get("planned_budget_paise", 0),
+                planned_budget_paise=p.get("planned_budget_paise"),
             )
     elif ev.kind == "SEASON_CLOSED":
         sid = str(p["season_id"])

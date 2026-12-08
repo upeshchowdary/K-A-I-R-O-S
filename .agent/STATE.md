@@ -1,5 +1,16 @@
 # Agent State
 
+## 2026-12-08 C02 actual cashflow + F03 step-5 budget check (`C02` VERIFIED_LOCAL)
+
+- `src/farmmargin/domain/outcomes/cashflow.py`:
+  - `season_cashflow`: daily series of SETTLED movements only (receipts net of sale deductions, refunds, cash costs, financing in/out), with running cumulative and lowest cash position. Pending receivables/payables and not-received subsidy are totals, never put on a guessed date. Non-cash costs are excluded. The operating total equals `LedgerTotals.cash_net_paise` (parity enforced and property-tested), so cashflow and F07 margin share one money engine.
+  - `check_budget`: purchase vs recorded season budget; spending = settled + payable cash costs net of refunds (non-cash costs and loan principal excluded). No recorded budget gives NOT_ASSESSED; no stated cash gives cash UNKNOWN.
+- `SeasonState.planned_budget_paise` is now `None` when not recorded (it was silently 0); a recorded 0 is a real budget.
+- `decide(..., budget=)`: OVER_BUDGET or cash SHORTFALL gives REVIEW_REQUIRED (never blocks, never reduces need); missing budget adds the reason `budget:NOT_ASSESSED`.
+- C02 functions are now all present: normalize_quantity, line_total_paise, post (build_entry/check_posting), reverse (EVENT_CORRECTED/check_reversal), margin, cashflow, compare_delivered_cost (procurement.quotes). Rounding stays provisional (ADR-0005, BLK-005).
+- **Verified:** 367 unit/property (7 new), 11 integration, 9 db tests pass; lint/mypy/traceability pass.
+- **Next:** F01 remaining P04 items or F03 API/persistence (`/purchase-checks`, `/quotes`, `GET /seasons/{id}/cashflow`). Check P04 gate row (MASTER_SPEC §13) before choosing.
+
 ## 2026-12-08 F03 purchase firewall, P04 deterministic slice (`F03-T01`, `T03`, `T04` VERIFIED_LOCAL; `T02`, `T05` IN_PROGRESS)
 
 New package `src/farmmargin/domain/procurement/`:

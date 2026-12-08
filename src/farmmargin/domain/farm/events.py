@@ -191,8 +191,10 @@ class FarmEvent(StrictModel):
             ):
                 if p.get(req) in (None, ""):
                     raise ValueError(f"SEASON_STARTED requires {req}")
-            budget = p.get("planned_budget_paise", 0)
-            if not isinstance(budget, int) or isinstance(budget, bool) or budget < 0:
+            budget = p.get("planned_budget_paise")  # absent = not recorded, never zero
+            if budget is not None and (
+                not isinstance(budget, int) or isinstance(budget, bool) or budget < 0
+            ):
                 raise ValueError("planned_budget_paise must be a non-negative integer")
         elif self.kind == "SEASON_CLOSED":
             for req in ("season_id", "closed_at"):

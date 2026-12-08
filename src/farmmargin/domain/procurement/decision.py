@@ -1,14 +1,16 @@
 """F03 purchase-check decision (MASTER_SPEC §8 F03 step 5).
 
-Collects every reason (identity, label, need, price, quote validity) into the spec's result codes.
+Collects every reason (identity, label, need, price, budget/cash, quote validity) into the spec's result codes.
 `approvable` is False whenever a hard restriction, unknown identity or insufficient evidence is
 present; no user acknowledgement can change that. PASS_CHECKS is not an authenticity or agronomy
-guarantee. The result never creates an order or a cart (F10 handles any preview).
+guarantee. Over budget or short of cash asks for review; it never blocks, and it never
+reduces the agronomic need. The result never creates an order or a cart (F10 handles any preview).
 """
 
 from typing import Literal
 
 from farmmargin.core.numeric import StrictModel
+from farmmargin.domain.outcomes.cashflow import BudgetCheck
 from farmmargin.domain.procurement.catalog import IdentityMatch
 from farmmargin.domain.procurement.labels import LabelCheck
 from farmmargin.domain.procurement.need import NeedResult
@@ -51,6 +53,7 @@ def decide(
     need: NeedResult,
     price: PriceAssessment | None,
     preview_valid: tuple[bool, str] | None = None,
+    budget: BudgetCheck | None = None,
 ) -> PurchaseCheckResult:
     found: set[Result] = set()
     reasons: list[str] = []
@@ -81,6 +84,13 @@ def decide(
         elif price.status == "LOW_PRICE_REVIEW":
             found.add("REVIEW_REQUIRED")
         reasons += [f"price:{price.status}", *(f"price:{r}" for r in price.reasons)]
+    if budget is None:
+        reasons.append("budget:NOT_ASSESSED")
+    else:
+        if budget.status == "OVER_BUDGET" or budget.cash_status == "SHORTFALL":
+            found.add("REVIEW_REQUIRED")
+        reasons += [f"budget:{budget.status}", f"cash:{budget.cash_status}"]
+        reasons += [f"budget:{r}" for r in budget.reasons]
     if preview_valid is not None and not preview_valid[0]:
         found.add("INSUFFICIENT_EVIDENCE")
         reasons.append(f"quote:{preview_valid[1]}")
