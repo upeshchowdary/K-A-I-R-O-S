@@ -1,6 +1,6 @@
 {
-  "$comment": "Overview v3 canonical world (brief §03). Fictional South Indian watershed inspired by Eastern Ghats foothills; NOT a real farm, survey or satellite scene. Proposal values; tune at clay blocking and bump version.",
-  "version": "0.2.0",
+  "$comment": "Overview v3 canonical world (brief §03). Fictional South Indian watershed inspired by Eastern Ghats foothills; NOT a real farm, survey or satellite scene. v0.3 follows PRODUCTION_PLAN §2.4 (D-OV-014/015/020); invariants are checked by scripts/check_world.py.",
+  "version": "0.3.0",
   "seed": 20261207,
   "units": "metre",
   "axes": {
@@ -17,7 +17,7 @@
       0,
       0
     ],
-    "heightfieldVersion": "hf-0.1.0",
+    "heightfieldVersion": "hf-0.2.0",
     "heightRange": [
       96,
       345
@@ -137,6 +137,16 @@
               78,
               125
             ]
+          ],
+          "exclusions": [
+            {
+              "ref": "outcropB",
+              "marginM": 1.5
+            },
+            {
+              "ref": "heroTree",
+              "marginM": 3.5
+            }
           ]
         }
       ]
@@ -144,10 +154,18 @@
     "heroTree": {
       "type": "guava-tree",
       "base": [
-        46,
-        26
+        40.8,
+        20.8
       ],
-      "note": "SW orchard corner; overhangs the head of furrow F-B3 (ch02 hero drop)"
+      "heightM": 7.6,
+      "crown": {
+        "radiusM": 3.9,
+        "centerAGL": 5.4,
+        "halfHeightM": 2.2
+      },
+      "lowBranchTipAGL": 0.5,
+      "age": "old unpruned seedling guava at the outcrop foot, older than the block",
+      "note": "Occluder at the ch01->ch02 cut (crown top reached from the outcrop edge) and the ch02 drop tree: a drooping low branch tip hangs 0.5 m over the head of F-B3; ch10D rises into the same crown."
     },
     "plotA": {
       "type": "vegetable-plot",
@@ -173,8 +191,8 @@
           -90
         ],
         [
-          35,
-          15
+          39,
+          19
         ]
       ],
       "rows": "along contour, NW-SE",
@@ -190,26 +208,43 @@
         ],
         [
           60,
-          40
+          45
+        ],
+        [
+          20,
+          24
         ],
         [
           -10,
-          0
+          21
         ],
         [
           -47,
-          -20
+          20
         ],
         [
-          -160,
-          -150
+          -90,
+          20
+        ],
+        [
+          -136,
+          18
+        ],
+        [
+          -200,
+          -60
         ],
         [
           -330,
-          -310
+          -260
+        ],
+        [
+          -405,
+          -385
         ]
       ],
-      "flow": "downhill to reservoir"
+      "flow": "downhill to reservoir",
+      "note": "Runs along the north bunds of plotB and plotA, then SW to the reservoir; fork at (-47,20)."
     },
     "channelBranch": {
       "type": "earth-channel",
@@ -217,7 +252,7 @@
       "path": [
         [
           -47,
-          -20
+          20
         ],
         [
           -47,
@@ -230,19 +265,23 @@
       "id": "F-B3",
       "path": [
         [
-          40,
-          20
+          39.6,
+          19.7
         ],
         [
-          30,
+          37.4,
+          17.4
+        ],
+        [
+          32,
           12
         ],
         [
-          18,
+          23,
           4
         ]
       ],
-      "note": "ch03 runoff track, plotB NE corner"
+      "note": "Head lies under the heroTree crown at plotB's NE corner (ch02 impact puddle); ch03 dolly runs downhill along it to Pose R."
     },
     "shed": {
       "type": "storage-shed",
@@ -255,7 +294,35 @@
         6,
         3.4
       ],
-      "openingFacing": "west",
+      "openings": [
+        {
+          "wall": "west",
+          "kind": "doorway",
+          "widthM": 1.1,
+          "heightM": 2.1,
+          "offsetM": 0.0,
+          "note": "ch07 walk-in; slippers at the threshold"
+        },
+        {
+          "wall": "east",
+          "kind": "loading-opening",
+          "widthM": 2.6,
+          "heightM": 2.6,
+          "offsetM": -0.6,
+          "note": "ch08 exit to the road"
+        }
+      ],
+      "bench": {
+        "wall": "east",
+        "lengthM": 2.0,
+        "depthM": 0.6,
+        "heightM": 0.8,
+        "offsetM": 1.8,
+        "note": "interior, north of the loading opening"
+      },
+      "eaveGaps": [
+        "east"
+      ],
       "materials": [
         "timber posts",
         "corrugated sheet",
@@ -267,8 +334,8 @@
       "width": 3.2,
       "path": [
         [
-          124,
-          -73
+          125,
+          -70.6
         ],
         [
           220,
@@ -292,8 +359,8 @@
     "reservoir": {
       "type": "reservoir",
       "center": [
-        -420,
-        -380
+        -470,
+        -440
       ],
       "size": [
         220,
@@ -312,41 +379,116 @@
         5,
         13
       ],
-      "note": "ch01 foreground granite edge (camera dollies past its left/SE side); high-detail, non-instanced"
+      "note": "Distant ridge landmark only (D-OV-014); not in ch01."
+    },
+    "outcropB": {
+      "type": "granite-outcrop",
+      "center": [
+        38.95,
+        25.87
+      ],
+      "heightM": 5.0,
+      "topRadiusM": 2.0,
+      "baseRadiusM": 4.8,
+      "note": "Low exfoliated granite outcrop at the guava block's west edge; Pose B stands on its top. Steep 60 deg flanks; scanned granite at G1."
+    },
+    "palmyras": {
+      "species": "Borassus flabellifer",
+      "heightM": [
+        12,
+        18
+      ],
+      "positions": [
+        [
+          -133,
+          -10
+        ],
+        [
+          -134,
+          -48
+        ],
+        [
+          -92,
+          -93
+        ],
+        [
+          -20,
+          -93
+        ],
+        [
+          -180,
+          -95
+        ],
+        [
+          -215,
+          -140
+        ],
+        [
+          -260,
+          -210
+        ],
+        [
+          -380,
+          -380
+        ],
+        [
+          -430,
+          -355
+        ],
+        [
+          -560,
+          -380
+        ],
+        [
+          -640,
+          -650
+        ],
+        [
+          -700,
+          -560
+        ],
+        [
+          -820,
+          -470
+        ]
+      ],
+      "note": "Mid and far silhouettes on bunds and the reservoir shore (plan §2.4)."
     }
   },
   "wind": {
-    "fromBearingDeg": 45,
-    "note": "NE monsoon season (Oct–Dec) drift toward SW; one shared field for clouds, rain, foliage",
+    "fromBearingDeg": 225,
+    "note": "SW monsoon onset (kharif, June-July); one shared field for clouds, rain and foliage (D-OV-015)",
     "meanMs": 3.5,
     "gustMs": [
       5,
-      7
+      8
     ]
   },
   "lightingPhases": {
     "P1_overcast_rain": {
-      "sunAzDeg": 100,
-      "sunElDeg": 22,
+      "sunAzDeg": 68,
+      "sunElDeg": 7,
       "cloudCover": 0.85,
       "rain": "mid-ground curtains",
       "chapters": [
         "ch01",
         "ch02"
-      ]
+      ],
+      "name": "storm dawn"
     },
     "P2_clearing": {
-      "sunAzDeg": 108,
-      "sunElDeg": 30,
+      "sunAzDeg": 72,
+      "sunElDeg": 15,
       "cloudCover": 0.55,
       "rain": "tapering",
       "chapters": [
         "ch03"
-      ]
+      ],
+      "name": "easing"
     },
     "P3_cleared": {
-      "sunAzDeg": 118,
-      "sunElDeg": 42,
+      "sunAzDeg": 80,
+      "sunElDeg": 45,
       "cloudCover": 0.25,
       "rain": "none",
       "chapters": [
@@ -356,18 +498,20 @@
         "ch07",
         "ch08",
         "ch09"
-      ]
+      ],
+      "name": "cleared morning"
     },
     "P4_late_golden": {
-      "sunAzDeg": 248,
-      "sunElDeg": 9,
+      "sunAzDeg": 250,
+      "sunElDeg": 7,
       "cloudCover": 0.2,
       "rain": "none",
       "label": "Later in the season (time-lapse, illustrative)",
       "chapters": [
         "ch10",
         "ch11"
-      ]
+      ],
+      "name": "late-season golden"
     }
   },
   "scaleChecks": {
@@ -386,5 +530,33 @@
       3,
       5
     ]
+  },
+  "poses": {
+    "B": {
+      "position": [
+        38.95,
+        27.47
+      ],
+      "standsOn": "outcropB",
+      "eyeAGL": 1.62,
+      "headingDeg": 225,
+      "pitchDeg": -5,
+      "lensMm": 32,
+      "note": "Bookend: ch01 frame 0 and ch11 last frame (D-OV-014)."
+    },
+    "R": {
+      "onPath": "furrowHero",
+      "arcFromHeadM": 1.5,
+      "eyeAGL": 1.1,
+      "headingDeg": 225,
+      "pitchDeg": -6,
+      "note": "Rephotography pose in plotB: young in ch04 (f~560), mature in ch10A; rows run across the frame, so ch10B's lateral track follows the row."
+    }
+  },
+  "fieldSeason": {
+    "P1_overcast_rain": "onset",
+    "P2_clearing": "onset",
+    "P3_cleared": "onset",
+    "P4_late_golden": "late"
   }
 }

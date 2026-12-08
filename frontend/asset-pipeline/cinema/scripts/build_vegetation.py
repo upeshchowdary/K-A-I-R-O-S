@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
+from mathutils import Vector  # noqa: E402
 from kw_blend import collection, instancer, points_object  # noqa: E402
 from kw_terrain import SQ2, dist_to_polyline, fbm, field_cells, height, world  # noqa: E402
 from kw_veg import build_species_prototypes, leaf_instancer_group  # noqa: E402
@@ -61,6 +62,9 @@ def main():
         xs = np.arange(x0 + sx / 2, x1, sx); ys = np.arange(y0 + sy / 2, y1, sy)
         X, Y = np.meshgrid(xs, ys); X = X.ravel() + rng.normal(0, 0.25, X.size); Y = Y.ravel() + rng.normal(0, 0.25, Y.size)
         keep = rng.uniform(size=X.size) > 0.03
+        for ex in blk.get("exclusions", []):                                # outcrop footprint, hero-tree clearance
+            o = L[ex["ref"]]; c = o.get("center", o.get("base"))
+            keep &= np.hypot(X - c[0], Y - c[1]) > o.get("baseRadiusM", 0.0) + ex["marginM"]
         X, Y = X[keep], Y[keep]
         young = (fbm(X / 40, Y / 40, w["seed"] + 60, 2) > 0.12)            # a replanted sub-block of young trees
         Z = height(X, Y)
@@ -104,6 +108,17 @@ def main():
     gpick = (gfc["type"] == 4) & (gfc["edge_m"] > 3) & (gu <= 140) & (gslope < 0.08) & ~g_in_farm & (rng.uniform(size=GX.size) > 0.05)
     GP = np.stack([GX[gpick], GY[gpick], GZ[gpick] - 0.05], 1)
     lod_scatter("groves", GP, 3, None, "mango", (0.85, 1.1), rng.integers(0, 3, len(GP)))
+    # --- heroTree: one old guava (own rng so the scatter above is unchanged by it)
+    ht = L["heroTree"]
+    hrng = np.random.default_rng(w["seed"] + 700)
+    hcol = build_species_prototypes("guava_old", hrng, protos, 1, 0, lods=("full",))["full"]
+    hz = float(height(np.array([ht["base"][0]]), np.array([ht["base"][1]]))[0])
+    hob = points_object("hero_guava", np.array([[ht["base"][0], ht["base"][1], hz - 0.05]]), np.zeros(1, int),
+                        np.array([[0.0, 0.0, 2.2]]), np.ones((1, 3)), veg)
+    instancer("GN_hero_guava", hob, hcol)
+    tree = hcol.objects[0]
+    bb = np.array([tree.matrix_world @ Vector(c) for c in tree.bound_box])
+    counts["hero_guava_bbox_m"] = [round(float(v), 2) for v in np.ptp(bb, axis=0)]
     bpy.ops.wm.save_as_mainfile(filepath=str(Path(args.out).resolve()), compress=True)
     print("VEG", counts, f"{time.time() - t0:.1f}s")
 

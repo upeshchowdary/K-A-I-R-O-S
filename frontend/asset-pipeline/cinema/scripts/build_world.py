@@ -32,6 +32,9 @@ def log(msg: str) -> None:
 
 
 # ----------------------------------------------------------------- land-use attributes (numpy, per vertex)
+SEASON = "onset"   # set from world.json fieldSeason[phase] in main()
+
+
 def landuse(X: np.ndarray, Y: np.ndarray, Z: np.ndarray, step: float) -> dict[str, np.ndarray]:
     w = world()
     seed = w["seed"]
@@ -41,7 +44,7 @@ def landuse(X: np.ndarray, Y: np.ndarray, Z: np.ndarray, step: float) -> dict[st
     u = (X + Y) * SQ2
     v = (X - Y) * SQ2
     # context farms (shared with vegetation scatter)
-    fc = field_cells(X, Y)
+    fc = field_cells(X, Y, SEASON)
     h, h2, edge_m = fc["type"] / 10.0, fc["rand"], fc["edge_m"]
     bund = 1 - smoothstep(0.35, 1.1, edge_m)
     fp = L["farmPatch"]["bounds"]
@@ -433,8 +436,9 @@ def build_sky(phase: str):
     pv = nt.n("ShaderNodeCombineXYZ"); nt.l(px, pv.inputs[0]); nt.l(py, pv.inputs[1])
     drift = nt.n("ShaderNodeValue"); drift.name = "cloud_drift"; drift.outputs[0].default_value = 0.0
     pv2 = nt.n("ShaderNodeVectorMath", operation="ADD"); nt.l(pv.outputs[0], pv2.inputs[0])
-    dv = nt.n("ShaderNodeCombineXYZ"); nt.l(nt.math("MULTIPLY", drift.outputs[0], -0.707), dv.inputs[0]); nt.l(nt.math("MULTIPLY", drift.outputs[0], -0.707), dv.inputs[1])
-    nt.l(dv.outputs[0], pv2.inputs[1])                                         # wind from NE -> drift SW (m)
+    to = math.radians(w["wind"]["fromBearingDeg"] + 180)                    # drift goes downwind
+    dv = nt.n("ShaderNodeCombineXYZ"); nt.l(nt.math("MULTIPLY", drift.outputs[0], math.sin(to)), dv.inputs[0]); nt.l(nt.math("MULTIPLY", drift.outputs[0], math.cos(to)), dv.inputs[1])
+    nt.l(dv.outputs[0], pv2.inputs[1])                                         # world.json wind (m of drift)
     sc_ = nt.n("ShaderNodeVectorMath", operation="SCALE", inputs={"Scale": 1 / 2600})
     nt.l(pv2.outputs[0], sc_.inputs[0])
     warp = nt.n("ShaderNodeTexNoise", inputs={"Scale": 0.7, "Detail": 3.0}); nt.l(sc_.outputs[0], warp.inputs["Vector"])
@@ -526,7 +530,8 @@ def build_atmosphere(ph: dict, col):
         rain.data.materials.append(cloud_material("M_rain_curtain", 0.9, 0.12, 0.00018, stretch_z=0.06))
         # one readable rain shaft ~1.4 km out over the valley (brief ch01: rain visible in the mid-ground first)
         shaft = volume_box("vol_rain_shaft", (-700, -760, 820), (1500, 1000, 1460), col)   # hangs from the cloud base
-        shaft.rotation_euler = (0.08, -0.08, 0.6)            # leans with the NE wind
+        to = math.radians(world()["wind"]["fromBearingDeg"] + 180)
+        shaft.rotation_euler = (-0.11 * math.cos(to), 0.11 * math.sin(to), 0.6)   # top leans downwind
         m = cloud_material("M_rain_shaft", 1.3, 0.7, 0.0016, stretch_z=0.05, radial=True)
         m.node_tree.nodes["Principled Volume"].inputs["Color"].default_value = (0.55, 0.57, 0.6, 1)
         shaft.data.materials.append(m)
@@ -590,6 +595,8 @@ def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     w = world()
+    global SEASON
+    SEASON = w["fieldSeason"][args.phase]
     log(f"world v{w['version']} seed {w['seed']} lod {args.lod} phase {args.phase}")
     root = collection("KAIROS_world")
     c_ter, c_rock, c_sky, c_vol, c_water = (collection(n, root) for n in ("Terrain", "Rocks", "Sky", "Atmosphere", "Water"))

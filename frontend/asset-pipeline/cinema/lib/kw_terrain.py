@@ -164,7 +164,23 @@ def height(x, y) -> np.ndarray:
     e = e * (1 + 0.9 * fbm(x / 70, y / 70, seed + 11, 4)) + 0.35 * fbm(x / 28, y / 28, seed + 12, 3) * smoothstep(0.4, 1.2, e)
     basin = r["waterZ"] - 4.0 * (1 - smoothstep(0.0, 1.0, e)) + 6.0 * np.maximum(e - 0.85, 0.0) ** 1.5  # unbounded: only bites near the shore
     z = np.minimum(z, basin)
+    # Pose B outcrop (D-OV-014): steep-flanked low granite mass on the graded farm plane
+    z = np.maximum(z, outcrop_surface(x, y))
     return z
+
+
+def outcrop_surface(x, y) -> np.ndarray:
+    """Absolute surface of outcropB (-inf outside its footprint). Flat-ish domed top to topRadiusM, then a
+    convex flank steepening to the base (exfoliated granite), with a warped, lumpy outline."""
+    x = np.asarray(x, float); y = np.asarray(y, float)
+    w = world(); o = w["landmarks"]["outcropB"]; seed = w["seed"]
+    cx, cy = o["center"]; H = o["heightM"]; rt, rb = o["topRadiusM"], o["baseRadiusM"]
+    r = np.hypot(x - cx, y - cy) * (1 + 0.10 * fbm(x / 3.5, y / 3.5, seed + 40, 3))
+    t = np.clip((r - rt) / (rb - rt), 0.0, 1.0)
+    dome = 1 - 0.04 * np.clip(r / rt, 0, 1) ** 2          # top sags 4% toward its rim
+    prof = dome * (1 - t ** 2.2)
+    surf = farm_plane(cx, cy) + H * prof + 0.12 * fbm(x / 1.4, y / 1.4, seed + 41, 3) * (prof > 0)
+    return np.where(r < rb, surf, -np.inf)
 
 
 def channel_depth(x, y) -> np.ndarray:
@@ -186,9 +202,16 @@ def agl_to_amsl(x: float, y: float, agl: float) -> float:
 FIELD_TYPES = ("green_crop", "young_crop", "ploughed", "fallow_grass", "grove", "green_crop2")
 
 
-def field_cells(x, y):
+# Context-field mix per season (cumulative thresholds over FIELD_TYPES order). Kharif onset (June-July, P1-P3):
+# fields mostly ploughed or freshly sown, fallow greening; late season (P4): mostly standing crop.
+# The grove band [0.80, 0.88) is identical in both: trees cannot move between phases (check_world.py).
+SEASON_MIX = {"onset": (0.10, 0.30, 0.58, 0.80, 0.88), "late": (0.38, 0.56, 0.64, 0.80, 0.88)}
+
+
+def field_cells(x, y, season: str = "onset"):
     """Contour-aligned irregular strip fields (context farms). Returns dict: type (int index into FIELD_TYPES),
-    rand (0..1 per cell), edge_m (distance to cell edge, m), cell_id (float hash). Shared by shader and scatter."""
+    rand (0..1 per cell), edge_m (distance to cell edge, m), cell_id (float hash). Shared by shader and scatter.
+    season: "onset" or "late" (world.json fieldSeason maps lighting phases to seasons)."""
     x = np.asarray(x, float); y = np.asarray(y, float)
     seed = world()["seed"]
     u = (x + y) * SQ2; v = (x - y) * SQ2
@@ -205,6 +228,6 @@ def field_cells(x, y):
     h = (np.sin(ia * 127.1 + ib * 311.7) * 43758.5453) % 1.0
     h2 = (np.sin(ia * 269.5 + ib * 183.3) * 24634.6345) % 1.0
     edge_m = np.minimum(np.minimum(fa, 1 - fa) * cell_w, np.minimum(fb, 1 - fb) * row_w)
-    # December, post NE-monsoon: mostly cropped and green; groves common in AP uplands
-    t = np.select([h < 0.38, h < 0.56, h < 0.64, h < 0.80, h < 0.88], [0, 1, 2, 3, 4], 5)
+    c = SEASON_MIX[season]
+    t = np.select([h < c[0], h < c[1], h < c[2], h < c[3], h < c[4]], [0, 1, 2, 3, 4], 5)
     return {"type": t, "rand": h2, "edge_m": edge_m, "cell_id": (ia * 7.31 + ib * 3.17) % 1.0}

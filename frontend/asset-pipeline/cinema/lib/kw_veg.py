@@ -8,7 +8,7 @@ modifier turns into cluster instances, so whole orchards instance cheaply in Cyc
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import bpy
 import numpy as np
@@ -47,6 +47,9 @@ SPECIES = {
     "scrub": Species("scrub", (2.6, 5.0), (0.4, 1.0), (2, 4), 4, (2, 4), (32, 58), (0.55, 0.78), 0.28, 0.22, 0.32,
                      0.08, 1.05, "scrub", (4, 7), "bark_brown_02", (0.05, 0.10, 0.025), 0.5, {"along": 0.14}),
 }
+# world.json heroTree: an old unpruned seedling guava (7.6-8.2 m, wide drooping crown); same leaves and bark as "guava"
+SPECIES["guava_old"] = replace(SPECIES["guava"], height=(8.4, 8.8), trunk_len=(0.9, 1.4), droop=0.32, trunk_radius=0.17,
+                               crown_squash=1.0)   # measured crown: r90 3.9 m, centre 5.3-5.5 m, top ~7.6 m
 
 
 # ----------------------------------------------------------------- leaf + cluster meshes
