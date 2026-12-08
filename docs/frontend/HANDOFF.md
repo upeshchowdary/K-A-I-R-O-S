@@ -25,7 +25,22 @@ The authority is `KAIROS_Overview_Cinematic_Master_Prompt_v3 (1).md` (Overview r
 - **New decisions:** D-OV-013 English only; D-OV-014 Pose B low outcrop and Pose R; D-OV-015 SW monsoon (kharif), wind from 225°; D-OV-016 living holds and sharp-at-rest stills; D-OV-017 tools.
 - **Best stills so far:** `lookdev/ch02_branch_v10_4k.png` (realistic leaf and drop) and `lookdev/ch07_label_v3_4k.png`. `lookdev/ch01_eye_v1.png` is a negative example (the vantage is too high).
 
-**Next (precise):** after owner approval, run NEXT_SESSION_PROMPT §4 steps 0–5:
+**2026-12-08 (session 2): plan APPROVED (D-OV-019); NEXT_SESSION_PROMPT §4 steps 0–3 DONE**
+- ec5810b: checkpoint of the OV-01/02 docs and pipeline.
+- 8ac1397: world.json v0.3. `cinema/scripts/check_world.py` passes 36 landmark invariants (D-OV-020):
+  - outcropB, Pose B and an old `guava_old` heroTree that fills only 5.4% of frame 0;
+  - ch01 is now a 3.7 m walk with a 60° turn left into its crown.
+- 8269e22: SHOT_MANIFEST v0.2 (37 shots), **generated** by `cinema/scripts/block_shots.py`. Copy is in `frontend/lib/i18n/overview.en.json`. STORYBOARD is regenerated. `shot-manifest.test.ts` has 67 checks. Plan deviations are in D-OV-021.
+- Commands: `$PY -I .../check_world.py`, then `$PY -I .../block_shots.py`, then `node asset-pipeline/cinema/scripts/make_storyboard.mjs` (from frontend/).
+
+**Next (precise): step 4, G0 animatic**
+1. `scripts/build_blocking.py`: clay proxies in the world `.blend`. These are the shed (west door, east opening, bench, jar), tomato stakes near Pose R and F-B3, a gate post, road crates, palmyras and a leaf-tip marker.
+2. `scripts/build_shots.py`: one camera keyed from the manifest. It uses a quintic ease between keys, constant lens and f-stop steps per shot, and a DOF focus distance. Shakify CC0 data comes later; check its LICENSE_DATA first.
+3. `scripts/export_camera_metadata.py`: per-frame view and projection matrices as JSON, written to git-ignored `frontend/public/_animatic/`.
+4. `scripts/render_animatic.py`: Workbench 960×540, 2,016 frames, with shot burn-in. Encode with ffmpeg (GOP 12).
+5. Then step 5, the `/overview-next` scroll prototype.
+
+Earlier plan (kept for reference): after owner approval, run NEXT_SESSION_PROMPT §4 steps 0–5:
 1. Preflight, then cleanup.
 2. world.json v0.3.
 3. SHOT_MANIFEST v0.2 and tests.
@@ -39,7 +54,7 @@ The authority is `KAIROS_Overview_Cinematic_Master_Prompt_v3 (1).md` (Overview r
 
 The FE-05 overview below stays live until OV-05 replaces it. The FE phase table below is historical: FE-03 to FE-05 were committed (29d50d2, 78795fc, 5459b6d).
 
-_Last updated: 2026-12-08 (Claude Code). Update at every phase checkpoint._
+_Last updated: 2026-12-08 session 2 (Claude Code). Update at every phase checkpoint._
 
 ## Phase status
 | Phase | Status | Evidence |
