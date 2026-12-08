@@ -31,13 +31,14 @@ from farmmargin.main import create_app
 from scripts.artifact_acceptance import exercise_artifacts
 from scripts.drill_schema_restore import IMAGE, docker
 from scripts.farm_ledger_acceptance import exercise_farm_ledger
+from scripts.reference_acceptance import exercise_reference_review
 from scripts.job_acceptance import exercise_jobs
 
 
 async def exercise(url: URL) -> None:
     engine = create_engine(url, hide_parameters=True)
     issuer = "https://demo.invalid"
-    tenant, member, farm, foreign, operator = (uuid4() for _ in range(5))
+    tenant, member, farm, foreign, operator, rev_a, rev_b = (uuid4() for _ in range(7))
     app_password = secrets.token_hex(32)
     with engine.begin() as c:
         for sql in (
@@ -57,6 +58,8 @@ async def exercise(url: URL) -> None:
             ("demo-user", member, "farmer"),
             ("other", foreign, "farmer"),
             ("operator", operator, "operator"),
+            ("reviewer-a", rev_a, "agronomist_reviewer"),
+            ("reviewer-b", rev_b, "agronomist_reviewer"),
         ):
             uid = c.scalar(
                 text("INSERT INTO fm.users(issuer,subject) VALUES (:i,:s) RETURNING id"),
@@ -202,6 +205,15 @@ async def exercise(url: URL) -> None:
                 client, engine, owner, headers("other", foreign), cid
             )
             await exercise_farm_ledger(client, engine, owner, headers("other", foreign), farm)
+            await exercise_reference_review(
+                client,
+                engine,
+                headers("operator", operator),
+                headers("reviewer-a", rev_a),
+                headers("reviewer-b", rev_b),
+                owner,
+                tenant,
+            )
             path = f"/api/v1/consents/{cid}/revoke"
             assert (await client.post(path, headers=headers("other", foreign))).status_code == 404
             first = await client.post(path, headers=owner)

@@ -993,6 +993,238 @@
           }
         }
       }
+    },
+    "/api/v1/admin/catalog/revisions": {
+      "post": {
+        "tags": [
+          "reference-review"
+        ],
+        "summary": "Draft Product",
+        "operationId": "draft_product_api_v1_admin_catalog_revisions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/catalog/reviews": {
+      "post": {
+        "tags": [
+          "reference-review"
+        ],
+        "summary": "Review Product",
+        "operationId": "review_product_api_v1_admin_catalog_reviews_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/label-rules/revisions": {
+      "post": {
+        "tags": [
+          "reference-review"
+        ],
+        "summary": "Draft Label Rule",
+        "operationId": "draft_label_rule_api_v1_admin_label_rules_revisions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/label-rules/reviews": {
+      "post": {
+        "tags": [
+          "reference-review"
+        ],
+        "summary": "Review Label Rule",
+        "operationId": "review_label_rule_api_v1_admin_label_rules_reviews_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1350,6 +1582,27 @@
         ],
         "title": "DependencyCheckResult",
         "description": "Sanitized single dependency probe result (never exposes hostnames/credentials/versions)."
+      },
+      "DraftIn": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "document": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Document"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "document"
+        ],
+        "title": "DraftIn"
       },
       "ErrorBody": {
         "properties": {
@@ -2375,6 +2628,52 @@
         "title": "ReadinessResponse",
         "description": "Dependency readiness payload distinguishing foundation vs. product readiness."
       },
+      "ReviewIn": {
+        "properties": {
+          "ref_key": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Ref Key"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "APPROVE",
+              "RETIRE",
+              "PUBLISH",
+              "WITHDRAW"
+            ],
+            "title": "Action"
+          },
+          "review_valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Valid Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ref_key",
+          "revision",
+          "action"
+        ],
+        "title": "ReviewIn"
+      },
       "ReviewRequest": {
         "properties": {
           "consent_id": {
@@ -2389,6 +2688,73 @@
           "consent_id"
         ],
         "title": "ReviewRequest"
+      },
+      "RevisionOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CATALOG_PRODUCT",
+              "LABEL_RULE"
+            ],
+            "title": "Kind"
+          },
+          "ref_key": {
+            "type": "string",
+            "title": "Ref Key"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "APPROVE",
+              "RETIRE",
+              "PUBLISH",
+              "WITHDRAW"
+            ],
+            "title": "Action"
+          },
+          "reviews_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviews Revision"
+          },
+          "document_sha256": {
+            "type": "string",
+            "title": "Document Sha256"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "ref_key",
+          "revision",
+          "action",
+          "reviews_revision",
+          "document_sha256",
+          "recorded_at",
+          "created"
+        ],
+        "title": "RevisionOut"
       },
       "SeasonCashflow": {
         "properties": {

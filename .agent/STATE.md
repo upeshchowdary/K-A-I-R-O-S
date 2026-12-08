@@ -1,5 +1,23 @@
 # Agent State
 
+## 2026-12-08 F03 reference review log: catalog + label rules (`CD-P04-05` VERIFIED_LOCAL)
+
+- Migration `012_reference_review`: `fm.reference_revisions` (kind CATALOG_PRODUCT or LABEL_RULE, per-key contiguous revisions, jsonb document + hash, request hash, Idempotency-Key, actor). Trigger: append-only, contiguous, and APPROVE/PUBLISH must review the immediately preceding DRAFT by a different member. Tenant RLS; the write check pins the actor to the bound member.
+- `application/reference_review.py` (maker-checker rules):
+  - Authors (operator, agronomist_reviewer) post DRAFT only; review fields from a client are refused. `expected_revision` guards stale editors. Label key = normalized registration + label version, so a respelled registration is the same entry.
+  - A different agronomist_reviewer approves or publishes exactly the latest draft. The server copies the draft and stamps reviewer and time, so the reviewer cannot change content. Label review expiry is mandatory, at most 366 days.
+  - A draft never affects live checks: editing an approved product keeps the reviewed version live until the edit is reviewed.
+  - Retire and withdraw act on the live revision, fail closed and need no second person. Retired products are not loaded, so their barcode or registration matches nothing.
+  - Reviews that would break the live set (one GTIN or registration on two products, overlapping published label windows) give 409 REFERENCE_CONFLICT.
+  - `build_catalog` / `build_label_registry` load the live set for purchase checks.
+- API (`/api/v1/admin/catalog/revisions|reviews`, `/admin/label-rules/revisions|reviews`): farmers 403; retry replays 200, key reuse 409; loaded rows are re-hashed (500 REFERENCE_INTEGRITY on tamper).
+- Known limits:
+  - Label source hashes are reviewer-asserted, not yet linked to ingested official documents.
+  - There are no list/read endpoints yet.
+  - No real catalog or label data is loaded (curation from official CIB&RC/PPQS documents is a human task).
+- **Verified:** 386 unit/property, 11 integration, 9 db, drill (0 HTTP 500), lint, traceability. OpenAPI regenerated.
+- **Next:** `POST /purchase-checks` on top of the live catalog, the label registry, farm snapshot facts (crop, stage unknown unless recorded), need/inventory (UNKNOWN when not recorded) and the C02 budget, persisted append-only and with no order side effect.
+
 ## 2026-12-08 Farm snapshot `GET /farms/{id}/snapshot?as_of=` (`CD-P04-04` VERIFIED_LOCAL)
 
 - Owner-only (role farmer, others 404/403); names a consent. Sections are shown by consent: `fields`+`geometry_history` need area, `seasons` need crop (farm_records or margin_analysis), `money` needs expenses AND sales under margin_analysis (totals mix both). Uncovered sections are null and listed in `withheld`; none covered gives 403. Provider/lab data (weather, indices, observations) is outside the farmer consent taxonomy and never shown.

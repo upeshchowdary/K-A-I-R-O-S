@@ -227,6 +227,10 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
     app = create_app(_test_settings())  # clean
     schema = app.openapi()
     assert sorted(schema["paths"].keys()) == [
+        "/api/v1/admin/catalog/reviews",
+        "/api/v1/admin/catalog/revisions",
+        "/api/v1/admin/label-rules/reviews",
+        "/api/v1/admin/label-rules/revisions",
         "/api/v1/artifacts/uploads",
         "/api/v1/artifacts/{artifact_id}",
         "/api/v1/artifacts/{artifact_id}/content",
