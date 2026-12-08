@@ -27,7 +27,7 @@ AG09,Minimal observability and OpenAPI snapshot,STAGE01#§11,src/farmmargin/core
 AG10,Final verification and Codex handoff,STAGE01#§12,.agent/HANDOFF.md;.agent/STATE.md;docs/architecture/foundation-report.md,tests/unit/;tests/integration/,docs/architecture/foundation-report.md;.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 F01,Living Farm Digital Twin,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/farm/;docs/features/F01.md,tests/unit/test_farm_twin.py,.agent/TEST_EVIDENCE.jsonl,IN_PROGRESS
 F02,AI Alternative Future Simulator,MASTER_SPEC.md#§8-F02,docs/features/F02.md,,,NOT_STARTED
-F03,AI Agricultural Purchase Firewall,MASTER_SPEC.md#§8-F03,docs/features/F03.md,,,NOT_STARTED
+F03,AI Agricultural Purchase Firewall,MASTER_SPEC.md#§8-F03,docs/features/F03.md,,,IN_PROGRESS
 F04,Market Intelligence and Harvest Timing Optimizer,MASTER_SPEC.md#§8-F04,docs/features/F04.md,,,NOT_STARTED
 F05,Autonomous Farmer Collective Intelligence,MASTER_SPEC.md#§8-F05,docs/features/F05.md,,,NOT_STARTED
 F06,Causal Farmer Knowledge Network,MASTER_SPEC.md#§8-F06,docs/features/F06.md,,,NOT_STARTED
@@ -68,11 +68,11 @@ F02-T02,Cash deficit and resource infeasibility filtering,MASTER_SPEC.md#§8-F02
 F02-T03,Paired CRN zero delta and toy CVaR exactness,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
 F02-T04,Unsupported cultivar and simulator timeout handling,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
 F02-T05,DSSAT holdout validation and solver brute-force parity,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
-F03-T01,Delivered unit cost comparison across packs,MASTER_SPEC.md#§8-F03,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
-F03-T02,OCR uncertain field confirmation and duplicate hash,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
-F03-T03,Crop mismatch expired rule and unknown registration block,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
-F03-T04,Inventory sufficiency and price cohort sample check,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
-F03-T05,Expired quote invalidation and redacted receipt gold test,MASTER_SPEC.md#§8-F03,planned:src/farmmargin/domain/procurement/,,,NOT_STARTED
+F03-T01,Delivered unit cost comparison across packs,MASTER_SPEC.md#§8-F03,src/farmmargin/domain/procurement/quotes.py;src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_procurement.py;tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,VERIFIED_LOCAL
+F03-T02,OCR uncertain field confirmation and duplicate hash,MASTER_SPEC.md#§8-F03,src/farmmargin/domain/procurement/catalog.py;planned:src/farmmargin/domain/procurement/ocr,tests/unit/test_procurement.py,.agent/TEST_EVIDENCE.jsonl,IN_PROGRESS
+F03-T03,Crop mismatch expired rule and unknown registration block,MASTER_SPEC.md#§8-F03,src/farmmargin/domain/procurement/catalog.py;src/farmmargin/domain/procurement/labels.py;src/farmmargin/domain/procurement/decision.py,tests/unit/test_procurement.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F03-T04,Inventory sufficiency and price cohort sample check,MASTER_SPEC.md#§8-F03,src/farmmargin/domain/procurement/need.py;src/farmmargin/domain/procurement/pricing.py;src/farmmargin/domain/procurement/decision.py,tests/unit/test_procurement.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F03-T05,Expired quote invalidation and redacted receipt gold test,MASTER_SPEC.md#§8-F03,src/farmmargin/domain/procurement/quotes.py;src/farmmargin/domain/procurement/decision.py,tests/unit/test_procurement.py,.agent/TEST_EVIDENCE.jsonl,IN_PROGRESS
 F04-T01,Net proceeds ranking and quintal unit conversion,MASTER_SPEC.md#§8-F04,planned:src/farmmargin/domain/market/,,,NOT_STARTED
 F04-T02,Spoilage mass adjustment before price multiplication,MASTER_SPEC.md#§8-F04,planned:src/farmmargin/domain/market/,,,NOT_STARTED
 F04-T03,Missing arrivals/grade handling and out-of-time backtests,MASTER_SPEC.md#§8-F04,planned:src/farmmargin/domain/market/,,,NOT_STARTED

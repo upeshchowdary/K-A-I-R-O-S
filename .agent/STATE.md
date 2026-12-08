@@ -1,5 +1,35 @@
 # Agent State
 
+## 2026-12-08 F03 purchase firewall, P04 deterministic slice (`F03-T01`, `T03`, `T04` VERIFIED_LOCAL; `T02`, `T05` IN_PROGRESS)
+
+New package `src/farmmargin/domain/procurement/`:
+- **`catalog.py` (identity):**
+  - Identity is anchored only by an exact product id, a check-digit-valid GTIN or a registration number on an APPROVED entry.
+  - A name or alias match is only a CANDIDATE. For regulated products, a name never becomes exact.
+  - Observed registration, formulation or concentration that contradicts the catalog gives CONFLICT, so fake label text cannot override a verified registration.
+  - Identifiers pointing to different products also give CONFLICT.
+- **`labels.py` (reviewed CIB&RC/PPQS label versions):**
+  - Versions need a source hash and allowlisted https sources (ppqs.gov.in, cibrc.nic.in, agriwelfare.gov.in). PUBLISHED needs a reviewer and a review expiry. Overlapping published windows are rejected.
+  - Rules return ALLOW/DENY/UNKNOWN/REVIEW_REQUIRED. They cover regulatory status (suspended, withdrawn, banned, expired registration), crop, target, stage, pre-harvest interval, max applications and expert review.
+  - A stale review requires review; a missing fact gives UNKNOWN; no label version gives UNKNOWN_REGISTRATION or NO_LABEL_VERSION_FOR_DATE.
+  - No dose is ever computed. The reviewed label dose text passes through verbatim, and only when the verdict is ALLOW.
+- **`quotes.py`:**
+  - delivered_unit_cost = total delivered (packs × price + tax + delivery + fees − discount) / verified quantity, in INR/kg or INR/L.
+  - Ranks only the same product and unit. Exclusions are reported: expired, not yet received, no response (never priced), unverified net content, different product or unit.
+  - A preview binds the quotes' earliest validity; an expiry after the preview invalidates approval.
+- **`need.py`:** additional_need = max(0, approved requirement − usable confirmed on-hand − confirmed commitments), for the same product and unit only.
+  - No approved plan, unrecorded inventory or commitments, or an unconfirmed lot give UNKNOWN (never zero).
+  - Expired or unusable lots are excluded.
+- **`pricing.py`:** median/MAD modified z-score. Fewer than 8 fresh comparables, or no dispersion, gives INSUFFICIENT_EVIDENCE (no flag). The cohort uses only data available as of the check (no look-ahead). Policy `fm-price-cohort-provisional-2026-12`.
+- **`decision.py`:** gives the spec result codes with all reasons. `approvable` is False for BLOCKED_RESTRICTION, UNKNOWN_IDENTITY or INSUFFICIENT_EVIDENCE, and there is no override path. PASS_CHECKS carries a no-guarantee disclaimer.
+- **Verified:** 360 unit/property tests pass (31 new). Lint, mypy and traceability pass. Integration tests were not re-run (no DB code changed).
+- **Pending:**
+  - F03-T02 OCR range/line checks and duplicate invoice hash (P06).
+  - F03-T05 redacted receipt/label gold set (needs real annotated documents).
+  - Real catalog entries and label rules (reviewer curation from official documents).
+  - API endpoints (`/purchase-checks`, `/quotes`) and persistence.
+- **Next:** C02 cashflow/budget check (feeds F03 step 5), or the F03 API and persistence. Check MASTER_SPEC §P04 gates first.
+
 ## 2026-12-08 F11 scheme eligibility engine (`F11-T01..T03` VERIFIED_LOCAL)
 
 - `src/farmmargin/domain/schemes/`: typed rule AST (AND/OR/NOT/EQ/LT/LTE/GT/GTE/IN/RANGE/EXISTS) over the whitelisted `data/reference/schemes/fact_catalog.yaml` (12 facts, en/te/hi labels, sensitive flags); units converted to canonical at parse; no eval/regex; depth/size limits; AST hash computed, never trusted.
