@@ -79,6 +79,8 @@ def decide(
     elif need.flag == "EXCEEDS_NEED":
         found.add("REVIEW_REQUIRED")
         reasons.append("need:REQUEST_EXCEEDS_ADDITIONAL_NEED")
+    if need.status == "KNOWN":
+        reasons += [f"need:{r}" for r in need.reasons]
     if price is None:
         reasons.append("price:NOT_ASSESSED")
     else:

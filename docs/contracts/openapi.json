@@ -1331,6 +1331,288 @@
           }
         }
       }
+    },
+    "/api/v1/seasons/{season_id}/input-plan/proposals": {
+      "post": {
+        "tags": [
+          "input-plans"
+        ],
+        "summary": "Propose Input Plan",
+        "operationId": "propose_input_plan_api_v1_seasons__season_id__input_plan_proposals_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "season_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Season Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanProposalBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRevisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seasons/{season_id}/input-plan/reviews": {
+      "post": {
+        "tags": [
+          "input-plans"
+        ],
+        "summary": "Review Input Plan",
+        "operationId": "review_input_plan_api_v1_seasons__season_id__input_plan_reviews_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "season_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Season Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanReviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanRevisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seasons/{season_id}/input-plan": {
+      "get": {
+        "tags": [
+          "input-plans"
+        ],
+        "summary": "Get Input Plan",
+        "operationId": "get_input_plan_api_v1_seasons__season_id__input_plan_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "season_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Season Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputPlanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/input-plans/pending": {
+      "get": {
+        "tags": [
+          "input-plans"
+        ],
+        "summary": "Pending Input Plans",
+        "operationId": "pending_input_plans_api_v1_input_plans_pending_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanRevisionOut"
+                  },
+                  "type": "array",
+                  "title": "Response Pending Input Plans Api V1 Input Plans Pending Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/farms/{farm_id}/stock-counts": {
+      "post": {
+        "tags": [
+          "input-plans"
+        ],
+        "summary": "Record Stock Count",
+        "operationId": "record_stock_count_api_v1_farms__farm_id__stock_counts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCountBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1631,6 +1913,25 @@
               }
             ],
             "title": "Label Review Valid Until"
+          },
+          "plan_revisions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Revisions",
+            "default": []
+          },
+          "stock_count_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Count Id"
           },
           "farmer_reported": {
             "items": {
@@ -2253,6 +2554,39 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InputPlanOut": {
+        "properties": {
+          "season_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Season Id"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanRevisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revisions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanRevisionOut"
+            },
+            "type": "array",
+            "title": "Revisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "season_id",
+          "live",
+          "revisions"
+        ],
+        "title": "InputPlanOut"
       },
       "Job": {
         "properties": {
@@ -2892,6 +3226,184 @@
         "type": "object",
         "title": "PilotScope",
         "description": "Pilot scope (BLK-005 region/crop confirmed by the project owner on 2026-12-06).\n\nAndhra Pradesh is the initial pilot geography, not a product restriction. The product is\ncrop-agnostic: any crop with verified data and reviewed mappings is in scope, and anything\nelse is reported as unsupported. Languages remain provisional, and production use still\nneeds AVIO approval."
+      },
+      "PlanDocument": {
+        "properties": {
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "crop_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Crop Id"
+          },
+          "area_ha": {
+            "type": "string",
+            "title": "Area Ha"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "season_id",
+          "crop_id",
+          "area_ha",
+          "lines"
+        ],
+        "title": "PlanDocument"
+      },
+      "PlanLine": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Product Id"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/NormalizedQuantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "quantity"
+        ],
+        "title": "PlanLine"
+      },
+      "PlanProposalBody": {
+        "properties": {
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Expected Revision"
+          },
+          "plan": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Plan"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "consent_id",
+          "expected_revision",
+          "plan"
+        ],
+        "title": "PlanProposalBody"
+      },
+      "PlanReviewBody": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "decision"
+        ],
+        "title": "PlanReviewBody"
+      },
+      "PlanRevisionOut": {
+        "properties": {
+          "revision_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Revision Id"
+          },
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "season_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Season Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "document": {
+            "$ref": "#/components/schemas/PlanDocument"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision_id",
+          "farm_id",
+          "season_id",
+          "revision",
+          "action",
+          "document",
+          "reason",
+          "recorded_at"
+        ],
+        "title": "PlanRevisionOut"
       },
       "PostedEntry": {
         "properties": {
@@ -4079,6 +4591,90 @@
         ],
         "title": "SnapshotOut",
         "description": "Farm records as the system knew them at `as_of`.\n\n`as_of` selects what had been recorded by that instant, not what happened by then: a July bill\nfirst entered in August is absent from a 31 July view. Sections the consent does not cover are\nnull and listed in `withheld`, never shown as empty."
+      },
+      "StockCount": {
+        "properties": {
+          "count_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Count Id"
+          },
+          "product_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Product Id"
+          },
+          "on_hand": {
+            "$ref": "#/components/schemas/NormalizedQuantity"
+          },
+          "on_order": {
+            "$ref": "#/components/schemas/NormalizedQuantity"
+          },
+          "applied": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NormalizedQuantity"
+            },
+            "type": "object",
+            "title": "Applied"
+          },
+          "counted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Counted At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count_id",
+          "product_id",
+          "on_hand",
+          "on_order",
+          "applied",
+          "counted_at"
+        ],
+        "title": "StockCount"
+      },
+      "StockCountBody": {
+        "properties": {
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "count": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "consent_id",
+          "count"
+        ],
+        "title": "StockCountBody"
+      },
+      "StockCountOut": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "count": {
+            "$ref": "#/components/schemas/StockCount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "farm_id",
+          "count"
+        ],
+        "title": "StockCountOut"
       },
       "Uploaded": {
         "properties": {

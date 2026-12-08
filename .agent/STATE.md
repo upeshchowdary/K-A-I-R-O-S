@@ -1,5 +1,30 @@
 # Agent State
 
+## 2026-12-08 F03 need inputs: input plans + stock counts (`CD-P04-07` VERIFIED_LOCAL)
+
+- `application/input_plan.py`:
+  - The farm owner proposes a season's input plan (per product, in the catalog's unit kg/L, typo cap 100,000). The plan pins crop and season area for the reviewer. An empty plan means "no inputs" explicitly.
+  - An agronomist reviewer who is a different *person* (not just another membership) approves or rejects exactly the latest proposal. Approval copies the document. The previous approval stays live while a new proposal waits.
+  - A stock count is the farm owner's statement now (FARMER_CONFIRMED): on hand, on order, and applied so far per active season.
+  - Need is farm-wide, because the shed is shared: every ACTIVE season must have an approved plan. `remaining = sum(max(0, planned - applied))`; `need = max(0, remaining - on_hand - on_order)`.
+  - UNKNOWN (never zero) when a plan is missing, the count is missing or older than 14 days, an applied total is missing, or a purchase check of the product came after the count (`RECOUNT_AFTER_CHECK`, since a purchase may have happened).
+  - A product in no approved plan: KNOWN need 0, REVIEW_REQUIRED `need:NOT_IN_APPROVED_PLANS` (not blocked: an outbreak needs a plan amendment).
+- The purchase check now loads the plans, the latest count and the checks since it. Evidence lists `plan_revisions` and `stock_count_id`. REVIEW_REQUIRED stays approvable after the farmer acknowledges it, per the existing decide rule; PASS_CHECKS is now reachable.
+- Migration `014_input_plans`:
+  - Append-only `input_plan_revisions`: the trigger enforces contiguous revisions, an owner-only PROPOSE, and reviews only of the latest proposal by an agronomist reviewer who is a different user, with the document unchanged.
+  - Append-only owner-only `stock_counts`.
+  - Reviewers see plans only while the farmer's area+crop consent is active (via the SECURITY DEFINER `fm.plan_consent_active`).
+  - The reference review log now also rejects same-person approval across memberships.
+- API: `POST /seasons/{id}/input-plan/proposals|reviews`, `GET /seasons/{id}/input-plan`, `GET /input-plans/pending`, `POST /farms/{id}/stock-counts`.
+- Known limits:
+  - The quantities in a plan are judged by the reviewer; there are no dose tables or label-maximum checks on plans.
+  - The stock count is a statement, not reconciled with receipts or applications yet.
+  - The same-person reference-review trigger is not exercised by the drill.
+  - There is no price observation store.
+  - Quotes (`/quotes`, compare) are not exposed yet.
+- **Verified:** 397 unit/property, 11 integration, 9 db, drill (0 HTTP 500, PASS_CHECKS reached), lint, traceability. OpenAPI regenerated.
+- **Next:** `POST /quotes` + `/quotes/{id}/compare` (verified offers only), or a price observation store so price checks can give a verdict.
+
 ## 2026-12-08 F03 purchase checks `POST /purchase-checks`, `GET /purchase-checks/{id}` (`CD-P04-06` VERIFIED_LOCAL)
 
 - `application/purchase_check.py` runs the counter check from farmer-stated facts (identifiers, pack, pack count, all-in quoted total, cash, pest, stage, planned harvest, applications so far) + the farm twin + the live reviewed catalog and label rules:

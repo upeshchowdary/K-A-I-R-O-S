@@ -31,6 +31,7 @@ from farmmargin.main import create_app
 from scripts.artifact_acceptance import exercise_artifacts
 from scripts.drill_schema_restore import IMAGE, docker
 from scripts.farm_ledger_acceptance import exercise_farm_ledger
+from scripts.input_plan_acceptance import exercise_input_plans
 from scripts.job_acceptance import exercise_jobs
 from scripts.purchase_check_acceptance import exercise_purchase_checks
 from scripts.reference_acceptance import exercise_reference_review
@@ -39,7 +40,7 @@ from scripts.reference_acceptance import exercise_reference_review
 async def exercise(url: URL) -> None:
     engine = create_engine(url, hide_parameters=True)
     issuer = "https://demo.invalid"
-    tenant, member, farm, foreign, operator, rev_a, rev_b = (uuid4() for _ in range(7))
+    tenant, member, farm, foreign, operator, rev_a, rev_b, self_rev = (uuid4() for _ in range(8))
     app_password = secrets.token_hex(32)
     with engine.begin() as c:
         for sql in (
@@ -70,6 +71,11 @@ async def exercise(url: URL) -> None:
                 text("INSERT INTO fm.memberships(tenant_id,id,user_id,role) VALUES (:t,:m,:u,:r)"),
                 dict(t=tenant, m=mid, u=uid, r=role),
             )
+        c.execute(  # the farmer also holds a reviewer role: still one person for four-eyes
+            text("""INSERT INTO fm.memberships(tenant_id,id,user_id,role) SELECT :t,:m,user_id,
+            'agronomist_reviewer' FROM fm.memberships WHERE id=:owner"""),
+            dict(t=tenant, m=self_rev, owner=member),
+        )
         c.execute(
             text("INSERT INTO fm.farms(id,tenant_id,name) VALUES (:f,:t,'demo')"),
             dict(f=farm, t=tenant),
@@ -227,6 +233,18 @@ async def exercise(url: URL) -> None:
                 season,
                 records,
             )
+            await exercise_input_plans(
+                client,
+                engine,
+                owner,
+                headers("other", foreign),
+                headers("operator", operator),
+                headers("reviewer-a", rev_a),
+                headers("demo-user", self_rev),
+                farm,
+                season,
+                records,
+            )
             path = f"/api/v1/consents/{cid}/revoke"
             assert (await client.post(path, headers=headers("other", foreign))).status_code == 404
             first = await client.post(path, headers=owner)
@@ -263,8 +281,8 @@ async def exercise(url: URL) -> None:
                     )
                 ).all() == [
                     ("CONSENT_GRANTED", 4),
-                    ("CONSENT_REVOKED", 2),
-                ]  # drill + ledger 2 + purchase 1
+                    ("CONSENT_REVOKED", 3),
+                ]  # granted: drill + ledger 2 + purchase 1; revoked: drill, ledger, plans
             assert isinstance(expired, UUID) and not await permit("sales", expired)
             engine.dispose()
 

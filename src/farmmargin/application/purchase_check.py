@@ -8,8 +8,9 @@ reviewed reference data (approved catalog, published label rules). Rules:
   UNKNOWN for the label rule that needs it, never assumed.
 - The pack must be a catalog pack size of the identified product; another size (short-weight or
   relabelled bag) asks for review.
-- Need stays UNKNOWN until approved crop plans and recorded inventory exist (no plan store yet),
-  so no check is approvable on need grounds alone; label restrictions still block.
+- Need comes from the farm's reviewed input plans and the latest stock count
+  (`application/input_plan.py`); without them it is UNKNOWN, never zero, and nothing is
+  approvable. Label restrictions block whatever the need.
 - The price is compared only against fresh comparable observations; none are stored yet, so the
   assessment says INSUFFICIENT_EVIDENCE with sample size 0, never "fair".
 - The budget check needs a quoted total and expense consent; otherwise it is NOT_ASSESSED.
@@ -24,6 +25,7 @@ from typing import Literal
 from pydantic import Field
 
 from farmmargin.application.farm_ledger import MAX_ENTRY_PAISE
+from farmmargin.application.input_plan import NeedEvidence, assess_farm_need
 from farmmargin.core.clock import local_india_date
 from farmmargin.core.contracts import NonEmpty, UTCInstant
 from farmmargin.core.money import Money
@@ -80,6 +82,8 @@ class CheckEvidence(StrictModel):
     catalog_entry_sha256: str | None = None
     label_version_sha256: str | None = None
     label_review_valid_until: UTCInstant | None = None
+    plan_revisions: tuple[str, ...] = ()  # season@revision of each approved plan consulted
+    stock_count_id: str | None = None  # farmer-confirmed count consulted
     farmer_reported: tuple[str, ...]
 
 
@@ -115,6 +119,7 @@ def run_check(
     now: datetime,
     *,
     budget_consented: bool,
+    need_evidence: NeedEvidence | None,
 ) -> PurchaseCheckOutcome:
     season = snap.seasons.get(season_id)
     if season is None:
@@ -149,8 +154,12 @@ def run_check(
         applications_this_season=facts.applications_this_season,
     )
     label = check_label(identity, use, labels, now)
-    # No approved-plan or inventory store yet: the need is UNKNOWN, not zero.
-    need = assess_need(product.product_id if product else "", requested, None, None, None, today)
+    if product is None or need_evidence is None:  # nothing to compare against: UNKNOWN
+        need = assess_need(
+            product.product_id if product else "", requested, None, None, None, today
+        )
+    else:
+        need = assess_farm_need(product.product_id, requested, need_evidence, now)
 
     not_assessed: list[str] = []
     unit_cost = None
@@ -212,6 +221,14 @@ def run_check(
             catalog_entry_sha256=identity.catalog_entry_sha256 if product else None,
             label_version_sha256=label.label_version_sha256,
             label_review_valid_until=review_until,
+            plan_revisions=tuple(
+                f"{s}@{p.revision}"
+                for s, p in sorted((need_evidence.plans if need_evidence else {}).items())
+                if p is not None
+            ),
+            stock_count_id=need_evidence.count.count_id
+            if need_evidence and need_evidence.count
+            else None,
             farmer_reported=("product", "pack", "pack_count", *reported),
         ),
         checked_at=now,

@@ -168,6 +168,7 @@ def check(f: PurchaseFacts, *, snap: Any = None, labels: Any = None, budget: boo
         labels or _labels(),
         NOW,
         budget_consented=budget,
+        need_evidence=None,
     )
 
 
@@ -177,7 +178,7 @@ def test_urea_at_the_listed_bag_is_checked_but_never_approved_without_a_plan() -
     assert out.identity_status == "EXACT" and out.pack_listed is True
     assert out.label.verdict == "NOT_APPLICABLE"
     assert str(out.requested.value) == "90" and out.requested.unit == "kg"
-    # No approved plan or recorded inventory: necessity is unknown, not zero.
+    # No need evidence loaded: necessity is unknown, not zero.
     assert out.need.status == "UNKNOWN" and d.primary == "INSUFFICIENT_EVIDENCE"
     assert not d.approvable
     # Rs 534 for 90 kg; no comparable prices stored, so no verdict on the price.

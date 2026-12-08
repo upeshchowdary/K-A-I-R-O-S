@@ -1,7 +1,9 @@
 """F03 purchase checks: `POST /purchase-checks`, `GET /purchase-checks/{id}`.
 
 Farmer only, on a season of a farm they own, under a consent covering the crop. The budget part
-also needs expense consent (margin_analysis), otherwise it is NOT_ASSESSED. Every POST needs an
+also needs expense consent (margin_analysis), otherwise it is NOT_ASSESSED. The need part uses
+the reviewed input plans of every active season of the farm and the latest stock count of the
+identified product. Every POST needs an
 `Idempotency-Key`: a retry replays the stored check (200), another request under the same key is a
 409. The stored result is the answer given at that time; a later GET shows it with `expired` once
 its validity has passed. No order, cart or ledger entry is ever created here.
@@ -17,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from farmmargin.api.deps import get_clock
 from farmmargin.api.v1.identity import Authorized, Context, denied
 from farmmargin.application.farm_ledger import MARGIN, RECORDS
+from farmmargin.application.input_plan import NeedEvidence
 from farmmargin.application.purchase_check import (
     PurchaseCheckOutcome,
     PurchaseCheckRejected,
@@ -28,7 +31,12 @@ from farmmargin.core.clock import Clock
 from farmmargin.core.contracts import canonical_hash, canonical_json
 from farmmargin.core.errors import AppError
 from farmmargin.domain.farm import ConsentGuard
-from farmmargin.infrastructure import farm_store, purchase_check_store, reference_store
+from farmmargin.infrastructure import (
+    farm_store,
+    input_plan_store,
+    purchase_check_store,
+    reference_store,
+)
 from farmmargin.infrastructure.consent import permits_processing
 
 router = APIRouter(prefix="/api/v1", tags=["purchase-checks"])
@@ -158,15 +166,37 @@ async def create_purchase_check(
         raise AppError(
             code="LEDGER_INTEGRITY", message="Farm log failed integrity check", status_code=500
         ) from None
+    snap = twin.snapshot(tenant_id=twin.tenant_id)
+    identity = catalog.identify(facts.product)
+    evidence = None
+    if identity.status == "EXACT" and identity.product is not None:
+        pid = identity.product.product_id
+        active = [UUID(s) for s, st in snap.seasons.items() if st.status == "ACTIVE"]
+        try:
+            plans = await input_plan_store.approved_plans(ctx.db, active)
+            count = await input_plan_store.latest_count(ctx.db, farm, pid)
+            since = (
+                await input_plan_store.checks_since(ctx.db, farm, pid, count.counted_at)
+                if count is not None
+                else ()
+            )
+        except input_plan_store.StoredPlanCorrupt:
+            raise _integrity() from None
+        evidence = NeedEvidence(
+            plans={str(s): plans.get(s) for s in active},
+            count=count,
+            checks_since_count=since,
+        )
     try:
         outcome = run_check(
             facts,
-            twin.snapshot(tenant_id=twin.tenant_id),
+            snap,
             str(body.season_id),
             catalog,
             labels,
             now,
             budget_consented=budget_consented,
+            need_evidence=evidence,
         )
     except PurchaseCheckRejected as exc:
         raise AppError(code=exc.code, message=str(exc), status_code=422) from None
