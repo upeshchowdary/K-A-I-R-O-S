@@ -31,7 +31,7 @@ F03,AI Agricultural Purchase Firewall,MASTER_SPEC.md#§8-F03,docs/features/F03.m
 F04,Market Intelligence and Harvest Timing Optimizer,MASTER_SPEC.md#§8-F04,docs/features/F04.md,,,NOT_STARTED
 F05,Autonomous Farmer Collective Intelligence,MASTER_SPEC.md#§8-F05,docs/features/F05.md,,,NOT_STARTED
 F06,Causal Farmer Knowledge Network,MASTER_SPEC.md#§8-F06,docs/features/F06.md,,,NOT_STARTED
-F07,AI Profit Attribution and Verification,MASTER_SPEC.md#§8-F07,docs/features/F07.md,,,NOT_STARTED
+F07,AI Profit Attribution and Verification,MASTER_SPEC.md#§8-F07,src/farmmargin/domain/outcomes/;src/farmmargin/domain/farm/ledger.py;docs/features/F07.md,tests/unit/test_outcomes_margin.py,.agent/TEST_EVIDENCE.jsonl,IN_PROGRESS
 F08,Regional Crop Oversupply Intelligence,MASTER_SPEC.md#§8-F08,docs/features/F08.md,,,NOT_STARTED
 F09,Voice-First Personal Farm Manager,MASTER_SPEC.md#§8-F09,docs/features/F09.md,,,NOT_STARTED
 F10,Autonomous Recommendation-to-Execution Engine,MASTER_SPEC.md#§8-F10,docs/features/F10.md,,,NOT_STARTED
@@ -84,9 +84,9 @@ F05-T04,Truthful counteroffer bounds and duplicate callback dedupe,MASTER_SPEC.m
 F06-T01,Confounded scenario adjustment and missing confounder flag,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
 F06-T02,Nonoverlap tiny cohort suppression and consent withdrawal,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
 F06-T03,Post-treatment leakage check and causal reviewer gate,MASTER_SPEC.md#§8-F06,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
-F07-T01,Actual net margin exclusions and cost reversal parity,MASTER_SPEC.md#§8-F07,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
-F07-T02,Direct vs estimated savings and no double attribution,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
-F07-T03,Duplicate callback refund reversal and incomplete ledger flag,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
+F07-T01,Actual net margin exclusions and cost reversal parity,MASTER_SPEC.md#§8-F07,src/farmmargin/domain/outcomes/margin.py;src/farmmargin/domain/farm/ledger.py;src/farmmargin/core/money/,tests/unit/test_outcomes_margin.py;tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F07-T02,Direct vs estimated savings and no double attribution,MASTER_SPEC.md#§8-F07,src/farmmargin/domain/outcomes/savings.py,tests/unit/test_outcomes_margin.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F07-T03,Duplicate callback refund reversal and incomplete ledger flag,MASTER_SPEC.md#§8-F07,src/farmmargin/domain/outcomes/margin.py;src/farmmargin/domain/outcomes/drafts.py;src/farmmargin/domain/farm/ledger.py,tests/unit/test_outcomes_margin.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 F07-T04,Prediction vs outcome logging without overwriting history,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
 F08-T01,Coherent harvest weights and missing demand insufficiency,MASTER_SPEC.md#§8-F08,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED
 F08-T02,Arrival pressure ratio zero denominator and boundary lag,MASTER_SPEC.md#§8-F08,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED

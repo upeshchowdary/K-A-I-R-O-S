@@ -114,7 +114,13 @@ def test_f01_t01_idempotency_conflict_concurrency_and_reversal() -> None:
         "ev-exp-1",
         "EXPENSE_POSTED",
         key="exp-1500",
-        payload={"season_id": "s1", "amount_paise": 150_000, "currency": "INR"},
+        payload={
+            "season_id": "s1",
+            "amount_paise": 150_000,
+            "currency": "INR",
+            "category": "INPUTS",
+            "occurred_on": "2025-07-02",
+        },
     )
     first, created1 = twin.append(exp_cmd)
     second, created2 = twin.append(exp_cmd)
@@ -126,7 +132,13 @@ def test_f01_t01_idempotency_conflict_concurrency_and_reversal() -> None:
                 "ev-exp-diff",
                 "EXPENSE_POSTED",
                 key="exp-1500",
-                payload={"season_id": "s1", "amount_paise": 180_000, "currency": "INR"},
+                payload={
+                    "season_id": "s1",
+                    "amount_paise": 180_000,
+                    "currency": "INR",
+                    "category": "INPUTS",
+                    "occurred_on": "2025-07-02",
+                },
             )
         )
 
@@ -136,17 +148,22 @@ def test_f01_t01_idempotency_conflict_concurrency_and_reversal() -> None:
             "ev-exp-2",
             "EXPENSE_POSTED",
             key="exp-400",
-            payload={"season_id": "s1", "amount_paise": 40_000, "currency": "INR"},
+            payload={
+                "season_id": "s1",
+                "amount_paise": 40_000,
+                "currency": "INR",
+                "category": "INPUTS",
+                "occurred_on": "2025-07-02",
+            },
         )
     )
     snap = twin.snapshot(tenant_id="t-1")
-    assert snap.total_expense.amount_paise == 190_000
-    assert snap.seasons["s1"].actual_expense_paise == 190_000
+    assert snap.totals.cash_outflows_settled == 190_000
 
     # Correction via append-only EVENT_CORRECTED leaves history immutable and adjusts total
     twin.append(_ev("ev-corr", "EVENT_CORRECTED", payload={"target_event_id": "ev-exp-1"}))
     snap_after = twin.snapshot(tenant_id="t-1")
-    assert snap_after.total_expense.amount_paise == 40_000
+    assert snap_after.totals.cash_outflows_settled == 40_000
 
 
 def test_f01_t02_acre_conversion_invalid_polygon_and_pinned_season_geometry() -> None:
@@ -422,7 +439,13 @@ def _expense(eid: str, amount: int, *, season_id: str = "s1", **kw: Any) -> Farm
     return _ev(
         eid,
         "EXPENSE_POSTED",
-        payload={"season_id": season_id, "amount_paise": amount, "currency": "INR"},
+        payload={
+            "season_id": season_id,
+            "amount_paise": amount,
+            "currency": "INR",
+            "category": "INPUTS",
+            "occurred_on": "2025-07-02",
+        },
         **kw,
     )
 
@@ -474,8 +497,7 @@ def test_f01_backdated_correction_still_reverses_and_cannot_repeat() -> None:
     # Correction effective *before* its target must still reverse it (sequence order fold).
     twin.append(_ev("c1", "EVENT_CORRECTED", day_offset=1, payload={"target_event_id": "e1"}))
     snap = twin.snapshot(tenant_id="t-1")
-    assert snap.total_expense.amount_paise == 40_000
-    assert snap.seasons["s1"].actual_expense_paise == 40_000
+    assert snap.totals.cash_outflows_settled == 40_000
     with pytest.raises(EventRejected, match="already corrected"):
         twin.append(_ev("c2", "EVENT_CORRECTED", payload={"target_event_id": "e1"}))
     assert snap.state_sha256 == twin.rebuild(tenant_id="t-1").state_sha256
@@ -534,7 +556,7 @@ def test_f01_polygon_area_is_wgs84_ellipsoidal_and_hash_is_process_independent()
     script = (
         "from tests.unit.test_farm_twin import _seeded_twin, _ev;"
         "t=_seeded_twin();"
-        "[t.append(_ev(f'e{i}','EXPENSE_POSTED',payload={'season_id':'s1','amount_paise':100+i}))"
+        "[t.append(_ev(f'e{i}','EXPENSE_POSTED',payload={'season_id':'s1','amount_paise':100+i,'category':'INPUTS','occurred_on':'2025-07-02'}))"
         " for i in range(5)];"
         "[t.append(_ev(f'c{i}','EVENT_CORRECTED',payload={'target_event_id':f'e{i}'}))"
         " for i in range(4)];"

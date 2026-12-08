@@ -1,7 +1,7 @@
 """Canonical immutable farm events, idempotency, concurrency, and consent/tenant errors (F01)."""
 
 import math
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -15,6 +15,7 @@ from farmmargin.core.contracts import (
 )
 from farmmargin.core.numeric import StrictModel
 from farmmargin.core.units import FACTORS
+from farmmargin.domain.farm.ledger import parse_money_payload
 
 FarmEventKind = Literal[
     "FIELD_GEOMETRY_VERSIONED",
@@ -154,15 +155,21 @@ class FarmEvent(StrictModel):
             )
         p = self.payload
         if self.kind in LEDGER_KINDS:
-            amt = p.get("amount_paise")
-            if not isinstance(amt, int) or isinstance(amt, bool) or amt <= 0:
-                raise ValueError(
-                    f"{self.kind} requires positive integer amount_paise; reverse via EVENT_CORRECTED"
-                )
-            if p.get("currency", "INR") != "INR":
-                raise ValueError("Only INR currency is supported")
-            if not p.get("season_id"):
-                raise ValueError(f"{self.kind} requires season_id")
+            parse_money_payload(self.kind, p)
+        elif self.kind == "OUTCOME_VERIFIED":
+            for req in ("season_id", "harvested_quantity", "harvested_unit"):
+                if p.get(req) in (None, ""):
+                    raise ValueError(f"OUTCOME_VERIFIED requires {req}")
+            hq = p["harvested_quantity"]
+            try:
+                ok = isinstance(hq, str) and Decimal(hq).is_finite() and Decimal(hq) > 0
+            except InvalidOperation:
+                ok = False
+            if not ok:
+                raise ValueError("harvested_quantity must be a positive decimal string")
+            unit = p["harvested_unit"]
+            if unit not in FACTORS or FACTORS[unit][0] != "mass":
+                raise ValueError("harvested_unit must be a mass unit")
         elif self.kind == "FIELD_GEOMETRY_VERSIONED":
             if not p.get("field_id"):
                 raise ValueError("FIELD_GEOMETRY_VERSIONED requires field_id")

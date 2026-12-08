@@ -20,6 +20,7 @@ from pydantic import Field
 from farmmargin.core.contracts import Freshness, NonEmpty, UTCInstant, canonical_hash
 from farmmargin.core.money import Money
 from farmmargin.core.numeric import StrictModel
+from farmmargin.core.units import normalize_quantity
 from farmmargin.domain.agronomy.profiles import RegionId, SeasonId
 from farmmargin.domain.farm.events import (
     EVENT_CONSENT_PURPOSE,
@@ -37,6 +38,15 @@ from farmmargin.domain.farm.events import (
     TenantIsolationError,
 )
 from farmmargin.domain.farm.geometry import FieldGeometryVersion, build_geometry_version
+from farmmargin.domain.farm.ledger import (
+    LedgerTotals,
+    PostedEntry,
+    active_entries,
+    build_entry,
+    check_posting,
+    check_reversal,
+    ledger_totals,
+)
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 SpatialSupport = Literal["COARSE_GRID", "POINT", "STATION", "FIELD_SENSOR"]
@@ -107,18 +117,8 @@ class SeasonState(StrictModel):
     status: Literal["ACTIVE", "CLOSED"] = "ACTIVE"
     closed_at: date | None = None
     planned_budget_paise: int = Field(default=0, ge=0)
-    actual_expense_paise: int = Field(default=0, ge=0)
-    actual_revenue_paise: int = Field(default=0, ge=0)
     verified_outcome_event_id: NonEmpty | None = None
-
-
-class LedgerEntry(StrictModel):
-    """Posted money event retained for reversal; amounts are positive integer paise."""
-
-    event_id: NonEmpty
-    direction: Literal["EXPENSE", "SALE"]
-    season_id: NonEmpty
-    amount_paise: int = Field(gt=0)
+    harvested_kg: Decimal | None = Field(default=None, gt=0)
 
 
 class FarmSnapshot(StrictModel):
@@ -137,10 +137,9 @@ class FarmSnapshot(StrictModel):
     weather: dict[str, WeatherSignalState] = Field(default_factory=dict)
     field_indices: dict[str, FieldIndexState] = Field(default_factory=dict)
     constraints: dict[str, Any] = Field(default_factory=dict)
-    total_expense: Money = Field(default_factory=lambda: Money(amount_paise=0))
-    total_revenue: Money = Field(default_factory=lambda: Money(amount_paise=0))
+    totals: LedgerTotals = Field(default_factory=LedgerTotals)
     committed_cash: Money = Field(default_factory=lambda: Money(amount_paise=0))
-    ledger: dict[str, LedgerEntry] = Field(default_factory=dict)
+    ledger: dict[str, PostedEntry] = Field(default_factory=dict)
     corrected_event_ids: tuple[str, ...] = ()
 
     @property
@@ -377,16 +376,43 @@ def validate_against_state(snap: FarmSnapshot, ev: FarmEvent) -> None:
         if date.fromisoformat(str(p["closed_at"])) < season.sowing_date:
             raise EventRejected("closed_at precedes sowing_date")
     elif ev.kind in LEDGER_KINDS or ev.kind == "OUTCOME_VERIFIED":
-        if str(p.get("season_id")) not in seasons:
+        season = seasons.get(str(p.get("season_id")))
+        if season is None:
             raise EventRejected(f"{ev.kind} references unknown season {p.get('season_id')!r}")
+        if ev.kind == "OUTCOME_VERIFIED":
+            if ev.quality != "VERIFIED":
+                raise EventRejected("OUTCOME_VERIFIED requires VERIFIED evidence quality")
+            if season.verified_outcome_event_id is not None:
+                raise EventRejected(
+                    f"Season {season.season_id!r} already has a verified outcome; correct it first"
+                )
+        else:
+            try:
+                check_posting(
+                    build_entry(ev.event_id, ev.kind, ev.quality, p),
+                    snap.ledger,
+                    snap.corrected_event_ids,
+                )
+            except ValueError as exc:
+                raise EventRejected(str(exc)) from exc
     elif ev.kind == "EVENT_CORRECTED":
         target = str(p["target_event_id"])
         if target in snap.corrected_event_ids:
             raise EventRejected(f"Event {target!r} is already corrected")
-        if target not in snap.ledger and target not in _observation_event_ids(snap):
+        outcome_ids = {s.verified_outcome_event_id for s in snap.seasons.values()}
+        if (
+            target not in snap.ledger
+            and target not in outcome_ids
+            and target not in _observation_event_ids(snap)
+        ):
             raise EventRejected(
-                f"Event {target!r} is not a correctable ledger or observation event"
+                f"Event {target!r} is not a correctable ledger, outcome or observation event"
             )
+        if target in snap.ledger:
+            try:
+                check_reversal(target, snap.ledger, snap.corrected_event_ids)
+            except ValueError as exc:
+                raise EventRejected(str(exc)) from exc
     elif ev.kind in OBSERVATION_KINDS or ev.kind == "FIELD_INDEX_UPDATED":
         _field_known(p.get("field_id"))
     elif ev.kind == "CONSTRAINT_UPDATED":
@@ -482,32 +508,21 @@ def apply_event(
         pool = [*([observations[okey]] if okey in observations else []), *sec_obs.get(okey, [])]
         _resolve_observations(okey, [*pool, obs], observations, sec_obs)
     elif ev.kind in LEDGER_KINDS:
-        sid = str(p["season_id"])
-        amt = int(p["amount_paise"])
-        direction: Literal["EXPENSE", "SALE"] = "EXPENSE" if ev.kind == "EXPENSE_POSTED" else "SALE"
-        ledger[ev.event_id] = LedgerEntry(
-            event_id=ev.event_id, direction=direction, season_id=sid, amount_paise=amt
-        )
-        if sid in seasons:
-            attr = "actual_expense_paise" if direction == "EXPENSE" else "actual_revenue_paise"
-            seasons[sid] = seasons[sid].model_copy(update={attr: getattr(seasons[sid], attr) + amt})
+        ledger[ev.event_id] = build_entry(ev.event_id, ev.kind, ev.quality, p)
     elif ev.kind == "EVENT_CORRECTED":
         target = str(p["target_event_id"])
         if target not in corrected:
-            entry = ledger.get(target)
-            obs_key = None if entry else _observation_event_ids(snap).get(target)
-            if entry is not None:
+            outcome_sid = next(
+                (k for k, v in seasons.items() if v.verified_outcome_event_id == target), None
+            )
+            obs_key = None if target in ledger else _observation_event_ids(snap).get(target)
+            if target in ledger:
                 corrected.add(target)
-                if entry.season_id in seasons:
-                    attr = (
-                        "actual_expense_paise"
-                        if entry.direction == "EXPENSE"
-                        else "actual_revenue_paise"
-                    )
-                    s = seasons[entry.season_id]
-                    seasons[entry.season_id] = s.model_copy(
-                        update={attr: getattr(s, attr) - entry.amount_paise}
-                    )
+            elif outcome_sid is not None:
+                corrected.add(target)
+                seasons[outcome_sid] = seasons[outcome_sid].model_copy(
+                    update={"verified_outcome_event_id": None, "harvested_kg": None}
+                )
             elif obs_key is not None:
                 corrected.add(target)
                 pool = [
@@ -521,9 +536,15 @@ def apply_event(
                 _resolve_observations(obs_key, pool, observations, sec_obs)
     elif ev.kind == "OUTCOME_VERIFIED":
         sid = str(p["season_id"])
-        if sid in seasons:
+        if sid in seasons and seasons[sid].verified_outcome_event_id is None:
+            harvested = normalize_quantity(
+                Decimal(str(p["harvested_quantity"])),
+                str(p["harvested_unit"]),
+                expected_dimension="mass",
+                source="manual",
+            )
             seasons[sid] = seasons[sid].model_copy(
-                update={"verified_outcome_event_id": ev.event_id}
+                update={"verified_outcome_event_id": ev.event_id, "harvested_kg": harvested.value}
             )
     elif ev.kind == "WEATHER_UPDATED":
         src_id = str(p.get("source_id", ev.source))
@@ -578,7 +599,6 @@ def apply_event(
         if p.get("committed_cash_paise") is not None:
             committed = Money(amount_paise=int(p["committed_cash_paise"]))
 
-    active = [e for eid, e in ledger.items() if eid not in corrected]
     return FarmSnapshot(
         tenant_id=snap.tenant_id,
         farm_id=snap.farm_id,
@@ -593,12 +613,7 @@ def apply_event(
         weather=weather,
         field_indices=field_indices,
         constraints=constraints,
-        total_expense=Money(
-            amount_paise=sum(e.amount_paise for e in active if e.direction == "EXPENSE")
-        ),
-        total_revenue=Money(
-            amount_paise=sum(e.amount_paise for e in active if e.direction == "SALE")
-        ),
+        totals=ledger_totals(active_entries(ledger, corrected)),
         committed_cash=committed,
         ledger=ledger,
         corrected_event_ids=tuple(sorted(corrected)),

@@ -16,6 +16,7 @@ from farmmargin.domain.farm.geometry import (
     build_geometry_version,
     geodesic_area_ha,
 )
+from farmmargin.domain.farm.ledger import DuplicateEvidence, LedgerTotals, PostedEntry
 from farmmargin.domain.farm.schedule import (
     PersonalScheduleItem,
     PersonalScheduleResult,
@@ -27,7 +28,6 @@ from farmmargin.domain.farm.twin import (
     FarmEventInput,
     FarmSnapshot,
     FieldIndexState,
-    LedgerEntry,
     ObservationState,
     SeasonState,
     WeatherSignalState,
@@ -40,6 +40,7 @@ __all__ = [
     "STATE_EDIT_KINDS",
     "ConsentGuard",
     "ConsentRevokedError",
+    "DuplicateEvidence",
     "EventRejected",
     "FarmDigitalTwin",
     "FarmEvent",
@@ -49,10 +50,11 @@ __all__ = [
     "FieldGeometryVersion",
     "FieldIndexState",
     "IdempotencyConflict",
-    "LedgerEntry",
+    "LedgerTotals",
     "ObservationState",
     "PersonalScheduleItem",
     "PersonalScheduleResult",
+    "PostedEntry",
     "RevisionConflict",
     "SeasonState",
     "TenantIsolationError",

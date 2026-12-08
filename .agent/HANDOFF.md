@@ -1,5 +1,14 @@
 # Codex checkpoint: CD-00 / CD-P02-01 / P03 Completion
 
+## 2026-12-08 F07 basic actual margin (`F07-T01..T03` VERIFIED_LOCAL)
+
+- **Single ledger:** money stays on the F01 event log (`EXPENSE_POSTED`/`SALE_POSTED`), typed by `src/farmmargin/domain/farm/ledger.py` (categories → flows CASH_COST / NONCASH_COST / FINANCING_IN/OUT / RECEIPT; SETTLED vs PENDING; sale deductions; partial refunds via `refund_of`; dedupe on document line and supplier invoice line among active postings). Only REPORTED/VERIFIED actuals post.
+- **Margin:** `src/farmmargin/domain/outcomes/margin.py` — `cash_net` (settled only, financing and sanctioned-not-received subsidy excluded) and `economic_net` (adds receivables/payables + policy non-cash costs) under PROVISIONAL policy `fm-accounting-provisional-2026-12`; explicit gaps (SEASON_OPEN, NO_VERIFIED_HARVEST, NO_CROP_SALES, SALE_QUANTITY_MISSING, PARTIAL_SALE, NO_INPUT_COSTS_RECORDED, RECEIVABLES/PAYABLES_OUTSTANDING); per-ha only when the pinned geometry is not under review.
+- **Savings:** `savings.py` MEASURED only vs real comparable quote (product, quantity, grade, terms, ≤7 days); MODELED → ESTIMATED; signed; `AttributionBook` one decision per posting. **Drafts:** `drafts.py` OCR draft posts only when every required field is confirmed.
+- **Twin changes:** `OUTCOME_VERIFIED` requires VERIFIED quality, one per season (correct to replace), stores `harvested_kg`; reversal blocked while refunds are active; as-of views never count a refund before its original.
+- **Verified:** 322 unit/property, 11 integration, lint/mypy/traceability pass. `F07-T04` (prediction vs outcome log) is P05/P09.
+- **Next:** `F11` Kleene (3-valued) scheme eligibility evaluator (`src/farmmargin/domain/schemes/`), then `F03` catalog/label rules.
+
 ## 2026-12-08 Claude Code takeover — F01 hardened (`F01-T01..T06` VERIFIED_LOCAL, re-reviewed)
 
 Took over from Antigravity's uncommitted P03+P04 tree (verified: lint/mypy clean, 307 → 314 unit/property pass, traceability pass). Independent review of F01 found and fixed:
