@@ -22,6 +22,7 @@ from pydantic import Field
 
 from farmmargin.core.contracts import NonEmpty, UTCInstant, canonical_hash
 from farmmargin.core.numeric import WORK_CONTEXT, ExactDecimal, StrictModel
+from farmmargin.core.robust_stats import median, median_absolute_deviation
 
 PriceStatus = Literal[
     "INSUFFICIENT_EVIDENCE", "WITHIN_RANGE", "HIGH_PRICE_ALERT", "LOW_PRICE_REVIEW"
@@ -60,13 +61,6 @@ class PriceAssessment(StrictModel):
     mad: Decimal | None = None
     robust_z: Decimal | None = None
     reasons: tuple[str, ...] = ()
-
-
-def _median(xs: list[Decimal]) -> Decimal:
-    s = sorted(xs)
-    n = len(s)
-    with localcontext(WORK_CONTEXT):
-        return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
 
 
 def _cohort(
@@ -123,12 +117,12 @@ def assess_price(
         short.append(f"FEWER_THAN_{pol.min_contributors}_CONTRIBUTORS")
     if short:
         return base.model_copy(update=dict(reasons=tuple(short)))
-    med = _median(cohort)
+    med = median(cohort)
     reasons: tuple[str, ...] = ()
     z: Decimal | None = None
     gap = Decimal(0)
     with localcontext(WORK_CONTEXT):
-        mad = _median([abs(x - med) for x in cohort])
+        mad = median_absolute_deviation(cohort, med)
         mean_ad = sum((abs(x - med) for x in cohort), Decimal(0)) / n
         if mad > 0:
             z = Decimal("0.6745") * (unit_cost_inr - med) / mad

@@ -16,12 +16,13 @@ empirical and not guaranteed under market shocks. None of this is a registered o
 """
 
 from datetime import date, datetime, time, timedelta
-from decimal import ROUND_CEILING, Decimal
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import AwareDatetime, Field
 
 from farmmargin.core.numeric import StrictModel
+from farmmargin.core.robust_stats import empirical_quantile
 from farmmargin.intelligence.ml.forecast.series import (
     FEATURE_VERSION,
     IST,
@@ -59,13 +60,6 @@ def _abstain_reason(method: Method) -> str:
         "SEASONAL_NAIVE_7": "NO_SAME_WEEKDAY_PRICE",
         "ROLLING_MEDIAN_28": "TOO_FEW_RECENT_PRICES",
     }[method]
-
-
-def empirical_quantile(values: list[Decimal], q: Decimal) -> Decimal:
-    """Inverted-CDF quantile: the smallest value with at least q of the sample at or below it."""
-    s = sorted(values)
-    rank = int((q * len(s)).to_integral_value(rounding=ROUND_CEILING))
-    return s[max(rank, 1) - 1]
 
 
 class PriceForecast(StrictModel):

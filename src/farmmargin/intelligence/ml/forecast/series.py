@@ -20,7 +20,8 @@ from typing import Final, Literal, NamedTuple
 from pydantic import AwareDatetime, Field, model_validator
 
 from farmmargin.core.contracts import NonEmpty, canonical_hash
-from farmmargin.core.numeric import WORK_CONTEXT, ExactDecimal, StrictModel
+from farmmargin.core.numeric import ExactDecimal, StrictModel
+from farmmargin.core.robust_stats import median
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 FEATURE_VERSION: Final = "m01-features-2026-12"
@@ -90,14 +91,6 @@ class SeriesHistory:
 
 def issue_date_of(t: datetime) -> date:
     return t.astimezone(IST).date()
-
-
-def median(values: Sequence[Decimal]) -> Decimal:
-    s, n = sorted(values), len(values)
-    if n == 0:
-        raise ValueError("median of nothing")
-    mid = n // 2
-    return s[mid] if n % 2 else WORK_CONTEXT.divide(s[mid - 1] + s[mid], Decimal(2))
 
 
 class Lag(StrictModel):

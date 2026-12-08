@@ -1,5 +1,6 @@
 """M01 daily mandi modal price forecasting: point-in-time features, baselines, backtest (P05)."""
 
+from farmmargin.core.robust_stats import empirical_quantile, median
 from farmmargin.intelligence.ml.forecast.backtest import BacktestReport, Score, backtest, pinball
 from farmmargin.intelligence.ml.forecast.baselines import (
     BASELINE_POLICY,
@@ -8,7 +9,6 @@ from farmmargin.intelligence.ml.forecast.baselines import (
     Forecaster,
     Method,
     PriceForecast,
-    empirical_quantile,
     point,
 )
 from farmmargin.intelligence.ml.forecast.series import (
@@ -21,7 +21,6 @@ from farmmargin.intelligence.ml.forecast.series import (
     SeriesKey,
     features,
     label,
-    median,
 )
 
 __all__ = [
