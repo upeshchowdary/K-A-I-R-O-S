@@ -13,6 +13,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
 from farmmargin.core.clock import local_india_date
+from scripts.action_preview_acceptance import exercise_purchase_previews
 
 
 async def exercise_quotes(
@@ -152,7 +153,7 @@ async def exercise_quotes(
     newer = await recorded(quote("Syn Agro Kendra", price_per_pack_paise=26_500))
     stale = await compare(a)  # the shop has since given a new price
     assert stale.status_code == 409 and stale.json()["error"]["code"] == "QUOTE_NOT_COMPARABLE"
-    await check_bound_to_quotes(client, owner, outsider, farm, season, a, newer, e)
+    await check_bound_to_quotes(client, admin, owner, outsider, farm, season, a, newer, e)
 
     revoked = await client.post(f"/api/v1/consents/{consent}/revoke", headers=owner)
     assert revoked.status_code == 200, revoked.text
@@ -174,6 +175,7 @@ async def exercise_quotes(
 
 async def check_bound_to_quotes(
     client: httpx.AsyncClient,
+    admin: Engine,
     owner: dict[str, str],
     outsider: dict[str, str],
     farm: UUID,
@@ -226,3 +228,6 @@ async def check_bound_to_quotes(
     assert silent.json()["error"]["code"] == "QUOTE_NOT_PRICED", silent.text
     assert (await check(str(uuid4()))).status_code == 404
     assert (await check(current, outsider)).status_code == 404
+    await exercise_purchase_previews(
+        client, admin, owner, outsider, farm, season, consent, current, old.json()["check_id"]
+    )

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "AVIO FarmMargin AI \u2014 Stage 01 Foundation API",
+    "title": "AVIO FarmMargin AI — Stage 01 Foundation API",
     "description": "System health, capabilities and opt-in local identity and consent contracts. Pilot and production modes are disabled.",
     "version": "0.1.0"
   },
@@ -1525,6 +1525,160 @@
         }
       }
     },
+    "/api/v1/actions/previews": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Create Preview",
+        "operationId": "create_preview_api_v1_actions_previews_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/actions/{action_id}": {
+      "get": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Get Action",
+        "operationId": "get_action_api_v1_actions__action_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Action Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/actions/{action_id}/cancel": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Cancel Action",
+        "operationId": "cancel_action_api_v1_actions__action_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Action Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seasons/{season_id}/input-plan/proposals": {
       "post": {
         "tags": [
@@ -2212,6 +2366,74 @@
   },
   "components": {
     "schemas": {
+      "ActionEvent": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "state": {
+            "type": "string",
+            "const": "CANCELLED",
+            "title": "State"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seq",
+          "state",
+          "at"
+        ],
+        "title": "ActionEvent"
+      },
+      "ActionOut": {
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Action Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PREVIEWED",
+              "CANCELLED",
+              "EXPIRED"
+            ],
+            "title": "State"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/PurchasePreview"
+          },
+          "preview_sha256": {
+            "type": "string",
+            "title": "Preview Sha256"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ActionEvent"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_id",
+          "state",
+          "preview",
+          "preview_sha256",
+          "history"
+        ],
+        "title": "ActionOut"
+      },
       "ArtifactInfo": {
         "properties": {
           "artifact_id": {
@@ -2450,6 +2672,104 @@
           "cumulative_paise"
         ],
         "title": "CashflowDay"
+      },
+      "Charges": {
+        "properties": {
+          "price_per_pack_paise": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Price Per Pack Paise"
+          },
+          "goods_paise": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Goods Paise"
+          },
+          "tax_paise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Paise"
+          },
+          "tax_included": {
+            "type": "boolean",
+            "title": "Tax Included"
+          },
+          "other_fees_paise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Fees Paise"
+          },
+          "discount_paise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Paise"
+          },
+          "counter_total_paise": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Counter Total Paise"
+          },
+          "transport_paise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transport Paise"
+          },
+          "paid_out_total_paise": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Paid Out Total Paise"
+          },
+          "payment_terms": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Payment Terms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "price_per_pack_paise",
+          "goods_paise",
+          "tax_paise",
+          "tax_included",
+          "other_fees_paise",
+          "discount_paise",
+          "counter_total_paise",
+          "transport_paise",
+          "paid_out_total_paise",
+          "payment_terms"
+        ],
+        "title": "Charges",
+        "description": "All in integer paise, as quoted. None is not stated."
       },
       "CheckEvidence": {
         "properties": {
@@ -2916,7 +3236,7 @@
           "trace_id"
         ],
         "title": "ErrorBody",
-        "description": "Inner error structure per MASTER_SPEC \u00a75.2."
+        "description": "Inner error structure per MASTER_SPEC §5.2."
       },
       "ErrorEnvelope": {
         "properties": {
@@ -4495,6 +4815,85 @@
         "title": "PostedEntry",
         "description": "An active-or-corrected ledger posting; immutable once projected."
       },
+      "PreviewEvidence": {
+        "properties": {
+          "purchase_check_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Purchase Check Id"
+          },
+          "check_outcome_sha256": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Check Outcome Sha256"
+          },
+          "check_policy": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Check Policy"
+          },
+          "quote_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Quote Id"
+          },
+          "quote_sha256": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Quote Sha256"
+          },
+          "label_version_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Version Sha256"
+          },
+          "twin_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Twin Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "purchase_check_id",
+          "check_outcome_sha256",
+          "check_policy",
+          "quote_id",
+          "quote_sha256",
+          "label_version_sha256",
+          "twin_revision"
+        ],
+        "title": "PreviewEvidence"
+      },
+      "PreviewIn": {
+        "properties": {
+          "purchase_check_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Check Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "purchase_check_id"
+        ],
+        "title": "PreviewIn"
+      },
       "PriceAssessment": {
         "properties": {
           "status": {
@@ -4581,6 +4980,71 @@
           "sample_size"
         ],
         "title": "PriceAssessment"
+      },
+      "ProductLine": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Product Id"
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Brand"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "registration_no": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration No"
+          },
+          "catalog_entry_sha256": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Catalog Entry Sha256"
+          },
+          "pack": {
+            "$ref": "#/components/schemas/NormalizedQuantity"
+          },
+          "pack_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Pack Count"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/NormalizedQuantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "brand",
+          "name",
+          "registration_no",
+          "catalog_entry_sha256",
+          "pack",
+          "pack_count",
+          "quantity"
+        ],
+        "title": "ProductLine"
       },
       "PurchaseCheckIn": {
         "properties": {
@@ -4837,6 +5301,140 @@
           "approvable"
         ],
         "title": "PurchaseCheckResult"
+      },
+      "PurchasePreview": {
+        "properties": {
+          "preview_policy": {
+            "type": "string",
+            "title": "Preview Policy",
+            "default": "fm-action-preview-2026-12"
+          },
+          "action_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Action Id"
+          },
+          "action_type": {
+            "type": "string",
+            "const": "SUBMIT_APPROVED_ORDER",
+            "title": "Action Type",
+            "default": "SUBMIT_APPROVED_ORDER"
+          },
+          "execution": {
+            "type": "string",
+            "const": "IN_PERSON_ONLY",
+            "title": "Execution",
+            "default": "IN_PERSON_ONLY"
+          },
+          "submittable": {
+            "type": "boolean",
+            "const": false,
+            "title": "Submittable",
+            "default": false
+          },
+          "farm_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Farm Id"
+          },
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/Supplier"
+          },
+          "line": {
+            "$ref": "#/components/schemas/ProductLine"
+          },
+          "charges": {
+            "$ref": "#/components/schemas/Charges"
+          },
+          "quote_valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Quote Valid Until"
+          },
+          "check_results": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Check Results"
+          },
+          "check_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Check Reasons"
+          },
+          "not_assessed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Assessed"
+          },
+          "data_shared": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Data Shared",
+            "default": []
+          },
+          "consequences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Consequences",
+            "default": [
+              "NO_ORDER_PLACED",
+              "PAY_AT_SHOP_ONLY",
+              "CHECK_LABEL_AND_PACK_AT_COUNTER",
+              "KEEP_THE_BILL",
+              "NOT_AN_AUTHENTICITY_GUARANTEE"
+            ]
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/PreviewEvidence"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action_id",
+          "farm_id",
+          "season_id",
+          "supplier",
+          "line",
+          "charges",
+          "quote_valid_until",
+          "check_results",
+          "check_reasons",
+          "not_assessed",
+          "evidence",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "PurchasePreview"
       },
       "Quote": {
         "properties": {
@@ -6610,6 +7208,50 @@
           "fulfilment"
         ],
         "title": "StoredQuoteView"
+      },
+      "Supplier": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Supplier Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "fulfilment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "DELIVERED",
+                  "PICKUP"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "name",
+          "verified",
+          "fulfilment"
+        ],
+        "title": "Supplier"
       },
       "TraceStep": {
         "properties": {

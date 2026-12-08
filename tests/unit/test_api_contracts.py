@@ -167,7 +167,9 @@ async def test_readiness_returns_503_on_dependency_failure_or_timeout(
         "/api/v1/predictions",
         "/api/v1/ocr",
         "/api/v1/chat/sessions",
-        "/api/v1/actions/previews",
+        # Previews exist; approval and partner dispatch do not (no adapter, F10-T04).
+        "/api/v1/actions/00000000-0000-4000-8000-000000000000/approvals",
+        "/api/v1/partners/avio/webhooks",
         "/api/v1/mcp",
     ],
 )
@@ -226,6 +228,9 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
     app = create_app(_test_settings())  # clean
     schema = app.openapi()
     assert sorted(schema["paths"].keys()) == [
+        "/api/v1/actions/previews",
+        "/api/v1/actions/{action_id}",
+        "/api/v1/actions/{action_id}/cancel",
         "/api/v1/admin/catalog/reviews",
         "/api/v1/admin/catalog/revisions",
         "/api/v1/admin/label-rules/reviews",

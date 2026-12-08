@@ -113,3 +113,34 @@ async def insert(
             status_code=409,
             retryable=True,
         ) from None
+
+
+@dataclass(frozen=True)
+class StoredRequest:
+    consent_id: UUID
+    quote_id: UUID | None
+    facts: dict[str, Any]
+
+
+async def request_of(db: AsyncSession, check_id: UUID) -> StoredRequest | None:
+    """The request a stored check answered, verified against its hash, for re-running it."""
+    r = (
+        await db.execute(
+            text("SELECT consent_id,request,request_sha256 FROM fm.purchase_checks WHERE id=:id"),
+            {"id": check_id},
+        )
+    ).first()
+    if r is None:
+        return None
+    m = r._mapping
+    if canonical_hash(m["request"]) != m["request_sha256"]:
+        raise StoredCheckCorrupt("Purchase check request failed integrity check")
+    req = m["request"]
+    quote = req.get("quote_id")
+    if str(m["consent_id"]) != req.get("consent_id"):
+        raise StoredCheckCorrupt("Purchase check consent does not match its request")
+    return StoredRequest(
+        consent_id=m["consent_id"],
+        quote_id=None if quote is None else UUID(quote),
+        facts=req["facts"],
+    )

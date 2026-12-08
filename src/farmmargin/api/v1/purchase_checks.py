@@ -13,6 +13,7 @@ With `quote_id`, the check is bound to one of this farm's recorded quotes: produ
 price and terms come from the stored quote (re-hashed on load), and another farm's quote is a 404.
 """
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Annotated, Any
 from uuid import UUID, uuid4
@@ -38,7 +39,7 @@ from farmmargin.core.clock import Clock
 from farmmargin.core.contracts import canonical_hash, canonical_json
 from farmmargin.core.errors import AppError
 from farmmargin.domain.farm import ConsentGuard
-from farmmargin.domain.procurement import PricePolicy, superseded_by
+from farmmargin.domain.procurement import CatalogProduct, PricePolicy, superseded_by
 from farmmargin.infrastructure import (
     farm_store,
     input_plan_store,
@@ -98,20 +99,11 @@ def _out(check: purchase_check_store.StoredCheck, now: datetime) -> PurchaseChec
 
 
 async def _permits(
-    ctx: Context,
-    body: PurchaseCheckIn,
-    farm: UUID,
-    purposes: frozenset[str],
-    fields: frozenset[str],
+    ctx: Context, consent_id: UUID, farm: UUID, purposes: frozenset[str], fields: frozenset[str]
 ) -> bool:
     for purpose in sorted(purposes):
         if await permits_processing(
-            ctx.db,
-            consent_id=body.consent_id,
-            farm_id=farm,
-            purpose=purpose,
-            fields=fields,
-            version=1,
+            ctx.db, consent_id=consent_id, farm_id=farm, purpose=purpose, fields=fields, version=1
         ):
             return True
     return False
@@ -123,33 +115,30 @@ def _integrity() -> AppError:
     )
 
 
-@router.post("/purchase-checks", status_code=201)
-async def create_purchase_check(
-    body: PurchaseCheckIn,
-    ctx: Authorized,
-    clock: Annotated[Clock, Depends(get_clock)],
-    idempotency_key: Annotated[UUID, Header()],
-    response: Response,
-) -> PurchaseCheckOut:
-    if ctx.member.role != "farmer":
-        raise denied()
-    farm = await farm_store.season_farm(ctx.db, body.season_id)
-    name = None if farm is None else await farm_store.owned_farm_name(ctx.db, farm, lock=False)
-    if farm is None or name is None:
-        raise _missing()
+@dataclass(frozen=True)
+class CheckInputs:
+    facts: PurchaseFacts
+    quote: quote_store.StoredQuote | None
+    budget_consented: bool
+
+
+async def check_inputs(
+    ctx: Context, farm: UUID, consent_id: UUID, quote_id: UUID | None, stated: dict[str, Any]
+) -> CheckInputs:
+    """The facts to check (from the stored quote when named) under an active crop consent."""
     stored_quote = None
-    if body.quote_id is not None:
+    if quote_id is not None:
         try:
-            stored_quote = await quote_store.get_quote(ctx.db, body.quote_id)
+            stored_quote = await quote_store.get_quote(ctx.db, quote_id)
         except quote_store.StoredQuoteCorrupt:
             raise _integrity() from None
         if stored_quote is None or stored_quote.farm_id != farm:
             raise _missing()  # another farm's quote is not disclosed
     try:
         facts = (
-            PurchaseFacts.model_validate_json(canonical_json(body.facts))
+            PurchaseFacts.model_validate_json(canonical_json(stated))
             if stored_quote is None
-            else facts_from_quote(body.facts, stored_quote.view.quote)
+            else facts_from_quote(stated, stored_quote.view.quote)
         )
     except PurchaseCheckRejected as exc:
         raise AppError(code=exc.code, message=str(exc), status_code=422) from None
@@ -157,34 +146,41 @@ async def create_purchase_check(
         raise AppError(
             code="INVALID_PURCHASE_FACTS", message=str(exc)[:300], status_code=422
         ) from None
-    if not await _permits(ctx, body, farm, RECORDS, frozenset({"crop"})):
+    if not await _permits(ctx, consent_id, farm, RECORDS, frozenset({"crop"})):
         raise AppError(
             code="CONSENT_REQUIRED",
             message="Active consent for this data required",
             status_code=403,
         )
-    budget_consented = await _permits(ctx, body, farm, MARGIN, frozenset({"expenses"}))
-    key = str(idempotency_key)
-    request_sha = canonical_hash(body.model_dump(mode="json"))
-    now = clock.now_utc()
+    budget = await _permits(ctx, consent_id, farm, MARGIN, frozenset({"expenses"}))
+    return CheckInputs(facts=facts, quote=stored_quote, budget_consented=budget)
+
+
+async def evaluate(
+    ctx: Context,
+    farm: UUID,
+    farm_name: str,
+    season_id: UUID,
+    inputs: CheckInputs,
+    now: datetime,
+    *,
+    rerun_of: UUID | None = None,
+) -> tuple[PurchaseCheckOutcome, CatalogProduct | None]:
+    """Run the check on the farm as it is now. `rerun_of` is a stored check being re-run: it is
+    not counted as a purchase that may have followed the stock count."""
+    facts = inputs.facts
     try:
-        prior = await purchase_check_store.by_idempotency(ctx.db, key)
-        if prior is not None:
-            if prior.request_sha256 != request_sha or prior.actor_id != ctx.member.membership_id:
-                raise AppError(
-                    code="IDEMPOTENCY_CONFLICT",
-                    message="Idempotency-Key reused with a different request",
-                    status_code=409,
-                )
-            response.status_code = 200
-            return _out(prior, now)
         catalog = build_catalog(await reference_store.load(ctx.db, "CATALOG_PRODUCT"))
         labels = build_label_registry(await reference_store.load(ctx.db, "LABEL_RULE"))
-    except (purchase_check_store.StoredCheckCorrupt, reference_store.StoredReferenceCorrupt):
+    except reference_store.StoredReferenceCorrupt:
         raise _integrity() from None
     try:
         twin = await farm_store.load_twin(
-            ctx.db, ctx.member.tenant_id, farm, name, ConsentGuard(granted_purposes=frozenset())
+            ctx.db,
+            ctx.member.tenant_id,
+            farm,
+            farm_name,
+            ConsentGuard(granted_purposes=frozenset()),
         )
     except farm_store.StoredLogCorrupt:
         raise AppError(
@@ -195,14 +191,14 @@ async def create_purchase_check(
     evidence = None
     pooled: list[PooledQuote] = []
     bound = None
-    if stored_quote is not None:
-        q = stored_quote.view.quote
+    if inputs.quote is not None:
+        q = inputs.quote.view.quote
         try:
             same_shop = await quote_store.quotes_since(ctx.db, farm, q.product_id, q.received_at)
         except quote_store.StoredQuoteCorrupt:
             raise _integrity() from None
         later = superseded_by(q, [s.view.quote for s in same_shop], now)
-        bound = QuoteRef(quote=q, sha256=stored_quote.sha256, superseded_by=later)
+        bound = QuoteRef(quote=q, sha256=inputs.quote.sha256, superseded_by=later)
     if identity.status == "EXACT" and identity.product is not None:
         pid = identity.product.product_id
         active = [UUID(s) for s, st in snap.seasons.items() if st.status == "ACTIVE"]
@@ -225,17 +221,17 @@ async def create_purchase_check(
         evidence = NeedEvidence(
             plans={str(s): plans.get(s) for s in active},
             count=count,
-            checks_since_count=since,
+            checks_since_count=tuple(c for c in since if c != str(rerun_of)),
         )
     try:
         outcome = run_check(
             facts,
             snap,
-            str(body.season_id),
+            str(season_id),
             catalog,
             labels,
             now,
-            budget_consented=budget_consented,
+            budget_consented=inputs.budget_consented,
             need_evidence=evidence,
             pooled_quotes=pooled,
             quote=bound,
@@ -246,6 +242,41 @@ async def create_purchase_check(
         raise AppError(
             code="INVALID_PURCHASE_FACTS", message=str(exc)[:300], status_code=422
         ) from None
+    return outcome, identity.product if identity.status == "EXACT" else None
+
+
+@router.post("/purchase-checks", status_code=201)
+async def create_purchase_check(
+    body: PurchaseCheckIn,
+    ctx: Authorized,
+    clock: Annotated[Clock, Depends(get_clock)],
+    idempotency_key: Annotated[UUID, Header()],
+    response: Response,
+) -> PurchaseCheckOut:
+    if ctx.member.role != "farmer":
+        raise denied()
+    farm = await farm_store.season_farm(ctx.db, body.season_id)
+    name = None if farm is None else await farm_store.owned_farm_name(ctx.db, farm, lock=False)
+    if farm is None or name is None:
+        raise _missing()
+    inputs = await check_inputs(ctx, farm, body.consent_id, body.quote_id, body.facts)
+    key = str(idempotency_key)
+    request_sha = canonical_hash(body.model_dump(mode="json"))
+    now = clock.now_utc()
+    try:
+        prior = await purchase_check_store.by_idempotency(ctx.db, key)
+    except purchase_check_store.StoredCheckCorrupt:
+        raise _integrity() from None
+    if prior is not None:
+        if prior.request_sha256 != request_sha or prior.actor_id != ctx.member.membership_id:
+            raise AppError(
+                code="IDEMPOTENCY_CONFLICT",
+                message="Idempotency-Key reused with a different request",
+                status_code=409,
+            )
+        response.status_code = 200
+        return _out(prior, now)
+    outcome, _ = await evaluate(ctx, farm, name, body.season_id, inputs, now)
     check = purchase_check_store.StoredCheck(
         check_id=uuid4(),
         farm_id=farm,
