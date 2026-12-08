@@ -33,6 +33,7 @@ class MarketPrices(StrictModel):
     alias_table: Path
     market_registry: Path
     history_start: date
+    closures: Path | None = None
 
 
 class Locations(StrictModel):
@@ -93,8 +94,13 @@ def load_coverage(root: Path) -> Coverage:
         updates: dict[str, object] = {}
         if cfg.market_prices:
             mp = cfg.market_prices
-            updates["market_prices"] = mp.model_copy(update={
-                "alias_table": root / mp.alias_table, "market_registry": root / mp.market_registry})  # fmt: skip
+            mp_updates: dict[str, object] = {
+                "alias_table": root / mp.alias_table,
+                "market_registry": root / mp.market_registry,
+            }
+            if mp.closures is not None:
+                mp_updates["closures"] = root / mp.closures
+            updates["market_prices"] = mp.model_copy(update=mp_updates)
         if cfg.locations:
             loc = cfg.locations
             updates["locations"] = loc.model_copy(update={
@@ -114,6 +120,8 @@ def _paths(cfg: StateSources) -> list[Path]:
     paths: list[Path] = []
     if cfg.market_prices:
         paths += [cfg.market_prices.alias_table, cfg.market_prices.market_registry]
+        if cfg.market_prices.closures is not None:
+            paths.append(cfg.market_prices.closures)
     if cfg.locations:
         paths += [cfg.locations.claims, cfg.locations.rules, cfg.locations.boundary_checks]
     if cfg.admin_history:

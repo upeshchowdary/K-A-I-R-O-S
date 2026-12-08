@@ -107,7 +107,16 @@ def test_reviewed_power_config_builds_requests_for_planned_cells(tmp_path: Path)
     config = load_power_config(ROOT / "data/reference/weather/nasa_power_daily.yaml")
     reviewed = load_manifest(ROOT / "data/manifests/nasa_power_daily.yaml")
     assert config.source_id == reviewed.source_id and config.request.fill_value == Decimal("-999.0")
-    assert {v.source_name for v in config.variables} == {"PRECTOTCORR", "T2M_MAX", "T2M_MIN"}
+    assert {v.source_name for v in config.variables} == {
+        "T2M",
+        "T2M_MAX",
+        "T2M_MIN",
+        "PRECTOTCORR",
+        "RH2M",
+        "WS2M",
+        "PS",
+        "ALLSKY_SFC_SW_DWN",
+    }
     adapter = NasaPowerAdapter(reviewed, config.request, config.variables)
     grid = GridSpec.model_validate({**_grid(), "provider": reviewed.source_id}, strict=False)
     lat, lon = grid.request_point((213, 417))

@@ -1,0 +1,8 @@
+# CHIRPS v3.0 global 0.05-degree grid (pixel centers sit at k*0.05 + 0.025).
+# Verified 2026-12-07 on live COG transform: Affine(0.05, 0, -180.0, 0, -0.05, 60.0).
+provider: chirps_v3
+lat_step: "0.05"
+lon_step: "0.05"
+lat_origin: "0.025"
+lon_origin: "0.025"
+evidence: "Rasterio transform probe of chirps-v3.0.rnl COG (artifacts/discovery/probe_step3.json)"

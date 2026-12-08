@@ -34,16 +34,19 @@ sources:
     evidence: [https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs.html, "ISRIC data policy (isric_data_policy_2023mar27doi_v2024-1.pdf)"]
     resolution_stated: 250 m, six depth intervals
     accessed: "2026-12-06"
-  - source_ids: [chirps]
-    dataset: CHIRPS v2 (CHC, UCSB); "Production of CHIRPS v2 will end after December 2026"; "CHIRPS v3 is now available"
+  - source_ids: [chirps, chirps_v3]
+    dataset: CHIRPS v3.0 daily 0.05-deg precipitation (preliminary SAT .tif ~2-day lag; final RNL .cog ~3-week lag; CHC, UCSB)
     licence: Public domain (CC0-style waiver)  # "CHIRPS data is in the public domain as registered with Creative Commons."
-    owner_acceptance: {date: "2026-12-06", scope: "pilot development (owner's personal project)"}
-    attribution: NOT_FOUND  # page links https://www.nature.com/articles/sdata201566; cite it once read
+    owner_acceptance: {date: "2026-12-07", scope: "AVIO FarmMargin AI v3.0 daily 0.05-deg prelim/final rainfall (owner's personal project)"}
+    attribution: >-
+      Funk, C., Peterson, P., Landsfeld, M., Pedreros, D., Verdin, J., Shukla, S., Husak, G.,
+      Rowland, J., Harrison, L., Hoell, A., and Michaelsen, J.: The climate hazards infrared
+      precipitation with stations - a new environmental record for monitoring extremes,
+      Scientific Data, 2, 150066, 2015. https://doi.org/10.1038/sdata.2015.66
     redistribution: "Public domain"
-    evidence: [https://www.chc.ucsb.edu/data/chirps]
+    evidence: [https://www.chc.ucsb.edu/data/chirps, https://data.chc.ucsb.edu/products/CHIRPS/v3.0/]
     resolution_stated: 0.05 deg
-    open_items: ["Choose v3 vs v2 before integrating (v2 ends Dec 2026)", "Final vs preliminary latency NOT_FOUND"]
-    accessed: "2026-12-06"
+    accessed: "2026-12-07"
   - source_ids: [noaa_gfs]
     dataset: NOAA GFS 0.25 deg (NCEI/NODD; NOMADS v2.3.29)
     licence: NOT_FOUND for GFS files  # NWS web pages: public domain unless noted otherwise
@@ -86,4 +89,68 @@ sources:
     attribution: "Local Government Directory, Ministry of Panchayati Raj, via data.gov.in"
     redistribution: UNKNOWN
     vintage: "updated 2026-12-07; 26 AP districts (LGD has not added the 2025 districts)"
+    accessed: "2026-12-07"
+
+  - source_ids: [ecmwf_ifs_0p25, ecmwf_aifs_0p25]
+    dataset: ECMWF Open Data 0.25-deg forecasts (IFS HRES & AIFS Single, data.ecmwf.int/forecasts)
+    licence: CC BY 4.0
+    owner_acceptance: {date: "2026-12-07", scope: "primary IFS + complementary AIFS NWP forecasts replacing IMD per ADR-0006"}
+    attribution: "Copyright (c) European Centre for Medium-Range Weather Forecasts (ECMWF), CC BY 4.0"
+    redistribution: "CC BY 4.0: permitted with attribution and notice of changes"
+    evidence: [https://www.ecmwf.int/en/forecasts/datasets/open-data, https://data.ecmwf.int/forecasts/]
+    resolution_stated: 0.25 deg regular lat-lon (1440 x 721)
+    accessed: "2026-12-07"
+  - source_ids: [open_meteo_daily]
+    dataset: Open-Meteo Weather Forecast API (api.open-meteo.com/v1/forecast)
+    licence: "CC BY 4.0 (data); hosted free API is for non-commercial / personal use only"
+    owner_acceptance: {date: "2026-12-07", scope: "non-commercial pilot development; self-hosting or commercial licence required before commercial launch"}
+    attribution: "Weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0"
+    redistribution: "Hosted free API restricted to non-commercial use; data CC BY 4.0"
+    evidence: [https://open-meteo.com/en/terms, https://open-meteo.com/en/licence]
+    accessed: "2026-12-07"
+  - source_ids: [gdacs_alerts]
+    dataset: Global Disaster Alert and Coordination System (GDACS) Event List API (TC, FL, DR)
+    licence: "Public disaster intelligence (EC-JRC / UN OCHA GDACS terms)"
+    owner_acceptance: {date: "2026-12-07", scope: "non-government disaster intelligence alongside KAIROS advisories per ADR-0006"}
+    attribution: "Global Disaster Alert and Coordination System (GDACS), European Commission JRC / UN"
+    redistribution: "Attribution required; never misrepresent as IMD or official Indian government warnings"
+    evidence: [https://www.gdacs.org/About/disclaimer.aspx, https://www.gdacs.org/gdacsapi/]
+    accessed: "2026-12-07"
+  - source_ids: [cdse_sentinel_2_l2a, cdse_sentinel_1_grd]
+    dataset: Copernicus Sentinel-2 L2A & Sentinel-1 GRD via Copernicus Data Space Ecosystem (CDSE)
+    licence: "Legal Notice on the use of Copernicus Sentinel Data and Service Information (free, full and open)"
+    owner_acceptance: {date: "2026-12-07", scope: "authenticated OAuth2 STAC discovery and bounded window retrieval for pilot development"}
+    attribution: "Contains modified Copernicus Sentinel data [year]"
+    redistribution: "Free, full and open with Copernicus Sentinel attribution"
+    evidence: [https://dataspace.copernicus.eu/terms-and-conditions, https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice]
+    accessed: "2026-12-07"
+  - source_ids: [usgs_landsat_c2_l2]
+    dataset: USGS Landsat Collection 2 Level-2 (STAC metadata via USGS LandsatLook & Element84 Earth Search; pixel COGs via Microsoft Planetary Computer SAS)
+    licence: "Public domain (U.S. Government / USGS Landsat Data Distribution Policy)"
+    owner_acceptance: {date: "2026-12-07", scope: "metadata discovery and free bounded COG window retrieval; AWS Requester Pays strictly prohibited"}
+    attribution: "Landsat-8/9 Level-2 data courtesy of the U.S. Geological Survey, accessed via Microsoft Planetary Computer"
+    redistribution: "Public domain; cite USGS"
+    evidence: [https://www.usgs.gov/landsat-missions/landsat-data-access, https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2]
+    accessed: "2026-12-07"
+  - source_ids: [des_crop_statistics]
+    dataset: DES District-wise Crop Production Statistics via data.gov.in (resource 35be999b-0208-4354-b557-f6ca9a5355de)
+    licence: Government Open Data License - India (GODL)
+    owner_acceptance: {date: "2026-12-07", scope: "district crop area/production/yield benchmarking"}
+    attribution: "Directorate of Economics & Statistics, Ministry of Agriculture & Farmers Welfare via data.gov.in"
+    redistribution: UNKNOWN
+    accessed: "2026-12-07"
+  - source_ids: [icar_angrau_pop, ppqs_cibrc_labels, myscheme_pmkisan]
+    dataset: Official Indian agronomy POPs (ANGRAU/ICAR/ICRISAT), PPQS/CIBRC labels, and PM-KISAN/myScheme circulars
+    licence: Government of India / Academic extension public documents (review-gated)
+    owner_acceptance: {date: "2026-12-07", scope: "human-reviewed reference intake only; zero unreviewed auto-promotion"}
+    attribution: "ANGRAU / ICAR / PPQS-CIBRC / MoA&FW Govt. of India"
+    redistribution: UNKNOWN
+    accessed: "2026-12-07"
+  - source_ids: [osm_settlements, osm_marketplaces]
+    dataset: OpenStreetMap settlement nodes & marketplaces via Geofabrik regional extract (southern-zone-latest-free.shp.zip)
+    licence: ODbL 1.0
+    owner_acceptance: {date: "2026-12-07", scope: "3rd independent coordinate cross-check source for Andhra Pradesh markets (owner's personal project)"}
+    attribution: "(c) OpenStreetMap contributors"
+    redistribution: "ODbL 1.0 share-alike obligations apply if derivative database is publicly distributed"
+    evidence: [https://www.openstreetmap.org/copyright, https://download.geofabrik.de/asia/india/southern-zone.html]
     accessed: "2026-12-07"

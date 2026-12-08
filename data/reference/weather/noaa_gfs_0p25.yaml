@@ -1,8 +1,7 @@
 # Reviewed NOAA GFS request configuration and field meanings (CD-P03-03). Evidence (2026-12-07):
-# - NOMADS GRIB filter probe (artifacts/gfs/filter_f012.grib2): 4 messages for cycle 2026-12-07 00z f012,
+# - NOMADS GRIB filter probes (artifacts/gfs/filter_f012.grib2, artifacts/discovery/probe_details.json):
 #   box 6..38N 68..98E, 121 x 129 nodes at 0.25 deg, simple packing, centre kwbc, generatingProcess 96.
-#   tp (kg m**-2, accum) twice: 6-12 h bucket and 0-12 h run total; tmax/tmin (K) over 6-12 h.
-# - NODD inventories (.idx) for f003..f384: 6-hour buckets reset every 6 h; run totals from init.
+# - Verified ecCodes shortName/typeOfLevel/stepType/units for all 12 fields.
 # - OPeNDAP is retired (NOMADS notice, SCN 25-81); GRIB2 is decoded with ECMWF ecCodes.
 source_id: noaa_gfs_0p25
 base_url: https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl
@@ -16,10 +15,20 @@ version_evidence: >-
 resolution: 0.25deg
 generating_process: 96
 box: {south: "6", west: "68", north: "38", east: "98"}  # India mainland; one small file per lead
-variables: [APCP, TMAX, TMIN]
-levels: [surface, 2_m_above_ground]
+variables: [APCP, TMAX, TMIN, TMP, RH, UGRD, VGRD, DSWRF, PRES, GUST, TSOIL, SOILW]
+levels: [surface, 2_m_above_ground, 10_m_above_ground, 0-0.1_m_below_ground]
 max_lead_hours: 240
 fields:
   - {short_name: tp, level: surface, step_type: accum, source_unit: "kg m**-2", variable_id: precipitation, unit: mm}
   - {short_name: tmax, level: heightAboveGround, step_type: max, source_unit: K, variable_id: air_temperature_max, unit: degC}
   - {short_name: tmin, level: heightAboveGround, step_type: min, source_unit: K, variable_id: air_temperature_min, unit: degC}
+  - {short_name: 2t, level: heightAboveGround, step_type: instant, source_unit: K, variable_id: air_temperature, unit: degC}
+  - {short_name: t, level: surface, step_type: instant, source_unit: K, variable_id: surface_skin_temperature, unit: degC}
+  - {short_name: 2r, level: heightAboveGround, step_type: instant, source_unit: "%", variable_id: relative_humidity_2m, unit: percent}
+  - {short_name: 10u, level: heightAboveGround, step_type: instant, source_unit: "m s**-1", variable_id: wind_u_10m, unit: m/s}
+  - {short_name: 10v, level: heightAboveGround, step_type: instant, source_unit: "m s**-1", variable_id: wind_v_10m, unit: m/s}
+  - {short_name: gust, level: surface, step_type: instant, source_unit: "m s**-1", variable_id: wind_gust_surface, unit: m/s}
+  - {short_name: sp, level: surface, step_type: instant, source_unit: Pa, variable_id: surface_pressure, unit: kPa}
+  - {short_name: sdswrf, level: surface, step_type: avg, source_unit: "W m**-2", variable_id: solar_radiation_sw_avg, unit: W/m2}
+  - {short_name: st, level: depthBelowLandLayer, step_type: instant, source_unit: K, variable_id: soil_temperature_0_10cm, unit: degC}
+  - {short_name: soilw, level: depthBelowLandLayer, step_type: instant, source_unit: Proportion, variable_id: soil_moisture_0_10cm, unit: m3/m3}

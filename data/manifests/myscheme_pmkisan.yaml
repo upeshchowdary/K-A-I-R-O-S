@@ -1,0 +1,35 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# myScheme / PM-KISAN scheme circulars (mandated human review before eligibility rule updates).
+schema_version: "1"
+source_id: myscheme_pmkisan
+title: myScheme & PM-KISAN agricultural scheme rules & circulars (review-gated)
+authority: Ministry of Agriculture & Farmers Welfare / NeGD myScheme, Govt. of India
+status: ENABLED
+blockers: []
+owner: compliance-review
+license_ref: "Official Government of India public circulars; human verification required for rule updates"
+redistribution: UNKNOWN
+permitted_purposes: [scheme_eligibility_review]
+egress_hosts: [myscheme.gov.in, pmkisan.gov.in]
+media_types: [application/pdf, application/json]
+max_bytes: 8388608
+fields:
+  - {name: document_id, kind: text, required: true}
+  - {name: category, kind: text, required: true}
+  - {name: issuer, kind: text, required: true}
+  - {name: title, kind: text, required: true}
+  - {name: published_date, kind: text, required: true}
+  - {name: crop_or_scheme, kind: text, required: true}
+  - {name: section_id, kind: text, required: true}
+  - {name: excerpt, kind: text, required: true}
+  - {name: dosage_claim_present, kind: text, required: true}
+  - {name: review_status, kind: text, required: true}
+  - {name: source_url, kind: text, required: true}
+  - {name: document_sha256, kind: text, required: true}
+natural_key: [document_id, section_id, document_sha256]
+refresh: on_demand
+stale_after_seconds: 2592000
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 5
+last_verified_at: "2026-12-07T16:15:00Z"

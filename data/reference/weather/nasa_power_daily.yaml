@@ -1,15 +1,22 @@
 # Reviewed NASA POWER request configuration and parameter meanings (CD-P03-03).
-# Evidence: one read-only probe on 2026-12-06 (artifacts/p03_03_power_probe.json): POWER Daily API
-# v2.10.5, time_standard LST, fill_value -999.0, units PRECTOTCORR "mm/day", T2M_MAX and T2M_MIN "C".
-# A parameter is added only after its returned unit and meaning have been checked the same way.
+# Evidence: read-only probes on 2026-12-06 and 2026-12-07 (artifacts/p03_03_power_probe.json,
+# artifacts/discovery/probe_summary.json): POWER Daily API v2.10.5, time_standard LST,
+# fill_value -999.0. Meteorology parameters (T2M, T2M_MAX, T2M_MIN, PRECTOTCORR, RH2M, WS2M, PS)
+# sit on the 0.5 x 0.625 deg grid; ALLSKY_SFC_SW_DWN sits on the 1 x 1 deg solar grid (noted on
+# spatial support when consumed by FAO-56 / simulation).
 source_id: nasa_power_daily
 request:
   base_url: https://power.larc.nasa.gov/api/temporal/daily/point
   community: AG
   time_standard: LST
   fill_value: "-999.0"
-  product_class: REANALYSIS  # header sources GEOSIT + POWER: assimilated model output, not stations
+  product_class: REANALYSIS  # header sources GEOSIT + FLASHFLUX + POWER: assimilated output
 variables:
-  - {source_name: PRECTOTCORR, source_unit: mm/day, variable_id: precipitation, unit: mm/day, aggregation: DAILY_TOTAL}
+  - {source_name: T2M, source_unit: C, variable_id: air_temperature_mean, unit: degC, aggregation: DAILY_MEAN}
   - {source_name: T2M_MAX, source_unit: C, variable_id: air_temperature_max, unit: degC, aggregation: DAILY_MAX}
   - {source_name: T2M_MIN, source_unit: C, variable_id: air_temperature_min, unit: degC, aggregation: DAILY_MIN}
+  - {source_name: PRECTOTCORR, source_unit: mm/day, variable_id: precipitation, unit: mm/day, aggregation: DAILY_TOTAL}
+  - {source_name: RH2M, source_unit: "%", variable_id: relative_humidity_2m, unit: percent, aggregation: DAILY_MEAN}
+  - {source_name: WS2M, source_unit: m/s, variable_id: wind_speed_2m, unit: m/s, aggregation: DAILY_MEAN}
+  - {source_name: PS, source_unit: kPa, variable_id: surface_pressure, unit: kPa, aggregation: DAILY_MEAN}
+  - {source_name: ALLSKY_SFC_SW_DWN, source_unit: "MJ/m^2/day", variable_id: solar_radiation_sw, unit: MJ/m2/day, aggregation: DAILY_TOTAL}

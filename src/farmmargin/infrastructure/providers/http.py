@@ -27,8 +27,10 @@ _SIGNATURES: dict[str, Callable[[bytes], bool]] = {
     "application/gzip": lambda b: b.startswith(b"\x1f\x8b"),
     "image/tiff": lambda b: b[:4] in (b"II*\x00", b"MM\x00*"),
     "text/csv": lambda b: _utf8_text(b),
-    # Generic binary is accepted only as a GRIB2 stream (magic "GRIB", edition 2).
+    # Generic binary / GRIB is accepted only as a GRIB2 stream (magic "GRIB", edition 2).
     "application/octet-stream": lambda b: b.startswith(b"GRIB") and b[7:8] == b"\x02",
+    "application/grib": lambda b: b.startswith(b"GRIB") and b[7:8] == b"\x02",
+    "application/x-grib": lambda b: b.startswith(b"GRIB") and b[7:8] == b"\x02",
 }
 _RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504}
 
@@ -44,6 +46,7 @@ def _utf8_text(body: bytes) -> bool:
 class FetchRequest(StrictModel):
     url: str
     headers: tuple[tuple[str, str], ...] = ()
+    conditional_get_across_versions: bool = True
 
 
 class Validators(StrictModel):
@@ -128,7 +131,8 @@ async def _read_once(
                 kind, f"Transient provider status {status}", retryable=True,
                 retry_after_seconds=_retry_after(response, clock),
             )  # fmt: skip
-        if status != 200:
+        has_range = any(k.lower() == "range" for k in headers)
+        if status != 200 and not (status == 206 and has_range):
             raise SourceFetchError("UNAVAILABLE", f"Provider status {status}")
         media = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
         if media not in manifest.media_types:

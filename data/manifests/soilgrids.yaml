@@ -1,0 +1,36 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# SoilGrids 2.0 250m modelled soil priors (ISRIC, CC BY 4.0). Verified live 2026-12-07.
+schema_version: "1"
+source_id: soilgrids
+title: ISRIC SoilGrids 2.0 modelled soil properties (250 m resolution)
+authority: ISRIC - World Soil Information
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "CC BY 4.0 (Poggio et al., SOIL 2021); see data/reference/licences.yaml (soilgrids)"
+redistribution: PERMITTED
+permitted_purposes: [soil_priors, water_balance_parametrization]
+egress_hosts: [rest.isric.org]
+media_types: [application/json]
+max_bytes: 2097152
+fields:
+  - {name: property, kind: text, required: true}
+  - {name: depth_top_cm, kind: text, required: true}
+  - {name: depth_bottom_cm, kind: text, required: true}
+  - {name: q05, kind: decimal, required: false}
+  - {name: q50, kind: decimal, required: false}
+  - {name: q95, kind: decimal, required: false}
+  - {name: mean, kind: decimal, required: false}
+  - {name: uncertainty, kind: decimal, required: false}
+  - {name: mapped_units, kind: text, required: true}
+  - {name: d_factor, kind: text, required: true}
+  - {name: target_units, kind: text, required: true}
+  - {name: latitude, kind: decimal, unit: degree, required: true}
+  - {name: longitude, kind: decimal, unit: degree, required: true}
+natural_key: [latitude, longitude, property, depth_top_cm, depth_bottom_cm]
+refresh: on_demand
+stale_after_seconds: 31536000  # static v2.0 product
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 10
+last_verified_at: "2026-12-07T16:10:00Z"

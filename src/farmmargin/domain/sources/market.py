@@ -141,12 +141,12 @@ class MarketNormalizer:
         district = resolve("district", need("district"), state)
         # The reported district only scopes the market lookup. The market is the location
         # identity, so a market re-filed under a new district is the same fact, not a conflict.
-        market = resolve("market", need("market"), district)
+        day = parse_market_date(need("market_date"), self.schema.date_format)
+        market = resolve("market", need("market"), district, on=day)
         crop = resolve("crop", need("commodity"))
         raw_variety, raw_grade = self._cell(cells, "variety"), self._cell(cells, "grade")
         variety = None if raw_variety is None else resolve("variety", raw_variety, crop)
         grade = None if raw_grade is None else resolve("grade", raw_grade, crop)
-        day = parse_market_date(need("market_date"), self.schema.date_format)
 
         raw = {role: self._cell(cells, role) for role in (*PRICE_ROLES, "arrival_quantity")}
         closed = day in self._closed.get(market, ())

@@ -1,0 +1,15 @@
+# ECMWF IFS 0.25-degree synoptic forecast schedule (primary NWP, ADR-0006).
+kind: ecmwf_cycles
+source_id: ecmwf_ifs_0p25
+manifest: data/manifests/ecmwf_ifs_0p25.yaml
+grid: data/reference/grids/ecmwf_0p25.yaml
+request_config: data/reference/weather/ecmwf_ifs_0p25.yaml
+cadence:
+  cycle_hours: [0, 12]
+  fallback_cycle_hours: [0]
+  lookback_hours: 48
+  publish_lag_hours: 8
+  lead_step_hours: 6
+  max_lead_hours: 240
+  retention_days: 365
+  backtest_retention_days: 1095

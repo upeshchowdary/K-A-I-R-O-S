@@ -1,0 +1,30 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# DES / data.gov.in District Crop Production Statistics (GODL). Verified live 2026-12-07.
+schema_version: "1"
+source_id: des_crop_statistics
+title: DES district-level crop area, production, and yield statistics
+authority: Directorate of Economics & Statistics, Ministry of Agriculture & Farmers Welfare (via data.gov.in)
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "Government Open Data License - India (GODL)"
+redistribution: UNKNOWN
+permitted_purposes: [regional_crop_statistics, model_benchmarking]
+egress_hosts: [api.data.gov.in]
+media_types: [application/json]
+max_bytes: 8388608
+fields:
+  - {name: state_name, kind: text, required: true}
+  - {name: district_name, kind: text, required: true}
+  - {name: crop_year, kind: text, required: true}
+  - {name: season, kind: text, required: true}
+  - {name: crop, kind: text, required: true}
+  - {name: area_ha, kind: decimal, unit: ha, required: false}
+  - {name: production_tonnes, kind: decimal, unit: tonnes, required: false}
+natural_key: [state_name, district_name, crop_year, season, crop]
+refresh: on_demand
+stale_after_seconds: 31536000
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 10
+last_verified_at: "2026-12-07T16:10:00Z"

@@ -6,7 +6,7 @@ Synthetic fixture only: a reserved .invalid host behind httpx.MockTransport, so 
 import asyncio
 import os
 import selectors
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -21,6 +21,7 @@ from tests.db.test_source_ingestion import Clock, csv
 from tests.source_fixtures import CLOSURES, HOST, MANDI_COLUMNS, T0, market_aliases, market_manifest
 
 from farmmargin.application.ingestion import RunSummary, run_partition
+from farmmargin.application.source_report import source_report
 from farmmargin.domain.sources.batch import PartitionKey
 from farmmargin.infrastructure.db_guard import assert_safe_test_database_url
 from farmmargin.infrastructure.migrations import upgrade
@@ -164,3 +165,34 @@ async def _scenario(conn: AsyncConnection, tmp_path: Path) -> None:
         ("MKT-TENALI", "2026-12-04"): (None, "SOURCE_CLOSED"),
     }
     assert len(await prices(timedelta(hours=2))) == 3
+
+    # A historical trading day first observed today must be absent from yesterday's snapshot.
+    await conn.exec_driver_sql("SET SESSION AUTHORIZATION DEFAULT")
+    await conn.exec_driver_sql("SET SESSION AUTHORIZATION farmmargin_ingest")
+    served["01/07/2019"] = HEADER + tenali + b"01/07/2019,2200,2500,2350,12.5\n"
+    late = await run("2019-07-01", "late", timedelta(hours=3))
+    assert late.inserted == 1
+    assert ("MKT-TENALI", "2019-07-01") not in await prices(timedelta(hours=2))
+    assert ("MKT-TENALI", "2019-07-01") in await prices(timedelta(hours=3))
+    timeline = (
+        await conn.execute(
+            text(
+                "SELECT * FROM fm.source_revision_timeline WHERE record->'values'->>'market_date'='2019-07-01'"
+            )
+        )
+    ).one()
+    assert timeline.first_observed_at == timeline.ingested_at == timeline.available_at
+    assert timeline.available_at_evidence == "OBSERVED_INGESTION"
+    assert timeline.source_updated_at is None and timeline.raw_artifact_id is not None
+
+    async with sessions.begin() as db:
+        report = await source_report(
+            db,
+            m.source_id,
+            T0 + timedelta(hours=2),
+            m.stale_after_seconds,
+            closed_days=(date(2026, 12, 4),),
+        )
+    assert report.health.freshness == "FRESH"
+    assert len(report.markets) == 1 and report.markets[0].closed_records == 1
+    assert report.markets[0].markets == 2 and report.markets[0].latest_market_date is not None

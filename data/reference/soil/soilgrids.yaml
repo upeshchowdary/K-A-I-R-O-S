@@ -1,0 +1,21 @@
+# Reviewed ISRIC SoilGrids 2.0 configuration (CC BY 4.0; static modelled 250 m priors).
+# Verified live 2026-12-07 against https://rest.isric.org/soilgrids/v2.0/properties/query.
+source_id: soilgrids
+base_url: https://rest.isric.org/soilgrids/v2.0/properties/query
+version: v2.0
+product:
+  product: "SoilGrids 2.0"
+  spatial_support: "250m"
+  reference_date: "2020-05-01T00:00:00Z"
+depths:
+  - [0, 5]
+  - [5, 15]
+  - [15, 30]
+properties:
+  - {name: clay, variable_id: clay_fraction, mapped_units: "g/kg", d_factor: 10, target_units: "%"}
+  - {name: sand, variable_id: sand_fraction, mapped_units: "g/kg", d_factor: 10, target_units: "%"}
+  - {name: silt, variable_id: silt_fraction, mapped_units: "g/kg", d_factor: 10, target_units: "%"}
+  - {name: phh2o, variable_id: soil_ph_water, mapped_units: "pH*10", d_factor: 10, target_units: "-"}
+  - {name: soc, variable_id: soil_organic_carbon, mapped_units: "dg/kg", d_factor: 10, target_units: "g/kg"}
+  - {name: bdod, variable_id: bulk_density, mapped_units: "cg/cm³", d_factor: 100, target_units: "kg/dm³"}
+  - {name: cec, variable_id: cation_exchange_capacity, mapped_units: "mmol(c)/kg", d_factor: 10, target_units: "cmol(c)/kg"}

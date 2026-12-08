@@ -213,6 +213,33 @@ async def _scenario(conn: AsyncConnection, tmp_path: Path) -> None:
         httpx.Response(304) if r.headers.get("If-None-Match") == '"e8"' else csv(b"")
     )
     assert (await run("v9", timedelta(hours=7))).status == "NOT_MODIFIED"
+
+    # When conditional_get_across_versions is False (e.g. GFS node-set changes), old ETag is not sent.
+    class ScopedAdapter(Adapter):
+        def request(self, key: PartitionKey) -> FetchRequest:
+            return FetchRequest(
+                url=f"https://{HOST}/{key.partition}/{key.requested_version}.csv",
+                conditional_get_across_versions=False,
+            )
+
+    seen_headers: list[dict[str, str]] = []
+
+    def _v9b(r: httpx.Request) -> httpx.Response:
+        seen_headers.append(dict(r.headers))
+        return csv(HEADER + b"C,2026-12-05,2300,0\n")
+
+    routes["v9b"] = _v9b
+    clock.now = T0 + timedelta(hours=7, minutes=5)
+    scoped_key = PartitionKey(
+        source_id="synthetic_market", partition="2026-12-05", requested_version="v9b"
+    )
+    async with build_client(httpx.MockTransport(handler)) as client:
+        scoped_res = await run_partition(
+            sessions, ScopedAdapter(m), scoped_key, client=client, store=store, clock=clock,
+            allow_synthetic=True, policy=FetchPolicy(max_attempts=1),
+        )  # fmt: skip
+    assert scoped_res.status == "UNCHANGED"
+    assert "if-none-match" not in {k.lower() for k in seen_headers[0]}
     zero = await as_of(timedelta(hours=8))
     assert (
         zero['["C","2026-12-05"]'].record["values"]["arrivals_t"] == "0"

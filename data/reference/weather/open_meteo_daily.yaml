@@ -1,0 +1,4 @@
+# Open-Meteo daily agricultural forecast config (non-commercial personal tier, CC BY 4.0).
+source_id: open_meteo_daily
+base_url: https://api.open-meteo.com/v1/forecast
+forecast_days: 7

@@ -29,8 +29,12 @@ from farmmargin.domain.coverage import Coverage
 from farmmargin.domain.locations import Location
 from farmmargin.domain.sources.aliases import load_alias_table
 from farmmargin.domain.sources.batch import PartitionKey
-from farmmargin.domain.sources.cadence import CycleCadence, MonthlyCadence
+from farmmargin.domain.sources.cadence import ChirpsCadence, CycleCadence, MonthlyCadence
 from farmmargin.domain.sources.manifest import SourceManifest, load_manifest
+from farmmargin.domain.sources.market import MarketClosure
+from farmmargin.infrastructure.providers.chirps import ChirpsAdapter, load_chirps_config
+from farmmargin.infrastructure.providers.ecmwf import EcmwfAdapter, load_ecmwf_config
+from farmmargin.infrastructure.providers.gdacs import GdacsAdapter, load_gdacs_config
 from farmmargin.infrastructure.providers.gfs import GfsAdapter, load_gfs_config
 from farmmargin.infrastructure.providers.nasa_power import NasaPowerAdapter, load_power_config
 from farmmargin.infrastructure.providers.ogd import (
@@ -38,6 +42,7 @@ from farmmargin.infrastructure.providers.ogd import (
     OgdRequestConfig,
     OgdStateScope,
 )
+from farmmargin.infrastructure.providers.open_meteo import OpenMeteoAdapter, load_open_meteo_config
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -61,9 +66,36 @@ class GfsSchedule(_Base):
     request_config: Path
 
 
+class EcmwfSchedule(_Base):
+    kind: Literal["ecmwf_cycles"]
+    cadence: CycleCadence
+    grid: Path
+    request_config: Path
+
+
+class ChirpsSchedule(_Base):
+    kind: Literal["chirps_daily"]
+    cadence: ChirpsCadence
+    grid: Path
+    request_config: Path
+
+
 class DailySettling(StrictModel):
     settle_after_days: int = Field(ge=1, le=3660)
     settled_version: str = Field(pattern=r"^s[0-9A-Za-z._=-]{1,62}$")
+
+
+class OpenMeteoSchedule(_Base):
+    kind: Literal["open_meteo_daily"]
+    cadence: DailySettling
+    grid: Path
+    request_config: Path
+
+
+class GdacsSchedule(_Base):
+    kind: Literal["gdacs_daily"]
+    cadence: DailySettling
+    request_config: Path
 
 
 class OgdRequest(StrictModel):
@@ -78,14 +110,23 @@ class OgdSchedule(_Base):
     request: OgdRequest
 
 
-Schedule = Annotated[PowerSchedule | GfsSchedule | OgdSchedule, Field(discriminator="kind")]
+Schedule = Annotated[
+    PowerSchedule
+    | GfsSchedule
+    | EcmwfSchedule
+    | ChirpsSchedule
+    | OpenMeteoSchedule
+    | GdacsSchedule
+    | OgdSchedule,
+    Field(discriminator="kind"),
+]
 
 
 class _File(StrictModel):
     schedule: Schedule
 
 
-def load_schedule(path: Path, root: Path) -> PowerSchedule | GfsSchedule | OgdSchedule:
+def load_schedule(path: Path, root: Path) -> Schedule:
     """Paths inside a schedule are relative to the repository root."""
     raw = yaml.safe_load(path.read_text("utf-8"))
     schedule = _File.model_validate({"schedule": raw}, strict=False).schedule
@@ -129,8 +170,9 @@ def _statuses(locations: Sequence[Location]) -> dict[str, int]:
 
 
 def plan_source(
-    schedule: PowerSchedule | GfsSchedule | OgdSchedule, coverage: Coverage, now: datetime,
+    schedule: Schedule, coverage: Coverage, now: datetime,
     *, ogd_key: SecretStr | None = None, ogd_resource: str | None = None,
+    constrained: bool = False,
 ) -> Plan:  # fmt: skip
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
@@ -140,7 +182,15 @@ def plan_source(
     if isinstance(schedule, PowerSchedule):
         return _power(schedule, manifest, coverage, now)
     if isinstance(schedule, GfsSchedule):
-        return _gfs(schedule, manifest, coverage, now)
+        return _gfs(schedule, manifest, coverage, now, constrained=constrained)
+    if isinstance(schedule, EcmwfSchedule):
+        return _ecmwf(schedule, manifest, coverage, now, constrained=constrained)
+    if isinstance(schedule, ChirpsSchedule):
+        return _chirps(schedule, manifest, coverage, now)
+    if isinstance(schedule, OpenMeteoSchedule):
+        return _open_meteo(schedule, manifest, coverage, now)
+    if isinstance(schedule, GdacsSchedule):
+        return _gdacs(schedule, manifest, now)
     return _ogd(schedule, manifest, coverage, now, ogd_key, ogd_resource)
 
 
@@ -159,17 +209,85 @@ def _power(s: PowerSchedule, manifest: SourceManifest, coverage: Coverage, now: 
     return Plan(manifest, jobs, {"locations": _statuses(located), "cells": len(cells)})
 
 
-def _gfs(s: GfsSchedule, manifest: SourceManifest, coverage: Coverage, now: datetime) -> Plan:
+def _gfs(
+    s: GfsSchedule, manifest: SourceManifest, coverage: Coverage, now: datetime,
+    *, constrained: bool = False,
+) -> Plan:  # fmt: skip
     config = load_gfs_config(s.request_config)
     if s.cadence.max_lead_hours > config.max_lead_hours:
         raise ValueError("Schedule asks for leads beyond the reviewed configuration")
     located = weather_locations(coverage)
-    cells = [c for c in plan_cells(located, load_grid(s.grid)) if c.cell is not None]
+    planned = plan_cells(located, load_grid(s.grid))
+    cells = [c for c in planned if c.cell is not None]
+    edge_skipped = sorted(lid for c in planned if c.cell is None for lid in c.location_ids)
     adapter = GfsAdapter(manifest, config, [c.point for c in cells])
     jobs = [(adapter, PartitionKey(source_id=s.source_id, partition=f"{t:%Y%m%d%H}.f{lead:03d}",
                                    requested_version=adapter.requested_version))
-            for t, lead in s.cadence.due(now)]  # fmt: skip
-    return Plan(manifest, jobs, {"locations": _statuses(located), "nodes": len(cells)})
+            for t, lead in s.cadence.due(now, constrained=constrained)]  # fmt: skip
+    return Plan(
+        manifest,
+        jobs,
+        {"locations": _statuses(located), "nodes": len(cells), "edge_skipped": edge_skipped},
+    )
+
+
+def _ecmwf(
+    s: EcmwfSchedule, manifest: SourceManifest, coverage: Coverage, now: datetime,
+    *, constrained: bool = False,
+) -> Plan:  # fmt: skip
+    config = load_ecmwf_config(s.request_config)
+    if s.cadence.max_lead_hours > config.max_lead_hours:
+        raise ValueError("Schedule asks for leads beyond the reviewed configuration")
+    located = weather_locations(coverage)
+    planned = plan_cells(located, load_grid(s.grid))
+    cells = [c for c in planned if c.cell is not None]
+    edge_skipped = sorted(lid for c in planned if c.cell is None for lid in c.location_ids)
+    adapter = EcmwfAdapter(manifest, config, [c.point for c in cells])
+    jobs = [(adapter, PartitionKey(source_id=s.source_id, partition=f"{t:%Y%m%d%H}.f{lead:03d}",
+                                   requested_version=adapter.requested_version))
+            for t, lead in s.cadence.due(now, constrained=constrained)]  # fmt: skip
+    return Plan(
+        manifest,
+        jobs,
+        {"locations": _statuses(located), "nodes": len(cells), "edge_skipped": edge_skipped},
+    )
+
+
+def _chirps(s: ChirpsSchedule, manifest: SourceManifest, coverage: Coverage, now: datetime) -> Plan:
+    config = load_chirps_config(s.request_config)
+    located = weather_locations(coverage)
+    cells = plan_cells(located, load_grid(s.grid))
+    adapter = ChirpsAdapter(manifest, config, [c.point for c in cells])
+    jobs = [
+        (adapter, PartitionKey(source_id=s.source_id, partition=day.isoformat(),
+                               requested_version=version))
+        for day, version in s.cadence.due(now.astimezone(UTC).date())
+    ]  # fmt: skip
+    return Plan(manifest, jobs, {"locations": _statuses(located), "cells": len(cells)})
+
+
+def _open_meteo(
+    s: OpenMeteoSchedule, manifest: SourceManifest, coverage: Coverage, now: datetime
+) -> Plan:
+    config = load_open_meteo_config(s.request_config)
+    located = weather_locations(coverage)
+    cells = plan_cells(located, load_grid(s.grid))
+    adapter = OpenMeteoAdapter(manifest, config, [c.point for c in cells])
+    today = now.astimezone(IST).date()
+    jobs = [(adapter, PartitionKey(source_id=s.source_id, partition=today.isoformat(),
+                                   requested_version=adapter.requested_version))]  # fmt: skip
+    return Plan(manifest, jobs, {"locations": _statuses(located), "cells": len(cells)})
+
+
+def _gdacs(s: GdacsSchedule, manifest: SourceManifest, now: datetime) -> Plan:
+    config = load_gdacs_config(s.request_config)
+    adapter = GdacsAdapter(manifest, config)
+    today = now.astimezone(UTC).date()
+    jobs = [(adapter, PartitionKey(source_id=s.source_id, partition=f"{today.isoformat()}.IN",
+                                   requested_version=f"d{today:%Y%m%d}"))]  # fmt: skip
+    return Plan(
+        manifest, jobs, {"country": config.country, "event_types": list(config.event_types)}
+    )
 
 
 def _ogd(
@@ -194,7 +312,14 @@ def _ogd(
             date_filter_field=s.request.date_filter_field, page_limit=s.request.page_limit,
             state=OgdStateScope(provider_name=cfg.provider_state_name, state_id=state_id),
         )  # fmt: skip
-        adapter = OgdMarketAdapter(manifest, request, key, aliases, ())
+        closures: tuple[MarketClosure, ...] = ()
+        if cfg.closures is not None:
+            raw_closures = yaml.safe_load(cfg.closures.read_text("utf-8")) or {}
+            closures = tuple(
+                MarketClosure.model_validate(item, strict=False)
+                for item in raw_closures.get("closures", ())
+            )
+        adapter = OgdMarketAdapter(manifest, request, key, aliases, closures)
         days = (today - cfg.history_start).days
         for i in range(days + 1):
             day = today - timedelta(days=i)

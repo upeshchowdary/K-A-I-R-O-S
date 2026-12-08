@@ -1,0 +1,37 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# GDACS cyclone (TC), flood (FL), and drought (DR) alerts (ADR-0006, never official govt warning).
+schema_version: "1"
+source_id: gdacs_alerts
+title: GDACS cyclone, flood, and drought disaster alerts (India)
+authority: Global Disaster Alert and Coordination System (EC-JRC / UN OCHA)
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "GDACS public disaster intelligence terms; never present as official Indian government warning (see licences.yaml)"
+redistribution: PERMITTED
+permitted_purposes: [weather_context, disaster_intelligence]
+egress_hosts: [www.gdacs.org]
+media_types: [application/json]
+max_bytes: 4194304
+fields:
+  - {name: event_type, kind: text, required: true}
+  - {name: event_id, kind: text, required: true}
+  - {name: episode_id, kind: text, required: true}
+  - {name: alert_level, kind: text, required: true}
+  - {name: from_date, kind: text, required: true}
+  - {name: to_date, kind: text, required: true}
+  - {name: modified_at, kind: text, required: true}
+  - {name: severity_value, kind: decimal, required: false}
+  - {name: severity_unit, kind: text, required: false}
+  - {name: country, kind: text, required: true}
+  - {name: is_current, kind: text, required: true}
+  - {name: centroid_lat, kind: decimal, unit: degree, required: false}
+  - {name: centroid_lon, kind: decimal, unit: degree, required: false}
+  - {name: name, kind: text, required: true}
+natural_key: [event_type, event_id, episode_id, modified_at]
+refresh: daily
+stale_after_seconds: 86400
+max_rejected_fraction: "0"
+allows_future_effective: true
+requests_per_minute: 6
+last_verified_at: "2026-12-07T15:30:00Z"

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "AVIO FarmMargin AI — Stage 01 Foundation API",
+    "title": "AVIO FarmMargin AI \u2014 Stage 01 Foundation API",
     "description": "System health, capabilities and opt-in local identity and consent contracts. Pilot and production modes are disabled.",
     "version": "0.1.0"
   },
@@ -95,6 +95,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources/manifests": {
+      "get": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "List reviewed P03 external data manifests and licensing attribution",
+        "operationId": "list_source_manifests_api_v1_sources_manifests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestListResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources/coverage": {
+      "get": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "Inspect Indian state coverage status across market, weather, and location pipelines",
+        "operationId": "get_source_coverage_api_v1_sources_coverage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageResponse"
                 }
               }
             }
@@ -889,6 +951,31 @@
         ],
         "title": "ConsentRecord"
       },
+      "CoverageResponse": {
+        "properties": {
+          "states": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "States"
+          },
+          "trace_id": {
+            "type": "string",
+            "title": "Trace Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "states",
+          "trace_id"
+        ],
+        "title": "CoverageResponse"
+      },
       "DependencyCheckResult": {
         "properties": {
           "dependency": {
@@ -969,7 +1056,7 @@
           "trace_id"
         ],
         "title": "ErrorBody",
-        "description": "Inner error structure per MASTER_SPEC §5.2."
+        "description": "Inner error structure per MASTER_SPEC \u00a75.2."
       },
       "ErrorEnvelope": {
         "properties": {
@@ -1217,6 +1304,99 @@
         ],
         "title": "LivenessResponse",
         "description": "Process liveness payload; does not imply dependency or feature readiness."
+      },
+      "ManifestListResponse": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ManifestSummary"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "trace_id": {
+            "type": "string",
+            "title": "Trace Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count",
+          "sources",
+          "trace_id"
+        ],
+        "title": "ManifestListResponse"
+      },
+      "ManifestSummary": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "authority": {
+            "type": "string",
+            "title": "Authority"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "BLOCKED_EXTERNAL",
+              "SYNTHETIC_FIXTURE",
+              "ENABLED"
+            ],
+            "title": "Status"
+          },
+          "license_ref": {
+            "type": "string",
+            "title": "License Ref"
+          },
+          "redistribution": {
+            "type": "string",
+            "title": "Redistribution"
+          },
+          "egress_hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Egress Hosts"
+          },
+          "stale_after_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale After Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_id",
+          "title",
+          "authority",
+          "status",
+          "license_ref",
+          "redistribution",
+          "egress_hosts",
+          "stale_after_seconds"
+        ],
+        "title": "ManifestSummary",
+        "description": "Sanitized reviewed manifest summary (license, status, egress hosts; zero credentials)."
       },
       "Member": {
         "properties": {

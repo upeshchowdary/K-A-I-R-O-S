@@ -1,15 +1,18 @@
-# NOAA GFS 0.25-degree forecasts (CD-P03-05). One run a day; a run is planned only after its publication lag.
-# Published runs never change, so each (run, lead) is fetched once; a lead not yet available fails and is
-# re-claimed by the next cycle. NOMADS keeps about 10 days, so the lookback stays well inside that.
+# NOAA GFS 0.25-degree forecasts (CD-P03-05). All 4 daily synoptic cycles (00, 06, 12, 18 UTC);
+# each cycle waits for its publication lag before planning. Published runs never change, so finished
+# leads replay from the ledger; unavailable leads fail and are re-claimed on the next cycle.
 kind: gfs_cycles
 source_id: noaa_gfs_0p25
 manifest: data/manifests/noaa_gfs_0p25.yaml
 grid: data/reference/grids/noaa_gfs_0p25.yaml
 request_config: data/reference/weather/noaa_gfs_0p25.yaml
 cadence:
-  cycle_hours: [0]
+  cycle_hours: [0, 6, 12, 18]
+  fallback_cycle_hours: [0, 12]
   lookback_hours: 48
-  # 00z f012 was published 03:53 UTC on 2026-12-07; 6 h leaves margin for the last leads.
+  # 00z f012 was published 03:53 UTC on 2026-12-07; 6 h leaves margin for the full 240 h window.
   publish_lag_hours: 6
   lead_step_hours: 6
   max_lead_hours: 240
+  retention_days: 365
+  backtest_retention_days: 1095

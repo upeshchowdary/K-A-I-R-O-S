@@ -1,0 +1,1333 @@
+{
+  "candidate_claims_sha256": "3f071e4f253fd45903d7428bf6832e34b916b31d2467a13dc21ed33a9675e568",
+  "status_counts": {
+    "VERIFIED": 215,
+    "CONFLICT": 5
+  },
+  "decision_counts": {
+    "PASS": 215,
+    "HELD": 5
+  },
+  "markets": {
+    "IN-AP.mkt.achanta-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.addanki-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.adoni-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.akiveedu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.alamuru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.allagadda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.alur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.amadalavalasa-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.amalapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.ambajipeta-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.anakapally-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.anantapur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.anaparthy-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.araku-valley-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.atmakur-nandyal-district-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_EXACT",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.atmakur-spsr-nellore-district-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.attili-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.b-kothakota-h-q-angallu": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.b-n-kandriga-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.badvel-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.banaganapalli-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.bangarupalyam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.bapatla-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.bhimadole-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.bhimavaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.bhimunipatnam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.bobbili-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.chandragiri-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.chilakaluripet-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.chintalapudi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.chintapally-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.chipurupalli-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.chirala-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.chittoor-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.chodavaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.cumbum-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.darsi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.denduluru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.dharmavaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.dhone-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.divi-hq-avanigadda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.duggirala-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.durgi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.eluru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.etcherla-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gajapathinagaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gannavaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.ghantsala-hq-kodali-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.giddalur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gooti-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gopalapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gorantla-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gudiwada-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gudlavalleru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gudur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.guntakal-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.guntur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.guramkonda-sub-yard-of-amc-valmikipuram": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.gurazala-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.hindupur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.hiramandalam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.ichapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.ipur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.jaggampet-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.jaggayyapeta-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.jalumuru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.jammalamadugu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kadapa": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kadiri-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kaikaluru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kakinada-urban-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.kalidindi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.kalikiri-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kalyandurg-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kamalapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kanchekacherla-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kanchili-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kandukur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kanigiri-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.karapa-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kavali-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kodumur-apmc": {
+      "status": "CONFLICT",
+      "represents": "MARKET_TOWN",
+      "decision": "HELD",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.koilkunta-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kondapi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kothabommali-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kothavalasa-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.kovur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kovvur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.krosuru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kuchinapudi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kuppam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.kurnool-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.kurupam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.lakkireddipally-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.macharla-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.machilipatnam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.madakasira-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.madanapalli-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.maddipadu-apmc": {
+      "status": "CONFLICT",
+      "represents": "MARKET_TOWN",
+      "decision": "HELD",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.madugula-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.malleswaram-hq-bantumili-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.mandapeta-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.mangalagiri-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.mantralayam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.markapur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.merakamudidam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.movva-hq-kuchipudi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.mulakalacheruvu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.mummidivaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.mydukur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.mylavaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.nagalapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.nagaram-apmc": {
+      "status": "CONFLICT",
+      "represents": "MARKET_TOWN",
+      "decision": "HELD",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.nagari-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.naidupet-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.nandigama-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.nandikotkur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.nandyal-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.narasannapet-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.narasaraopet-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.narsapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.narsipatnam-apmc": {
+      "status": "CONFLICT",
+      "represents": "MARKET_TOWN",
+      "decision": "HELD",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.nellore-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.nidadavolu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.nuzvid-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.ongole-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.paderu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.pakala-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.palakole-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.palakonda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.palamaner-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.palasa-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.pamarru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.panyam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.parchur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.parvathipuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.pathapatnam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.pattikonda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.payakaraopeta-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.pedana-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.peddapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.penamaluru-hq-kankipadu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.pendurthi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.penugonda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.penukonda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.penumuru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.phirangipuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.pidugurala-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.piler-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.pithapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.podili-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.polavaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.ponduru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.ponnur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.prathipadu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.prattipadu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.proddatur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.pulivendala-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.punganur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.pusapatirega-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.puttaparthi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.puttur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.railway-koduru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.rajahmundry-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.rajam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.rajampet-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.rajanagaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.rajupalem-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.ramachandrapuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.rampachodvaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.rapthadu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.rapur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.ravulapalem-kothapeta-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.rayachoti-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.rayadurg-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.razole-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.repalli-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.rompicherla-apmc-chittoor": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.rompicherla-apmc-palnadu": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.s-r-puram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.saluru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.samalkot-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.sampara-kakinada-rural-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.santhamaguluru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.sarvepalli-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.sattenapalli-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.siddavatam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.simhadhripuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.singanamala-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.somala-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.srikakulam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.srikalahasti-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.sullurpet-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.tadepalligudem-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.tadikonda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.tadipatri-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.tanuku-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.tenakallu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.tenali-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.thiruchanur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.tiruvuru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.tuni-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.udayagiri-apmc": {
+      "status": "CONFLICT",
+      "represents": "MARKET_TOWN",
+      "decision": "HELD",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.undi-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.ungatur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.urvakonda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.v-kota-sub-yard-of-amc-palamaneru": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.vakadu-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.valmikipuram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.vemuru-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.venkatagiri-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.vijayanagaram-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.vijayawada-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.vinukonda-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.visakhapatnam-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "NEAR_BORDER"
+    },
+    "IN-AP.mkt.vuyyur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.yellamanchili-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.yemmiganur-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.yerragondapalem-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    },
+    "IN-AP.mkt.yerraguntla-apmc": {
+      "status": "VERIFIED",
+      "represents": "MARKET_TOWN",
+      "decision": "PASS",
+      "chosen_point": "INSIDE"
+    }
+  }
+}

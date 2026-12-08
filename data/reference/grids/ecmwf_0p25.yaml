@@ -1,0 +1,9 @@
+# ECMWF Open Data 0.25-degree global regular lat-lon grid (1440 x 721).
+# Verified via ecCodes on live 2026-12-07 IFS & AIFS GRIB2 messages:
+# distinctLatitudes [90.0 .. -90.0], distinctLongitudes [-180.0 .. 179.75].
+provider: ecmwf_0p25
+lat_step: "0.25"
+lon_step: "0.25"
+lat_origin: "0"
+lon_origin: "0"
+evidence: "ecCodes decode of ECMWF IFS & AIFS 0.25-deg GRIB2 messages (2026-12-07)"

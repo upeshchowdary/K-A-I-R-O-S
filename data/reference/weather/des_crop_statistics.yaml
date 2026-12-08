@@ -1,0 +1,6 @@
+# Reviewed DES / data.gov.in regional crop statistics config (GODL).
+source_id: des_crop_statistics
+base_url: https://api.data.gov.in/resource
+resource_id: 35be999b-0208-4354-b557-f6ca9a5355de
+state_name: Andhra Pradesh
+page_limit: 500

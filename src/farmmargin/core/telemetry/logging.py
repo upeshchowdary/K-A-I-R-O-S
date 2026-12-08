@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -30,10 +31,10 @@ def configure_telemetry(
     """Configure sanitized logger and local in-process OpenTelemetry tracer."""
     logger = logging.getLogger("farmmargin.api")
     logger.setLevel(getattr(logging, log_level.upper(), logging.INFO))
-    if not logger.handlers:
-        handler = logging.StreamHandler()
-        handler.setFormatter(logging.Formatter("%(message)s"))
-        logger.addHandler(handler)
+    logger.handlers.clear()
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
     logger.propagate = False
 
     if otel_enabled:

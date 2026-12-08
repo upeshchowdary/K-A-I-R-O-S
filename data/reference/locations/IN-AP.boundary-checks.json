@@ -151,26 +151,27 @@
  "validated_on": "2026-12-07",
  "overlaps_km2": [],
  "counts": {
-  "HELD": 66,
-  "PASS": 146
+  "HELD": 27,
+  "PASS": 189
  },
  "markets": {
   "IN-AP.mkt.achanta-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.west-godavari",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.addanki-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.prakasam",
-   "decision": "HELD",
-   "chosen_point": "OUTSIDE",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -195,20 +196,23 @@
    }
   },
   "IN-AP.mkt.alamuru-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.dr-b-r-ambedkar-konaseema",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
   "IN-AP.mkt.allagadda-apmc": {
-   "status": "UNVERIFIED",
+   "status": "CONFLICT",
    "district": "IN-AP.nandyal",
    "decision": "HELD",
    "chosen_point": "INSIDE",
    "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -223,30 +227,34 @@
    }
   },
   "IN-AP.mkt.amadalavalasa-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.srikakulam",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.amalapuram-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.dr-b-r-ambedkar-konaseema",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.ambajipeta-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.dr-b-r-ambedkar-konaseema",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.anakapally-apmc": {
@@ -260,12 +268,13 @@
    }
   },
   "IN-AP.mkt.anantapur-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.ananthapuramu",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.anaparthy-apmc": {
@@ -278,6 +287,15 @@
     "wikidata": "INSIDE"
    }
   },
+  "IN-AP.mkt.araku-valley-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.alluri-sitharama-raju",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "osm_settlements": "INSIDE"
+   }
+  },
   "IN-AP.mkt.atmakur-nandyal-district-apmc": {
    "status": "CONFLICT",
    "district": "IN-AP.nandyal",
@@ -285,6 +303,15 @@
    "chosen_point": "INSIDE",
    "claims": {
     "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.atmakur-spsr-nellore-district-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.sri-potti-sriramulu-nellore",
+   "decision": "HELD",
+   "chosen_point": "INSIDE",
+   "claims": {
     "wikidata": "INSIDE"
    }
   },
@@ -299,12 +326,12 @@
    }
   },
   "IN-AP.mkt.b-kothakota-h-q-angallu": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.annamayya",
-   "decision": "HELD",
-   "chosen_point": "OUTSIDE",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -508,12 +535,12 @@
    }
   },
   "IN-AP.mkt.dhone-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.nandyal",
-   "decision": "HELD",
-   "chosen_point": "OUTSIDE",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "INSIDE",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -608,12 +635,13 @@
    }
   },
   "IN-AP.mkt.gooti-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.ananthapuramu",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.gopalapuram-apmc": {
@@ -652,6 +680,16 @@
    "chosen_point": "INSIDE",
    "claims": {
     "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
+   }
+  },
+  "IN-AP.mkt.gudur-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.sri-potti-sriramulu-nellore",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -745,12 +783,12 @@
    }
   },
   "IN-AP.mkt.jaggayyapeta-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.ntr",
-   "decision": "HELD",
-   "chosen_point": "OUTSIDE",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -775,11 +813,12 @@
    }
   },
   "IN-AP.mkt.kadapa": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.ysr-kadapa",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -853,11 +892,12 @@
    }
   },
   "IN-AP.mkt.kanchekacherla-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.ntr",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -872,12 +912,13 @@
    }
   },
   "IN-AP.mkt.kandukur-apmc": {
-   "status": "UNVERIFIED",
+   "status": "CONFLICT",
    "district": "IN-AP.prakasam",
    "decision": "HELD",
    "chosen_point": "OUTSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE"
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.kanigiri-apmc": {
@@ -901,12 +942,13 @@
    }
   },
   "IN-AP.mkt.kavali-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.sri-potti-sriramulu-nellore",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.kodumur-apmc": {
@@ -916,6 +958,7 @@
    "chosen_point": "NEAR_BORDER",
    "claims": {
     "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -949,20 +992,23 @@
    }
   },
   "IN-AP.mkt.kovur-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.sri-potti-sriramulu-nellore",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE",
+    "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.kovvur-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.east-godavari",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -1072,6 +1118,7 @@
    "chosen_point": "NEAR_BORDER",
    "claims": {
     "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -1116,11 +1163,12 @@
    }
   },
   "IN-AP.mkt.mantralayam-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.kurnool",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -1135,49 +1183,61 @@
    }
   },
   "IN-AP.mkt.merakamudidam-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.vizianagaram",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.movva-hq-kuchipudi-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.krishna",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
-  "IN-AP.mkt.mummidivaram-apmc": {
-   "status": "CONFLICT",
-   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+  "IN-AP.mkt.mulakalacheruvu-apmc": {
+   "status": "UNVERIFIED",
+   "district": "IN-AP.annamayya",
    "decision": "HELD",
-   "chosen_point": "OUTSIDE_STATE",
+   "chosen_point": "NEAR_BORDER",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE_STATE",
+    "osm_settlements": "NEAR_BORDER"
+   }
+  },
+  "IN-AP.mkt.mummidivaram-apmc": {
+   "status": "VERIFIED",
+   "district": "IN-AP.dr-b-r-ambedkar-konaseema",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
+   "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.mydukur-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.ysr-kadapa",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.mylavaram-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.ntr",
-   "decision": "HELD",
-   "chosen_point": "OUTSIDE",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -1192,11 +1252,13 @@
    }
   },
   "IN-AP.mkt.nagaram-apmc": {
-   "status": "UNVERIFIED",
+   "status": "CONFLICT",
    "district": "IN-AP.dr-b-r-ambedkar-konaseema",
    "decision": "HELD",
-   "chosen_point": "INSIDE",
+   "chosen_point": "NEAR_BORDER",
    "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -1211,12 +1273,13 @@
    }
   },
   "IN-AP.mkt.naidupet-apmc": {
-   "status": "UNVERIFIED",
+   "status": "CONFLICT",
    "district": "IN-AP.tirupati",
    "decision": "HELD",
    "chosen_point": "OUTSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE"
+    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.nandigama-apmc": {
@@ -1229,12 +1292,12 @@
    }
   },
   "IN-AP.mkt.nandikotkur-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.nandyal",
-   "decision": "HELD",
-   "chosen_point": "OUTSIDE",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -1284,16 +1347,19 @@
    "chosen_point": "NEAR_BORDER",
    "claims": {
     "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.nellore-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.sri-potti-sriramulu-nellore",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE",
+    "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.nidadavolu-apmc": {
@@ -1337,11 +1403,12 @@
    }
   },
   "IN-AP.mkt.pakala-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.tirupati",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -1495,12 +1562,13 @@
    }
   },
   "IN-AP.mkt.penugonda-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.west-godavari",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
-    "dop_pincode_directory@2.2.0": "NEAR_BORDER"
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "NEAR_BORDER"
    }
   },
   "IN-AP.mkt.penukonda-apmc": {
@@ -1580,6 +1648,7 @@
    "chosen_point": "INSIDE",
    "claims": {
     "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -1644,12 +1713,12 @@
    }
   },
   "IN-AP.mkt.punganur-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.annamayya",
-   "decision": "HELD",
-   "chosen_point": "OUTSIDE",
+   "decision": "PASS",
+   "chosen_point": "NEAR_BORDER",
    "claims": {
-    "dop_pincode_directory@2.2.0": "OUTSIDE",
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -1664,11 +1733,12 @@
    }
   },
   "IN-AP.mkt.puttaparthi-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.sri-sathya-sai",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -1682,11 +1752,12 @@
    }
   },
   "IN-AP.mkt.railway-koduru-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.tirupati",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -1701,11 +1772,12 @@
    }
   },
   "IN-AP.mkt.rajam-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.vizianagaram",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -1740,11 +1812,13 @@
    }
   },
   "IN-AP.mkt.ramachandrapuram-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.dr-b-r-ambedkar-konaseema",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -1759,22 +1833,24 @@
    }
   },
   "IN-AP.mkt.rapthadu-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.ananthapuramu",
-   "decision": "HELD",
-   "chosen_point": "NEAR_BORDER",
+   "decision": "PASS",
+   "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.rapur-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.sri-potti-sriramulu-nellore",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
-    "dop_pincode_directory@2.2.0": "NEAR_BORDER"
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "NEAR_BORDER",
+    "wikidata": "NEAR_BORDER"
    }
   },
   "IN-AP.mkt.ravulapalem-kothapeta-apmc": {
@@ -1848,11 +1924,12 @@
    }
   },
   "IN-AP.mkt.s-r-puram-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.chittoor",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -1896,13 +1973,13 @@
    }
   },
   "IN-AP.mkt.sarvepalli-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.sri-potti-sriramulu-nellore",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
     "dop_pincode_directory@2.2.0": "INSIDE",
-    "wikidata": "OUTSIDE_STATE"
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.sattenapalli-apmc": {
@@ -1916,12 +1993,13 @@
    }
   },
   "IN-AP.mkt.siddavatam-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.ysr-kadapa",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.simhadhripuram-apmc": {
@@ -1945,12 +2023,12 @@
    }
   },
   "IN-AP.mkt.somala-apmc": {
-   "status": "CONFLICT",
+   "status": "VERIFIED",
    "district": "IN-AP.annamayya",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
@@ -2075,12 +2153,14 @@
    }
   },
   "IN-AP.mkt.udayagiri-apmc": {
-   "status": "UNVERIFIED",
+   "status": "CONFLICT",
    "district": "IN-AP.sri-potti-sriramulu-nellore",
    "decision": "HELD",
    "chosen_point": "INSIDE",
    "claims": {
-    "dop_pincode_directory@2.2.0": "INSIDE"
+    "dop_pincode_directory@2.2.0": "INSIDE",
+    "osm_settlements": "INSIDE",
+    "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.undi-apmc": {
@@ -2094,11 +2174,12 @@
    }
   },
   "IN-AP.mkt.ungatur-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.eluru",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -2142,20 +2223,22 @@
    }
   },
   "IN-AP.mkt.venkatagiri-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.tirupati",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.vijayawada-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.ntr",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "NEAR_BORDER",
    "claims": {
+    "osm_settlements": "NEAR_BORDER",
     "wikidata": "NEAR_BORDER"
    }
   },
@@ -2190,12 +2273,13 @@
    }
   },
   "IN-AP.mkt.yellamanchili-apmc": {
-   "status": "UNVERIFIED",
+   "status": "CONFLICT",
    "district": "IN-AP.anakapalli",
    "decision": "HELD",
    "chosen_point": "NEAR_BORDER",
    "claims": {
-    "dop_pincode_directory@2.2.0": "NEAR_BORDER"
+    "dop_pincode_directory@2.2.0": "NEAR_BORDER",
+    "osm_settlements": "INSIDE"
    }
   },
   "IN-AP.mkt.yemmiganur-apmc": {
@@ -2209,20 +2293,22 @@
    }
   },
   "IN-AP.mkt.yerragondapalem-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.markapuram",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   },
   "IN-AP.mkt.yerraguntla-apmc": {
-   "status": "UNVERIFIED",
+   "status": "VERIFIED",
    "district": "IN-AP.ysr-kadapa",
-   "decision": "HELD",
+   "decision": "PASS",
    "chosen_point": "INSIDE",
    "claims": {
+    "osm_settlements": "INSIDE",
     "wikidata": "INSIDE"
    }
   }

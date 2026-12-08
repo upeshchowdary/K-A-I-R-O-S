@@ -61,9 +61,12 @@ def skeleton_key(text: str) -> str:
 
 
 def district_key(text: str) -> str:
-    """Key for district names as sources write them ("Guntur district", "SPSR Nellore")."""
+    """Key for district names as sources write them ("Guntur district", "SPSR Nellore", "Sri Potti Sri Ramulu Nellore district")."""
     text = re.sub(
-        r"(?i)\bdistrict\b|\bspsr\b|\bsri potti sriramulu\b|\bdr\.?\s*b\.?\s*r\.?\b", " ", text
+        r"(?i)\bdistrict\b|\bs\.?\s*p\.?\s*s\.?\s*r\.?\b|\bsri\s+potti\s+sri\s*ramulu\b"
+        r"|\bdr\.?\s*b\.?\s*r\.?\s*(?:ambedkar)?\b|\by\.?\s*s\.?\s*r\.?\b",
+        " ",
+        text,
     )
     return name_key(text)
 

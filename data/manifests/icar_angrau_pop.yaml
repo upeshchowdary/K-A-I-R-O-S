@@ -1,0 +1,35 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# ICAR / ANGRAU / ICRISAT Package of Practices intake under mandatory human REVIEW gate.
+schema_version: "1"
+source_id: icar_angrau_pop
+title: ICAR / ANGRAU / ICRISAT Andhra Pradesh crop package of practices (review-gated)
+authority: ANGRAU / ICAR Research Institutions
+status: ENABLED
+blockers: []
+owner: agronomy-review
+license_ref: "Government/Academic public extension publications; mandatory human expert review before advice"
+redistribution: UNKNOWN
+permitted_purposes: [agronomy_reference_review]
+egress_hosts: [angrau.ac.in, icar.org.in, icrisat.org]
+media_types: [application/pdf, application/json]
+max_bytes: 16777216
+fields:
+  - {name: document_id, kind: text, required: true}
+  - {name: category, kind: text, required: true}
+  - {name: issuer, kind: text, required: true}
+  - {name: title, kind: text, required: true}
+  - {name: published_date, kind: text, required: true}
+  - {name: crop_or_scheme, kind: text, required: true}
+  - {name: section_id, kind: text, required: true}
+  - {name: excerpt, kind: text, required: true}
+  - {name: dosage_claim_present, kind: text, required: true}
+  - {name: review_status, kind: text, required: true}
+  - {name: source_url, kind: text, required: true}
+  - {name: document_sha256, kind: text, required: true}
+natural_key: [document_id, section_id, document_sha256]
+refresh: on_demand
+stale_after_seconds: 15552000
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 5
+last_verified_at: "2026-12-07T16:15:00Z"

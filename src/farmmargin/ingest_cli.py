@@ -30,14 +30,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async
 from farmmargin.application.dispatch import DispatchReport, dispatch
 from farmmargin.application.ingestion import RunSummary, ingest_transaction, run_partition
 from farmmargin.application.schedules import (
-    GfsSchedule,
     OgdSchedule,
     Plan,
-    PowerSchedule,
+    Schedule,
     plan_source,
 )
 from farmmargin.application.schedules import load_schedule as _load
-from farmmargin.application.source_report import SourceReport, daily_point_report
+from farmmargin.application.source_report import SourceReport, source_report
 from farmmargin.core.clock import SystemClock
 from farmmargin.core.config import Settings, load_settings
 from farmmargin.domain.coverage import load_coverage
@@ -48,7 +47,7 @@ from farmmargin.infrastructure.providers.raw_store import RawStore
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SCHEDULE = ROOT / "data/reference/schedules/nasa_power_daily.yaml"
-AnySchedule = PowerSchedule | GfsSchedule | OgdSchedule
+AnySchedule = Schedule
 
 
 def load_schedule(path: Path) -> AnySchedule:
@@ -64,12 +63,19 @@ class _OgdSecrets(BaseSettings):
     ogd_resource_id: str | None = Field(default=None, validation_alias="OGD_RESOURCE_ID")
 
 
-def build_plan(schedule: AnySchedule, now: datetime) -> Plan:
+def build_plan(schedule: AnySchedule, now: datetime, *, constrained: bool = False) -> Plan:
     key = resource = None
     if isinstance(schedule, OgdSchedule):
         secrets = _OgdSecrets()
         key, resource = secrets.ogd_api_key, secrets.ogd_resource_id
-    return plan_source(schedule, load_coverage(ROOT), now, ogd_key=key, ogd_resource=resource)
+    return plan_source(
+        schedule,
+        load_coverage(ROOT),
+        now,
+        ogd_key=key,
+        ogd_resource=resource,
+        constrained=constrained,
+    )
 
 
 def plan_summary(plan: Plan) -> dict[str, object]:
@@ -86,10 +92,12 @@ def _engine(settings: Settings) -> AsyncEngine:
     return create_async_engine(url, hide_parameters=True, connect_args={"connect_timeout": 5})
 
 
-async def run_cycle(schedule: AnySchedule, now: datetime, limit: int | None) -> DispatchReport:
+async def run_cycle(
+    schedule: AnySchedule, now: datetime, limit: int | None, *, constrained: bool = False
+) -> DispatchReport:
     settings = load_settings()
     engine = _engine(settings)
-    plan = build_plan(schedule, now)
+    plan = build_plan(schedule, now, constrained=constrained)
     jobs = plan.jobs[:limit] if limit is not None else plan.jobs
     adapters = {key.run_key: adapter for adapter, key in jobs}
     sessions = async_sessionmaker(engine)
@@ -114,7 +122,7 @@ async def report(schedule: AnySchedule) -> SourceReport:
     stale = load_manifest(schedule.manifest).stale_after_seconds
     try:
         async with ingest_transaction(async_sessionmaker(engine)) as db:
-            return await daily_point_report(db, schedule.source_id, SystemClock().now_utc(), stale)
+            return await source_report(db, schedule.source_id, SystemClock().now_utc(), stale)
     finally:
         await engine.dispose()
 
@@ -126,6 +134,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--schedule", type=Path, default=DEFAULT_SCHEDULE)
     parser.add_argument("--now", type=datetime.fromisoformat, help="aware ISO time; default now")
     parser.add_argument("--limit", type=int, help="run at most N partitions this cycle")
+    parser.add_argument(
+        "--fallback-cycles", action="store_true", help="use fallback reduced synoptic cycles"
+    )
     args = parser.parse_args(argv)
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
@@ -135,7 +146,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         schedule = load_schedule(args.schedule)
         if args.command == "plan":
-            print(json.dumps(plan_summary(build_plan(schedule, now.astimezone(UTC)))))
+            print(
+                json.dumps(
+                    plan_summary(
+                        build_plan(schedule, now.astimezone(UTC), constrained=args.fallback_cycles)
+                    )
+                )
+            )
             return 0
         with asyncio.Runner(
             loop_factory=lambda: asyncio.SelectorEventLoop(selectors.SelectSelector())
@@ -143,7 +160,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.command == "report":
                 print(runner.run(report(schedule)).model_dump_json())
                 return 0
-            result = runner.run(run_cycle(schedule, now, args.limit))
+            result = runner.run(
+                run_cycle(schedule, now, args.limit, constrained=args.fallback_cycles)
+            )
     except (ValueError, PermissionError, OSError, SQLAlchemyError) as exc:
         print(f"Ingestion command failed ({type(exc).__name__}). Check configuration.",
               file=sys.stderr)  # fmt: skip

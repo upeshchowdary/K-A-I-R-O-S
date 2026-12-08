@@ -23,3 +23,14 @@ sources:
     precision_m: 5000
     # Wikidata states current districts, so a candidate in another district is refused.
     require_district: true
+  osm_settlements:
+    # OpenStreetMap settlement nodes (ODbL 1.0, (c) OpenStreetMap contributors), tagged by current
+    # 28-district AP polygons, never replacing higher-precision yard points.
+    kind: SETTLEMENT_POINT
+    precision_m: 5000
+    require_district: true
+  osm_marketplaces:
+    # OpenStreetMap amenity=marketplace nodes/centers (ODbL 1.0, (c) OpenStreetMap contributors).
+    kind: MARKET_EXACT
+    precision_m: 500
+    require_district: true

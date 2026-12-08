@@ -1,0 +1,29 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# CHIRPS v3.0 daily 0.05-deg precipitation (prelim SAT .tif + final RNL .cog).
+schema_version: "1"
+source_id: chirps_v3
+title: CHIRPS v3.0 daily 0.05-degree precipitation (preliminary SAT & final RNL)
+authority: Climate Hazards Center (CHC), UC Santa Barbara
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "Public domain (CC0-style waiver; Nature Sci Data 2015 attribution); see data/reference/licences.yaml (chirps_v3)"
+redistribution: PERMITTED
+permitted_purposes: [weather_context, yield_modelling_covariates]
+egress_hosts: [data.chc.ucsb.edu]
+media_types: [application/json]
+max_bytes: 4194304
+fields:
+  - {name: valid_date, kind: date, required: true, format: iso}
+  - {name: variant, kind: text, required: true}
+  - {name: value, kind: decimal, required: false}
+  - {name: unit, kind: text, required: true}
+  - {name: latitude, kind: decimal, unit: degree, required: true}
+  - {name: longitude, kind: decimal, unit: degree, required: true}
+natural_key: [latitude, longitude, variant, valid_date]
+refresh: daily
+stale_after_seconds: 432000  # 5 days covering prelim SAT ~2-day publication lag
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 10
+last_verified_at: "2026-12-07T15:30:00Z"

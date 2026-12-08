@@ -73,32 +73,68 @@ class DailyCadence(_Settling):
 
 
 class CycleCadence(StrictModel):
-    cycle_hours: tuple[int, ...] = Field(min_length=1)  # e.g. (0,) or (0, 12)
+    cycle_hours: tuple[int, ...] = Field(min_length=1)  # e.g. (0, 6, 12, 18) or (0, 12)
+    fallback_cycle_hours: tuple[int, ...] = (0,)  # used when resource-constrained
     lookback_hours: int = Field(ge=6, le=240)  # how far back to fill missed cycles
     publish_lag_hours: int = Field(ge=0, le=24)  # do not plan a run before it can be complete
     lead_step_hours: int = Field(ge=1, le=24)
     max_lead_hours: int = Field(ge=1, le=384)
+    retention_days: int = Field(default=365, ge=7, le=3650)
+    backtest_retention_days: int = Field(default=1095, ge=30, le=7300)
 
     @model_validator(mode="after")
     def synoptic(self) -> "CycleCadence":
-        if any(h not in (0, 6, 12, 18) for h in self.cycle_hours):
+        if any(h not in (0, 6, 12, 18) for h in (*self.cycle_hours, *self.fallback_cycle_hours)):
             raise ValueError("Cycles start at 00, 06, 12 or 18 UTC")
         if self.max_lead_hours % self.lead_step_hours:
             raise ValueError("Leads must divide evenly")
+        if self.backtest_retention_days < self.retention_days:
+            raise ValueError("Backtest retention must be at least operational retention")
         return self
 
-    def due(self, now: datetime) -> tuple[tuple[datetime, int], ...]:
+    def due(self, now: datetime, *, constrained: bool = False) -> tuple[tuple[datetime, int], ...]:
         """(init, lead) pairs, newest run first; runs younger than the publication lag wait."""
         if now.tzinfo is None:
             raise ValueError("now must be timezone-aware")
         now = now.astimezone(UTC)
+        hours = self.fallback_cycle_hours if constrained else self.cycle_hours
         start = (now - timedelta(hours=self.lookback_hours)).replace(minute=0, second=0,
                                                                      microsecond=0)  # fmt: skip
         out: list[tuple[datetime, int]] = []
         t = now.replace(minute=0, second=0, microsecond=0)
         while t >= start:
-            if t.hour in self.cycle_hours and t + timedelta(hours=self.publish_lag_hours) <= now:
+            if t.hour in hours and t + timedelta(hours=self.publish_lag_hours) <= now:
                 leads = range(self.lead_step_hours, self.max_lead_hours + 1, self.lead_step_hours)
                 out.extend((t, lead) for lead in leads)
             t -= timedelta(hours=1)
+        return tuple(out)
+
+
+class ChirpsCadence(StrictModel):
+    """Dual prelim/final CHIRPS v3 schedule respecting SAT (~2d) vs RNL (~3w) publication lags."""
+
+    history_start: date
+    prelim_lag_days: int = Field(default=2, ge=1, le=14)
+    final_lag_days: int = Field(default=25, ge=7, le=120)
+    prelim_tag: str = Field(default="prelim-v3", pattern=r"^prelim[0-9A-Za-z._=-]{0,55}$")
+    final_tag: str = Field(default="final-rnl-v3", pattern=r"^final[0-9A-Za-z._=-]{0,56}$")
+
+    @model_validator(mode="after")
+    def ordered_lags(self) -> "ChirpsCadence":
+        if self.final_lag_days <= self.prelim_lag_days:
+            raise ValueError("final_lag_days must exceed prelim_lag_days")
+        return self
+
+    def due(self, today: date) -> tuple[tuple[date, str], ...]:
+        """(day, version) pairs newest first; recent prelim and older final revisions stay distinct."""
+        latest = today - timedelta(days=self.prelim_lag_days)
+        if latest < self.history_start:
+            return ()
+        days = (latest - self.history_start).days
+        out: list[tuple[date, str]] = []
+        for i in range(days + 1):
+            day = latest - timedelta(days=i)
+            age = (today - day).days
+            tag = self.final_tag if age >= self.final_lag_days else self.prelim_tag
+            out.append((day, tag))
         return tuple(out)

@@ -1,0 +1,34 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# ECMWF Open Data 0.25-deg AIFS Single complementary AI forecast (CC BY 4.0, ADR-0006).
+schema_version: "1"
+source_id: ecmwf_aifs_0p25
+title: ECMWF AIFS Single Open Data 0.25-degree AI weather forecast
+authority: European Centre for Medium-Range Weather Forecasts (ECMWF)
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "CC BY 4.0 (ECMWF Open Data terms accepted by owner 2026-12-07); see data/reference/licences.yaml (ecmwf_aifs_0p25)"
+redistribution: PERMITTED
+permitted_purposes: [weather_context, yield_modelling_covariates]
+egress_hosts: [data.ecmwf.int]
+media_types: [application/grib, application/octet-stream]
+max_bytes: 8388608
+fields:
+  - {name: init_time, kind: text, required: true}
+  - {name: start_step, kind: text, required: true}
+  - {name: end_step, kind: text, required: true}
+  - {name: short_name, kind: text, required: true}
+  - {name: level, kind: text, required: true}
+  - {name: step_type, kind: text, required: true}
+  - {name: value, kind: decimal, required: false}
+  - {name: unit, kind: text, required: true}
+  - {name: resolution, kind: decimal, required: true}
+  - {name: latitude, kind: decimal, unit: degree, required: true}
+  - {name: longitude, kind: decimal, unit: degree, required: true}
+natural_key: [latitude, longitude, short_name, start_step, end_step, init_time]
+refresh: daily
+stale_after_seconds: 86400
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 20
+last_verified_at: "2026-12-07T15:30:00Z"

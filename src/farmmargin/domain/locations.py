@@ -82,6 +82,16 @@ class Location(StrictModel):
         """Weather at a proxy describes a region, never a specific farm."""
         return self.kind == "REGIONAL_PROXY"
 
+    def market_routing_point(self) -> tuple[Decimal, Decimal]:
+        """Only a verified market-yard point is usable for route-level transport costs."""
+        if self.kind != "MARKET" or self.status != "VERIFIED" or self.represents != "MARKET_EXACT":
+            raise ValueError("Routing requires verified market-yard coordinates")
+        if not any(
+            c.kind == "MARKET_EXACT" and (c.lat, c.lon) == (self.lat, self.lon) for c in self.claims
+        ):
+            raise ValueError("Routing point lacks a matching market-yard claim")
+        return self.lat, self.lon
+
 
 def distance_m(a_lat: Decimal, a_lon: Decimal, b_lat: Decimal, b_lon: Decimal) -> float:
     """Great-circle distance (haversine), for agreement checks only."""

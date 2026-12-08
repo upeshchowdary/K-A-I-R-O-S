@@ -1,0 +1,29 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# Open-Meteo lightweight daily forecast API (non-commercial personal tier, CC BY 4.0, ADR-0006).
+schema_version: "1"
+source_id: open_meteo_daily
+title: Open-Meteo daily agricultural forecast (personal non-commercial tier)
+authority: Open-Meteo (ECMWF/NOAA/DWD multi-model blend)
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "CC BY 4.0 data; hosted free API limited to non-commercial personal use (see data/reference/licences.yaml)"
+redistribution: NOT_PERMITTED
+permitted_purposes: [weather_context, yield_modelling_covariates]
+egress_hosts: [api.open-meteo.com]
+media_types: [application/json]
+max_bytes: 2097152
+fields:
+  - {name: valid_date, kind: date, required: true, format: iso}
+  - {name: variable_id, kind: text, required: true}
+  - {name: value, kind: decimal, required: false}
+  - {name: unit, kind: text, required: true}
+  - {name: latitude, kind: decimal, unit: degree, required: true}
+  - {name: longitude, kind: decimal, unit: degree, required: true}
+natural_key: [latitude, longitude, variable_id, valid_date]
+refresh: daily
+stale_after_seconds: 86400
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 10
+last_verified_at: "2026-12-07T15:30:00Z"

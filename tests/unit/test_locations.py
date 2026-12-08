@@ -48,6 +48,17 @@ def test_grid_cells_match_the_probe() -> None:
     assert GRID.cell(D("16.25"), D("80.44")) is None  # exactly on an edge: ambiguous
 
 
+def test_route_cost_requires_verified_yard() -> None:
+    yard = claim("yard-directory", "16.31", "80.44", 50, "MARKET_EXACT")
+    post = claim("postal", "16.31", "80.44")
+    for claims in ((post,), (yard,), (post, claim("settlement", "16.31", "80.44"))):
+        location = resolve_market("market:1", "Market", "district", claims, tolerance_m=100)
+        with pytest.raises(ValueError, match="verified market-yard"):
+            location.market_routing_point()
+    exact = resolve_market("market:1", "Market", "district", (yard, post), tolerance_m=100)
+    assert exact.market_routing_point() == (D("16.31"), D("80.44"))
+
+
 def test_market_verification_needs_agreeing_independent_sources() -> None:
     ok = resolve_market("IN-AP.mkt.tenali-apmc", "Tenali APMC", "IN-AP.guntur",
                         [claim("osm", "16.2400", "80.6400", 200), claim("dop", "16.2390", "80.6420")],
@@ -148,3 +159,18 @@ def test_monthly_market_plan_feeds_power_adapter(tmp_path: Path) -> None:
     path.write_text("\n".join(map(json.dumps, rows + rows[:1])), encoding="utf-8")
     with pytest.raises(ValueError, match="Duplicate market"):
         resolve_claims(path, 500)
+
+
+def test_candidate_31_markets_distinguish_yard_from_town_proxies() -> None:
+    cand = ROOT / "data/reference/locations/IN-AP.market-claims.candidate.jsonl"
+    locs = {loc.location_id: loc for loc in resolve_claims(cand, 5000)}
+    assert len(locs) == 220
+    assert sum(1 for loc in locs.values() if loc.status == "VERIFIED") == 215
+    assert sum(1 for loc in locs.values() if loc.status == "CONFLICT") == 5
+    exact = locs["IN-AP.mkt.atmakur-nandyal-district-apmc"]
+    assert exact.represents == "MARKET_EXACT"
+    assert exact.market_routing_point() == (D("15.872665"), D("78.578543"))
+    for mid, loc in locs.items():
+        if mid != "IN-AP.mkt.atmakur-nandyal-district-apmc":
+            with pytest.raises(ValueError, match="Routing requires verified market-yard"):
+                loc.market_routing_point()

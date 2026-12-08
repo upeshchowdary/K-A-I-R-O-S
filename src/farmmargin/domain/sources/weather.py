@@ -1,10 +1,11 @@
-"""Weather covariates and official warnings (CD-P03-03, MASTER_SPEC §5.1 weather tables).
+"""Weather covariates and KAIROS-derived risk advisories (CD-P03-03, ADR-0006).
 
 Product classes are different facts, and none stands in for another:
 - historical covariates (reanalysis, satellite estimates, station observations) describe a
   past valid day at a grid cell or station;
 - gridded forecasts carry an issue time and a valid window;
-- official warnings come only from IMD and expire.
+- KAIROS-derived risk advisories are analytical alerts built from multi-source weather/disaster
+  feeds, and are NEVER official government warnings (IMD is superseded per ADR-0006).
 
 A coarse grid value is a cell covariate, never a field measurement. Daily values keep their
 aggregation and time convention: a POWER day is a local-solar-time (LST) day, offset from UTC by
@@ -26,7 +27,7 @@ from farmmargin.domain.sources.batch import CanonicalRecord, Normalizer, RowErro
 
 HistoricalClass = Literal["STATION_OBSERVED", "REANALYSIS", "SATELLITE_ESTIMATE"]
 Aggregation = Literal["DAILY_TOTAL", "DAILY_MAX", "DAILY_MIN", "DAILY_MEAN"]
-CanonicalUnit = Literal["mm/day", "degC", "percent", "m/s", "MJ/m2/day"]
+CanonicalUnit = Literal["mm/day", "degC", "percent", "m/s", "MJ/m2/day", "kPa", "m3/m3"]
 VariableId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{1,63}$")]
 _CELL = re.compile(r"(-?\d{1,2}\.\d{2})_(-?\d{1,3}\.\d{2})")
 _ABSOLUTE_ZERO_C = Decimal("-273.15")
@@ -131,6 +132,12 @@ class PointDailyNormalizer:
                 raise RowError("INVALID_VALUE", "temperature below absolute zero")
             if variable.unit == "percent" and not 0 <= value <= 100:
                 raise RowError("INVALID_VALUE", "percentage outside 0..100")
+            if variable.unit == "m/s" and value < 0:
+                raise RowError("INVALID_VALUE", "negative wind speed")
+            if variable.unit == "kPa" and value <= 0:
+                raise RowError("INVALID_VALUE", "non-positive surface pressure")
+            if variable.unit == "m3/m3" and not 0 <= value <= 1:
+                raise RowError("INVALID_VALUE", "volumetric soil moisture outside 0..1")
             values["value"] = _plain(value)
         return CanonicalRecord.model_validate(
             dict(
@@ -179,24 +186,27 @@ def accumulate(records: Iterable[CanonicalRecord], start: date, end: date) -> Ac
     )  # fmt: skip
 
 
-WarningSeverity = Literal["GREEN", "YELLOW", "ORANGE", "RED"]
+AdvisorySeverity = Literal["LOW", "MODERATE", "HIGH", "EXTREME"]
 
 
-class OfficialWarning(StrictModel):
-    """An official district warning. Only IMD issues these; a model forecast never becomes one."""
+class WeatherRiskAdvisory(StrictModel):
+    """KAIROS-derived agricultural weather risk advisory (ADR-0006; never an official warning)."""
 
-    issuer: Literal["IMD"]
+    issuer: Literal["KAIROS"] = "KAIROS"
+    is_official_government_warning: Literal[False] = False
     district_id: NonEmpty
     hazard: NonEmpty
-    severity: WarningSeverity
+    severity: AdvisorySeverity
+    sources: tuple[NonEmpty, ...] = Field(min_length=1)
+    summary: NonEmpty
     issued_at: UTCInstant
     valid_from: UTCInstant
     valid_until: UTCInstant
 
     @model_validator(mode="after")
-    def ordered(self) -> "OfficialWarning":
+    def ordered(self) -> "WeatherRiskAdvisory":
         if not self.valid_from < self.valid_until or self.issued_at > self.valid_until:
-            raise ValueError("Warning window must be ordered and issued before it ends")
+            raise ValueError("Advisory window must be ordered and issued before it ends")
         return self
 
     def status(self, now: datetime) -> Literal["NOT_YET_VALID", "ACTIVE", "EXPIRED"]:

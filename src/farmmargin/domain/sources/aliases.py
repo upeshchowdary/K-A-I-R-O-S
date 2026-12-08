@@ -15,7 +15,7 @@ from pydantic import Field, model_validator
 
 from farmmargin.core.contracts import NonEmpty, UTCInstant, canonical_hash
 from farmmargin.core.numeric import StrictModel
-from farmmargin.domain.sources.batch import AliasEntry, AliasMap
+from farmmargin.domain.sources.batch import AliasEntry, AliasMap, MarketDateWindow
 
 AliasKind = Literal["state", "district", "market", "crop", "variety", "grade"]
 CanonicalId = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$")]
@@ -43,6 +43,10 @@ class AliasRow(StrictModel):
     scope: CanonicalId | None = None
     status: Literal["MAPPED", "REVIEW"]
     note: NonEmpty | None = None
+    # Omit absent windows from serialization to preserve existing signed table hashes.
+    market_dates: MarketDateWindow | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class Approval(StrictModel):
@@ -88,6 +92,8 @@ class AliasTable(StrictModel):
             if row.status == "MAPPED":
                 ids[row.kind].add(row.canonical_id)
         for row in self.entries:
+            if row.market_dates is not None and row.kind != "market":
+                raise ValueError("Only market aliases support market date windows")
             parent = SCOPE_PARENT[row.kind]
             if (parent is None) != (row.scope is None):
                 raise ValueError(f"Scope rule violated for {row.kind} alias {row.alias!r}")
@@ -116,7 +122,7 @@ def load_alias_table(path: Path, *, require_approved: bool = True) -> AliasMap:
     reviewer = table.approval.approved_by or "PENDING-APPROVAL"
     return AliasMap(
         AliasEntry(kind=row.kind, alias=row.alias, canonical_id=row.canonical_id,
-                   scope=row.scope, reviewed_by=reviewer)
+                   scope=row.scope, reviewed_by=reviewer, market_dates=row.market_dates)
         for row in table.entries
         if row.status == "MAPPED"
     )  # fmt: skip

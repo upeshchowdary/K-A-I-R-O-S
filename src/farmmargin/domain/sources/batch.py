@@ -4,7 +4,7 @@ import hashlib
 import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -106,6 +106,7 @@ class CanonicalRecord(StrictModel):
     missing: tuple[tuple[NonEmpty, MissingReason], ...] = ()
     effective_at: UTCInstant
     source_published_at: UTCInstant | None = None
+    source_updated_at: UTCInstant | None = None
     # Lineage: labels exactly as the source reported them (e.g. the district a row was filed
     # under). Kept for audit and date-effective history, never part of the fact or its hash.
     reported: tuple[tuple[NonEmpty, NonEmpty], ...] = ()
@@ -269,6 +270,17 @@ def freshness(
     return "STALE" if age > timedelta(seconds=stale_after_seconds) else "FRESH"
 
 
+class MarketDateWindow(StrictModel):
+    start: date
+    end: date
+
+    @model_validator(mode="after")
+    def ordered(self) -> "MarketDateWindow":
+        if self.end < self.start:
+            raise ValueError("Market date window ends before its start")
+        return self
+
+
 class AliasEntry(StrictModel):
     kind: Literal["market", "crop", "variety", "district", "state", "grade"]
     alias: NonEmpty
@@ -276,6 +288,7 @@ class AliasEntry(StrictModel):
     reviewed_by: NonEmpty
     # Parent canonical ID for names that repeat across regions (a market within its district).
     scope: NonEmpty | None = None
+    market_dates: MarketDateWindow | None = None
 
 
 def _fold(text: str) -> str:
@@ -286,12 +299,19 @@ class AliasMap:
     """Reviewed alias lookup. Unknown or multi-target aliases are rejected, never guessed."""
 
     def __init__(self, entries: Iterable[AliasEntry]) -> None:
-        self._targets: dict[tuple[str, str | None, str], set[str]] = defaultdict(set)
+        self._targets: dict[tuple[str, str | None, str], list[AliasEntry]] = defaultdict(list)
         for entry in entries:
-            self._targets[(entry.kind, entry.scope, _fold(entry.alias))].add(entry.canonical_id)
+            self._targets[(entry.kind, entry.scope, _fold(entry.alias))].append(entry)
 
-    def resolve(self, kind: str, raw: str, scope: str | None = None) -> str:
-        targets = self._targets.get((kind, scope, _fold(raw)), set())
+    def resolve(
+        self, kind: str, raw: str, scope: str | None = None, *, on: date | None = None
+    ) -> str:
+        targets = {
+            entry.canonical_id
+            for entry in self._targets.get((kind, scope, _fold(raw)), [])
+            if entry.market_dates is None
+            or (on is not None and entry.market_dates.start <= on <= entry.market_dates.end)
+        }
         if not targets:
             raise RowError("UNMAPPED_ALIAS")
         if len(targets) > 1:

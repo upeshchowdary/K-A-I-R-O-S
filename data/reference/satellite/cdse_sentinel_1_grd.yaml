@@ -1,0 +1,10 @@
+# Reviewed CDSE Sentinel-1 GRD SAR config (Copernicus Open Data, authenticated OAuth2 + STAC).
+source_id: cdse_sentinel_1_grd
+token_url: https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token
+stac_url: https://catalogue.dataspace.copernicus.eu/stac/search
+collection: sentinel-1-grd
+resolution_m: "10"
+lookback_days: 30
+max_cloud_cover: 100
+bbox_pad_deg: "0.015"
+max_scenes: 5

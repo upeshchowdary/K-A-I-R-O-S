@@ -27,34 +27,70 @@ from farmmargin.domain.sources.weather import GridPoint
 
 # NOT_ACCUMULATED: a max/min/instant value; the label is explicit, never a null.
 Accumulation = Literal["BUCKET", "RUN_TOTAL", "NOT_ACCUMULATED"]
+ModelName = Literal["GFS", "ECMWF_IFS", "ECMWF_AIFS", "OPEN_METEO"]
 _KELVIN_OFFSET = Decimal("273.15")
+_CONVERSIONS: dict[tuple[str, str], str] = {
+    ("kg m**-2", "mm"): "identity",
+    ("m", "mm"): "mul1000",
+    ("mm", "mm"): "identity",
+    ("K", "degC"): "kelvin",
+    ("degC", "degC"): "identity",
+    ("Pa", "kPa"): "div1000",
+    ("kPa", "kPa"): "identity",
+    ("W m**-2", "W/m2"): "identity",
+    ("J m**-2", "MJ/m2"): "div1e6",
+    ("MJ/m2", "MJ/m2"): "identity",
+    ("m s**-1", "m/s"): "identity",
+    ("m/s", "m/s"): "identity",
+    ("km/h", "m/s"): "kmh_to_ms",
+    ("%", "percent"): "identity",
+    ("Proportion", "m3/m3"): "identity",
+    ("m**3 m**-3", "m3/m3"): "identity",
+    ("m3/m3", "m3/m3"): "identity",
+}
 
 
 class ForecastField(StrictModel):
-    """Reviewed meaning of one model field, as the decoded GRIB2 message identifies it."""
+    """Reviewed meaning of one model field, as the decoded GRIB2/JSON message identifies it."""
 
-    short_name: NonEmpty  # ecCodes shortName, e.g. "tp", "tmax"
-    level: NonEmpty  # ecCodes typeOfLevel, e.g. "surface", "heightAboveGround"
-    step_type: Literal["accum", "max", "min", "instant"]
-    source_unit: Literal["kg m**-2", "K"]
+    short_name: NonEmpty  # ecCodes shortName or Open-Meteo param, e.g. "tp", "tmax", "2t"
+    level: (
+        NonEmpty  # ecCodes typeOfLevel or "surface"/"2m"/"10m", e.g. "surface", "heightAboveGround"
+    )
+    step_type: Literal["accum", "max", "min", "instant", "avg"]
+    source_unit: NonEmpty
     variable_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{1,63}$")]
-    unit: Literal["mm", "degC"]
+    unit: Literal["mm", "degC", "kPa", "W/m2", "MJ/m2", "m/s", "percent", "m3/m3"]
 
     @model_validator(mode="after")
     def consistent(self) -> "ForecastField":
-        if (self.source_unit, self.unit) not in (("kg m**-2", "mm"), ("K", "degC")):
-            raise ValueError("Only kg m**-2 -> mm and K -> degC conversions are reviewed")
-        if (self.step_type == "accum") != (self.unit == "mm"):
-            raise ValueError("Only accumulated fields are water depths")
+        if (self.source_unit, self.unit) not in _CONVERSIONS:
+            raise ValueError(
+                f"Unreviewed forecast unit conversion {self.source_unit!r} -> {self.unit!r}"
+            )
+        if (self.step_type == "accum") != (self.unit in ("mm", "MJ/m2")):
+            raise ValueError("Only accumulated fields represent cumulative depths or energy totals")
         return self
 
     def convert(self, value: Decimal) -> Decimal:
-        # 1 kg of liquid water per m2 is a 1 mm layer (density 1000 kg/m3, by definition here).
-        return value - _KELVIN_OFFSET if self.unit == "degC" else value
+        op = _CONVERSIONS[(self.source_unit, self.unit)]
+        if op == "identity":
+            return value
+        if op == "mul1000":
+            return value * Decimal("1000")
+        if op == "kelvin":
+            return value - _KELVIN_OFFSET
+        if op == "div1000":
+            return (value / Decimal("1000")).normalize()
+        if op == "div1e6":
+            return (value / Decimal("1000000")).normalize()
+        if op == "kmh_to_ms":
+            return (value / Decimal("3.6")).quantize(Decimal("0.01"))
+        raise AssertionError("unreachable")
 
 
 class ModelRun(StrictModel):
-    model: Literal["GFS"]
+    model: ModelName
     version: NonEmpty  # from the reviewed config, with its evidence
     resolution: NonEmpty  # e.g. "0.25deg"
     init_time: UTCInstant
@@ -62,8 +98,10 @@ class ModelRun(StrictModel):
     @model_validator(mode="after")
     def synoptic_cycle(self) -> "ModelRun":
         t = self.init_time
-        if t.minute or t.second or t.microsecond or t.hour % 6:
-            raise ValueError("GFS cycles start at 00, 06, 12 or 18 UTC")
+        if self.model in ("GFS", "ECMWF_IFS", "ECMWF_AIFS") and (
+            t.minute or t.second or t.microsecond or t.hour % 6
+        ):
+            raise ValueError(f"{self.model} cycles start at 00, 06, 12 or 18 UTC")
         return self
 
 
@@ -105,7 +143,10 @@ class ForecastNormalizer:
                           lon=exact_decimal(cells.get("longitude") or ""))  # fmt: skip
         if init != run.init_time or end != lead_hours or (point.lat, point.lon) not in allowed:
             raise RowError("OUT_OF_PARTITION", "row is for another run, lead time or point")
-        if not 0 <= start < end:
+        if field.step_type == "instant":
+            if start < 0 or start != end:
+                raise RowError("INVALID_VALUE", "instantaneous forecast must have start == end")
+        elif not 0 <= start < end:
             raise RowError("INVALID_VALUE", "forecast window must be non-empty")
         accumulation: Accumulation = "NOT_ACCUMULATED"
         if field.step_type == "accum":
@@ -126,8 +167,18 @@ class ForecastNormalizer:
             missing["value"] = "NOT_REPORTED"
         else:
             value = field.convert(exact_decimal(text))
-            if field.unit == "mm" and value < 0:
-                raise RowError("INVALID_VALUE", "negative accumulation")
+            if (
+                field.unit in ("mm", "W/m2", "MJ/m2", "m/s")
+                and value < 0
+                and field.short_name not in ("10u", "10v")
+            ):
+                raise RowError("INVALID_VALUE", "negative nonnegative-bounded physical field")
+            if field.unit == "percent" and not 0 <= value <= 100:
+                raise RowError("INVALID_VALUE", "percentage outside 0..100")
+            if field.unit == "kPa" and value <= 0:
+                raise RowError("INVALID_VALUE", "non-positive surface pressure")
+            if field.unit == "m3/m3" and not 0 <= value <= 1:
+                raise RowError("INVALID_VALUE", "volumetric soil moisture outside 0..1")
             values["value"] = format(value, "f")
         return CanonicalRecord.model_validate(dict(
             natural_key=(point.point_id, field.variable_id, values["valid_start"] or "",

@@ -1,0 +1,40 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+schema_version: "1"
+source_id: usgs_landsat_c2_l2
+title: USGS Landsat Collection 2 Level-2 STAC discovery & free Planetary Computer COG windows
+authority: U.S. Geological Survey (USGS) via LandsatLook STAC, Element84, and Microsoft Planetary Computer
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "Public domain (USGS Landsat); zero AWS Requester Pays downloads; see data/reference/licences.yaml"
+redistribution: PERMITTED
+permitted_purposes: [vegetation_monitoring, crop_health_features]
+egress_hosts:
+  - landsatlook.usgs.gov
+  - earth-search.aws.element84.com
+  - planetarycomputer.microsoft.com
+media_types: [application/json]
+max_bytes: 8388608
+fields:
+  - {name: scene_id, kind: text, required: true}
+  - {name: collection, kind: text, required: true}
+  - {name: acquisition_time, kind: text, required: true}
+  - {name: cloud_cover_pct, kind: decimal, required: false}
+  - {name: clear_pixel_fraction, kind: decimal, required: false}
+  - {name: ndvi_mean, kind: decimal, required: false}
+  - {name: ndwi_mean, kind: decimal, required: false}
+  - {name: evi_mean, kind: decimal, required: false}
+  - {name: vh_vv_ratio_db, kind: decimal, required: false}
+  - {name: crs, kind: text, required: true}
+  - {name: resolution_m, kind: decimal, required: true}
+  - {name: asset_uri, kind: text, required: true}
+  - {name: provider, kind: text, required: true}
+  - {name: bbox, kind: text, required: true}
+  - {name: aoi_id, kind: text, required: true}
+natural_key: [aoi_id, collection, scene_id]
+refresh: on_demand
+stale_after_seconds: 1555200
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 10
+last_verified_at: "2026-12-07T16:15:00Z"

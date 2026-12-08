@@ -1,0 +1,5 @@
+# CHIRPS v3.0 daily 0.05-degree precipitation config (prelim SAT .tif + final RNL .cog).
+source_id: chirps_v3
+base_url: https://data.chc.ucsb.edu/products/CHIRPS/v3.0
+version: v3.0
+resolution: 0.05deg

@@ -1,0 +1,8 @@
+# GDACS India cyclone, flood, and drought disaster alerts schedule (ADR-0006).
+kind: gdacs_daily
+source_id: gdacs_alerts
+manifest: data/manifests/gdacs_alerts.yaml
+request_config: data/reference/weather/gdacs_alerts.yaml
+cadence:
+  settle_after_days: 7
+  settled_version: s7d

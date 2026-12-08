@@ -2,15 +2,17 @@
 
 import json
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from farmmargin import ingest_cli
-from farmmargin.application.schedules import weather_locations
+from farmmargin.application.schedules import plan_source, weather_locations
 from farmmargin.core.config.settings import Settings
 from farmmargin.domain.coverage import load_coverage
+from farmmargin.domain.locations import CoordinateClaim
 from farmmargin.domain.sources.cadence import CycleCadence, DailyCadence, MonthlyCadence
 
 pytestmark = pytest.mark.unit
@@ -51,8 +53,14 @@ def test_days_settle_and_runs_wait_for_publication() -> None:
 
 @pytest.mark.parametrize(
     ("schedule", "first", "count"),
-    [("nasa_power_daily", "nasa_power_daily/2026-12.", None),
-     ("noaa_gfs_0p25", "noaa_gfs_0p25/2026120700.f006/pts-", 80)],
+    [
+        ("nasa_power_daily", "nasa_power_daily/2026-12.", None),
+        ("noaa_gfs_0p25", "noaa_gfs_0p25/2026120700.f006/pts-", 280),
+        ("ecmwf_ifs_0p25", "ecmwf_ifs_0p25/2026120700.f006/pts-", 160),
+        ("ecmwf_aifs_0p25", "ecmwf_aifs_0p25/2026120700.f006/pts-", 160),
+        ("chirps_v3", "chirps_v3/2026-11-30/prelim-v3", 30),
+        ("open_meteo_daily", "open_meteo_daily/2026-12-07/pts-", 1),
+    ],
 )  # fmt: skip
 def test_weather_plans_use_only_boundary_checked_verified_markets(
     schedule: str, first: str, count: int | None, capsys: pytest.CaptureFixture[str]
@@ -60,10 +68,22 @@ def test_weather_plans_use_only_boundary_checked_verified_markets(
     assert ingest_cli.main(["plan", "--schedule", str(SCHEDULES / f"{schedule}.yaml"),
                             "--now", NOW.isoformat()]) == 0  # fmt: skip
     out = json.loads(capsys.readouterr().out)
-    assert out["locations"] == {"CONFLICT": 17, "UNVERIFIED": 49, "VERIFIED": 146}
+    assert out["locations"] == {"CONFLICT": 12, "UNVERIFIED": 15, "VERIFIED": 189}
     assert out["run_keys"][0].startswith(first) and len(set(out["run_keys"])) == out["partitions"]
     if count is not None:
-        assert out["partitions"] == count  # 7 and 6 Dec 00z runs x 40 leads (lag passed at 06z)
+        assert out["partitions"] == count
+
+
+def test_gdacs_plan_smoke(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        ingest_cli.main(
+            ["plan", "--schedule", str(SCHEDULES / "gdacs_alerts.yaml"), "--now", NOW.isoformat()]
+        )
+        == 0
+    )
+    out = json.loads(capsys.readouterr().out)
+    assert out["country"] == "India"
+    assert out["run_keys"] == ["gdacs_alerts/2026-12-07.IN/d20261207"]
 
 
 def test_ogd_plan_covers_configured_states_from_history_start(
@@ -94,7 +114,7 @@ def test_a_missing_or_failed_boundary_check_keeps_a_market_out(tmp_path: Path) -
     )
     narrowed = coverage.model_copy(update={"sources": {"IN-AP": state}})
     statuses = {loc.location_id: loc.status for loc in weather_locations(narrowed)}
-    assert statuses[first] == "CONFLICT" and sum(s == "VERIFIED" for s in statuses.values()) == 145
+    assert statuses[first] == "CONFLICT" and sum(s == "VERIFIED" for s in statuses.values()) == 188
 
 
 def test_run_and_report_fail_closed_without_the_ingest_login(
@@ -131,3 +151,116 @@ def test_coverage_registry_lists_every_state_and_rejects_unknown_ones() -> None:
     assert coverage.status()["IN-KA"]["market_prices"] == "NOT_CONFIGURED"
     with pytest.raises(ValidationError, match="unknown states"):
         coverage.model_validate({**coverage.model_dump(), "sources": {"IN-ZZ": {}}})
+
+
+def test_gfs_plan_surfaces_cell_edge_locations_and_ogd_loads_closures(tmp_path: Path) -> None:
+    coverage = load_coverage(ingest_cli.ROOT)
+    cfg = coverage.sources["IN-AP"].locations
+    assert cfg is not None
+    # Replace claims with one location sitting on an exact 0.25-deg midpoint (16.125, 80.125).
+    edge_claims = tmp_path / "edge.jsonl"
+    c1 = CoordinateClaim(
+        source="dop",
+        reference="ref1",
+        kind="POST_OFFICE",
+        lat=Decimal("16.125"),
+        lon=Decimal("80.125"),
+        precision_m=5000,
+        retrieved_at=NOW,
+    )
+    c2 = CoordinateClaim(
+        source="osm",
+        reference="ref2",
+        kind="SETTLEMENT_POINT",
+        lat=Decimal("16.125"),
+        lon=Decimal("80.125"),
+        precision_m=5000,
+        retrieved_at=NOW,
+    )
+    edge_claims.write_text(
+        json.dumps(
+            {
+                "location_id": "IN-AP.mkt.edge-test",
+                "name": "Edge Test APMC",
+                "admin_scope": "IN-AP.guntur",
+                "claims": [json.loads(c1.model_dump_json()), json.loads(c2.model_dump_json())],
+            }
+        )
+        + "\n",
+        "utf-8",
+    )
+    checks = tmp_path / "checks.json"
+    checks.write_text(
+        json.dumps({"markets": {"IN-AP.mkt.edge-test": {"decision": "PASS"}}}), "utf-8"
+    )
+    # Also add one aligned point so GfsAdapter has >= 1 node.
+    aligned = json.loads(cfg.claims.read_text("utf-8").splitlines()[0])
+    edge_claims.write_text(edge_claims.read_text("utf-8") + json.dumps(aligned) + "\n", "utf-8")
+    checks_data = json.loads(checks.read_text("utf-8"))
+    checks_data["markets"][aligned["location_id"]] = {"decision": "PASS"}
+    checks.write_text(json.dumps(checks_data), "utf-8")
+
+    # Ensure both claims on aligned resolve VERIFIED if needed, or test via existing + edge.
+    orig_checks = json.loads(cfg.boundary_checks.read_text("utf-8"))
+    first_pass = next(k for k, v in orig_checks["markets"].items() if v["decision"] == "PASS")
+    first_line = next(
+        row_line
+        for row_line in cfg.claims.read_text("utf-8").splitlines()
+        if json.loads(row_line)["location_id"] == first_pass
+    )
+    edge_claims.write_text(
+        json.dumps(
+            {
+                "location_id": "IN-AP.mkt.edge-test",
+                "name": "Edge Test APMC",
+                "admin_scope": "IN-AP.guntur",
+                "claims": [json.loads(c1.model_dump_json()), json.loads(c2.model_dump_json())],
+            }
+        )
+        + "\n"
+        + first_line
+        + "\n",
+        "utf-8",
+    )
+    checks.write_text(
+        json.dumps(
+            {
+                "markets": {
+                    "IN-AP.mkt.edge-test": {"decision": "PASS"},
+                    first_pass: {"decision": "PASS"},
+                }
+            }
+        ),
+        "utf-8",
+    )
+    state = coverage.sources["IN-AP"].model_copy(
+        update={
+            "locations": cfg.model_copy(update={"claims": edge_claims, "boundary_checks": checks})
+        }
+    )
+    gfs_sched = ingest_cli.load_schedule(SCHEDULES / "noaa_gfs_0p25.yaml")
+    plan = plan_source(gfs_sched, coverage.model_copy(update={"sources": {"IN-AP": state}}), NOW)
+    assert plan.summary["edge_skipped"] == ["IN-AP.mkt.edge-test"]
+
+    closures_file = tmp_path / "closures.yaml"
+    closures_file.write_text(
+        "closures:\n  - {market_id: IN-AP.mkt.tenali-apmc, local_date: '2026-12-06', "
+        "reason: 'Sunday holiday', reviewed_by: 'test'}\n",
+        "utf-8",
+    )
+    mp = coverage.sources["IN-AP"].market_prices
+    assert mp is not None
+    ogd_state = coverage.sources["IN-AP"].model_copy(
+        update={"market_prices": mp.model_copy(update={"closures": closures_file})}
+    )
+    ogd_sched = ingest_cli.load_schedule(SCHEDULES / "ogd_market_prices.yaml")
+
+    ogd_plan = plan_source(
+        ogd_sched,
+        coverage.model_copy(update={"sources": {"IN-AP": ogd_state}}),
+        NOW,
+        ogd_key=SecretStr("FixtureKey0001"),
+        ogd_resource="00000000-0000-4000-8000-000000000000",
+    )
+    adapter = ogd_plan.jobs[0][0]
+    assert date(2026, 12, 6) in adapter.closed_days("IN-AP.mkt.tenali-apmc")

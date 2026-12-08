@@ -96,3 +96,14 @@ def test_a_unique_namesake_in_another_district_is_refused_when_required() -> Non
         pick(query, [elsewhere], [], tolerance_m=-1, require_district=False)
     with pytest.raises(ValueError, match="no reviewed pattern"):
         market_place("   ")
+
+
+def test_district_key_handles_spsr_nellore_and_ysr_kadapa_variants() -> None:
+    from farmmargin.domain.place_names import district_key
+
+    assert district_key("Sri Potti Sri Ramulu Nellore district") == district_key(
+        "Sri Potti Sriramulu Nellore"
+    )
+    assert district_key("SPSR Nellore") == district_key("Sri Potti Sri Ramulu Nellore district")
+    assert district_key("YSR  Kadapa district") == district_key("YSR Kadapa")
+    assert district_key("Dr. B.R. Ambedkar Konaseema district") == district_key("Konaseema")

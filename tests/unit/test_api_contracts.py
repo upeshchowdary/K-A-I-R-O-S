@@ -241,6 +241,8 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
         "/api/v1/jobs/{job_id}/cancel",
         "/api/v1/jobs/{job_id}/events",
         "/api/v1/me",
+        "/api/v1/sources/coverage",
+        "/api/v1/sources/manifests",
     ]
     snapshot_path = repo_root / "docs" / "contracts" / "openapi.json"
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))

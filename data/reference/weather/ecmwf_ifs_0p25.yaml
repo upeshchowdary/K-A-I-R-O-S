@@ -1,0 +1,37 @@
+# ECMWF IFS 0.25-degree HRES Open Data config (ADR-0006, CC BY 4.0).
+# Verified via live .index + ecCodes GRIB2 decode on 2026-12-07 (2026120700z f024).
+source_id: ecmwf_ifs_0p25
+base_url: https://data.ecmwf.int/forecasts
+model: ECMWF_IFS
+model_path: ifs
+version: ifs-cy49r1-0p25
+version_evidence: "ECMWF Open Data 0.25-deg HRES oper cycle verified 2026-12-07 (centre ecmf, regular_ll 1440x721)"
+resolution: 0.25deg
+centre: ecmf
+max_lead_hours: 240
+params:
+  - {param: tp, levtype: sfc}
+  - {param: 2t, levtype: sfc}
+  - {param: 2d, levtype: sfc}
+  - {param: mx2t3, levtype: sfc}
+  - {param: mn2t3, levtype: sfc}
+  - {param: 10u, levtype: sfc}
+  - {param: 10v, levtype: sfc}
+  - {param: 10fg, levtype: sfc}
+  - {param: sp, levtype: sfc}
+  - {param: ssrd, levtype: sfc}
+  - {param: sot, levtype: sol, levelist: "1"}
+  - {param: vsw, levtype: sol, levelist: "1"}
+fields:
+  - {short_name: tp, level: surface, step_type: accum, source_unit: "m", variable_id: precipitation, unit: mm}
+  - {short_name: 2t, level: heightAboveGround, step_type: instant, source_unit: K, variable_id: air_temperature, unit: degC}
+  - {short_name: 2d, level: heightAboveGround, step_type: instant, source_unit: K, variable_id: dewpoint_temperature, unit: degC}
+  - {short_name: mx2t3, level: heightAboveGround, step_type: max, source_unit: K, variable_id: air_temperature_max_3h, unit: degC}
+  - {short_name: mn2t3, level: heightAboveGround, step_type: min, source_unit: K, variable_id: air_temperature_min_3h, unit: degC}
+  - {short_name: 10u, level: heightAboveGround, step_type: instant, source_unit: "m s**-1", variable_id: wind_u_10m, unit: m/s}
+  - {short_name: 10v, level: heightAboveGround, step_type: instant, source_unit: "m s**-1", variable_id: wind_v_10m, unit: m/s}
+  - {short_name: 10fg, level: heightAboveGround, step_type: max, source_unit: "m s**-1", variable_id: wind_gust_10m, unit: m/s}
+  - {short_name: sp, level: surface, step_type: instant, source_unit: Pa, variable_id: surface_pressure, unit: kPa}
+  - {short_name: ssrd, level: surface, step_type: accum, source_unit: "J m**-2", variable_id: solar_radiation_sw, unit: MJ/m2}
+  - {short_name: sot, level: soilLayer, step_type: instant, source_unit: K, variable_id: soil_temperature_layer1, unit: degC}
+  - {short_name: vsw, level: soilLayer, step_type: instant, source_unit: "m**3 m**-3", variable_id: soil_moisture_layer1, unit: m3/m3}

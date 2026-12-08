@@ -396,18 +396,18 @@ tools:
     blocker: out_of_stage01_scope
 
   - name: external-llm-and-data-providers
-    role: Groq, Gemini, OpenRouter, Kaggle, Colab, AVIO, OGD, IMD, CDSE
+    role: ECMWF IFS/AIFS, NOAA GFS, Open-Meteo, GDACS, CHIRPS v3, NASA POWER, SoilGrids 2.0, OGD/DES, CDSE, USGS/MPC Landsat (IMD superseded per ADR-0006)
     selection: CONDITIONAL
-    stage_use: checklist_only
+    stage_use: p03_verified_sources
     upstream_url: https://docs.MASTER_SPEC.md
-    version_or_digest: "UNKNOWN"
-    license_status: UNVERIFIED
-    compatibility_status: UNVERIFIED
-    access_status: NO_CREDENTIALS_NOT_INTEGRATED
-    verified_on: "2026-12-05"
+    version_or_digest: "VERIFIED_P03"
+    license_status: REVIEWED_IN_LICENCES_YAML
+    compatibility_status: VERIFIED_LIVE_AND_OFFLINE
+    access_status: CONFIGURED_IN_MANIFESTS
+    verified_on: "2026-12-07"
     evidence_path: docs/architecture/source-access-inventory.md
     owner: avio-and-user
-    blocker: BLK-005 / BLK-006
+    blocker: none
 
   - name: dev-agent-patterns-superpowers-rtk-contextmode-mcp
     role: Local reviewed patterns & future review checklist (no unreviewed install)
@@ -436,3 +436,59 @@ tools:
     evidence_path: docs/contracts/local-identity.md
     owner: backend-foundation
     blocker: live_issuer_approval
+
+  - name: rasterio
+    role: Windowed HTTP Range (/vsicurl/) GeoTIFF/COG reader for CHIRPS v3 and Landsat C2 L2
+    selection: ADOPT
+    stage_use: active_p03_03_04
+    upstream_url: https://github.com/rasterio/rasterio
+    version_or_digest: "1.5.2 (uv.lock)"
+    license_status: BSD-3-Clause
+    compatibility_status: VERIFIED_LIVE_AND_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-07"
+    evidence_path: artifacts/discovery/step3_live_soil_sat.json
+    owner: data-engineering
+    blocker: none
+
+  - name: polars
+    role: Zero-copy analytical transforms & Parquet export (CD-P03-05)
+    selection: ADOPT
+    stage_use: active_p03_05
+    upstream_url: https://github.com/pola-rs/polars
+    version_or_digest: "2.2.0 (uv.lock)"
+    license_status: MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-07"
+    evidence_path: tests/unit/test_analytics.py
+    owner: data-engineering
+    blocker: none
+
+  - name: pyarrow
+    role: Apache Arrow & Parquet columnar storage engine (CD-P03-05)
+    selection: ADOPT
+    stage_use: active_p03_05
+    upstream_url: https://github.com/apache/arrow
+    version_or_digest: "26.0.1 (uv.lock)"
+    license_status: Apache-2.0
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-07"
+    evidence_path: tests/unit/test_analytics.py
+    owner: data-engineering
+    blocker: none
+
+  - name: duckdb
+    role: Read-only analytical SQL queries over exported Parquet datasets (available_at <= as_of)
+    selection: ADOPT
+    stage_use: active_p03_05
+    upstream_url: https://github.com/duckdb/duckdb
+    version_or_digest: "2.0.1 (uv.lock)"
+    license_status: MIT
+    compatibility_status: VERIFIED_LOCAL
+    access_status: LOCKED_AND_SYNCED_LOCAL
+    verified_on: "2026-12-07"
+    evidence_path: tests/unit/test_analytics.py
+    owner: data-engineering
+    blocker: none

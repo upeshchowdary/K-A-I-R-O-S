@@ -1,0 +1,12 @@
+# CHIRPS v3.0 daily 0.05-deg precipitation schedule (prelim SAT .tif -> final RNL .cog revisions).
+kind: chirps_daily
+source_id: chirps_v3
+manifest: data/manifests/chirps_v3.yaml
+grid: data/reference/grids/chirps_v3.yaml
+request_config: data/reference/weather/chirps_v3.yaml
+cadence:
+  history_start: "2026-11-01"
+  prelim_lag_days: 7
+  final_lag_days: 28
+  prelim_tag: prelim-v3
+  final_tag: final-rnl-v3

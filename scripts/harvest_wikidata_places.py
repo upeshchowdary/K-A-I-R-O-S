@@ -16,15 +16,24 @@ from pathlib import Path
 
 ENDPOINT = "https://query.wikidata.org/sparql"
 AGENT = "farmmargin-ingest/0.1 (coordinate cross-check; low volume)"
-QUERY = """SELECT ?item ?label ?lat ?lon ?a1 ?a1label ?a2 ?a2label WHERE {
+QUERY = """SELECT ?item ?label ?lat ?lon ?a1label ?a2label ?a3label ?a4label WHERE {
   SERVICE wikibase:box { ?item wdt:P625 ?c .
     bd:serviceParam wikibase:cornerSouthWest "Point(%(w)s %(s)s)"^^geo:wktLiteral .
     bd:serviceParam wikibase:cornerNorthEast "Point(%(e)s %(n)s)"^^geo:wktLiteral . }
-  ?item wdt:P17 wd:Q668 ; wdt:P31/wdt:P279* wd:Q486972 ; rdfs:label ?label .
+  ?item wdt:P17 wd:Q668 ; rdfs:label ?label .
   FILTER(LANG(?label) = "en")
+  { ?item wdt:P31/wdt:P279* wd:Q486972 . }
+  UNION { ?item wdt:P31 wd:Q515 . }
+  UNION { ?item wdt:P31 wd:Q3957 . }
+  UNION { ?item wdt:P31 wd:Q1549591 . }
   ?item p:P625/psv:P625 [ wikibase:geoLatitude ?lat ; wikibase:geoLongitude ?lon ] .
-  OPTIONAL { ?item wdt:P131 ?a1 . ?a1 rdfs:label ?a1label . FILTER(LANG(?a1label) = "en")
-    OPTIONAL { ?a1 wdt:P131 ?a2 . ?a2 rdfs:label ?a2label . FILTER(LANG(?a2label) = "en") } }
+  OPTIONAL { ?item wdt:P131 ?a1 . OPTIONAL { ?a1 rdfs:label ?a1label . FILTER(LANG(?a1label) = "en") }
+    OPTIONAL { ?a1 wdt:P131 ?a2 . OPTIONAL { ?a2 rdfs:label ?a2label . FILTER(LANG(?a2label) = "en") }
+      OPTIONAL { ?a2 wdt:P131 ?a3 . OPTIONAL { ?a3 rdfs:label ?a3label . FILTER(LANG(?a3label) = "en") }
+        OPTIONAL { ?a3 wdt:P131 ?a4 . OPTIONAL { ?a4 rdfs:label ?a4label . FILTER(LANG(?a4label) = "en") } }
+      }
+    }
+  }
 }"""
 
 

@@ -1,0 +1,9 @@
+# Open-Meteo daily agricultural forecast schedule (non-commercial personal tier, ADR-0006).
+kind: open_meteo_daily
+source_id: open_meteo_daily
+manifest: data/manifests/open_meteo_daily.yaml
+grid: data/reference/grids/ecmwf_0p25.yaml
+request_config: data/reference/weather/open_meteo_daily.yaml
+cadence:
+  settle_after_days: 2
+  settled_version: s1

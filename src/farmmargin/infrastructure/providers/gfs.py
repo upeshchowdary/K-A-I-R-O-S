@@ -156,7 +156,10 @@ class GfsAdapter:
             "subregion": "", "toplat": str(b.north), "leftlon": str(b.west),
             "rightlon": str(b.east), "bottomlat": str(b.south),
         }  # fmt: skip
-        return FetchRequest(url=f"{self._config.base_url}?{urlencode(query)}")
+        return FetchRequest(
+            url=f"{self._config.base_url}?{urlencode(query)}",
+            conditional_get_across_versions=False,
+        )
 
     def parse(self, payload: RawPayload) -> ParsedTable:
         rows: list[tuple[str, ...]] = []
@@ -180,6 +183,8 @@ class GfsAdapter:
                     "generatingProcessIdentifier": self._config.generating_process}  # fmt: skip
         if any(get(k) != v for k, v in expected.items()):
             raise ValueError("Unexpected grid layout or producer")
+        if str(get("typeOfLevel")) == "depthBelowLandLayer" and int(get("topLevel")) != 0:
+            return []  # ignore deeper soil layers if any appear; only top 0-0.1 m is reviewed
         first = (Decimal(str(get("latitudeOfFirstGridPointInDegrees"))),
                  Decimal(str(get("longitudeOfFirstGridPointInDegrees"))))  # fmt: skip
         steps = (Decimal(str(get("jDirectionIncrementInDegrees"))),

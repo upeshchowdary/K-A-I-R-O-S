@@ -1,0 +1,5 @@
+# GDACS cyclone (TC), flood (FL), and drought (DR) event list config (India scope).
+source_id: gdacs_alerts
+base_url: https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH
+event_types: [TC, FL, DR]
+country: India

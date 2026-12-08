@@ -21,7 +21,7 @@ from farmmargin.domain.sources.batch import (
 from farmmargin.domain.sources.manifest import load_manifest
 from farmmargin.domain.sources.weather import (
     GridPoint,
-    OfficialWarning,
+    WeatherRiskAdvisory,
     WeatherVariable,
     accumulate,
     lst_day_start_utc,
@@ -148,18 +148,31 @@ def test_rain_accumulates_only_over_complete_ranges() -> None:
         accumulate(plan.records, date(2026, 11, 1), date(2026, 11, 1))
 
 
-def test_official_warning_expires_and_needs_ordered_window() -> None:
+def test_kairos_advisory_expires_and_never_claims_official_govt_warning() -> None:
     now = datetime(2026, 12, 6, 6, tzinfo=UTC)
-    warning = OfficialWarning(issuer="IMD", district_id="IN-AP.guntur", hazard="heavy_rain",
-                              severity="ORANGE", issued_at=now - timedelta(hours=6),
-                              valid_from=now - timedelta(hours=3), valid_until=now)  # fmt: skip
-    assert warning.status(now - timedelta(hours=1)) == "ACTIVE"
-    assert warning.status(now) == "EXPIRED"  # valid_until is exclusive
-    assert warning.status(now - timedelta(hours=4)) == "NOT_YET_VALID"
-    with pytest.raises(ValidationError):  # only IMD issues official warnings
-        OfficialWarning.model_validate({**warning.model_dump(), "issuer": "NOAA"})
+    advisory = WeatherRiskAdvisory(
+        district_id="IN-AP.guntur",
+        hazard="heavy_rain",
+        severity="HIGH",
+        summary="Forecast heavy rain exceeding 70 mm/24h",
+        sources=("ecmwf_ifs_0p25", "noaa_gfs_0p25"),
+        issued_at=now - timedelta(hours=6),
+        valid_from=now - timedelta(hours=3),
+        valid_until=now,
+    )
+    assert advisory.status(now - timedelta(hours=1)) == "ACTIVE"
+    assert advisory.status(now) == "EXPIRED"  # valid_until is exclusive
+    assert advisory.status(now - timedelta(hours=4)) == "NOT_YET_VALID"
+    assert advisory.issuer == "KAIROS"
+    assert advisory.is_official_government_warning is False
+    with pytest.raises(ValidationError):  # must never claim official government issuer
+        WeatherRiskAdvisory.model_validate({**advisory.model_dump(), "issuer": "IMD"})
     with pytest.raises(ValidationError):
-        OfficialWarning.model_validate({**warning.model_dump(), "valid_from": now})
+        WeatherRiskAdvisory.model_validate(
+            {**advisory.model_dump(), "is_official_government_warning": True}
+        )
+    with pytest.raises(ValidationError):
+        WeatherRiskAdvisory.model_validate({**advisory.model_dump(), "valid_from": now})
 
 
 def test_lst_offset_is_exact_for_west_and_east() -> None:
@@ -181,5 +194,5 @@ def test_reviewed_manifest_is_enabled_only_with_boundary_checked_locations() -> 
     checks = json.loads((ROOT / "data/reference/locations/IN-AP.boundary-checks.json")
                         .read_text("utf-8"))  # fmt: skip
     assert checks["notice"].startswith("Derived from OpenStreetMap") and not checks["overlaps_km2"]
-    assert checks["counts"] == {"HELD": 66, "PASS": 146}
+    assert checks["counts"] == {"HELD": 27, "PASS": 189}
     assert tuple(f.name for f in reviewed.fields) == COLUMNS

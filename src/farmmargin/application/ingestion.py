@@ -109,40 +109,66 @@ async def run_partition(
         raise ValueError("Fetch deadline must end before the run lease expires")
     if not manifest.runnable(allow_synthetic=allow_synthetic):
         return RunSummary(run_key=key.run_key, status="DISABLED")
+    request = None if hasattr(adapter, "fetch_payload") else adapter.request(key)
+    across_versions = (
+        request.conditional_get_across_versions
+        if request is not None
+        else bool(getattr(adapter, "conditional_get_across_versions", True))
+    )
     token = uuid4()
     async with ingest_transaction(sessions) as db:
         claim = await _claim(db, manifest, key, token, clock.now_utc(), lease_seconds)
         if isinstance(claim, RunSummary):
             return claim
         run_id, attempt = claim
-        validators = await _validators(db, key)
+        validators = await _validators(db, key, manifest, across_versions=across_versions)
     summary = RunSummary(run_key=key.run_key, status="FAILED", attempt=attempt)
     try:
-        payload = await fetch(
-            client, manifest, adapter.request(key), clock=clock, previous=validators, policy=policy
-        )
+        if hasattr(adapter, "fetch_payload"):
+            payload = await adapter.fetch_payload(
+                client, key, clock=clock, previous=validators, policy=policy
+            )
+        else:
+            assert request is not None
+            payload = await fetch(
+                client, manifest, request, clock=clock, previous=validators, policy=policy
+            )
     except SourceFetchError as exc:
         return await _close(sessions, run_id, token, clock, summary, "FAILED", error=exc.kind)
     if payload.outcome != "CONTENT":
         status: RunStatus = "NOT_MODIFIED" if payload.outcome == "NOT_MODIFIED" else "NO_DATA"
         return await _close(sessions, run_id, token, clock, summary, status, payload=payload)
     storage_key = store.put(manifest.source_id, payload)  # content-addressed; safe to orphan
-    plan = await asyncio.to_thread(_evaluate, adapter, key, payload)
+    plan, parse_error = await asyncio.to_thread(_evaluate, adapter, key, payload)
     try:
         async with ingest_transaction(sessions) as db:
             return await _publish(
-                db, manifest, key, run_id, token, clock, summary, payload, storage_key, plan
+                db,
+                manifest,
+                key,
+                run_id,
+                token,
+                clock,
+                summary,
+                payload,
+                storage_key,
+                plan,
+                parse_error=parse_error,
             )
     except LeaseLost:
         return summary.model_copy(update={"status": "LEASE_LOST"})
 
 
-def _evaluate(adapter: SourceAdapter, key: PartitionKey, payload: RawPayload) -> BatchPlan | None:
+def _evaluate(
+    adapter: SourceAdapter, key: PartitionKey, payload: RawPayload
+) -> tuple[BatchPlan | None, FetchErrorKind | None]:
     try:
         table = adapter.parse(payload)
-    except SourceFetchError:
-        return None  # unparseable body: quarantined, never published
-    return evaluate_batch(adapter.manifest, table, adapter.normalizer(key), payload.fetched_at)
+    except SourceFetchError as exc:
+        return None, exc.kind  # unparseable or rejected body: quarantined, never published
+    return evaluate_batch(
+        adapter.manifest, table, adapter.normalizer(key), payload.fetched_at
+    ), None
 
 
 async def _claim(
@@ -199,14 +225,18 @@ async def _claim(
     )  # fmt: skip
 
 
-async def _validators(db: AsyncSession, key: PartitionKey) -> Validators | None:
-    """Conditional-GET validators only from the last fetch that reached canonical data."""
+async def _validators(
+    db: AsyncSession, key: PartitionKey, manifest: SourceManifest, *, across_versions: bool
+) -> Validators | None:
+    """Conditional-GET validators from the last matching fetch that reached canonical data."""
+    version_clause = "" if across_versions else "AND requested_version=:v"
     row = (
         await db.execute(
-            text("""SELECT etag, last_modified FROM fm.ingestion_runs
-            WHERE source_id=:s AND partition=:p AND status IN ('PUBLISHED','UNCHANGED','NOT_MODIFIED')
+            text(f"""SELECT etag, last_modified FROM fm.ingestion_runs
+            WHERE source_id=:s AND partition=:p AND manifest_sha256=:m {version_clause}
+              AND status IN ('PUBLISHED','UNCHANGED','NOT_MODIFIED')
             ORDER BY finished_at DESC LIMIT 1"""),
-            dict(s=key.source_id, p=key.partition),
+            dict(s=key.source_id, p=key.partition, v=key.requested_version, m=manifest.sha256),
         )
     ).first()
     if row is None or (row.etag is None and row.last_modified is None):
@@ -289,6 +319,7 @@ async def _report(
 async def _publish(
     db: AsyncSession, manifest: SourceManifest, key: PartitionKey, run_id: UUID, token: UUID,
     clock: Clock, summary: RunSummary, payload: RawPayload, storage_key: str, plan: BatchPlan | None,
+    *, parse_error: FetchErrorKind | None = None,
 ) -> RunSummary:  # fmt: skip
     now = clock.now_utc()
     await _own(db, run_id, token, now)
@@ -314,7 +345,7 @@ async def _publish(
             db, run_id, now, "QUARANTINED", "UNPARSEABLE", (0,) * 8, (), {}, None, "UNKNOWN"
         )
         await _finish(db, run_id, now, "QUARANTINED", payload=payload, artifact=artifact)
-        return summary.model_copy(update={"status": "QUARANTINED"})
+        return summary.model_copy(update={"status": "QUARANTINED", "error_code": parse_error})
     if plan.rejections:
         await db.execute(
             text("""INSERT INTO fm.source_quarantine(run_id,row_number,reason,natural_key,raw_row)
@@ -372,11 +403,13 @@ async def _publish(
         )
         await db.execute(
             text("""INSERT INTO fm.source_record_revisions(source_id,natural_key,revision,content_sha256,
-                partition_id,effective_at,source_published_at,available_at,record)
-            VALUES (:s,:k,:rev,:sha,:pid,:eff,:pub,:now,CAST(:rec AS jsonb))"""),
+                partition_id,effective_at,source_published_at,source_updated_at,available_at,record)
+            VALUES (:s,:k,:rev,:sha,:pid,:eff,:pub,:upd,:now,CAST(:rec AS jsonb))"""),
             [
                 dict(s=source, k=k, rev=rev, sha=r.content_sha256, pid=partition_id,
-                     eff=r.effective_at, pub=r.source_published_at, now=now, rec=_record_json(r))
+                     eff=r.effective_at, pub=r.source_published_at, upd=r.source_updated_at,
+                     now=max(now, payload.fetched_at, r.source_published_at or now,
+                             r.source_updated_at or now), rec=_record_json(r))
                 for k, r, rev in changes
             ],
         )  # fmt: skip
