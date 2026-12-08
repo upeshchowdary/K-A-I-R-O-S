@@ -44,6 +44,7 @@ from farmmargin.domain.procurement.quotes import (
     compare_quotes,
     delivered_unit_cost,
     preview_still_valid,
+    superseded_by,
 )
 
 __all__ = [
@@ -80,5 +81,6 @@ __all__ = [
     "gtin_valid",
     "normalize_name",
     "preview_still_valid",
+    "superseded_by",
     "validate_label_url",
 ]

@@ -255,6 +255,7 @@ async def exercise(url: URL) -> None:
                 headers("other", foreign),
                 headers("operator", operator),
                 farm,
+                season,
             )
             await exercise_price_pool(client, engine, headers, issuer, tenant, owner, farm, season)
             await exercise_schemes(
@@ -301,9 +302,9 @@ async def exercise(url: URL) -> None:
                         "SELECT kind,count(*) FROM fm.audit_events WHERE kind LIKE 'CONSENT_%' GROUP BY kind ORDER BY kind"
                     )
                 ).all() == [
-                    ("CONSENT_GRANTED", 22),
+                    ("CONSENT_GRANTED", 23),
                     ("CONSENT_REVOKED", 6),
-                ]  # granted: drill, ledger 2, purchase, quotes, price pool 16, schemes;
+                ]  # granted: drill, ledger 2, purchase, quotes 2, price pool 16, schemes;
             # revoked: drill, ledger, plans, quotes, price pool, schemes
             assert isinstance(expired, UUID) and not await permit("sales", expired)
             engine.dispose()

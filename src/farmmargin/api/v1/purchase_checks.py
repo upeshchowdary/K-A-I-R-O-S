@@ -8,6 +8,9 @@ identified product. The price part uses the tenant price pool (quotes shared und
 `Idempotency-Key`: a retry replays the stored check (200), another request under the same key is a
 409. The stored result is the answer given at that time; a later GET shows it with `expired` once
 its validity has passed. No order, cart or ledger entry is ever created here.
+
+With `quote_id`, the check is bound to one of this farm's recorded quotes: product, pack, count,
+price and terms come from the stored quote (re-hashed on load), and another farm's quote is a 404.
 """
 
 from datetime import datetime, timedelta
@@ -26,6 +29,8 @@ from farmmargin.application.purchase_check import (
     PurchaseCheckOutcome,
     PurchaseCheckRejected,
     PurchaseFacts,
+    QuoteRef,
+    facts_from_quote,
     run_check,
 )
 from farmmargin.application.reference_review import build_catalog, build_label_registry
@@ -33,7 +38,7 @@ from farmmargin.core.clock import Clock
 from farmmargin.core.contracts import canonical_hash, canonical_json
 from farmmargin.core.errors import AppError
 from farmmargin.domain.farm import ConsentGuard
-from farmmargin.domain.procurement import PricePolicy
+from farmmargin.domain.procurement import PricePolicy, superseded_by
 from farmmargin.infrastructure import (
     farm_store,
     input_plan_store,
@@ -51,6 +56,7 @@ class PurchaseCheckIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     season_id: UUID
     consent_id: UUID
+    quote_id: UUID | None = None
     facts: dict[str, Any]  # PurchaseFacts as JSON (decimals as strings, no floats)
 
     @field_validator("facts")
@@ -127,16 +133,30 @@ async def create_purchase_check(
 ) -> PurchaseCheckOut:
     if ctx.member.role != "farmer":
         raise denied()
-    try:
-        facts = PurchaseFacts.model_validate_json(canonical_json(body.facts))
-    except ValueError as exc:
-        raise AppError(
-            code="INVALID_PURCHASE_FACTS", message=str(exc)[:300], status_code=422
-        ) from None
     farm = await farm_store.season_farm(ctx.db, body.season_id)
     name = None if farm is None else await farm_store.owned_farm_name(ctx.db, farm, lock=False)
     if farm is None or name is None:
         raise _missing()
+    stored_quote = None
+    if body.quote_id is not None:
+        try:
+            stored_quote = await quote_store.get_quote(ctx.db, body.quote_id)
+        except quote_store.StoredQuoteCorrupt:
+            raise _integrity() from None
+        if stored_quote is None or stored_quote.farm_id != farm:
+            raise _missing()  # another farm's quote is not disclosed
+    try:
+        facts = (
+            PurchaseFacts.model_validate_json(canonical_json(body.facts))
+            if stored_quote is None
+            else facts_from_quote(body.facts, stored_quote.view.quote)
+        )
+    except PurchaseCheckRejected as exc:
+        raise AppError(code=exc.code, message=str(exc), status_code=422) from None
+    except ValueError as exc:
+        raise AppError(
+            code="INVALID_PURCHASE_FACTS", message=str(exc)[:300], status_code=422
+        ) from None
     if not await _permits(ctx, body, farm, RECORDS, frozenset({"crop"})):
         raise AppError(
             code="CONSENT_REQUIRED",
@@ -174,6 +194,15 @@ async def create_purchase_check(
     identity = catalog.identify(facts.product)
     evidence = None
     pooled: list[PooledQuote] = []
+    bound = None
+    if stored_quote is not None:
+        q = stored_quote.view.quote
+        try:
+            same_shop = await quote_store.quotes_since(ctx.db, farm, q.product_id, q.received_at)
+        except quote_store.StoredQuoteCorrupt:
+            raise _integrity() from None
+        later = superseded_by(q, [s.view.quote for s in same_shop], now)
+        bound = QuoteRef(quote=q, sha256=stored_quote.sha256, superseded_by=later)
     if identity.status == "EXACT" and identity.product is not None:
         pid = identity.product.product_id
         active = [UUID(s) for s, st in snap.seasons.items() if st.status == "ACTIVE"]
@@ -209,6 +238,7 @@ async def create_purchase_check(
             budget_consented=budget_consented,
             need_evidence=evidence,
             pooled_quotes=pooled,
+            quote=bound,
         )
     except PurchaseCheckRejected as exc:
         raise AppError(code=exc.code, message=str(exc), status_code=422) from None

@@ -19,20 +19,27 @@ reviewed reference data (approved catalog, published label rules). Rules:
 - The budget check needs a quoted total and expense consent; otherwise it is NOT_ASSESSED.
 - A result expires after CHECK_VALIDITY or when the label review expires, whichever is first.
   Nothing here creates an order or a cart.
+- A check may name one of the farm's recorded quotes instead of restating it. Product, pack,
+  count, payment terms and price then come from that stored quote only (restating any of them
+  is refused: two versions of one price are never reconciled silently). The price check uses
+  the quote's counter total; the budget uses what the farmer actually pays out, delivery or own
+  fetch cost included. The quote is excluded from its own price benchmark. An expired quote, or
+  one the same shop has since replaced or withdrawn, makes the check INSUFFICIENT_EVIDENCE (ask
+  the shop again); a valid one caps the result's expiry at the quote's validity.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import localcontext
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
 from farmmargin.application.farm_ledger import MAX_ENTRY_PAISE
 from farmmargin.application.input_plan import NeedEvidence, assess_farm_need
 from farmmargin.core.clock import local_india_date
-from farmmargin.core.contracts import NonEmpty, UTCInstant
+from farmmargin.core.contracts import NonEmpty, UTCInstant, canonical_json
 from farmmargin.core.money import Money
 from farmmargin.core.numeric import WORK_CONTEXT, ExactDecimal, StrictModel
 from farmmargin.core.units import NormalizedQuantity, normalize_quantity
@@ -94,6 +101,41 @@ class PurchaseFacts(StrictModel):
         return "CASH" if self.payment == "CASH" else f"CREDIT_{self.credit_days}D"
 
 
+QUOTE_FIELDS = ("product", "pack", "pack_count", "quoted_total_paise", "payment", "credit_days")
+
+
+@dataclass(frozen=True)
+class QuoteRef:
+    """A stored quote of this farm the check is bound to."""
+
+    quote: Quote
+    sha256: str
+    superseded_by: str | None  # later quote, refusal or withdrawal from the same shop
+
+
+def facts_from_quote(stated: dict[str, Any], quote: Quote) -> PurchaseFacts:
+    """The farmer's other facts plus the stored quote's product, pack, count, price and terms."""
+    restated = sorted(k for k in QUOTE_FIELDS if k in stated)
+    if restated:
+        raise PurchaseCheckRejected(
+            "QUOTE_FACTS_CONFLICT", f"Taken from the recorded quote; do not restate: {restated}"
+        )
+    content = quote.pack_net_content
+    if quote.status != "RESPONDED" or content is None or quote.pack_count is None:
+        raise PurchaseCheckRejected("QUOTE_NOT_PRICED", f"The shop's quote is {quote.status}")
+    terms = quote.payment_terms or ""
+    credit = terms.removeprefix("CREDIT_").removesuffix("D") if terms != "CASH" else None
+    doc = stated | {
+        "product": {"source": "USER_SELECTED", "product_id": quote.product_id},
+        "pack": {"value": str(content.value), "unit": content.unit},
+        "pack_count": quote.pack_count,
+        "quoted_total_paise": quote.counter_total().amount_paise,
+        "payment": "CASH" if credit is None else "CREDIT",
+        "credit_days": None if credit is None else int(credit),
+    }
+    return PurchaseFacts.model_validate_json(canonical_json(doc))
+
+
 @dataclass(frozen=True)
 class PooledQuote:
     contributor: str  # opaque key of the person, from the price pool
@@ -149,6 +191,9 @@ class CheckEvidence(StrictModel):
     catalog_entry_sha256: str | None = None
     label_version_sha256: str | None = None
     label_review_valid_until: UTCInstant | None = None
+    quote_id: str | None = None  # the recorded quote the check is bound to
+    quote_sha256: str | None = None
+    quote_valid_until: UTCInstant | None = None
     plan_revisions: tuple[str, ...] = ()  # season@revision of each approved plan consulted
     stock_count_id: str | None = None  # farmer-confirmed count consulted
     farmer_reported: tuple[str, ...]
@@ -188,6 +233,7 @@ def run_check(
     budget_consented: bool,
     need_evidence: NeedEvidence | None,
     pooled_quotes: Sequence[PooledQuote] = (),
+    quote: QuoteRef | None = None,
 ) -> PurchaseCheckOutcome:
     season = snap.seasons.get(season_id)
     if season is None:
@@ -205,6 +251,8 @@ def run_check(
 
     identity = catalog.identify(facts.product)
     product = identity.product if identity.status == "EXACT" else None
+    if quote is not None and product is not None and product.product_id != quote.quote.product_id:
+        raise PurchaseCheckRejected("QUOTE_FACTS_CONFLICT", "The quote is for another product")
     pack = normalize_quantity(facts.pack.value, facts.pack.unit, source="manual")
     with localcontext(WORK_CONTEXT):
         total = facts.pack.value * facts.pack_count
@@ -247,12 +295,18 @@ def run_check(
             elif terms is None:
                 not_assessed.append("price:PAYMENT_TERMS_NOT_STATED")
             else:
-                cohort = quote_observations(pooled_quotes, product.product_id, pack, terms)
+                own = [
+                    p
+                    for p in pooled_quotes
+                    if quote is None or p.quote.quote_id != quote.quote.quote_id
+                ]
+                cohort = quote_observations(own, product.product_id, pack, terms)
                 price = assess_price(product.product_id, pack.unit, unit_cost, cohort, now)
         if budget_consented:
             cash = facts.available_cash_paise
+            paid_out = quoted if quote is None else quote.quote.total_delivered()
             budget = check_budget(
-                snap, season_id, quoted, None if cash is None else Money(amount_paise=cash)
+                snap, season_id, paid_out, None if cash is None else Money(amount_paise=cash)
             )
         else:
             not_assessed.append("budget:NO_EXPENSE_CONSENT")
@@ -264,6 +318,17 @@ def run_check(
         if version is not None and version.review_valid_until is not None:
             review_until = version.review_valid_until
             expires = max(now, min(expires, review_until))  # stale review: expired at once
+    quote_state: tuple[bool, str] | None = None
+    if quote is not None:
+        until = quote.quote.valid_until
+        assert until is not None  # a responded quote always states its validity
+        if quote.superseded_by is not None:
+            quote_state = (False, f"SUPERSEDED_BY:{quote.superseded_by}")
+        elif now >= until:
+            quote_state = (False, "QUOTE_EXPIRED")
+        else:
+            quote_state = (True, "VALID")
+        expires = max(now, min(expires, until))
     reported = [
         name
         for name in (
@@ -279,7 +344,7 @@ def run_check(
         if getattr(facts, name) is not None
     ]
     return PurchaseCheckOutcome(
-        decision=decide(identity, label, need, price, None, budget, pack_listed),
+        decision=decide(identity, label, need, price, quote_state, budget, pack_listed),
         identity_status=identity.status,
         product_id=product.product_id if product else None,
         requested=requested,
@@ -297,6 +362,9 @@ def run_check(
             catalog_entry_sha256=identity.catalog_entry_sha256 if product else None,
             label_version_sha256=label.label_version_sha256,
             label_review_valid_until=review_until,
+            quote_id=quote.quote.quote_id if quote else None,
+            quote_sha256=quote.sha256 if quote else None,
+            quote_valid_until=quote.quote.valid_until if quote else None,
             plan_revisions=tuple(
                 f"{s}@{p.revision}"
                 for s, p in sorted((need_evidence.plans if need_evidence else {}).items())
@@ -305,7 +373,11 @@ def run_check(
             stock_count_id=need_evidence.count.count_id
             if need_evidence and need_evidence.count
             else None,
-            farmer_reported=("product", "pack", "pack_count", *reported),
+            farmer_reported=(
+                ("product", "pack", "pack_count", *reported)
+                if quote is None
+                else ("recorded_quote", *(r for r in reported if r not in QUOTE_FIELDS))
+            ),
         ),
         checked_at=now,
         expires_at=expires,

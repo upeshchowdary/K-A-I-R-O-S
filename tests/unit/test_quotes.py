@@ -15,14 +15,21 @@ from test_purchase_check import (  # type: ignore[import-not-found]
     facts,
 )
 
-from farmmargin.application.purchase_check import PooledQuote, quote_observations, run_check
+from farmmargin.application.purchase_check import (
+    PooledQuote,
+    PurchaseCheckRejected,
+    QuoteRef,
+    facts_from_quote,
+    quote_observations,
+    run_check,
+)
 from farmmargin.application.quotes import (
     QuoteIn,
     QuoteRejected,
     build_quote,
     compare_for_anchor,
 )
-from farmmargin.domain.procurement import Quote
+from farmmargin.domain.procurement import Quote, superseded_by
 
 pytestmark = pytest.mark.unit
 TODAY = "2026-07-20"  # India date of NOW
@@ -201,3 +208,71 @@ def run(total: int, pool: list[PooledQuote], **terms: Any) -> Any:
         need_evidence=None,
         pooled_quotes=pool,
     )
+
+
+def _bound(q: Quote, at: Any = NOW, later: str | None = None, **stated: Any) -> Any:
+    pool = [
+        PooledQuote(f"farm{i}", _quote(f"p{i}", supplier_name=f"Syn Shop {i}")) for i in range(9)
+    ]
+    return run_check(
+        facts_from_quote(stated, q),
+        _snap(),
+        "s1",
+        _catalog(),
+        _labels(),
+        at,
+        budget_consented=True,
+        need_evidence=None,
+        pooled_quotes=[*pool, PooledQuote("me", q)],
+        quote=QuoteRef(quote=q, sha256="c" * 64, superseded_by=later),
+    )
+
+
+def test_check_bound_to_a_recorded_quote() -> None:
+    # Rs 300 a bag plus Rs 40 own bus fare; the farmer has Rs 620 in hand.
+    q = _quote("q-1", price_per_pack_paise=30_000, delivery_paise=4_000)
+    out = _bound(q, available_cash_paise=62_000)
+    assert out.price.status == "HIGH_PRICE_ALERT" and out.price.sample_size == 9  # not itself
+    assert out.budget.cash_status == "SHORTFALL"  # Rs 640 paid out, not the Rs 600 counter total
+    assert out.evidence.quote_id == "q-1" and out.evidence.quote_sha256 == "c" * 64
+    assert out.evidence.farmer_reported == ("recorded_quote", "available_cash_paise")
+    end_of_day = q.valid_until
+    assert end_of_day is not None and out.expires_at == end_of_day  # valid through 20 July IST
+    assert "quote:QUOTE_EXPIRED" not in out.decision.reasons
+
+    stale = _bound(q, at=end_of_day)
+    assert "INSUFFICIENT_EVIDENCE" in stale.decision.results
+    assert "quote:QUOTE_EXPIRED" in stale.decision.reasons and not stale.decision.approvable
+    assert stale.expires_at == end_of_day  # already expired, never extended
+
+    # The shop phoned back with a new price later the same day: the old quote no longer stands.
+    newer = _quote("q-2", price_per_pack_paise=28_000)
+    assert superseded_by(q, [q, newer], NOW) == "q-2"
+    assert superseded_by(newer, [q, newer], NOW) is None
+    other_shop = _quote("q-3", supplier_name="Syn Shop 3")
+    assert superseded_by(q, [q, other_shop], NOW) is None
+    replaced = _bound(q, later="q-2")
+    assert "quote:SUPERSEDED_BY:q-2" in replaced.decision.reasons
+    assert not replaced.decision.approvable
+
+    for restated in (dict(quoted_total_paise=50_000), dict(pack_count=1), dict(payment="CASH")):
+        with pytest.raises(PurchaseCheckRejected) as exc:
+            facts_from_quote(restated, q)
+        assert exc.value.code == "QUOTE_FACTS_CONFLICT"
+    no_reply = dict(
+        supplier_name="Syn Shop 4", product=dict(source="USER_SELECTED", product_id="syn-urea")
+    )
+    refused = build_quote(
+        QuoteIn.model_validate(
+            no_reply | dict(status="NO_RESPONSE", received_on=TODAY), strict=False
+        ),
+        _catalog(),
+        "q-4",
+        NOW,
+    )
+    with pytest.raises(PurchaseCheckRejected) as exc:
+        facts_from_quote({}, refused)
+    assert exc.value.code == "QUOTE_NOT_PRICED"
+    credit = _quote("q-5", payment="CREDIT", credit_days=90)
+    f = facts_from_quote({"target_id": "x"}, credit)
+    assert (f.payment, f.credit_days, f.quoted_total_paise) == ("CREDIT", 90, 53_300)

@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-08 F03 purchase check bound to a recorded quote (`CD-P04-12` VERIFIED_LOCAL); P04 exit review
+
+- `POST /purchase-checks` takes an optional `quote_id` (this farm's recorded quote; another farm's is 404). Product, pack, count, counter price and payment terms come from the stored quote, re-hashed on load; restating any of them is 422 `QUOTE_FACTS_CONFLICT`, a NO_RESPONSE/WITHDRAWN quote is 422 `QUOTE_NOT_PRICED`. Price uses the counter total against the pool with the quote itself excluded; budget/cash uses the paid-out total (delivery or own fetch cost included). An expired quote, or one the same shop has since re-quoted or withdrawn, gives INSUFFICIENT_EVIDENCE (`quote:QUOTE_EXPIRED` / `quote:SUPERSEDED_BY:<id>`), never approvable. Expiry is capped at the quote validity; evidence keeps quote id, sha and validity.
+- P04 exit review: every CD-P04 row and F01-T01..06, F07-T01..04, F11-T01..03, C02 are VERIFIED_LOCAL. Open: F03-T02 (OCR; needs P06 OCR pipeline) and F03-T05 gold test on annotated redacted real receipts/labels (no such set exists; not fabricated). P04 row stays IN_PROGRESS until those two have real evidence; nothing else in P04 is pending.
+- **Verified:** 417 unit/property, drill exit 0 (0 HTTP 500), lint, traceability. OpenAPI regenerated.
+- **Next:** F10 purchase preview (binds checked quotes; preview expiry; no order side effects).
+
 ## 2026-12-08 F01 season schedule API (`CD-P04-11`) and F07-T04 prediction log (VERIFIED_LOCAL)
 
 - `GET /seasons/{id}/schedule?consent_id&observed_stage` (farm_records or margin_analysis consent with `crop`). Only APPROVED, hash-intact crop profiles produce windows; the repository paddy profile is still REVIEWED, so the live answer is UNKNOWN / UNAPPROVED_PROFILE (no invented calendar). A district season (`IN-AP.guntur`) uses its state profile, never another state's; `profile_region` says which. India date for "today"; closed season has no schedule; sowing outside the reviewed window and a sowing date ahead are flagged; a mistyped reported stage is refused (UNKNOWN_STAGE). Calendar only: `weather_adjusted=false`.

@@ -22,6 +22,7 @@ async def exercise_quotes(
     outsider: dict[str, str],
     operator: dict[str, str],
     farm: UUID,
+    season: str,
 ) -> None:
     r = await client.post(
         "/api/v1/consents",
@@ -151,6 +152,7 @@ async def exercise_quotes(
     newer = await recorded(quote("Syn Agro Kendra", price_per_pack_paise=26_500))
     stale = await compare(a)  # the shop has since given a new price
     assert stale.status_code == 409 and stale.json()["error"]["code"] == "QUOTE_NOT_COMPARABLE"
+    await check_bound_to_quotes(client, owner, outsider, farm, season, a, newer, e)
 
     revoked = await client.post(f"/api/v1/consents/{consent}/revoke", headers=owner)
     assert revoked.status_code == 200, revoked.text
@@ -168,3 +170,59 @@ async def exercise_quotes(
         except DBAPIError:
             continue
         raise AssertionError(f"accepted a forbidden write: {statement[:40]}")
+
+
+async def check_bound_to_quotes(
+    client: httpx.AsyncClient,
+    owner: dict[str, str],
+    outsider: dict[str, str],
+    farm: UUID,
+    season: str,
+    replaced: str,
+    current: str,
+    no_reply: str,
+) -> None:
+    """Purchase checks that name a recorded quote instead of restating it."""
+    r = await client.post(
+        "/api/v1/consents",
+        headers=owner,
+        json=dict(
+            farm_id=str(farm),
+            purpose="margin_analysis",
+            fields=["crop", "expenses"],
+            version=1,
+            expires_at=(datetime.now(UTC) + timedelta(hours=1)).isoformat(),
+        ),
+    )
+    assert r.status_code == 201, r.text
+    consent = str(r.json()["id"])
+
+    async def check(quote_id: str, hdr: dict[str, str] = owner, **facts: Any) -> httpx.Response:
+        return await client.post(
+            "/api/v1/purchase-checks",
+            headers=hdr | {"Idempotency-Key": str(uuid4())},
+            json=dict(season_id=season, consent_id=consent, quote_id=quote_id, facts=facts),
+        )
+
+    old = await check(replaced)
+    assert old.status_code == 201, old.text
+    out = old.json()["outcome"]
+    assert f"quote:SUPERSEDED_BY:{current}" in out["decision"]["reasons"]
+    assert out["decision"]["approvable"] is False and out["evidence"]["quote_id"] == replaced
+
+    now = await check(current, available_cash_paise=55_000)
+    assert now.status_code == 201, now.text
+    out = now.json()["outcome"]
+    assert out["evidence"]["quote_id"] == current and len(out["evidence"]["quote_sha256"]) == 64
+    assert not any(x.startswith("quote:") for x in out["decision"]["reasons"])
+    assert out["evidence"]["farmer_reported"] == ["recorded_quote", "available_cash_paise"]
+    # Rs 530 at the counter plus Rs 40 bus fare is Rs 570 paid out: more than the Rs 550 in hand.
+    assert out["budget"]["cash_status"] == "SHORTFALL", out["budget"]
+    assert now.json()["expires_at"] <= out["evidence"]["quote_valid_until"]
+
+    twice = await check(current, pack_count=3)
+    assert twice.json()["error"]["code"] == "QUOTE_FACTS_CONFLICT", twice.text
+    silent = await check(no_reply)
+    assert silent.json()["error"]["code"] == "QUOTE_NOT_PRICED", silent.text
+    assert (await check(str(uuid4()))).status_code == 404
+    assert (await check(current, outsider)).status_code == 404

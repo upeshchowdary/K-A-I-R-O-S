@@ -183,6 +183,19 @@ def _order(q: Quote) -> tuple[datetime, datetime, str]:
     return (q.received_at, q.recorded_at or q.received_at, q.quote_id)
 
 
+def superseded_by(q: Quote, others: list[Quote], as_of: datetime) -> str | None:
+    """The later quote, refusal or withdrawal from the same shop for the same product, if any."""
+    later = [
+        o
+        for o in others
+        if o.quote_id != q.quote_id
+        and (o.supplier_id, o.product_id) == (q.supplier_id, q.product_id)
+        and o.received_at <= as_of
+        and _order(o) > _order(q)
+    ]
+    return max(later, key=_order).quote_id if later else None
+
+
 def compare_quotes(
     product_id: str, quotes: list[Quote], as_of: datetime, basis: RankBasis | None = None
 ) -> QuoteComparison:
