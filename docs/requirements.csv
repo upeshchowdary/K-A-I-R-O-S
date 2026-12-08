@@ -87,7 +87,7 @@ F06-T03,Post-treatment leakage check and causal reviewer gate,MASTER_SPEC.md#§8
 F07-T01,Actual net margin exclusions and cost reversal parity,MASTER_SPEC.md#§8-F07,src/farmmargin/domain/outcomes/margin.py;src/farmmargin/domain/farm/ledger.py;src/farmmargin/core/money/,tests/unit/test_outcomes_margin.py;tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 F07-T02,Direct vs estimated savings and no double attribution,MASTER_SPEC.md#§8-F07,src/farmmargin/domain/outcomes/savings.py,tests/unit/test_outcomes_margin.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 F07-T03,Duplicate callback refund reversal and incomplete ledger flag,MASTER_SPEC.md#§8-F07,src/farmmargin/domain/outcomes/margin.py;src/farmmargin/domain/outcomes/drafts.py;src/farmmargin/domain/farm/ledger.py,tests/unit/test_outcomes_margin.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
-F07-T04,Prediction vs outcome logging without overwriting history,MASTER_SPEC.md#§8-F07,planned:src/farmmargin/domain/outcomes/,,,NOT_STARTED
+F07-T04,Prediction vs outcome logging without overwriting history,MASTER_SPEC.md#§8-F07,src/farmmargin/domain/outcomes/predictions.py,tests/unit/test_prediction_log.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 F08-T01,Coherent harvest weights and missing demand insufficiency,MASTER_SPEC.md#§8-F08,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED
 F08-T02,Arrival pressure ratio zero denominator and boundary lag,MASTER_SPEC.md#§8-F08,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED
 F08-T03,Regional holdout calibration and private field suppression,MASTER_SPEC.md#§8-F08,planned:src/farmmargin/intelligence/ml/oversupply/,,,NOT_STARTED

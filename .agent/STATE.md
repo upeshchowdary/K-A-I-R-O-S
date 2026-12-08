@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-08 F01 season schedule API (`CD-P04-11`) and F07-T04 prediction log (VERIFIED_LOCAL)
+
+- `GET /seasons/{id}/schedule?consent_id&observed_stage` (farm_records or margin_analysis consent with `crop`). Only APPROVED, hash-intact crop profiles produce windows; the repository paddy profile is still REVIEWED, so the live answer is UNKNOWN / UNAPPROVED_PROFILE (no invented calendar). A district season (`IN-AP.guntur`) uses its state profile, never another state's; `profile_region` says which. India date for "today"; closed season has no schedule; sowing outside the reviewed window and a sowing date ahead are flagged; a mistyped reported stage is refused (UNKNOWN_STAGE). Calendar only: `weather_adjusted=false`.
+- `domain/outcomes/predictions.py` (F07-T04): frozen predictions (re-issue with other content is a conflict), outcomes append checks with signed misses; gross vs saleable never compared; outside horizon or known before the prediction is NOT_COMPARABLE; VERIFIED needs evidence and is the only `attribution_verified`; current check = comparable, then VERIFIED, then latest; consent gate (`margin_analysis`), every read logged; erasure drops values and keeps a verifiable hash chain.
+- Known limits: paddy day 0 is "sowing/transplanting" in the profile (nursery vs transplant date ambiguity stays until an approved profile states it); the prediction log has no persistence/API until the first real producer (P05 models).
+- **Verified:** 416 unit/property, drill exit 0 (0 HTTP 500), lint, traceability. Commits 8c4c535 (schedule) and the F07-T04 commit.
+- **Next:** P04 exit review (all P04 rows), then the purchase check referencing a recorded quote id, then F10 purchase preview.
+
 ## 2026-12-08 F11 reviewed scheme rules + farmer scheme screening API (`CD-P04-10` VERIFIED_LOCAL)
 
 - Reference log kind `SCHEME_RULE` (`/admin/scheme-rules/revisions|reviews`): operator or reviewer drafts, a different person (agronomist reviewer) publishes with a review expiry of at most 366 days; withdraw ends it. Publishing is refused when the rule's own boundary truth table fails or the effective window overlaps another live version of the scheme in the same geography. A wrong rule is corrected by re-drafting the same `scheme_id|version` key. The stored document is the reviewer's JSON (units as written); the AST and hash are rebuilt on every load.
