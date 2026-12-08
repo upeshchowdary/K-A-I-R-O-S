@@ -1226,6 +1226,122 @@
         }
       }
     },
+    "/api/v1/admin/scheme-rules/revisions": {
+      "post": {
+        "tags": [
+          "reference-review"
+        ],
+        "summary": "Draft Scheme Rule",
+        "operationId": "draft_scheme_rule_api_v1_admin_scheme_rules_revisions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/scheme-rules/reviews": {
+      "post": {
+        "tags": [
+          "reference-review"
+        ],
+        "summary": "Review Scheme Rule",
+        "operationId": "review_scheme_rule_api_v1_admin_scheme_rules_reviews_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchase-checks": {
       "post": {
         "tags": [
@@ -1825,6 +1941,196 @@
           }
         }
       }
+    },
+    "/api/v1/schemes": {
+      "get": {
+        "tags": [
+          "schemes"
+        ],
+        "summary": "List Schemes",
+        "operationId": "list_schemes_api_v1_schemes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^IN-[A-Z]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "en",
+                "te",
+                "hi"
+              ],
+              "type": "string",
+              "default": "en",
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchemeSummary"
+                  },
+                  "title": "Response List Schemes Api V1 Schemes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/schemes/{scheme_id}/eligibility-checks": {
+      "post": {
+        "tags": [
+          "schemes"
+        ],
+        "summary": "Check Scheme",
+        "operationId": "check_scheme_api_v1_schemes__scheme_id__eligibility_checks_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scheme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+              "title": "Scheme Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreeningIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreeningOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/eligibility-checks/{check_id}": {
+      "get": {
+        "tags": [
+          "schemes"
+        ],
+        "summary": "Get Screening",
+        "operationId": "get_screening_api_v1_eligibility_checks__check_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "check_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Check Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreeningOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2249,7 +2555,8 @@
             "enum": [
               "farm_records",
               "margin_analysis",
-              "price_benchmark"
+              "price_benchmark",
+              "scheme_eligibility"
             ],
             "title": "Purpose"
           },
@@ -2261,7 +2568,8 @@
                 "crop",
                 "expenses",
                 "sales",
-                "prices"
+                "prices",
+                "eligibility_facts"
               ]
             },
             "type": "array",
@@ -2687,6 +2995,91 @@
           "review_ref"
         ],
         "title": "EvidenceInfo"
+      },
+      "FactValue": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "FARMER_CONFIRMED",
+              "REPORTED",
+              "INFERRED"
+            ],
+            "title": "Provenance"
+          },
+          "source_ref": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Source Ref"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "provenance",
+          "source_ref",
+          "observed_at"
+        ],
+        "title": "FactValue",
+        "description": "A farm fact with provenance. ``value=None`` means the farmer confirmed 'none'."
       },
       "FeatureCapability": {
         "properties": {
@@ -4662,7 +5055,8 @@
             "type": "string",
             "enum": [
               "CATALOG_PRODUCT",
-              "LABEL_RULE"
+              "LABEL_RULE",
+              "SCHEME_RULE"
             ],
             "title": "Kind"
           },
@@ -4756,6 +5150,385 @@
           "reason"
         ],
         "title": "RuleCheck"
+      },
+      "SchemeEligibility": {
+        "properties": {
+          "scheme_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Scheme Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Tenant Id"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "LIKELY_ELIGIBLE_BY_RULES",
+              "NOT_ELIGIBLE_BY_RULES",
+              "UNKNOWN"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "rule_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Sha256"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/TraceStep"
+            },
+            "type": "array",
+            "title": "Trace",
+            "default": []
+          },
+          "ask_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ask For",
+            "default": []
+          },
+          "ask_sensitive": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ask Sensitive",
+            "default": []
+          },
+          "unknown_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Unknown Reasons"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceClause"
+            },
+            "type": "array",
+            "title": "Sources",
+            "default": []
+          },
+          "application_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Url"
+          },
+          "disclaimer": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Disclaimer",
+            "default": "Rule-based screening only; the issuing authority's decision is final. No benefit is promised."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scheme_id",
+          "tenant_id",
+          "outcome",
+          "reason",
+          "as_of"
+        ],
+        "title": "SchemeEligibility"
+      },
+      "SchemeSummary": {
+        "properties": {
+          "scheme_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Scheme Id"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "geography": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Geography"
+          },
+          "effective_from": {
+            "type": "string",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "review_current": {
+            "type": "boolean",
+            "title": "Review Current"
+          },
+          "criteria": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Criteria"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceClause"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "application_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scheme_id",
+          "version",
+          "title",
+          "geography",
+          "effective_from",
+          "effective_to",
+          "review_current",
+          "criteria",
+          "sources",
+          "application_url"
+        ],
+        "title": "SchemeSummary"
+      },
+      "ScreeningIn": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "te",
+              "hi"
+            ],
+            "title": "Language",
+            "default": "en"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/StatedFact"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Facts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "farm_id",
+          "consent_id",
+          "facts"
+        ],
+        "title": "ScreeningIn"
+      },
+      "ScreeningOut": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ScreeningRecord"
+          },
+          "rule_still_current": {
+            "type": "boolean",
+            "title": "Rule Still Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "farm_id",
+          "record",
+          "rule_still_current"
+        ],
+        "title": "ScreeningOut"
+      },
+      "ScreeningRecord": {
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Check Id"
+          },
+          "scheme_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Scheme Id"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Region"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "te",
+              "hi"
+            ],
+            "title": "Language"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "criteria": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criteria"
+          },
+          "facts_used": {
+            "items": {
+              "$ref": "#/components/schemas/FactValue"
+            },
+            "type": "array",
+            "title": "Facts Used"
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/SchemeEligibility"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "check_id",
+          "scheme_id",
+          "region",
+          "language",
+          "title",
+          "criteria",
+          "facts_used",
+          "eligibility",
+          "checked_at"
+        ],
+        "title": "ScreeningRecord"
       },
       "SeasonCashflow": {
         "properties": {
@@ -5273,6 +6046,101 @@
         "title": "SnapshotOut",
         "description": "Farm records as the system knew them at `as_of`.\n\n`as_of` selects what had been recorded by that instant, not what happened by then: a July bill\nfirst entered in August is absent from a 31 July view. Sections the consent does not cover are\nnull and listed in `withheld`, never shown as empty."
       },
+      "SourceClause": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "authority": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Authority"
+          },
+          "document_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Document Sha256"
+          },
+          "section": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Section"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Language"
+          },
+          "clause_text": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Clause Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url",
+          "authority",
+          "document_sha256",
+          "section",
+          "language",
+          "clause_text"
+        ],
+        "title": "SourceClause"
+      },
+      "StatedFact": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "StatedFact",
+        "description": "What the farmer says. Decimals and dates are strings (\"2.5\", \"2024-06-01\")."
+      },
       "StockCount": {
         "properties": {
           "count_id": {
@@ -5392,6 +6260,40 @@
           "fulfilment"
         ],
         "title": "StoredQuoteView"
+      },
+      "TraceStep": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "op": {
+            "type": "string",
+            "title": "Op"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "TRUE",
+              "FALSE",
+              "UNKNOWN"
+            ],
+            "title": "Result"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "op",
+          "result"
+        ],
+        "title": "TraceStep"
       },
       "Uploaded": {
         "properties": {

@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Annotated, Literal
@@ -153,6 +153,8 @@ def _canonical(value: object) -> object:
         return str(value)
     if isinstance(value, datetime):
         return to_utc(value).isoformat(timespec="microseconds").replace("+00:00", "Z")
+    if isinstance(value, date):  # a calendar date, e.g. a scheme's effective date
+        return value.isoformat()
     if isinstance(value, dict):
         if not all(isinstance(k, str) for k in value):
             raise ValueError("Canonical object keys must be strings")

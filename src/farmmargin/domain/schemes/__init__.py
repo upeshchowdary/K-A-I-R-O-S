@@ -4,9 +4,16 @@ from pathlib import Path
 
 import yaml
 
-from farmmargin.domain.schemes.evaluate import Evaluation, FactValue, TraceStep, evaluate_rule
+from farmmargin.domain.schemes.evaluate import (
+    Evaluation,
+    FactValue,
+    TraceStep,
+    coerce_fact,
+    evaluate_rule,
+)
 from farmmargin.domain.schemes.registry import (
     OFFICIAL_DOMAINS,
+    BoundaryCase,
     EligibilityCache,
     SchemeEligibility,
     SchemeRegistry,
@@ -37,6 +44,7 @@ def load_fact_catalog(path: Path) -> FactCatalog:
 __all__ = [
     "NEGATION_MARKER",
     "OFFICIAL_DOMAINS",
+    "BoundaryCase",
     "EligibilityCache",
     "Evaluation",
     "FactCatalog",
@@ -49,6 +57,7 @@ __all__ = [
     "TraceStep",
     "build_version",
     "check_eligibility",
+    "coerce_fact",
     "evaluate_rule",
     "load_fact_catalog",
     "parse_rule",

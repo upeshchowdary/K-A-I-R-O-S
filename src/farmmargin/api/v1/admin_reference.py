@@ -1,4 +1,5 @@
-"""Restricted F03 reference review: catalog products and label rule versions (`/admin/...`).
+"""Restricted reference review (`/admin/...`): F03 catalog products and label rule versions, F11
+scheme rule versions.
 
 Authors (operator, agronomist reviewer) post drafts; a different agronomist reviewer approves or
 publishes the latest draft, or ends a live entry. Every call needs an `Idempotency-Key`: a retry
@@ -186,3 +187,17 @@ async def review_label_rule(
     body: ReviewIn, ctx: Authorized, clock: Now, idempotency_key: IdemKey, response: Response
 ) -> RevisionOut:
     return await _write(ctx, clock, "LABEL_RULE", idempotency_key, body, response)
+
+
+@router.post("/scheme-rules/revisions", status_code=201)
+async def draft_scheme_rule(
+    body: DraftIn, ctx: Authorized, clock: Now, idempotency_key: IdemKey, response: Response
+) -> RevisionOut:
+    return await _write(ctx, clock, "SCHEME_RULE", idempotency_key, body, response)
+
+
+@router.post("/scheme-rules/reviews", status_code=201)
+async def review_scheme_rule(
+    body: ReviewIn, ctx: Authorized, clock: Now, idempotency_key: IdemKey, response: Response
+) -> RevisionOut:
+    return await _write(ctx, clock, "SCHEME_RULE", idempotency_key, body, response)

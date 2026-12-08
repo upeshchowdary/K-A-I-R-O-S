@@ -125,6 +125,7 @@ def _version(ver: str, cutoff: str, start: str, end: str | None, **over: Any) ->
     return {
         "scheme_id": "synthetic-toy",
         "version": ver,
+        "titles": {"en": "Synthetic toy scheme", "te": "కృత్రిమ పరీక్ష పథకం"},
         "geography": ["IN-AP"],
         "effective_from": start,
         "effective_to": end,

@@ -12,9 +12,17 @@ from urllib.parse import parse_qsl, urlsplit
 
 from pydantic import Field, model_validator
 
+from farmmargin.core.clock import local_india_date
 from farmmargin.core.contracts import NonEmpty, UTCInstant, canonical_hash
 from farmmargin.core.numeric import StrictModel
-from farmmargin.domain.schemes.evaluate import Evaluation, FactValue, TraceStep, evaluate_rule
+from farmmargin.domain.schemes.evaluate import (
+    Evaluation,
+    FactValue,
+    TraceStep,
+    Tri,
+    coerce_fact,
+    evaluate_rule,
+)
 from farmmargin.domain.schemes.rules import FactCatalog, parse_rule, rule_facts, rule_sha256
 
 OFFICIAL_DOMAINS: frozenset[str] = frozenset(
@@ -61,9 +69,18 @@ class SourceClause(StrictModel):
         return self
 
 
+class BoundaryCase(StrictModel):
+    """One reviewer truth-table row: these facts at this instant must give this result."""
+
+    facts: tuple[FactValue, ...]
+    as_of: UTCInstant
+    expect: Tri
+
+
 class SchemeRuleVersion(StrictModel):
-    scheme_id: NonEmpty
-    version: NonEmpty
+    scheme_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,63}$")  # used in URLs and ref keys
+    version: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
+    titles: dict[Literal["en", "te", "hi"], NonEmpty]  # official scheme name per language
     geography: frozenset[str] = Field(min_length=1)  # e.g. {"IN"} or {"IN-AP"}
     effective_from: date
     effective_to: date | None = None  # exclusive
@@ -75,10 +92,12 @@ class SchemeRuleVersion(StrictModel):
     rule: Any
     rule_sha256: str
     application_url: NonEmpty | None = None
-    boundary_tests: tuple[dict[str, Any], ...] = ()
+    boundary_tests: tuple[BoundaryCase, ...] = ()
 
     @model_validator(mode="after")
     def coherent(self) -> "SchemeRuleVersion":
+        if "en" not in self.titles:
+            raise ValueError("Every scheme needs its English official name")
         if self.effective_to is not None and self.effective_to <= self.effective_from:
             raise ValueError("effective_to must be after effective_from")
         if self.status == "PUBLISHED" and not (
@@ -114,7 +133,14 @@ def build_version(raw: dict[str, Any], catalog: FactCatalog) -> SchemeRuleVersio
         if isinstance(raw.get(k), str):
             data[k] = datetime.fromisoformat(raw[k])
     data["sources"] = tuple(SourceClause(**s) for s in raw["sources"])
-    data["boundary_tests"] = tuple(raw.get("boundary_tests", ()))
+    data["boundary_tests"] = tuple(
+        BoundaryCase(
+            facts=tuple(coerce_fact(f, catalog) for f in case["facts"]),
+            as_of=datetime.fromisoformat(a) if isinstance(a := case["as_of"], str) else a,
+            expect=case["expect"],
+        )
+        for case in raw.get("boundary_tests", ())
+    )
     return SchemeRuleVersion(**data)
 
 
@@ -153,11 +179,10 @@ def _overlap(a: SchemeRuleVersion, b: SchemeRuleVersion) -> bool:
 def _run_boundary_tests(v: SchemeRuleVersion, catalog: FactCatalog) -> None:
     """Reviewer truth table: each case {facts: [...], as_of, expect} must match exactly."""
     for case in v.boundary_tests:
-        facts = [FactValue(**f) for f in case["facts"]]
-        got = evaluate_rule(v.rule, facts, catalog, as_of=case["as_of"]).result
-        if got != case["expect"]:
+        got = evaluate_rule(v.rule, list(case.facts), catalog, as_of=case.as_of).result
+        if got != case.expect:
             raise ValueError(
-                f"Boundary test failed for {v.scheme_id}@{v.version}: {got} != {case['expect']}"
+                f"Boundary test failed for {v.scheme_id}@{v.version}: {got} != {case.expect}"
             )
 
 
@@ -195,7 +220,7 @@ def check_eligibility(
     facts: list[FactValue],
     as_of: datetime,
 ) -> SchemeEligibility:
-    v = registry.select(scheme_id, as_of.date(), region)
+    v = registry.select(scheme_id, local_india_date(as_of), region)  # scheme dates are IST dates
     if v is None:
         return SchemeEligibility(
             scheme_id=scheme_id,
@@ -261,7 +286,7 @@ class EligibilityCache:
         facts: list[FactValue],
         as_of: datetime,
     ) -> tuple[SchemeEligibility, bool]:
-        v = registry.select(scheme_id, as_of.date(), region)
+        v = registry.select(scheme_id, local_india_date(as_of), region)
         key = self._key(
             tenant_id,
             scheme_id,

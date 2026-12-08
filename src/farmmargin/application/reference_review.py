@@ -1,4 +1,5 @@
-"""F03 reference data review: catalog products and label rule versions (P04 maker-checker).
+"""Reference data review (P04 maker-checker): F03 catalog products and label rule versions, F11
+scheme rule versions.
 
 Every change is an appended revision; nothing is edited in place.
 - An author (operator or agronomist reviewer) posts a DRAFT. A draft never affects live checks, so
@@ -6,19 +7,24 @@ Every change is an appended revision; nothing is edited in place.
 - A different agronomist reviewer approves (catalog) or publishes (label) exactly the latest draft.
   The reviewer cannot change its content; the server stamps reviewer and review time. Self-review
   is refused here and again by the database trigger.
-- A label review expires within MAX_REVIEW_VALIDITY; after that, checks return REVIEW_REQUIRED.
+- A label or scheme rule review expires within MAX_REVIEW_VALIDITY; after that, checks return
+  REVIEW_REQUIRED (labels) or UNKNOWN / RULE_REVIEW_STALE (schemes).
 - Retiring a product or withdrawing a label fails closed (later checks cannot use it), so any
   reviewer may do it without a second person.
 - A review is refused when the resulting live set would be incoherent: one GTIN or registration
-  on two live products, or overlapping published label windows for one registration.
+  on two live products, overlapping published label windows for one registration, overlapping
+  effective windows for one scheme and geography, or a scheme rule failing its own truth table.
 - Live = per key, the latest APPROVE/RETIRE/PUBLISH/WITHDRAW revision. Retired products are not
   loaded, so their identifiers no longer match anything (unknown identity, never approvable).
 
-Known limit: label source hashes are reviewer-asserted; linking them to ingested official documents
-waits for label-document ingestion.
+Known limits: label and scheme source hashes are reviewer-asserted; linking them to ingested
+official documents waits for document ingestion. Scheme rules are reviewed by the agronomist
+reviewer role until a separate scheme-policy reviewer role exists. A scheme rule's document is the
+reviewer's rule JSON as written (units included); its AST and hash are rebuilt on every load.
 """
 
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import Field
@@ -31,8 +37,17 @@ from farmmargin.domain.procurement.catalog import (
     normalize_registration,
 )
 from farmmargin.domain.procurement.labels import LabelRuleRegistry, LabelRuleVersion
+from farmmargin.domain.schemes import (
+    SchemeRegistry,
+    SchemeRuleVersion,
+    build_version,
+    load_fact_catalog,
+)
 
-RefKind = Literal["CATALOG_PRODUCT", "LABEL_RULE"]
+SCHEME_FACTS = load_fact_catalog(
+    Path(__file__).resolve().parents[3] / "data/reference/schemes/fact_catalog.yaml"
+)
+RefKind = Literal["CATALOG_PRODUCT", "LABEL_RULE", "SCHEME_RULE"]
 RefAction = Literal["DRAFT", "APPROVE", "RETIRE", "PUBLISH", "WITHDRAW"]
 AUTHOR_ROLES = frozenset({"operator", "agronomist_reviewer"})
 REVIEWER_ROLES = frozenset({"agronomist_reviewer"})
@@ -41,7 +56,10 @@ LIVE_ACTIONS = frozenset({"APPROVE", "RETIRE", "PUBLISH", "WITHDRAW"})
 _REVIEW_STATUS: dict[str, dict[str, str]] = {
     "CATALOG_PRODUCT": {"APPROVE": "APPROVED", "RETIRE": "RETIRED"},
     "LABEL_RULE": {"PUBLISH": "PUBLISHED", "WITHDRAW": "WITHDRAWN"},
+    "SCHEME_RULE": {"PUBLISH": "PUBLISHED", "WITHDRAW": "WITHDRAWN"},
 }
+_EXPIRING = frozenset({"LABEL_RULE", "SCHEME_RULE"})
+Reference = CatalogProduct | LabelRuleVersion | SchemeRuleVersion
 _ENDING = frozenset({"RETIRE", "WITHDRAW"})
 
 
@@ -63,19 +81,31 @@ class ReviewRejected(ValueError):
         self.status = status
 
 
-def parse(kind: str, document: dict[str, Any]) -> CatalogProduct | LabelRuleVersion:
+def parse(kind: str, document: dict[str, Any]) -> Reference:
     try:
         if kind == "CATALOG_PRODUCT":
             return CatalogProduct.model_validate_json(canonical_json(document))
+        if kind == "SCHEME_RULE":
+            if "rule_sha256" in document:
+                raise ValueError("rule_sha256 is computed, not supplied")
+            return build_version(document, SCHEME_FACTS)
         return LabelRuleVersion.model_validate_json(canonical_json(document))
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, KeyError, ArithmeticError) as exc:
         raise ReviewRejected("INVALID_REFERENCE", str(exc)[:300]) from None
 
 
-def ref_key(doc: CatalogProduct | LabelRuleVersion) -> str:
+def ref_key(doc: Reference) -> str:
     if isinstance(doc, CatalogProduct):
         return doc.product_id
+    if isinstance(doc, SchemeRuleVersion):
+        return f"{doc.scheme_id}|{doc.version}"
     return f"{normalize_registration(doc.registration_no)}|{doc.label_version}"
+
+
+def _stored(kind: str, doc: Reference, document: dict[str, Any]) -> dict[str, Any]:
+    """Catalog and label documents are stored normalised; a scheme rule keeps the reviewer's JSON
+    (units as written), since its typed AST holds canonical values that do not parse back."""
+    return document if kind == "SCHEME_RULE" else doc.model_dump(mode="json")
 
 
 def document_sha256(document: dict[str, Any]) -> str:
@@ -106,6 +136,14 @@ def build_label_registry(rows: list[ReferenceRow]) -> LabelRuleRegistry:
     )
 
 
+def build_scheme_registry(rows: list[ReferenceRow]) -> SchemeRegistry:
+    """Published and withdrawn scheme versions; overlap and truth tables are re-checked."""
+    return SchemeRegistry(
+        SCHEME_FACTS,
+        [build_version(r.document, SCHEME_FACTS) for r in live_documents(rows).values()],
+    )
+
+
 def _history(rows: list[ReferenceRow], key: str) -> list[ReferenceRow]:
     mine = sorted((r for r in rows if r.ref_key == key), key=lambda r: r.revision)
     if [r.revision for r in mine] != list(range(1, len(mine) + 1)):
@@ -124,12 +162,12 @@ def check_draft(
     doc = parse(kind, document)
     if doc.status != "DRAFT" or doc.reviewed_by is not None or doc.reviewed_at is not None:
         raise ReviewRejected("DRAFT_ONLY", "Drafts carry status DRAFT and no review fields")
-    if isinstance(doc, LabelRuleVersion) and doc.review_valid_until is not None:
+    if not isinstance(doc, CatalogProduct) and doc.review_valid_until is not None:
         raise ReviewRejected("DRAFT_ONLY", "Review expiry is set by the reviewer")
     key = ref_key(doc)
     if len(_history(rows, key)) != expected:
         raise ReviewRejected("REVISION_CONFLICT", "expected_revision is not the latest", 409)
-    return key, doc.model_dump(mode="json")
+    return key, _stored(kind, doc, document)
 
 
 def check_review(
@@ -169,7 +207,7 @@ def check_review(
             "reviewed_by": actor,
             "reviewed_at": now.isoformat(),
         }
-        if kind == "LABEL_RULE":
+        if kind in _EXPIRING:
             if review_valid_until is None or not (
                 now < review_valid_until <= now + MAX_REVIEW_VALIDITY
             ):
@@ -185,13 +223,15 @@ def check_review(
         revision=len(history) + 1,
         action=action,
         reviews_revision=revision,
-        document=doc.model_dump(mode="json"),
+        document=_stored(kind, doc, document),
         actor_id=actor,
         recorded_at=now,
     )
     try:
         if kind == "CATALOG_PRODUCT":
             build_catalog([*after, candidate])
+        elif kind == "SCHEME_RULE":
+            build_scheme_registry([*after, candidate])
         else:
             build_label_registry([*after, candidate])
     except ValueError as exc:

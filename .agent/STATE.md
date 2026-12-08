@@ -1,5 +1,19 @@
 # Agent State
 
+## 2026-12-08 F11 reviewed scheme rules + farmer scheme screening API (`CD-P04-10` VERIFIED_LOCAL)
+
+- Reference log kind `SCHEME_RULE` (`/admin/scheme-rules/revisions|reviews`): operator or reviewer drafts, a different person (agronomist reviewer) publishes with a review expiry of at most 366 days; withdraw ends it. Publishing is refused when the rule's own boundary truth table fails or the effective window overlaps another live version of the scheme in the same geography. A wrong rule is corrected by re-drafting the same `scheme_id|version` key. The stored document is the reviewer's JSON (units as written); the AST and hash are rebuilt on every load.
+- Domain: `SchemeRuleVersion` gains a URL-safe `scheme_id`, version pattern and `titles` (en required, te/hi). Boundary cases are typed (`BoundaryCase`). New `coerce_fact` types JSON facts by the fact catalog (a decimal stays a decimal, an area needs a convertible unit such as acre or cent; floats, negatives and unknown units are refused). Version selection uses the India date (a 1 April amendment applies from 00:00 IST, not 05:30).
+- Farmer API: `GET /schemes?state=IN-AP&language=te` (discovery with official clauses, link and rule text in the language), `POST /schemes/{id}/eligibility-checks`, `GET /eligibility-checks/{id}`. Consent purpose `scheme_eligibility` (field `eligibility_facts`). Facts are stamped FARMER_CONFIRMED by the server (a client cannot claim VERIFIED). Region = `state_code` fact; without it a state-only scheme answers UNKNOWN / `STATE_NEEDED`. Only facts the selected rule reads (plus state) are stored. A read-back says `rule_still_current` (false after amendment, withdrawal or lapsed review).
+- Migration `017_scheme_eligibility`: kind/action check replaced; append-only, owner-only `eligibility_checks`.
+- Canonical encoding now accepts calendar dates (ISO); this was needed for audit hashes.
+- Known limits:
+  - No real scheme rules are published. Each needs an official source document hash, reviewer sign-off and truth tables.
+  - Scheme rules are reviewed by the agronomist reviewer role; there is no scheme-policy reviewer role.
+  - Facts are farmer-stated only; nothing is derived from the farm twin or verified land records.
+- **Verified:** 411 unit/property, 11 integration, 9 db, drill (0 HTTP 500), lint, traceability. OpenAPI regenerated.
+- **Next:** finish P04: an endpoint for the crop schedule, then F07-T04 (prediction vs outcome log, append-only).
+
 ## 2026-12-08 F03 tenant price pool for the purchase check price verdict (`CD-P04-09` VERIFIED_LOCAL)
 
 - New consent purpose `price_benchmark` (field `prices` only; `prices` is refused under other purposes): the farmer opts in to their recorded quotes joining the tenant's anonymous price pool.

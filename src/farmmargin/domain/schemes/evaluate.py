@@ -45,6 +45,65 @@ class FactValue(StrictModel):
     valid_until: UTCInstant | None = None
 
 
+def _instant(raw: Any) -> datetime:
+    v = datetime.fromisoformat(raw) if isinstance(raw, str) else raw
+    if not isinstance(v, datetime) or v.tzinfo is None:
+        raise ValueError("Instants must be timezone-aware")
+    return v
+
+
+def coerce_fact(raw: dict[str, Any], catalog: FactCatalog) -> FactValue:
+    """Type a JSON fact against the whitelist: a decimal stays a decimal, units must convert.
+
+    JSON cannot tell "2" (decimal) from "2" (text), so the catalog decides; floats are refused.
+    Every malformed input raises ValueError.
+    """
+    try:
+        return _coerce(raw, catalog)
+    except (ArithmeticError, KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(f"Invalid fact: {type(exc).__name__}") from None
+
+
+def _coerce(raw: dict[str, Any], catalog: FactCatalog) -> FactValue:
+    extra = set(raw) - {"name", "value", "unit", "provenance", "source_ref", "observed_at"}
+    if extra - {"valid_until"}:
+        raise ValueError(f"Unexpected fact keys {sorted(extra)}")
+    spec = catalog.spec(str(raw.get("name")))
+    v, unit = raw.get("value"), raw.get("unit")
+    if v is not None:
+        if spec.kind == "DECIMAL":
+            if isinstance(v, (bool, float)) or not isinstance(v, (str, int, Decimal)):
+                raise ValueError(f"{spec.name} needs a decimal string")
+            v = Decimal(str(v))
+            if not v.is_finite() or v < 0:
+                raise ValueError(f"{spec.name} must be a finite, non-negative number")
+        elif spec.kind == "BOOL" and not isinstance(v, bool):
+            raise ValueError(f"{spec.name} needs true or false")
+        elif spec.kind == "DATE":
+            v = date.fromisoformat(v) if isinstance(v, str) else v
+            if not isinstance(v, date) or isinstance(v, datetime):
+                raise ValueError(f"{spec.name} needs a date")
+        elif spec.kind == "TEXT" and (not isinstance(v, str) or not v.strip() or len(v) > 128):
+            raise ValueError(f"{spec.name} needs short text")
+    if spec.canonical_unit is not None and isinstance(v, Decimal):
+        if not isinstance(unit, str):
+            raise ValueError(f"{spec.name} needs a unit")
+        dim: Literal["area", "mass"] = "area" if spec.canonical_unit == "ha" else "mass"
+        normalize_quantity(v, unit, expected_dimension=dim)  # unknown or wrong-kind unit raises
+    elif unit is not None:
+        raise ValueError(f"{spec.name} takes no unit")
+    until = raw.get("valid_until")
+    return FactValue(
+        name=spec.name,
+        value=v,
+        unit=unit,
+        provenance=raw["provenance"],
+        source_ref=raw["source_ref"],
+        observed_at=_instant(raw["observed_at"]),
+        valid_until=None if until is None else _instant(until),
+    )
+
+
 class TraceStep(StrictModel):
     path: str
     op: str

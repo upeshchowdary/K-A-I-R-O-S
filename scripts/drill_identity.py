@@ -37,6 +37,7 @@ from scripts.price_pool_acceptance import exercise_price_pool
 from scripts.purchase_check_acceptance import exercise_purchase_checks
 from scripts.quote_acceptance import exercise_quotes
 from scripts.reference_acceptance import exercise_reference_review
+from scripts.scheme_acceptance import exercise_schemes
 
 
 async def exercise(url: URL) -> None:
@@ -256,6 +257,15 @@ async def exercise(url: URL) -> None:
                 farm,
             )
             await exercise_price_pool(client, engine, headers, issuer, tenant, owner, farm, season)
+            await exercise_schemes(
+                client,
+                engine,
+                owner,
+                headers("other", foreign),
+                headers("operator", operator),
+                headers("reviewer-a", rev_a),
+                farm,
+            )
             path = f"/api/v1/consents/{cid}/revoke"
             assert (await client.post(path, headers=headers("other", foreign))).status_code == 404
             first = await client.post(path, headers=owner)
@@ -291,10 +301,10 @@ async def exercise(url: URL) -> None:
                         "SELECT kind,count(*) FROM fm.audit_events WHERE kind LIKE 'CONSENT_%' GROUP BY kind ORDER BY kind"
                     )
                 ).all() == [
-                    ("CONSENT_GRANTED", 21),
-                    ("CONSENT_REVOKED", 5),
-                ]  # granted: drill, ledger 2, purchase, quotes, price pool 16;
-            # revoked: drill, ledger, plans, quotes, price pool
+                    ("CONSENT_GRANTED", 22),
+                    ("CONSENT_REVOKED", 6),
+                ]  # granted: drill, ledger 2, purchase, quotes, price pool 16, schemes;
+            # revoked: drill, ledger, plans, quotes, price pool, schemes
             assert isinstance(expired, UUID) and not await permit("sales", expired)
             engine.dispose()
 
