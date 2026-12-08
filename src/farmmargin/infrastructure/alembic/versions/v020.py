@@ -1,4 +1,4 @@
-﻿"""P06-T01 farm media: metadata of re-encoded farm images; the bytes live in the object store.
+"""P06-T01 farm media: metadata of re-encoded farm images; the bytes live in the object store.
 
 A row is never updated or deleted. It names its stored object only by SHA-256 (the object store
 derives the path from that hash; no file name is kept). It belongs to a season of the same farm
@@ -11,7 +11,7 @@ upload returns the first record. Erasing bytes after revocation is the retention
 from alembic import op
 
 revision = "020_farm_media"
-down_revision = "019_model_registry"  # coordinator: re-chain to 019 once it lands
+down_revision = "019_model_registry"
 
 SHA = "~ '^[0-9a-f]{64}$'"
 MEMBER = "nullif(current_setting('fm.member_id',true),'')::uuid"

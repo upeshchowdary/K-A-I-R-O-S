@@ -1,5 +1,16 @@
 # Agent State
 
+## 2026-12-08 P06-T01 secure farm image upload and quality gate (`CD-P06-01` VERIFIED_LOCAL)
+
+- `POST /seasons/{id}/media?consent_id&kind=CROP_PHOTO|RECEIPT|PRODUCT_LABEL` (raw body, Idempotency-Key), `GET /media/{id}`. Farmer only, own season, new consent purpose `farm_media` (field `photos`). Another farm is 404; revoked consent is 403 and hides stored records.
+- Security gate (`intelligence/multimodal/image_gate.py`, policy `fm-media-gate-2026-12`): format from magic bytes only (JPEG/PNG/WebP), only that decoder; 10 MiB / 20 MP checked before decode; corrupt, truncated, animated, 16-bit refused; orientation applied, RGB ICC to sRGB; re-encoded to a fresh JPEG and re-decoded to prove no EXIF/GPS/XMP/IPTC/ICC/comment/trailing data. The original is never stored; a filename (Content-Disposition) is refused.
+- Quality (not diagnosis): ACCEPTED or RETAKE (TOO_SMALL, BLURRY, UNDEREXPOSED, OVEREXPOSED) from exact integer Laplacian variance and histogram exposure on the stored bytes. RETAKE stores nothing.
+- Local content-addressed store (`OBJECT_STORE_ROOT/media/<sha[:2]>/<sha>`, atomic writes, re-hashed reads). Duplicates per farm by upload or stored hash return the first record. Migration `020_farm_media` (after `019_model_registry`): append-only, owner-only, visible only while its consent is active, ACCEPTED rows only. Settings `MEDIA_MAX_BYTES`, `MEDIA_MAX_PIXELS`.
+- New dependency: Pillow 13.0.0 (pip-audit clean).
+- Known limits: thresholds are uncalibrated candidates; no malware scanner (only re-encoded pixels are stored); decoding is in-process (2 concurrent, pixel cap first), no OS-level sandbox; HEIC/AVIF refused; CMYK converted without profile; files stay on disk after revocation until a retention/erasure job exists (shared by hash across farms, so it needs reference counting; failed inserts can leave orphans); no download endpoint, OCR or classifier; stored hash depends on the Pillow version.
+- **Verified:** 500 unit/property (23 new), 13 db/integration, drill exit 0 (0 HTTP 500), lint, traceability. OpenAPI regenerated.
+- **Next (all three parallel tracks merged):** media retention/erasure job with reference counting and orphan sweep; then F03-T02 OCR drafts on stored receipts/labels (P06), or an F03 quote -> M05 adapter and API. Real-data M01/M05 metrics stay blocked on authorized data.
+
 ## 2026-12-08 P05 model registry and model cards (`CD-P05-02` VERIFIED_LOCAL)
 
 - `intelligence/ml/registry/` (pure): `ModelCard` (uses, sources with licence and training rights, feature version, policy, paired backtest metrics by report hash, limits, subgroup notes, data_kind REAL|SYNTHETIC), SHA-256 card hash. `beats_baselines`: every baseline, every declared horizon, paired n >= min_paired (>= 30), no horizon worse than baseline x (1+tolerance, max 0.25), strictly better in total, unknown metric fails, optional coverage floor.
