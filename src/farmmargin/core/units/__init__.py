@@ -24,6 +24,7 @@ FACTORS: dict[str, tuple[Dimension, str, Decimal]] = {
     "m": ("length", "m", Decimal("1")),
     "cm": ("length", "m", Decimal("0.01")),
     "L": ("volume", "L", Decimal("1")),
+    "ml": ("volume", "L", Decimal("0.001")),  # pesticide bottles are sold in ml
     "m3": ("volume", "L", Decimal("1000")),
 }
 

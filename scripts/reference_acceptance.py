@@ -11,6 +11,8 @@ import httpx
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
+from farmmargin.core.contracts import canonical_hash
+
 
 def _pack(v: str) -> dict[str, Any]:
     return dict(
@@ -120,13 +122,18 @@ async def exercise_reference_review(
     redraft = """INSERT INTO fm.reference_revisions(tenant_id,id,kind,ref_key,revision,action,
         reviews_revision,document,document_sha256,request_sha256,idempotency_key,
         actor_membership_id,recorded_at) VALUES (:t,gen_random_uuid(),'LABEL_RULE',:k,:rev,:a,
-        :rr,'{}'::jsonb,repeat('c',64),repeat('c',64),:i,:m,now())"""
+        :rr,'{}'::jsonb,:sha,repeat('c',64),:i,:m,now())"""
+    empty = canonical_hash({})  # a well-formed row: only the trigger rules are under test
     with admin.begin() as t:
         t.execute(
-            text(redraft), dict(t=tenant, k=ref, rev=3, a="DRAFT", rr=None, i="drill-3", m=author)
+            text(redraft),
+            dict(t=tenant, k=ref, rev=3, a="DRAFT", rr=None, i="drill-3", m=author, sha=empty),
         )
     for statement, params in (
-        (redraft, dict(t=tenant, k=ref, rev=4, a="PUBLISH", rr=3, i="drill-4", m=author)),
+        (
+            redraft,
+            dict(t=tenant, k=ref, rev=4, a="PUBLISH", rr=3, i="drill-4", m=author, sha=empty),
+        ),
         ("UPDATE fm.reference_revisions SET action=action WHERE tenant_id=:t", dict(t=tenant)),
         ("DELETE FROM fm.reference_revisions WHERE tenant_id=:t", dict(t=tenant)),
     ):

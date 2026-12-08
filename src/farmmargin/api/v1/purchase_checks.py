@@ -1,0 +1,212 @@
+"""F03 purchase checks: `POST /purchase-checks`, `GET /purchase-checks/{id}`.
+
+Farmer only, on a season of a farm they own, under a consent covering the crop. The budget part
+also needs expense consent (margin_analysis), otherwise it is NOT_ASSESSED. Every POST needs an
+`Idempotency-Key`: a retry replays the stored check (200), another request under the same key is a
+409. The stored result is the answer given at that time; a later GET shows it with `expired` once
+its validity has passed. No order, cart or ledger entry is ever created here.
+"""
+
+from datetime import datetime
+from typing import Annotated, Any
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Depends, Header, Response
+from pydantic import BaseModel, ConfigDict, field_validator
+
+from farmmargin.api.deps import get_clock
+from farmmargin.api.v1.identity import Authorized, Context, denied
+from farmmargin.application.farm_ledger import MARGIN, RECORDS
+from farmmargin.application.purchase_check import (
+    PurchaseCheckOutcome,
+    PurchaseCheckRejected,
+    PurchaseFacts,
+    run_check,
+)
+from farmmargin.application.reference_review import build_catalog, build_label_registry
+from farmmargin.core.clock import Clock
+from farmmargin.core.contracts import canonical_hash, canonical_json
+from farmmargin.core.errors import AppError
+from farmmargin.domain.farm import ConsentGuard
+from farmmargin.infrastructure import farm_store, purchase_check_store, reference_store
+from farmmargin.infrastructure.consent import permits_processing
+
+router = APIRouter(prefix="/api/v1", tags=["purchase-checks"])
+FACTS_LIMIT = 16_384
+
+
+class PurchaseCheckIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    season_id: UUID
+    consent_id: UUID
+    facts: dict[str, Any]  # PurchaseFacts as JSON (decimals as strings, no floats)
+
+    @field_validator("facts")
+    @classmethod
+    def bounded(cls, v: dict[str, Any]) -> dict[str, Any]:
+        try:
+            size = len(canonical_json(v))
+        except (TypeError, ValueError):
+            raise ValueError("Facts must be canonical JSON without floats") from None
+        if size > FACTS_LIMIT:
+            raise ValueError("Facts too large")
+        return v
+
+
+class PurchaseCheckOut(BaseModel):
+    check_id: UUID
+    farm_id: UUID
+    season_id: UUID
+    created_at: datetime
+    expires_at: datetime
+    expired: bool
+    outcome: PurchaseCheckOutcome
+
+
+def _missing() -> AppError:
+    return AppError(code="NOT_FOUND", message="Record unavailable", status_code=404)
+
+
+def _out(check: purchase_check_store.StoredCheck, now: datetime) -> PurchaseCheckOut:
+    return PurchaseCheckOut(
+        check_id=check.check_id,
+        farm_id=check.farm_id,
+        season_id=check.season_id,
+        created_at=check.created_at,
+        expires_at=check.expires_at,
+        expired=now >= check.expires_at,
+        outcome=PurchaseCheckOutcome.model_validate_json(canonical_json(check.outcome)),
+    )
+
+
+async def _permits(
+    ctx: Context,
+    body: PurchaseCheckIn,
+    farm: UUID,
+    purposes: frozenset[str],
+    fields: frozenset[str],
+) -> bool:
+    for purpose in sorted(purposes):
+        if await permits_processing(
+            ctx.db,
+            consent_id=body.consent_id,
+            farm_id=farm,
+            purpose=purpose,
+            fields=fields,
+            version=1,
+        ):
+            return True
+    return False
+
+
+def _integrity() -> AppError:
+    return AppError(
+        code="REFERENCE_INTEGRITY", message="Stored record failed integrity check", status_code=500
+    )
+
+
+@router.post("/purchase-checks", status_code=201)
+async def create_purchase_check(
+    body: PurchaseCheckIn,
+    ctx: Authorized,
+    clock: Annotated[Clock, Depends(get_clock)],
+    idempotency_key: Annotated[UUID, Header()],
+    response: Response,
+) -> PurchaseCheckOut:
+    if ctx.member.role != "farmer":
+        raise denied()
+    try:
+        facts = PurchaseFacts.model_validate_json(canonical_json(body.facts))
+    except ValueError as exc:
+        raise AppError(
+            code="INVALID_PURCHASE_FACTS", message=str(exc)[:300], status_code=422
+        ) from None
+    farm = await farm_store.season_farm(ctx.db, body.season_id)
+    name = None if farm is None else await farm_store.owned_farm_name(ctx.db, farm, lock=False)
+    if farm is None or name is None:
+        raise _missing()
+    if not await _permits(ctx, body, farm, RECORDS, frozenset({"crop"})):
+        raise AppError(
+            code="CONSENT_REQUIRED",
+            message="Active consent for this data required",
+            status_code=403,
+        )
+    budget_consented = await _permits(ctx, body, farm, MARGIN, frozenset({"expenses"}))
+    key = str(idempotency_key)
+    request_sha = canonical_hash(body.model_dump(mode="json"))
+    now = clock.now_utc()
+    try:
+        prior = await purchase_check_store.by_idempotency(ctx.db, key)
+        if prior is not None:
+            if prior.request_sha256 != request_sha or prior.actor_id != ctx.member.membership_id:
+                raise AppError(
+                    code="IDEMPOTENCY_CONFLICT",
+                    message="Idempotency-Key reused with a different request",
+                    status_code=409,
+                )
+            response.status_code = 200
+            return _out(prior, now)
+        catalog = build_catalog(await reference_store.load(ctx.db, "CATALOG_PRODUCT"))
+        labels = build_label_registry(await reference_store.load(ctx.db, "LABEL_RULE"))
+    except (purchase_check_store.StoredCheckCorrupt, reference_store.StoredReferenceCorrupt):
+        raise _integrity() from None
+    try:
+        twin = await farm_store.load_twin(
+            ctx.db, ctx.member.tenant_id, farm, name, ConsentGuard(granted_purposes=frozenset())
+        )
+    except farm_store.StoredLogCorrupt:
+        raise AppError(
+            code="LEDGER_INTEGRITY", message="Farm log failed integrity check", status_code=500
+        ) from None
+    try:
+        outcome = run_check(
+            facts,
+            twin.snapshot(tenant_id=twin.tenant_id),
+            str(body.season_id),
+            catalog,
+            labels,
+            now,
+            budget_consented=budget_consented,
+        )
+    except PurchaseCheckRejected as exc:
+        raise AppError(code=exc.code, message=str(exc), status_code=422) from None
+    except ValueError as exc:  # e.g. a quoted total too small to price per unit
+        raise AppError(
+            code="INVALID_PURCHASE_FACTS", message=str(exc)[:300], status_code=422
+        ) from None
+    check = purchase_check_store.StoredCheck(
+        check_id=uuid4(),
+        farm_id=farm,
+        season_id=body.season_id,
+        actor_id=ctx.member.membership_id,
+        request_sha256=request_sha,
+        outcome=outcome.model_dump(mode="json"),
+        created_at=now,
+        expires_at=outcome.expires_at,
+    )
+    await purchase_check_store.insert(
+        ctx.db,
+        tenant=ctx.member.tenant_id,
+        check=check,
+        consent_id=body.consent_id,
+        request=body.model_dump(mode="json"),
+        idempotency_key=key,
+    )
+    out = _out(check, now)
+    await ctx.audit("PURCHASE_CHECK_RECORDED", out)
+    return out
+
+
+@router.get("/purchase-checks/{check_id}")
+async def get_purchase_check(
+    check_id: UUID, ctx: Authorized, clock: Annotated[Clock, Depends(get_clock)]
+) -> PurchaseCheckOut:
+    if ctx.member.role != "farmer":
+        raise denied()
+    try:
+        check = await purchase_check_store.get(ctx.db, check_id)
+    except purchase_check_store.StoredCheckCorrupt:
+        raise _integrity() from None
+    if check is None:  # another farmer's check is invisible (RLS), not forbidden
+        raise _missing()
+    return _out(check, clock.now_utc())

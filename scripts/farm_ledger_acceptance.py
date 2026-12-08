@@ -15,7 +15,9 @@ async def exercise_farm_ledger(
     owner: dict[str, str],
     outsider: dict[str, str],
     farm: UUID,
-) -> None:
+) -> tuple[str, str]:
+    """Returns (active season id, still-active farm_records consent id)."""
+
     async def consent(fields: list[str], purpose: str = "margin_analysis") -> str:
         r = await client.post(
             "/api/v1/consents",
@@ -194,3 +196,4 @@ async def exercise_farm_ledger(
     assert revoked.status_code == 200
     assert (await read("cashflow")).status_code == 403
     assert (await post("EXPENSE_POSTED", inputs, on="2025-07-10")).status_code == 403
+    return season, records

@@ -17,6 +17,7 @@ from farmmargin.api.v1.artifacts import router as artifact_router
 from farmmargin.api.v1.farms import router as farm_router
 from farmmargin.api.v1.identity import router as identity_router
 from farmmargin.api.v1.jobs import router as jobs_router
+from farmmargin.api.v1.purchase_checks import router as purchase_check_router
 from farmmargin.api.v1.router import api_v1_router
 from farmmargin.core.artifact_codec import ArtifactCodec
 from farmmargin.core.clock import Clock, SystemClock
@@ -129,4 +130,5 @@ def create_app(
     app.include_router(artifact_router)
     app.include_router(farm_router)
     app.include_router(reference_router)
+    app.include_router(purchase_check_router)
     return app

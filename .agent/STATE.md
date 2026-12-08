@@ -1,5 +1,22 @@
 # Agent State
 
+## 2026-12-08 F03 purchase checks `POST /purchase-checks`, `GET /purchase-checks/{id}` (`CD-P04-06` VERIFIED_LOCAL)
+
+- `application/purchase_check.py` runs the counter check from farmer-stated facts (identifiers, pack, pack count, all-in quoted total, cash, pest, stage, planned harvest, applications so far) + the farm twin + the live reviewed catalog and label rules:
+  - The crop comes from the registered season (a `crop_id` in the facts is refused); a closed season is 422 SEASON_CLOSED; a planned harvest before today or sowing is 422.
+  - Unstated facts stay UNKNOWN for the label rule that needs them (stage, PHI, application count), never zero. Farmer-stated facts are listed in `evidence.farmer_reported`.
+  - Pack must be a catalog pack size of the identified product; a 50 kg bag of a 45 kg product (short-weight or relabelled) gives REVIEW_REQUIRED `pack:PACK_SIZE_NOT_IN_CATALOG`. Units now include `ml` (pesticide bottles); `bag` without verified weight is refused.
+  - Need stays UNKNOWN (no approved-plan or inventory store yet), so nothing is approvable yet; label restrictions still block (BLOCKED_RESTRICTION).
+  - Price: delivered unit cost from the quoted total; no stored comparables, so INSUFFICIENT_EVIDENCE with sample 0, never a verdict. Name-only identity is not priced.
+  - Budget needs a quoted total and expense consent (margin_analysis), else NOT_ASSESSED with the reason; over budget asks for review and never reduces need.
+  - Result expires after 72 h or at the label review expiry, whichever is first; GET reports `expired`.
+- Migration `013_purchase_checks`: append-only, owner-only RLS (actor pinned), season must belong to the farm, DB checks that `primary_result`/`approvable` match the stored outcome and that a blocking result is never approvable. Idempotency-Key replay 200, reuse 409.
+- No order, cart or ledger entry is created (drill asserts farm_events unchanged).
+- Found in the drill: one tampered reference row makes every purchase check fail closed (500 REFERENCE_INTEGRITY); the reference drill's planted row now carries a valid hash.
+- Known limits: no approved crop-plan or inventory store (need always UNKNOWN); no price observation store; vendor not recorded; no alternatives offered; quotes (`/quotes`, compare) not yet exposed.
+- **Verified:** 392 unit/property, 11 integration, 9 db, drill (0 HTTP 500), lint, traceability. OpenAPI regenerated.
+- **Next:** `POST /quotes` + `/quotes/{id}/compare` (verified offers only, no invented prices), or an approved crop-plan/inventory store so need can be assessed.
+
 ## 2026-12-08 F03 reference review log: catalog + label rules (`CD-P04-05` VERIFIED_LOCAL)
 
 - Migration `012_reference_review`: `fm.reference_revisions` (kind CATALOG_PRODUCT or LABEL_RULE, per-key contiguous revisions, jsonb document + hash, request hash, Idempotency-Key, actor). Trigger: append-only, contiguous, and APPROVE/PUBLISH must review the immediately preceding DRAFT by a different member. Tenant RLS; the write check pins the actor to the bound member.

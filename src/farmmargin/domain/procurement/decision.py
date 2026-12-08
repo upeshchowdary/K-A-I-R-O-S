@@ -54,6 +54,7 @@ def decide(
     price: PriceAssessment | None,
     preview_valid: tuple[bool, str] | None = None,
     budget: BudgetCheck | None = None,
+    pack_listed: bool | None = None,
 ) -> PurchaseCheckResult:
     found: set[Result] = set()
     reasons: list[str] = []
@@ -78,7 +79,9 @@ def decide(
     elif need.flag == "EXCEEDS_NEED":
         found.add("REVIEW_REQUIRED")
         reasons.append("need:REQUEST_EXCEEDS_ADDITIONAL_NEED")
-    if price is not None:
+    if price is None:
+        reasons.append("price:NOT_ASSESSED")
+    else:
         if price.status == "HIGH_PRICE_ALERT":
             found.add("PRICE_ALERT")
         elif price.status == "LOW_PRICE_REVIEW":
@@ -91,6 +94,9 @@ def decide(
             found.add("REVIEW_REQUIRED")
         reasons += [f"budget:{budget.status}", f"cash:{budget.cash_status}"]
         reasons += [f"budget:{r}" for r in budget.reasons]
+    if pack_listed is False:  # short-weight, relabelled or unlisted pack: check before paying
+        found.add("REVIEW_REQUIRED")
+        reasons.append("pack:PACK_SIZE_NOT_IN_CATALOG")
     if preview_valid is not None and not preview_valid[0]:
         found.add("INSUFFICIENT_EVIDENCE")
         reasons.append(f"quote:{preview_valid[1]}")

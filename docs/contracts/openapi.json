@@ -1225,6 +1225,112 @@
           }
         }
       }
+    },
+    "/api/v1/purchase-checks": {
+      "post": {
+        "tags": [
+          "purchase-checks"
+        ],
+        "summary": "Create Purchase Check",
+        "operationId": "create_purchase_check_api_v1_purchase_checks_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseCheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-checks/{check_id}": {
+      "get": {
+        "tags": [
+          "purchase-checks"
+        ],
+        "summary": "Get Purchase Check",
+        "operationId": "get_purchase_check_api_v1_purchase_checks__check_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "check_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Check Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1274,6 +1380,87 @@
           "download_url"
         ],
         "title": "ArtifactInfo"
+      },
+      "BudgetCheck": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "WITHIN_BUDGET",
+              "OVER_BUDGET",
+              "NOT_ASSESSED"
+            ],
+            "title": "Status"
+          },
+          "cash_status": {
+            "type": "string",
+            "enum": [
+              "COVERED",
+              "SHORTFALL",
+              "UNKNOWN"
+            ],
+            "title": "Cash Status"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "purchase": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "spent_or_owed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remaining_after_purchase": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "available_cash": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "cash_status",
+          "reasons",
+          "purchase"
+        ],
+        "title": "BudgetCheck"
       },
       "CapabilitiesResponse": {
         "properties": {
@@ -1386,6 +1573,82 @@
           "cumulative_paise"
         ],
         "title": "CashflowDay"
+      },
+      "CheckEvidence": {
+        "properties": {
+          "check_policy": {
+            "type": "string",
+            "title": "Check Policy",
+            "default": "fm-purchase-check-2026-12"
+          },
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "crop_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Crop Id"
+          },
+          "twin_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Twin Revision"
+          },
+          "catalog_entry_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Entry Sha256"
+          },
+          "label_version_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Version Sha256"
+          },
+          "label_review_valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Review Valid Until"
+          },
+          "farmer_reported": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Farmer Reported"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "season_id",
+          "crop_id",
+          "twin_revision",
+          "farmer_reported"
+        ],
+        "title": "CheckEvidence"
       },
       "ConsentInput": {
         "properties": {
@@ -2035,6 +2298,86 @@
         ],
         "title": "Job"
       },
+      "LabelCheck": {
+        "properties": {
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ALLOW",
+                  "DENY",
+                  "UNKNOWN",
+                  "REVIEW_REQUIRED"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "NOT_APPLICABLE"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/RuleCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "registration_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration No"
+          },
+          "label_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Version"
+          },
+          "label_version_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Version Sha256"
+          },
+          "label_dose_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Dose Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "checks"
+        ],
+        "title": "LabelCheck"
+      },
       "LedgerTotals": {
         "properties": {
           "gross_receipts_settled": {
@@ -2288,6 +2631,122 @@
           "amount_paise"
         ],
         "title": "Money"
+      },
+      "NeedResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "KNOWN",
+              "UNKNOWN"
+            ],
+            "title": "Status"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "default": []
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "requirement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement"
+          },
+          "usable_on_hand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usable On Hand"
+          },
+          "committed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed"
+          },
+          "additional_need": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Need"
+          },
+          "requested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "UNNECESSARY_PURCHASE",
+                  "EXCEEDS_NEED",
+                  "WITHIN_NEED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag"
+          },
+          "counted_lots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Counted Lots",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "NeedResult"
       },
       "NormalizedQuantity": {
         "properties": {
@@ -2569,6 +3028,321 @@
         "title": "PostedEntry",
         "description": "An active-or-corrected ledger posting; immutable once projected."
       },
+      "PriceAssessment": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "INSUFFICIENT_EVIDENCE",
+              "WITHIN_RANGE",
+              "HIGH_PRICE_ALERT",
+              "LOW_PRICE_REVIEW"
+            ],
+            "title": "Status"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "sample_size": {
+            "type": "integer",
+            "title": "Sample Size"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "mad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mad"
+          },
+          "robust_z": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Robust Z"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "policy_version",
+          "sample_size"
+        ],
+        "title": "PriceAssessment"
+      },
+      "PurchaseCheckIn": {
+        "properties": {
+          "season_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Season Id"
+          },
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Facts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "season_id",
+          "consent_id",
+          "facts"
+        ],
+        "title": "PurchaseCheckIn"
+      },
+      "PurchaseCheckOut": {
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Check Id"
+          },
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "season_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Season Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/PurchaseCheckOutcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check_id",
+          "farm_id",
+          "season_id",
+          "created_at",
+          "expires_at",
+          "expired",
+          "outcome"
+        ],
+        "title": "PurchaseCheckOut"
+      },
+      "PurchaseCheckOutcome": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/PurchaseCheckResult"
+          },
+          "identity_status": {
+            "type": "string",
+            "title": "Identity Status"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "requested": {
+            "$ref": "#/components/schemas/NormalizedQuantity"
+          },
+          "pack_listed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Listed"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LabelCheck"
+          },
+          "need": {
+            "$ref": "#/components/schemas/NeedResult"
+          },
+          "unit_cost_inr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost Inr"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceAssessment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "not_assessed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Assessed"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/CheckEvidence"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision",
+          "identity_status",
+          "product_id",
+          "requested",
+          "pack_listed",
+          "label",
+          "need",
+          "unit_cost_inr",
+          "price",
+          "budget",
+          "not_assessed",
+          "evidence",
+          "checked_at",
+          "expires_at"
+        ],
+        "title": "PurchaseCheckOutcome"
+      },
+      "PurchaseCheckResult": {
+        "properties": {
+          "primary": {
+            "type": "string",
+            "enum": [
+              "BLOCKED_RESTRICTION",
+              "UNKNOWN_IDENTITY",
+              "INSUFFICIENT_EVIDENCE",
+              "REVIEW_REQUIRED",
+              "PRICE_ALERT",
+              "POTENTIALLY_DUPLICATE",
+              "PASS_CHECKS"
+            ],
+            "title": "Primary"
+          },
+          "results": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "BLOCKED_RESTRICTION",
+                "UNKNOWN_IDENTITY",
+                "INSUFFICIENT_EVIDENCE",
+                "REVIEW_REQUIRED",
+                "PRICE_ALERT",
+                "POTENTIALLY_DUPLICATE",
+                "PASS_CHECKS"
+              ]
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "approvable": {
+            "type": "boolean",
+            "title": "Approvable"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Evidence-based checks only; not a guarantee of authenticity, quality or agronomic outcome."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "primary",
+          "results",
+          "reasons",
+          "approvable"
+        ],
+        "title": "PurchaseCheckResult"
+      },
       "ReadinessResponse": {
         "properties": {
           "status": {
@@ -2755,6 +3529,40 @@
           "created"
         ],
         "title": "RevisionOut"
+      },
+      "RuleCheck": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Rule"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ALLOW",
+              "DENY",
+              "UNKNOWN",
+              "REVIEW_REQUIRED"
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule",
+          "verdict",
+          "reason"
+        ],
+        "title": "RuleCheck"
       },
       "SeasonCashflow": {
         "properties": {

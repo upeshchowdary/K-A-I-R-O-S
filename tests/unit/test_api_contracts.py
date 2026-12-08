@@ -247,6 +247,8 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
         "/api/v1/jobs/{job_id}/cancel",
         "/api/v1/jobs/{job_id}/events",
         "/api/v1/me",
+        "/api/v1/purchase-checks",
+        "/api/v1/purchase-checks/{check_id}",
         "/api/v1/seasons/{season_id}/cashflow",
         "/api/v1/seasons/{season_id}/margin",
         "/api/v1/sources/coverage",
