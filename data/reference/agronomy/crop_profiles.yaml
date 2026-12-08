@@ -1,0 +1,121 @@
+# Reviewed Crop Cultivation Profiles (P04 / CD-P04-01a).
+#
+# Governance:
+# - Profiles stay REVIEWED / DRAFT until explicitly APPROVED by the owner or domain agronomist.
+# - Yield and cost ranges remain explicitly null (MISSING) until regional DES Cost of Cultivation
+#   and ANGRAU / ICAR PoP documents clear human review — ZERO invented agronomic numbers.
+# - Growth-stage taxonomy and Kc coefficients match FAO Irrigation & Drainage Paper No. 56
+#   (Allen et al., 1998), consistent with domain/agrometeorology/fao56.py.
+schema_version: "1"
+profiles:
+  - profile_id: IN-AP.paddy-common.KHARIF
+    crop_id: paddy-common
+    region_id: IN-AP
+    season: KHARIF
+    sowing_window:
+      start: {month: 6, day: 1}
+      end: {month: 8, day: 31}
+    harvest_window:
+      start: {month: 10, day: 15}
+      end: {month: 1, day: 15}
+    cycle_days_min: 120
+    cycle_days_max: 150
+    stages:
+      - {stage_id: initial, name: Initial / Transplanting, start_day: 0, end_day: 29, kc: "1.05"}
+      - {stage_id: dev, name: Vegetative Development, start_day: 30, end_day: 59, kc: "1.12"}
+      - {stage_id: mid, name: Flowering & Grain Fill, start_day: 60, end_day: 119, kc: "1.20"}
+      - {stage_id: late, name: Ripening & Harvest, start_day: 120, end_day: 149, kc: "0.90"}
+    expected_yield:
+      low: null
+      high: null
+      unit: quintal/acre
+      year: "pending-des-review"
+      uncertainty: "DES / ANGRAU regional yield range awaiting human document approval"
+      citation:
+        source_id: des_crop_statistics
+        title: "DES District-wise Area, Production & Yield (Andhra Pradesh)"
+        reference: "data/manifests/des_crop_statistics.yaml"
+        published_year: 2025
+    cultivation_cost:
+      low: null
+      high: null
+      unit: INR/acre
+      year: "pending-des-review"
+      uncertainty: "DES Cost of Cultivation C2/A2+FL awaiting primary state document review"
+      citation:
+        source_id: icar_angrau_pop
+        title: "ANGRAU Paddy Cultivation Reference (Review Gated)"
+        reference: "data/manifests/icar_angrau_pop.yaml"
+        published_year: 2025
+    farm_measurement_unit: acre
+    market_sale_unit: quintal
+    citation:
+      source_id: fao56_paper
+      title: "FAO Irrigation and Drainage Paper No. 56 (Table 11 & Table 12: Paddy Rice)"
+      reference: "FAO-56 / domain/agrometeorology/fao56.py"
+      published_year: 1998
+    approval:
+      status: REVIEWED
+      ai_review: "FAO-56 stages cross-checked; AP yield/cost kept MISSING pending DES & ANGRAU sign-off."
+    note: "AP Kharif paddy harvest window crosses Dec->Jan year boundary for late Aug transplanting."
+
+  - profile_id: IN-AP.paddy-common.RABI
+    crop_id: paddy-common
+    region_id: IN-AP
+    season: RABI
+    sowing_window:
+      start: {month: 11, day: 15}
+      end: {month: 1, day: 15}
+    harvest_window:
+      start: {month: 3, day: 1}
+      end: {month: 5, day: 15}
+    cycle_days_min: 115
+    cycle_days_max: 145
+    stages:
+      - {stage_id: initial, name: Initial / Transplanting, start_day: 0, end_day: 24, kc: "1.05"}
+      - {stage_id: dev, name: Vegetative Development, start_day: 25, end_day: 54, kc: "1.12"}
+      - {stage_id: mid, name: Flowering & Grain Fill, start_day: 55, end_day: 114, kc: "1.20"}
+      - {stage_id: late, name: Ripening & Harvest, start_day: 115, end_day: 144, kc: "0.90"}
+    expected_yield: null
+    cultivation_cost: null
+    farm_measurement_unit: acre
+    market_sale_unit: quintal
+    citation:
+      source_id: fao56_paper
+      title: "FAO Irrigation and Drainage Paper No. 56 (Table 11 & Table 12: Paddy Rice)"
+      reference: "FAO-56 / domain/agrometeorology/fao56.py"
+      published_year: 1998
+    approval:
+      status: DRAFT
+      ai_review: "Cross-year Rabi sowing window Nov->Jan drafted; awaiting agronomist review."
+    note: "Rabi sowing spans Nov-15 to Jan-15 crossing calendar year boundary."
+
+  - profile_id: IN-AP.groundnut.RABI
+    crop_id: groundnut
+    region_id: IN-AP
+    season: RABI
+    sowing_window:
+      start: {month: 10, day: 15}
+      end: {month: 12, day: 31}
+    harvest_window:
+      start: {month: 2, day: 1}
+      end: {month: 4, day: 30}
+    cycle_days_min: 100
+    cycle_days_max: 130
+    stages:
+      - {stage_id: initial, name: Emergence & Early Growth, start_day: 0, end_day: 24, kc: "0.40"}
+      - {stage_id: dev, name: Vegetative & Pegging, start_day: 25, end_day: 59, kc: "0.78"}
+      - {stage_id: mid, name: Pod Filling, start_day: 60, end_day: 104, kc: "1.15"}
+      - {stage_id: late, name: Maturity, start_day: 105, end_day: 129, kc: "0.60"}
+    expected_yield: null
+    cultivation_cost: null
+    farm_measurement_unit: acre
+    market_sale_unit: quintal
+    citation:
+      source_id: fao56_paper
+      title: "FAO Irrigation and Drainage Paper No. 56 (Table 11 & Table 12: Groundnut)"
+      reference: "FAO-56 / domain/agrometeorology/fao56.py"
+      published_year: 1998
+    approval:
+      status: DRAFT
+      ai_review: "FAO-56 Groundnut stage Kc parameters drafted; yield/cost MISSING awaiting review."

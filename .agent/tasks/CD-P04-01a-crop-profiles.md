@@ -5,7 +5,12 @@ id: CD-P04-01a
 master_phase: P04
 source_sections: ["§5.1 crop_catalog/crop_varieties/crop_support/seasons", "assignment CD-P04-01"]
 requirement_ids: [P04, F01]
-status: NOT_STARTED
+status: VERIFIED_LOCAL
+implemented_in:
+  - src/farmmargin/domain/agronomy/__init__.py
+  - src/farmmargin/domain/agronomy/profiles.py
+  - data/reference/agronomy/crop_profiles.yaml
+  - tests/unit/test_crop_profiles.py
 depends_on: [CD-P03-02 crop catalog (data/reference/crops.yaml), CD-P03-03 DES/OGD regional statistics]
 ```
 

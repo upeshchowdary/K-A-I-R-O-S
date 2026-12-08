@@ -3,7 +3,7 @@ P00,Access and design inventory,MASTER_SPEC.md#§14-P00;STAGE01#§2-§4,scripts/
 P01,Engineering harness,MASTER_SPEC.md#§14-P01;STAGE01#§5-§8,pyproject.toml;uv.lock;compose.yaml;compose.test.yaml;.agents/skills/INDEX.md,tests/unit/;tests/db/test_infra.py,.agent/TEST_EVIDENCE.jsonl;docs/architecture/foundation-report.md,VERIFIED_LOCAL
 P02,API identity and data,MASTER_SPEC.md#§14-P02,src/farmmargin/main.py;src/farmmargin/core/config/settings.py,tests/unit/test_api_contracts.py;tests/integration/test_api_real_infra.py,.agent/HANDOFF.md,VERIFIED_LOCAL
 P03,Data ingestion,MASTER_SPEC.md#§14-P03,src/farmmargin/application/ingestion.py;src/farmmargin/infrastructure/providers/;src/farmmargin/domain/sources/market.py;src/farmmargin/infrastructure/providers/ogd.py;data/manifests/;src/farmmargin/domain/sources/aliases.py;scripts/build_market_mappings.py;data/reference/,tests/unit/test_source_framework.py;tests/db/test_source_ingestion.py;tests/unit/test_market_source.py;tests/db/test_market_ingestion.py;tests/unit/test_market_mappings.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/source-ingestion.md,IN_PROGRESS
-P04,Deterministic domain,MASTER_SPEC.md#§14-P04,planned:src/farmmargin/domain/,,,NOT_STARTED
+P04,Deterministic domain,MASTER_SPEC.md#§14-P04,src/farmmargin/domain/agronomy/profiles.py,tests/unit/test_crop_profiles.py,.agent/tasks/CD-P04-01a-crop-profiles.md;.agent/TEST_EVIDENCE.jsonl,IN_PROGRESS
 P05,Prediction and ML registry,MASTER_SPEC.md#§14-P05,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
 P06,Multimodal and geo,MASTER_SPEC.md#§14-P06,planned:src/farmmargin/intelligence/multimodal/,,,NOT_STARTED
 P07,Scientific scenario and optimization,MASTER_SPEC.md#§14-P07,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED
@@ -25,7 +25,7 @@ AG07,Strict config UTC clock IDs and safe errors,STAGE01#§9,src/farmmargin/core
 AG08,Minimal FastAPI health capabilities and OpenAPI,STAGE01#§10,src/farmmargin/main.py;src/farmmargin/api/v1/system.py;src/farmmargin/infrastructure/probes.py,tests/unit/test_api_contracts.py;tests/integration/test_api_real_infra.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 AG09,Minimal observability and OpenAPI snapshot,STAGE01#§11,src/farmmargin/core/telemetry/logging.py;docs/contracts/openapi.json;docs/contracts/README.md,tests/unit/test_api_contracts.py;tests/integration/test_api_real_infra.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 AG10,Final verification and Codex handoff,STAGE01#§12,.agent/HANDOFF.md;.agent/STATE.md;docs/architecture/foundation-report.md,tests/unit/;tests/integration/,docs/architecture/foundation-report.md;.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
-F01,Living Farm Digital Twin,MASTER_SPEC.md#§8-F01,docs/features/F01.md,,,NOT_STARTED
+F01,Living Farm Digital Twin,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/farm/;docs/features/F01.md,tests/unit/test_farm_twin.py,.agent/TEST_EVIDENCE.jsonl,IN_PROGRESS
 F02,AI Alternative Future Simulator,MASTER_SPEC.md#§8-F02,docs/features/F02.md,,,NOT_STARTED
 F03,AI Agricultural Purchase Firewall,MASTER_SPEC.md#§8-F03,docs/features/F03.md,,,NOT_STARTED
 F04,Market Intelligence and Harvest Timing Optimizer,MASTER_SPEC.md#§8-F04,docs/features/F04.md,,,NOT_STARTED
@@ -57,12 +57,12 @@ M08,Weather-derived risk score,MASTER_SPEC.md#§9.1-M08,planned:src/farmmargin/i
 M09,OCR fields and document classification,MASTER_SPEC.md#§9.1-M09,planned:src/farmmargin/intelligence/multimodal/ocr/,,,NOT_STARTED
 M10,Multilingual ASR translation and TTS,MASTER_SPEC.md#§9.1-M10,planned:src/farmmargin/intelligence/multimodal/asr/,,,NOT_STARTED
 M11,Retrieval and LLM tool/answer quality,MASTER_SPEC.md#§9.1-M11,planned:src/farmmargin/intelligence/rag/,,,NOT_STARTED
-F01-T01,Expense event idempotency and concurrency,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
-F01-T02,Canonical acre conversion and polygon versioning,MASTER_SPEC.md#§8-F01,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
-F01-T03,Soil verification precedence and as-of replay,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
-F01-T04,Multi-field sowing schedule and unsupported variety,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/agronomy/,,,NOT_STARTED
-F01-T05,Stale geo/weather flags and tenant isolation,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
-F01-T06,Offline sync conflict and consent revocation,MASTER_SPEC.md#§8-F01,planned:src/farmmargin/domain/farm/,,,NOT_STARTED
+F01-T01,Expense event idempotency and concurrency,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/farm/events.py;src/farmmargin/domain/farm/twin.py,tests/unit/test_farm_twin.py::test_f01_t01_idempotency_conflict_concurrency_and_reversal,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F01-T02,Canonical acre conversion and polygon versioning,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/farm/geometry.py;src/farmmargin/core/units/,tests/unit/test_farm_twin.py::test_f01_t02_acre_conversion_invalid_polygon_and_pinned_season_geometry,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F01-T03,Soil verification precedence and as-of replay,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/farm/twin.py,tests/unit/test_farm_twin.py::test_f01_t03_soil_precedence_as_of_exclusion_and_replay_hash_parity,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F01-T04,Multi-field sowing schedule and unsupported variety,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/agronomy/profiles.py;src/farmmargin/domain/farm/schedule.py,tests/unit/test_farm_twin.py::test_f01_t04_derived_schedule_sowing_dates_and_unsupported_crop;tests/unit/test_crop_profiles.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F01-T05,Stale geo/weather flags and tenant isolation,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/farm/twin.py,tests/unit/test_farm_twin.py::test_f01_t05_t06_staleness_tenant_isolation_sync_conflict_and_consent_revocation,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F01-T06,Offline sync conflict and consent revocation,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/farm/twin.py;src/farmmargin/domain/farm/events.py,tests/unit/test_farm_twin.py::test_f01_t05_t06_staleness_tenant_isolation_sync_conflict_and_consent_revocation,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 F02-T01,Deterministic option A vs B paise margin,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/domain/simulation/,,,NOT_STARTED
 F02-T02,Cash deficit and resource infeasibility filtering,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/domain/simulation/,,,NOT_STARTED
 F02-T03,Paired CRN zero delta and toy CVaR exactness,MASTER_SPEC.md#§8-F02,planned:src/farmmargin/intelligence/science/,,,NOT_STARTED

@@ -1,5 +1,60 @@
 # Agent State
 
+## 2026-12-08 Claude Code takeover — F01 hardened (`F01-T01..T06` VERIFIED_LOCAL, re-reviewed)
+
+Took over from Antigravity's uncommitted P03+P04 tree (verified: lint/mypy clean, 307 → 314 unit/property pass, traceability pass). Independent review of F01 found and fixed:
+- **Area accuracy:** spherical (authalic) area over-reported AP fields by ~0.35%; now exact WGS84 ellipsoid geodesic (Karney, `pyproj 3.8`, MIT). GeoJSON float coordinates normalized exactly to `Decimal(repr(x))`.
+- **Fail-closed append:** events are validated against current state and dry-run folded before commit; rejected events (`EventRejected`) change nothing. Previously a `SEASON_STARTED` without `region_id` was committed and broke every later snapshot.
+- **Ledger:** amounts must be positive (reversal only via `EVENT_CORRECTED`); expense/sale/outcome must reference an existing season; duplicate `season_id`/`event_id` rejected; a correction can't repeat and must target a ledger or observation event.
+- **Ordering:** fold by ledger `sequence` (a back-dated correction previously failed to reverse its target); observation winner is order-independent (quality, effective, available, sequence); correcting a winner promotes the next-best.
+- **Concurrency/idempotency:** structural edits require `expected_revision`; idempotency hashes all semantic fields, not only payload; ledger append is lock-protected; incremental snapshot is truly incremental (O(1) read) and `rebuild()` is the from-scratch replay.
+- **Determinism:** `state_sha256` was process-dependent (a `set` was hashed under random PYTHONHASHSEED); now sorted tuple, proven across 3 seeds.
+- **Weather/schedule:** STATION is no longer a field measurement (`FIELD_SENSOR` is); calendar stage is `ESTIMATED_FROM_CALENDAR`, reported stage is `OBSERVED`, a specific variety without reviewed coverage is `UNKNOWN`.
+- **Not re-run:** Docker was down, so the v009/v010 DB integration tests (Antigravity reported 11 pass) were not re-verified this session.
+- **Owner-gated items unchanged and NOT promoted:** alias candidates `09a91b30…` (0/6 historical probes) and `43ddfdff…` (1/6) fail the owner's own conditions; 31-market candidate `3f071e4f…` and crop profile yield/cost values need real evidence (DES/ANGRAU) before approval.
+- **Next:** `F07` basic actual margin (`src/farmmargin/domain/outcomes/`, consumes `OUTCOME_VERIFIED` + ledger), then `F11` Kleene scheme evaluator, then `F03` catalog/label rules.
+
+## 2026-12-08 P04 Progress — `F01` Living Farm Digital Twin (`F01-T01..T06` `VERIFIED_LOCAL`)
+
+- **Implemented `src/farmmargin/domain/farm/` (`geometry.py`, `events.py`, `twin.py`, `schedule.py`):**
+  - Geodesic WGS84 polygon & manual area validation (`2 acres = 0.80937128448 ha`), self-intersecting ring rejection, manual-vs-polygon mismatch review flagging, and season-pinned geometry versions.
+  - Append-only 14-kind `FarmEvent` log with strict `idempotency_key` replay vs `IdempotencyConflict`, `EVENT_CORRECTED` reversals, `VERIFIED > REPORTED > ESTIMATED` quality precedence (preserving secondary unverified estimates), `as_of` availability cutoffs, and exact `incremental == rebuild` `state_sha256` parity.
+  - Cloud-masked `FIELD_INDEX_UPDATED` (`< 0.50` clear pixels) & coarse `COARSE_GRID` weather caveats, `TenantIsolationError` cross-tenant boundary enforcement, optimistic `RevisionConflict` on structural sync edits while allowing independent append-only observations, and `ConsentRevokedError` blocking.
+  - Deterministic `derive_personal_schedule()` anchored to `APPROVED` crop cultivation profiles (`UNKNOWN` on missing/unapproved profiles).
+  - Updated `docs/requirements.csv` (`F01` -> `IN_PROGRESS`, `F01-T01..T06` -> `VERIFIED_LOCAL`). Next independent `P04` tasks: `F07` Actual Net Margin (`src/farmmargin/domain/outcomes/`) or `F11` Kleene scheme eligibility (`src/farmmargin/domain/schemes/`).
+
+## 2026-12-08 P04 Started — `CD-P04-01a` Crop Cultivation Profiles (`VERIFIED_LOCAL`)
+
+- **Implemented `CD-P04-01a` (`src/farmmargin/domain/agronomy/profiles.py`, `data/reference/agronomy/crop_profiles.yaml`):**
+  - Strictly typed `CropCultivationProfile`, cross-year `SeasonWindow`, `YieldRange` (canonical `kg/ha`), `CostRange` (canonical `paise/ha`), `GrowthStage`, `CropProfileRegistry`, and `CropSupportDecision`.
+  - Fail-closed governance (`DRAFT -> REVIEWED -> APPROVED` with human `profile_sha256` signature), zero cross-region reuse (`WRONG_REGION`), missing yield/cost values retained as `MISSING`, and `data/reference/market_aliases/` untouched.
+  - Checked in 3 non-approved baseline AP profiles (`IN-AP.paddy-common.KHARIF` `REVIEWED`, `IN-AP.paddy-common.RABI` `DRAFT`, `IN-AP.groundnut.RABI` `DRAFT`) using FAO-56 stages and leaving `expected_yield`/`cultivation_cost` `MISSING` awaiting human DES/ANGRAU document approval.
+  - Updated `docs/requirements.csv` (`P04`, `F01-T04` -> `IN_PROGRESS`) and `.agent/tasks/CD-P04-01a-crop-profiles.md` (`VERIFIED_LOCAL`). Next `P04` tasks: `F01` farm twin/event ledger or `F07` actual net margin.
+
+## 2026-12-08 Antigravity Takeover After Codex Checkpoint (`00:51`)
+
+- **Candidate alias tables (`PENDING` retained, production `55ab917a...` intact):** Extended `scripts/validate_candidate_aliases.py` with all 11 owner checks (`entries_sha256`, `729/729` baseline preservation, normalized collision/whitespace/case/scope checks, LGD/`IN-AP-districts` authoritative evidence, `50,062`-row `2025–2026` canonical ingestion parity). Both `IN-AP.candidate-2014-2025.yaml` (`09a91b30...`, `0/6` historical probes) and `IN-AP.candidate-v2-2014-2025.yaml` (`43ddfdff...`, `1/6` historical probes) remain strictly `PENDING` while awaiting verified `2014–2022` market scopes; archived rollback snapshot `data/reference/market_aliases/history/IN-AP.55ab917a66ea42a8.yaml` verified.
+- **31 Held Market Coordinates (`PENDING` candidate `3f071e4f...`):** Generated individual evidence dossier (`docs/reviews/IN-AP-31-markets-coordinate-report.md`) and non-overwriting candidate claims (`data/reference/locations/IN-AP.market-claims.candidate.jsonl`, SHA-256 `3f071e4f253fd45903d7428bf6832e34b916b31d2467a13dc21ed33a9675e568`). Result: `215 VERIFIED + PASS`, `5 CONFLICT/HELD` (`kodumur`, `maddipadu`, `nagaram`, `narsipatnam`, `udayagiri`), `0 QUARANTINE`, `1` routing-eligible `MARKET_EXACT` yard (`IN-AP.mkt.atmakur-nandyal-district-apmc` via `osm:way/356964996` + `wikidata:Q11028771`), and `214 MARKET_TOWN` coarse proxies (`routing_eligible: False`). Active `IN-AP.market-claims.jsonl` untouched until owner approval.
+- **Historical backfill, quality & temporal leakage (`v010` + `ogd_history.py`):** Fixed Codex lint/mypy/Windows `save_review` issues, added legacy CSV header normalization & `build_historical_coverage_report` (`REPORTED`, `NOT_REPORTED`, `SOURCE_UNAVAILABLE`, `NOT_FETCHED`, `UNMAPPED`, `QUARANTINED`) across `2014-06-02..2025-12-31` (`4,230 NOT_FETCHED`, `1 SOURCE_UNAVAILABLE`, `0` fabricated `NOT_REPORTED`), confirmed live `api.data.gov.in` (`35985678` & `9ef84268`) returns `ReadTimeout`, verified `v010_revision_availability` (`fm.source_revision_timeline`) & DuckDB/Parquet `as_of` leakage tests, and documented in `docs/reviews/IN-AP-historical-backfill-and-leakage-report.md`.
+
+## 2026-12-08 P03 historical candidate v2
+
+Four date-bounded historical Prakasam market scopes added for review, candidate hash `43ddfdff2cfc03fa201516b9913e44ebdef465efe38d00320b128356c22aab48`, PENDING. Five of six historical counterexamples still fail. Current district/market checks pass. See `docs/reviews/IN-AP-historical-v2.md`. P03 remains IN_PROGRESS.
+
+## 2026-12-07 P03 historical alias gate reopened
+
+P00–P02 are VERIFIED_LOCAL in the requirements ledger. P03 is IN_PROGRESS and P04 is NOT_STARTED. The historical alias gate for CD-P03-02 takes the approved table, pending candidate, cached AGMARKNET directory and era registry as inputs. Its outputs are a read-only review, a pinned rollback snapshot and a regression-tested restore operation. Production activation requires explicit owner approval of the exact entries hash. All six historical examples failed while 220 current scoped lookups resolved. See `docs/reviews/IN-AP-historical-mapping-candidate.md` and `scripts/validate_candidate_aliases.py`. The original 11 owner checks and market-level transfer evidence remain outstanding.
+
+## 2026-12-07 (Antigravity Session): P03 Weather, Satellites, Coordinates, Backfill & v009 Projections COMPLETE
+
+- **IMD removed (SUPERSEDED via ADR-0006):** Replaced completely with ECMWF IFS (`ecmwf_ifs_0p25`), ECMWF AIFS (`ecmwf_aifs_0p25`), NOAA GFS (`noaa_gfs_0p25`, 4 daily synoptic cycles + 12 variables), Open-Meteo (`open_meteo_daily`, non-commercial personal tier), GDACS (`gdacs_alerts`), NASA POWER (`nasa_power_daily`, all 8 variables), CHIRPS v3.0 (`chirps_v3`, prelim SAT `.tif` & final RNL `.cog` at 0.05 deg), and deterministic KAIROS-derived risk advisories (`issuer="KAIROS"`, `is_official_government_warning=False`).
+- **FAO-56 & crop simulation review:** Implemented deterministic FAO-56 Penman-Monteith (`ET0`, `ETc`, Kc, USDA-SCS effective rainfall, soil water balance, irrigation need, GDD, stress indicators) in `src/farmmargin/domain/agrometeorology/fao56.py` and evaluated PCSE/WOFOST vs AquaCrop-OSPy vs DSSAT in `docs/reviews/crop-simulation-evaluation.md`.
+- **Soil, DES stats, Satellites (CD-P03-04), Reviewed Docs:** Enabled SoilGrids 2.0 (7 chunked properties x 3 depths), DES regional crop statistics (`des_crop_statistics`), authenticated CDSE Sentinel-2 L2A + Sentinel-1 GRD (real OAuth2 + STAC), USGS/MPC/Element84 Landsat C2 L2 (bounded Planetary Computer SAS COG windows; AWS Requester Pays strictly prohibited), and review-gated document intake (`PENDING_REVIEW` gate).
+- **AP Market Coordinates (`189 VERIFIED + PASS`):** Fixed `district_key` (`Sri Potti Sri Ramulu`, `YSR`), 4-hop `P131` harvest, `MDG S.O` regex, and added Geofabrik OSM extract (`ODbL 1.0`) cross-check without overwriting the 146 prior PASS markets (`6/8` SPSR Nellore verified; 0 quarantine). Review report in `docs/reviews/IN-AP-market-coordinates-update.md`.
+- **OGD 2014–2025 Backfill & Candidate Alias Table:** Production `IN-AP.yaml` (`55ab917a...`) untouched; generated `IN-AP.candidate-2014-2025.yaml` (`PENDING`, `entries_sha256: 09a91b308fbf1d842dd073e1e67689fbb64ccbcddd451d8945a3bb1e21fd9469`, `740` entries). Review & upstream availability notes (`data.gov.in` timeout; Agmarknet report CAPTCHA-gated) in `docs/reviews/IN-AP-historical-mapping-candidate.md`.
+- **P03 Projections, ETL & APIs:** Migration `009_p03_projections` adds 6 `as_of` SQL functions (`weather_observations`, `weather_forecasts`, `soil_priors`, `regional_crop_stats`, `satellite_scenes`, `disaster_events`), `infrastructure/analytics.py` adds `source_events` consumption + Polars/PyArrow Parquet + DuckDB `as_of` queries, plus read-only `/api/v1/sources/manifests` & `/api/v1/sources/coverage`.
+- **Verification:** `288` unit/property passed, `11` Docker PostgreSQL/PostGIS/Valkey DB/integration tests passed, `002 -> 009_p03_projections` restore drill passed, identity drill passed, `check_requirements.py` passed, `gitleaks` + `pip-audit` clean, live smoke checks passed across all newly enabled weather, soil, and satellite providers.
+
 ## 2026-12-07: IN-AP mapping APPROVED by the owner
 
 The owner explicitly approved the IN-AP market mapping table in chat. The hash was recomputed before recording: entries_sha256 55ab917a66ea42a8463556479a8801550b2f30b257166d02a4d5e58354bc93c1, unchanged; any edit voids the approval. The OGD market-price manifest is now ENABLED (its only blocker was this table). The CD-P03-05 OGD historical backfill is unblocked.
