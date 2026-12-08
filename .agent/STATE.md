@@ -1,5 +1,14 @@
 # Agent State
 
+## 2026-12-08 P05 M05 expense/quote anomaly review score baseline (`CD-P05-03` VERIFIED_LOCAL)
+
+- `intelligence/ml/anomaly/` (pure, policy `m05-cohort-baseline-2026-12`): an item is compared only with the same registration, formulation, region and canonical unit (paise/kg never vs paise/L), verified net content within 2x pack size, observed within +/-30 days and recorded by `as_of`. The item and its own shop are excluded; each shop counts once (its latest reading).
+- Score: robust z (x - median)/(1.4826 MAD); IQR/1.349 when MAD is 0; exact median x (1 +/- 1%) bounds for a uniform cohort (MRP). HIGH/LOW/WITHIN with bounds; INSUFFICIENT_COHORT under 5 shops, NOT_SCORABLE for unverified net content. "Needs review" wording, never a fraud claim; carries cohort size, median, bounds, exclusion counts, policy version, inputs hash, `registry_status=UNREGISTERED_BASELINE`.
+- `evaluate_reviews`: precision@k (by |z|), recall, flags per 100 scored, false flags; abstentions and unlabelled items counted separately, never WITHIN or negative.
+- `core/robust_stats.py`: shared median/MAD/quantile; F03 pricing and M01 now use it (behaviour unchanged).
+- Known limits: no real quotes or reviewer labels, so no metrics are claimed; no Isolation Forest; no DB loader, API or adapter from F03 `Quote` yet. Defaults (30-day window, 2x pack, threshold 3.5, 5 shops, 1% band) are provisional, not field-calibrated. A shop's own earlier price is never used to judge its later one.
+- **Verified:** 451 unit/property (15 new, including a Hypothesis no-leakage property), lint, traceability. Built in parallel with the P05 registry and P06-T01 media tracks.
+
 ## 2026-12-08 P05-T01 M01 point-in-time price features, naive baselines, backtest (`CD-P05-01` VERIFIED_LOCAL)
 
 - `intelligence/ml/forecast/` (pure). `series.py` (feature version `m01-features-2026-12`):
