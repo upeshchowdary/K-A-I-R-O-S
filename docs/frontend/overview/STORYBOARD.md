@@ -1,151 +1,229 @@
-# Overview v3 — Storyboard (generated from SHOT_MANIFEST.json v0.1.0)
+# Overview v3 — Storyboard (generated from SHOT_MANIFEST.json v0.2.0, world v0.3.0)
 
-2016 frames @ 24 fps (84 s), shutter 180°. Camera poses are blocking proposals. Frame ranges are end-exclusive.
+2016 frames @ 24 fps (84 s), shutter 180°. Positions are world metres, z absolute. Frame ranges are end-exclusive. Speed limits (m/s): eye 0.9, ground 0.2, rising 12, macro 0.2, interior 0.9.
 
-## 01 | The sky decides first | 00:00.00–00:08.00 | frames 0–191 | P1_overcast_rain
+## 01 · The sky decides first | 00:00.00–00:08.00 | frames 0–191 | P1_overcast_rain | cost B
 
-**Copy:** _Illustrative film — not a real farm_ · **Every season begins with conditions.** KAIROS brings farm observations, weather, market information and farm economics into decisions.
+**From cloud to crop to choice.** KAIROS brings weather, field evidence, market prices and farm accounts together, so each decision starts from something you can check.
 
-- **s01a** frames 0–99, 26 mm, amsl
-  - start (420, 520, 400) hdg 225° pitch -5° → end (392, 492, 386) hdg 225° pitch -7°
-  - slow forward dolly from behind ridgeNE granite edge (≈10 m/s); first frame is a held hero composition, sky top 55%, copy-safe negative space left. Focus: infinity.
-- **s01b** frames 100–191, 28→35 mm, agl
-  - start (95, 78, 28) hdg 225° pitch -20° → end (52, 33, 4.5) hdg 222° pitch -12°
-  - descending approach toward heroTree canopy, ease-out (≈17 m/s mean); canopy fills frame by frame 134 (70%). Focus: heroTree canopy.
-- Cut @100: occlusion, drifting low cloud wisp, fills frame frames 94–104. motivated altitude ellipsis; matched heading and luminance
-- Out: occlusion, dark guava leaf edge crossing lens, velocity and direction
-- Physics: cloud drift along shared wind (from NE); rain curtains at varied depth in mid-ground; no lightning/strobe; light attenuated through cloud
-- CTA: Open demo → `/demo/start` (primary), Explore the story → `#ch02` · Features: —
-- A11y: Aerial view over an illustrative granite-ridged valley as monsoon rain moves in toward an orchard.
+- **01A** frames 0–23, 32 mm f/8→f/8, eye, 0 m/s · locked
+  - Poster frame (LCP still): the storm wall over the far plots, rain curtains under the base, warm dawn light on the front, wind in the foreground grass. Focus: 25 m.
+  - f0 (38.95, 27.47, 125.26) hdg 225° pitch -5° focus 25 m → f24 (38.95, 27.47, 125.26) hdg 225° pitch -5° focus 25 m
+- **01B** frames 24–167, 32 mm f/8→f/8, eye, 0.53 m/s · shake walk 0.25×
+  - Gust front; rain crosses the plots, then the orchard edge. We walk toward the outcrop rim, turning left with the rain toward the old guava; first drops darken the granite at our feet (f100-160). Focus: 25 m -> 12 m.
+  - f24 (38.95, 27.47, 125.26) hdg 225° pitch -5° focus 25 m → f168 (39.59, 24.35, 125.24) hdg 185.97° pitch -6° focus 12 m
+- **01C** frames 168–191, 32 mm f/8→f/5.6, eye, 0.786 m/s · shake walk 0.2×
+  - Crouch at the rim and push into the guava crown; leaves bounce under the drops; a dark leaf fills the frame by f188. Focus: 12 m -> 0.3 m.
+  - f168 (39.59, 24.35, 125.24) hdg 185.97° pitch -6° focus 12 m → f192 (39.70, 23.80, 124.69) hdg 159.95° pitch -9.94° focus 0.3 m
+- Out: occlusion, dark guava leaf across the lens, velocity and luminance
+- Physics: one wind field from 225 deg; rain curtains only at 300-1500 m; wet-spot mask blooms on granite
+- CTA: Open demo → `/demo/start` (primary), Watch the story → `#ch02`
+- Features: — · Mobile crop centre 0.55
+- A11y: From a low granite outcrop at the edge of an illustrative farm, a monsoon storm crosses the fields at dawn; we walk to the rock's edge and step into the leaves of an old guava tree.
 
-## 02 | The first drop | 00:08.00–00:15.00 | frames 192–359 | P1_overcast_rain
+## 02 · The first drop | 00:08.00–00:15.00 | frames 192–359 | P1_overcast_rain | cost A
 
-**Copy:** **The smallest change can matter.** Rain, heat and dry spells change what the right next step is.
+**It starts with one drop.** Conditions change in small steps. KAIROS helps you notice the ones that matter.
 
-- **s02a** frames 192–227, 45 mm, agl
-  - start (49.6, 29.4, 1.8) hdg 225° pitch -8° → end (48.9, 28.7, 1.72) hdg 225° pitch -10°
-  - slow push toward a downward-angled leaf; the leaf passes the lens at ~frame 222. Focus: hero leaf, keyed.
-- **s02b** frames 228–359, 100 mm, agl
-  - start (48.06, 28.06, 1.64) hdg 225° pitch -6° → end (47.95, 27.95, 0.05) hdg 225° pitch -55°
-  - macro: bead grows 228–292, neck thins, detaches frame 293 (60%); camera descends with the drop at ~0.12 m offset, never intersecting; time-ramped slow motion (≈4.8×) baked in render. Focus: hero drop, focus distance keyed 0.16–0.20 m, f/5.6 equiv.
-- Cut @228: match-cut-occlusion, leaf passing lens. 45→100 mm change hidden behind leaf
-- Out: match-on-action, drop impact centre + downward motion → splash crown
-- Physics: drop 3 mm, IOR 1.333; unslowed fall from 1.6 m ≈ 0.57 s, rendered over 66 frames; refraction shows inverted canopy/sky; modest wind drift consistent with shared field
-- CTA: See the weather view → `/app/farm/weather` · Features: F01
-- A11y: Close-up of a raindrop forming on a guava leaf tip, then falling toward wet soil.
+- **02A** frames 192–203, 60 mm f/11→f/11, macro, 0 m/s · locked · set: macro_ch02
+  - The leaf clears the lens: branch, neighbouring leaves and the orchard readable behind (ch02_branch_v10 composition). Focus: drop at the leaf tip.
+  - f192 (39.37, 19.76, 119.21) hdg 105° pitch -7.13° focus 0.24 m → f204 (39.37, 19.76, 119.21) hdg 105° pitch -7.13° focus 0.24 m
+- **02B** frames 204–275, 60 mm f/11→f/11, macro, 0.007 m/s · set: macro_ch02
+  - 2 cm slow push; a water film runs down the midrib and feeds the drop; backlit rain streaks against the dark orchard. Focus: drop.
+  - f204 (39.37, 19.76, 119.21) hdg 105° pitch -7.13° focus 0.24 m → f276 (39.39, 19.76, 119.21) hdg 105° pitch -7.77° focus 0.22 m
+- **02C** frames 276–299, 60 mm f/11→f/11, macro, 0 m/s · locked · time 1→8× · set: macro_ch02
+  - Time ramps 1x -> 8x as the neck thins (motivated, baked). Focus: drop.
+  - f276 (39.39, 19.76, 119.21) hdg 105° pitch -7.77° focus 0.22 m → f300 (39.39, 19.76, 119.21) hdg 105° pitch -7.77° focus 0.22 m
+- **02D** frames 300–359, 60 mm f/11→f/11, macro, 0.18 m/s · time 8→8× · set: macro_ch02
+  - Pinch-off at f~300, satellite droplet, damped leaf-tip recoil; the drop wobbles (l=2) through a 0.5 m fall; the puddle rises into frame and the impact lands on the cut. Focus: tracks the falling drop.
+  - f300 (39.39, 19.76, 119.21) hdg 105° pitch -7.77° focus 0.22 m → f360 (39.39, 19.76, 118.76) hdg 105° pitch -7.77° focus 0.25 m
+- Out: match-on-action, drop impact, vertical velocity
+- Physics: drop 2-4 mm, gravity 9.81, water IOR 1.333; falls 0.5 m (~0.32 s real, ~61 frames at 8x)
+- Features: — · Mobile crop centre 0.5
+- A11y: Close to a wet guava leaf, a raindrop swells at the leaf tip, breaks free in slow motion and falls toward a puddle below.
 
-## 03 | Where water meets land | 00:15.00–00:22.00 | frames 360–527 | P2_clearing
+## 03 · Where water meets land | 00:15.00–00:22.00 | frames 360–527 | P1_overcast_rain → P2_clearing | cost A
 
-**Copy:** **Understand the conditions behind growth.** A field observation, a coarse soil estimate and a satellite moisture proxy are different kinds of evidence. KAIROS keeps them apart.
+**Where water goes, the season follows.** KAIROS keeps three kinds of evidence apart: what was seen in the field, what is estimated for the soil, and what satellites suggest about moisture. _Proof: Field observation · Soil estimate · Moisture proxy_
 
-- **s03a** frames 360–527, 35 mm, agl
-  - start (40.1, 20.1, 0.06) hdg 230° pitch -12° → end (24, 7, 0.25) hdg 232° pitch 8°
-  - low dolly 3–12 cm above furrow F-B3 following runoff downhill; glides through a gap between young tomato stems; slight rise with a stem at the end. Focus: water front, ~0.4 m ahead.
-- Out: vertical-bridge, tomato stem rises into ch04 crane
-- Physics: splash crown from ch02 impact, ripples damp and spread; runoff follows graded terrain, never uphill; wet soil darker and lower roughness, varied, no mirror coat; rain tapers (time ellipsis noted in a11y text)
-- Overlays: evidence-kinds [440–520] dom-legend: observation / soil estimate / moisture proxy distinction
-- CTA: See field observations → `/app/farm/fields/fld-canal` · Features: F01
-- A11y: Ground-level view of rainwater running along a furrow toward young tomato plants as the rain clears.
+- **03A** frames 360–407, 35 mm f/8→f/8, ground, 0 m/s · locked · time 8→1×
+  - Crown splash and Worthington jet (8x -> 1x by f400); capillary ring ripples. Focus: 0.6 m (puddle).
+  - f360 (39.21, 20.16, 118.80) hdg 139.73° pitch -6° focus 0.6 m → f408 (39.21, 20.16, 118.80) hdg 139.73° pitch -6° focus 0.6 m
+- **03B** frames 408–503, 35 mm f/8→f/8, ground, 0.188 m/s · shake breath 0.1×
+  - Dolly 0.75 m downhill alongside F-B3, 5-10 cm past stems: water trickles round clods past staked tomato seedlings; wet/dry front, fallen guava leaves, footprints; the rain eases (P1 -> P2). Focus: 0.6 m.
+  - f408 (39.21, 20.16, 118.80) hdg 139.73° pitch -6° focus 0.6 m → f504 (38.69, 19.62, 118.77) hdg 139.73° pitch -6° focus 0.6 m
+- **03C** frames 504–527, 35 mm f/8→f/8, ground, 0.191 m/s
+  - Meets a tomato stake and begins to rise; the stake fills the frame. Focus: 0.6 m -> 0.06 m (stake).
+  - f504 (38.69, 19.62, 118.77) hdg 139.73° pitch -6° focus 0.6 m → f528 (38.78, 19.51, 118.90) hdg 139.73° pitch 4° focus 0.06 m
+- Out: occlusion, tomato stake (vertical bridge), vertical velocity
+- Physics: runoff follows the heightfield downhill along F-B3; wet/dry soil front advances
+- Overlays: evidence-kinds [440–520] dom-legend ("Field observation · Soil estimate · Moisture proxy")
+- CTA: See field evidence → `/app/farm`
+- Features: F01 · Mobile crop centre 0.45
+- A11y: At ground level the drop splashes into the puddle, and the water trickles down a furrow past young staked tomato plants as the rain eases.
 
-## 04 | The living farm | 00:22.00–00:30.00 | frames 528–719 | P3_cleared
+## 04 · The living farm | 00:22.00–00:30.00 | frames 528–719 | P3_cleared | cost C
 
-**Copy:** **See the farm as a living system.** Fields, crop stage, weather, soil and observations, each with its source and date.
+**See the whole farm at once.** Fields, crops, water and growth stages in one view, so no decision is made in isolation. _Proof: Illustrative geography_
 
-- **s04a** frames 528–719, 30→32 mm, agl
-  - start (24, 7, 0.25) hdg 232° pitch 8° → end (10, -8, 45) hdg 225° pitch -32°
-  - rising crane through a real gap in the canopy, near leaves crossing frame, 0.25 m → 5 m by frame 620, continuous to 45 m; settles frames 690–720. Focus: hyperfocal.
-- Out: continuous, crane continues into ch05
-- Physics: anchored stem sway, height-weighted; layered gusts, unsynchronized leaf flutter; thin-leaf transmission; contact shadows
-- Overlays: field-boundaries [690–720] projected-svg: camera matrices (export_camera_metadata.py) (Illustrative geography)
-- CTA: Open My farm → `/app/farm` · Features: F01
-- A11y: The camera rises from among tomato plants to reveal orchard, vegetable plots, channels and a storage shed.
+- **04A** frames 528–575, 30 mm f/8→f/8, rising, 0.638 m/s
+  - Rise along the stake 0.25 -> 1.1 m, leaves pass the lens; Pose R reached at f560 (rephotography reference, young plants). Focus: 0.3 m -> 4 m.
+  - f528 (38.56, 18.62, 118.87) hdg 225° pitch 2° focus 0.3 m → f560 (38.56, 18.62, 119.72) hdg 225° pitch -6° focus 4 m → f576 (38.56, 18.62, 119.72) hdg 225° pitch -6° focus 4 m
+- **04B** frames 576–695, 30 mm f/8→f/8, rising, 9.83 m/s
+  - Crane up and forward over plotB: cloud shadows sweep the fields; canopies wave; plots, channel, bunds, orchard and the shed's tin roof stack in depth; 2-3 distant egrets (optional). Focus: 4 m -> 90 m.
+  - f576 (38.56, 18.62, 119.72) hdg 225° pitch -6° focus 4 m → f696 (22.00, 2.00, 162.91) hdg 209.88° pitch -40.68° focus 90 m
+- **04C** frames 696–719, 30 mm f/8→f/8, rising, 1.387 m/s
+  - Settle; field boundaries and stage markers appear (projected SVG from exported camera matrices). Focus: 90 m.
+  - f696 (22.00, 2.00, 162.91) hdg 209.88° pitch -40.68° focus 90 m → f720 (21.29, 1.29, 163.88) hdg 209.6° pitch -41.77° focus 90 m
+- Out: continuous, same camera path
+- Physics: cloud shadows move with the 225 deg wind; canopy sway from the shared wind field
+- Overlays: field-boundaries [690–720] projected-svg ("Illustrative geography")
+- CTA: Open My Farm → `/app/farm`
+- Features: F01 · Mobile crop centre 0.5
+- A11y: The camera rises along a tomato stake and lifts above the farm: plots, channel, bunds, orchard and the shed roof, with cloud shadows moving across them.
 
-## 05 | Evidence comes into focus | 00:30.00–00:37.00 | frames 720–887 | P3_cleared
+## 05 · Evidence comes into focus | 00:30.00–00:37.00 | frames 720–887 | P3_cleared | cost C
 
-**Copy:** **Evidence, not guesswork.** Vegetation and moisture indicators show source, date, resolution and quality. When a scene is cloudy or too old, KAIROS says so.
+**Evidence, not guesswork.** Vegetation and moisture layers with source, date and quality, and an honest "unknown" when clouds hide the ground. _Proof: Separate demo map: film geography is illustrative_
 
-- **s05a** frames 720–887, 40 mm, agl
-  - start (10, -8, 45) hdg 225° pitch -32° → end (-30, -30, 40) hdg 200° pitch -45°
-  - crane to 100 m, tilt to near-nadir (-85°) by frame 810; HOLD 810–860 for map interaction; then descend along channelMain curve, tilting back to oblique. Focus: infinity.
-- Out: follow-line, curved field boundary → connected irrigation channel
-- Physics: stable nadir hold (no drift during interaction)
-- Overlays: index-layer [810–860] toggle-svg: NDVI | NDMI | quality (valid/cloudy/stale/insufficient) (Separate demo map — film geography is illustrative)
-- CTA: Open Maps → `/app/maps` · Features: F01, MAPS
-- A11y: Top-down view of the illustrative farm; a separately labelled demo map shows vegetation and moisture indicators with their quality.
+- **05A** frames 720–791, 35 mm f/8→f/8, rising, 11.179 m/s
+  - Rise toward near-nadir; fields resolve into a graphic pattern. Focus: 90 m -> 72 m.
+  - f720 (21.29, 1.29, 163.88) hdg 209.6° pitch -41.77° focus 90 m → f792 (0.00, 5.00, 189.52) hdg 200° pitch -80° focus 72 m
+- **05B** frames 792–851, 35 mm f/8→f/8, rising, 0 m/s · hold: loop · locked
+  - Hold (loop): field lines lift into the separately labelled demo map; periodic cloud-shadow texture loops seamlessly. Focus: 72 m.
+  - f792 (0.00, 5.00, 189.52) hdg 200° pitch -80° focus 72 m → f852 (0.00, 5.00, 189.52) hdg 200° pitch -80° focus 72 m
+- **05C** frames 852–887, 35 mm f/8→f/8, rising, 9.88 m/s
+  - Drift and descend along the main channel; its sky-reflection line settles on the frame diagonal for the graphic match. Focus: 64 m.
+  - f852 (0.00, 5.00, 189.52) hdg 200° pitch -80° focus 72 m → f888 (-6.00, 16.00, 181.60) hdg 270° pitch -88° focus 64 m
+- Out: graphic-match, channel sky-reflection line, same screen diagonal and drift direction
+- Physics: cloud-shadow texture period = hold length (seamless loop)
+- Overlays: index-layer [792–852] toggle-svg ("Separate demo map: film geography is illustrative")
+- CTA: Open Maps → `/app/maps`
+- Features: F01, MAPS · Mobile crop centre 0.5
+- A11y: Looking almost straight down from high above, the fields become a graphic pattern, and field outlines lift into a separate demo map.
 
-## 06 | One field, several possible futures | 00:37.00–00:45.00 | frames 888–1079 | P3_cleared
+## 06 · Several possible futures | 00:37.00–00:45.00 | frames 888–1079 | P3_cleared | cost B
 
-**Copy:** **Compare before committing.** Each option shows a margin range, the cash and water it needs, and what is assumed or missing.
+**Try the season before you live it.** Two plans side by side: the likely range of margin, and the cash and water each one needs, with uncertainty shown, not hidden.
 
-- **s06a** frames 888–1079, 32 mm, agl
-  - start (-30, -30, 40) hdg 200° pitch -45° → end (-47, 40, 24) hdg 180° pitch -38°
-  - descend to ~12 m tracking channelBranch, then climb to reveal plotA | plotB split along the branch seam; HOLD 1010–1060. Focus: seam.
-- Out: occlusion-match, foreground wooden fence post → shed doorway post
-- Physics: both plots identical crop and starting state; no fabricated visual outcome
-- Overlays: scenario-range [1010–1060] html-svg: two options: P10–P50–P90 margin range, cash/water need vs limit, infeasible flagged
-- CTA: Compare plans → `/app/farm/scenarios` · Features: F02
-- A11y: Two matching plots either side of an irrigation channel, used to illustrate comparing alternatives.
+- **06A** frames 888–935, 32 mm f/8→f/8, eye, 0 m/s
+  - Tilt up from the channel's sky reflection into the one-point symmetric view: the branch channel is the seam, plotA right, plotB left (same crop, same stage). Focus: 3 m -> 20 m.
+  - f888 (-47.00, 23.20, 118.43) hdg 180° pitch -60° focus 3 m → f936 (-47.00, 23.20, 118.43) hdg 180° pitch -8° focus 20 m
+- **06B** frames 936–1019, 32 mm f/8→f/8, eye, 0.286 m/s · shake breath 0.15×
+  - Slow push 1 m; water glints; footprints on the bund. Focus: 20 m.
+  - f936 (-47.00, 23.20, 118.43) hdg 180° pitch -8° focus 20 m → f1020 (-47.00, 22.20, 118.42) hdg 180° pitch -8° focus 20 m
+- **06C** frames 1020–1055, 32 mm f/8→f/8, eye, 0 m/s · hold: loop · locked
+  - Hold (loop): Plan A / Plan B comparison overlay (P10/P50/P90; cash and water vs limits). Focus: 20 m.
+  - f1020 (-47.00, 22.20, 118.42) hdg 180° pitch -8° focus 20 m → f1056 (-47.00, 22.20, 118.42) hdg 180° pitch -8° focus 20 m
+- **06D** frames 1056–1079, 32 mm f/8→f/8, eye, 0 m/s
+  - Pan left toward the shed; a gate post wipes the frame. Focus: 20 m -> 2 m (post).
+  - f1056 (-47.00, 22.20, 118.42) hdg 180° pitch -8° focus 20 m → f1080 (-47.00, 22.20, 118.42) hdg 150° pitch -6° focus 2 m
+- Out: occlusion, wooden gate post, pan velocity
+- Overlays: scenario-range [1010–1060] html-svg
+- CTA: Compare plans → `/app/farm/scenarios`
+- Features: F02 · Mobile crop centre 0.5
+- A11y: Standing on a bund where the channel splits, two identical plots lie left and right of the water: a symmetric view of two possible plans.
 
-## 07 | Read what is on the label | 00:45.00–00:54.00 | frames 1080–1295 | P3_cleared
+## 07 · Read what is on the label | 00:45.00–00:54.00 | frames 1080–1295 | P3_cleared | cost D
 
-**Copy:** **Read the input before you buy it.** KAIROS drafts the fields from a label or receipt, flags what it is unsure about, and asks you to confirm. Reading text is not a safety check.
+**Read before you buy.** KAIROS turns a label photo into a draft you confirm, field by field. A reading is never an approval. _Proof: Demo sample: local example, no OCR engine runs_
 
-- **s07a** frames 1080–1295, 55→90 mm, agl, set: shed interior
-  - start (115.2, -70.4, 1.5) hdg 90° pitch -10° → end (119.1, -70.6, 1.02) hdg 90° pitch -4°
-  - pass through the doorway behind a post, slow dolly to a sealed generic bottle on the workbench; ≤20° macro orbit; square-on to label by 1230; HOLD 1230–1296. Focus: label front plane; no DOF falloff across the label.
-- Out: match-cut-shape, label rectangle → table paper edge → comparison row
-- Physics: bottle grounded with contact shadow; plastic vs paper roughness distinct; no handling, spray or dispensing
-- Overlays: ocr-boxes [1230–1296] projected-svg: boxes on product name, pack field, one low-confidence row; 'Confirm extracted fields' (Demo OCR draft — local sample, no OCR engine runs)
-- CTA: Check a purchase → `/app/inputs/check` · Features: F03
-- A11y: Inside a farm shed, the camera settles on a sealed demo product label; a draft of the extracted fields is shown for confirmation.
+- **07A** frames 1080–1139, 35 mm f/8→f/8, eye, 0.8 m/s · shake walk 0.25×
+  - Walk 2 m to the west doorway: slippers at the threshold, cool shade inside; the door post crosses the lens. Focus: 6 m -> 2.5 m.
+  - f1080 (111.50, -70.00, 119.88) hdg 90° pitch -3° focus 6 m → f1140 (113.50, -70.00, 119.90) hdg 90° pitch -3° focus 2.5 m
+- **07B** frames 1140–1151, 85 mm f/8→f/8, interior, 0 m/s · locked · set: shed
+  - The post clears the lens at 85 mm (focal change hidden by the cut). Focus: 1.0 m (jar).
+  - f1140 (122.72, -67.99, 119.40) hdg 102° pitch -2.86° focus 1 m → f1152 (122.72, -67.99, 119.40) hdg 102° pitch -2.86° focus 1 m
+- **07C** frames 1152–1235, 85 mm f/8→f/16, interior, 0.118 m/s · set: shed
+  - Dolly 1.0 -> 0.62 m and orbit 12 deg to square-on; sun slits from the east eave gap, dust motes in the beams; a passing cloud dims and returns them. Focus: 1.0 m -> 0.62 m.
+  - f1152 (122.72, -67.99, 119.40) hdg 102° pitch -2.86° focus 1 m → f1236 (123.08, -68.20, 119.38) hdg 90° pitch -2.77° focus 0.62 m
+- **07D** frames 1236–1295, 85 mm f/16→f/16, interior, 0 m/s · hold: still · locked · set: shed
+  - Hold (sharp still at rest): OCR boxes from label_boxes.json via camera matrices; draft fields, one low-confidence flag; 'Confirm extracted fields'. Focus: 0.62 m.
+  - f1236 (123.08, -68.20, 119.38) hdg 90° pitch -2.77° focus 0.62 m → f1296 (123.08, -68.20, 119.38) hdg 90° pitch -2.77° focus 0.62 m
+- Cut @1140: occlusion, west doorway post. 35 -> 85 mm behind the post
+- Out: continuous, same set
+- Physics: dust motes: slow Brownian drift in sun beams; cloud dimming in real time
+- Overlays: ocr-boxes [1236–1296] projected-svg ("Demo sample: local example, no OCR engine runs")
+- CTA: Check an input → `/app/inputs/check`
+- Features: F03 · Mobile crop centre 0.5
+- A11y: Inside a shaded farm shed, narrow beams of sunlight fall across a sealed jar with an English label on a wooden bench.
 
-## 08 | A price is not the whole cost | 00:54.00–01:01.00 | frames 1296–1463 | P3_cleared
+## 08 · A price is not the whole cost | 00:54.00–01:01.00 | frames 1296–1463 | P3_cleared | cost D
 
-**Copy:** **Check the need. Compare the true cost.** Compare delivered cost per kilogram, what you already have in stock and how long a quote is valid. Unknown identity or restrictions are flagged, not guessed.
+**The lowest price is not the lowest cost.** Delivered cost per kilo, what you actually need, and how long each quote holds, compared before you spend.
 
-- **s08a** frames 1296–1463, 45 mm, agl, set: shed interior → doorway
-  - start (119.1, -70.6, 1.02) hdg 90° pitch -4° → end (116.4, -72.8, 1.6) hdg 120° pitch 0°
-  - lateral track past two sealed sample packs and a receipt; paper edge aligns to the comparison sheet HOLD 1360–1430; turn to the doorway with exposure-matched exit (no white flash). Focus: receipt.
-- Out: luminance-matched, doorway → exterior road
-- Physics: exposure ramp baked, no auto-exposure flicker
-- Overlays: delivered-cost [1360–1430] html-table: delivered ₹/kg, need vs stock, quote validity, warnings
-- CTA: Compare quotes → `/app/inputs/quotes` · Features: F03, F05
-- A11y: Two sealed sample packs and a receipt on a workbench, compared by delivered cost and need.
+- **08A** frames 1296–1367, 45 mm f/8→f/8, interior, 0.4 m/s · set: shed
+  - Lateral glide right along the bench: two sealed sample packs and a receipt; the receipt edge aligns with the DOM comparison sheet at f1350. Focus: 1.2 m.
+  - f1296 (122.50, -67.60, 119.83) hdg 90° pitch -14° focus 1.2 m → f1368 (122.50, -68.80, 119.81) hdg 90° pitch -14° focus 1.2 m
+- **08B** frames 1368–1415, 45 mm f/8→f/8, interior, 0.18 m/s · set: shed
+  - Near-hold: delivered-cost table readable. Focus: 1.2 m.
+  - f1368 (122.50, -68.80, 119.81) hdg 90° pitch -14° focus 1.2 m → f1416 (122.70, -69.10, 119.81) hdg 92° pitch -14° focus 1.2 m
+- **08C** frames 1416–1463, 45 mm f/8→f/8, interior, 0.892 m/s · shake walk 0.2× · set: shed
+  - Turn to the bright east loading opening and step out; eye-like exposure adaptation (ramp, slight overshoot, no white flash). Focus: 1.2 m -> 30 m.
+  - f1416 (122.70, -69.10, 119.81) hdg 92° pitch -14° focus 1.2 m → f1464 (123.60, -70.60, 120.16) hdg 101.54° pitch -2° focus 30 m
+- Out: exposure-adaptation, luminance ramp
+- Overlays: delivered-cost [1360–1430] html-table
+- CTA: Compare quotes → `/app/inputs/quotes`, See group offers → `/app/inputs/groups`
+- Features: F03, F05 · Mobile crop centre 0.5
+- A11y: The view glides along the bench past sample packs and a receipt, then turns toward the bright loading opening and steps outside.
 
-## 09 | The farm is part of a wider market | 01:01.00–01:09.00 | frames 1464–1655 | P3_cleared
+## 09 · A wider market | 01:01.00–01:09.00 | frames 1464–1655 | P3_cleared | cost C
 
-**Copy:** **Timing matters beyond the field.** Observed mandi prices and a forecast range are shown separately, with source, date and unit. Regional supply pressure is a range; demand is unknown.
+**The market keeps its own time.** Observed mandi prices and forecast ranges, kept clearly apart, so you can judge when to sell.
 
-- **s09a** frames 1464–1655, 30 mm, agl
-  - start (126, -74, 2) hdg 105° pitch -2° → end (300, -150, 120) hdg 110° pitch -24°
-  - forward dolly 2 m above the gravel road past stacked empty crates (no vehicles, no people); rise to high oblique along the road toward the illustrative market area; HOLD 1620–1656. Focus: road.
-- Out: match-cut-shape, road curve → chart baseline, continuing into ch10 crop row
-- Overlays: market-chart [1620–1656] native-svg: observed modal price line vs forecast band; source/date/unit
-- CTA: Explore markets → `/app/markets`, Supply outlook → `/app/markets/supply` · Features: F04, F08
-- A11y: A gravel farm road winds from the shed toward a distant, illustrative market area.
+- **09A** frames 1464–1535, 30 mm f/8→f/8, eye, 0.8 m/s · shake walk 0.2×
+  - Forward dolly along the gravel road: stacked empty crates (CC0 scans), ruts, roadside grass. Focus: 30 m.
+  - f1464 (125.98, -70.80, 120.25) hdg 101.54° pitch -2° focus 30 m → f1536 (128.33, -71.28, 120.29) hdg 101.54° pitch -3° focus 30 m
+- **09B** frames 1536–1607, 30 mm f/8→f/8, rising, 7.033 m/s
+  - Crane to 20 m following the road's curve; morning haze; a distant unpopulated market town in silhouette. Focus: 30 m -> 200 m.
+  - f1536 (128.33, -71.28, 120.29) hdg 101.54° pitch -3° focus 30 m → f1608 (138.13, -73.28, 138.87) hdg 114.21° pitch -2.96° focus 200 m
+- **09C** frames 1608–1655, 30 mm f/8→f/8, rising, 0 m/s · hold: loop · locked
+  - Hold (loop): price chart whose baseline is the projected road curve; last frame = the road curve for the shape match. Focus: 200 m.
+  - f1608 (138.13, -73.28, 138.87) hdg 114.21° pitch -2.96° focus 200 m → f1656 (138.13, -73.28, 138.87) hdg 114.21° pitch -2.96° focus 200 m
+- Out: shape-match, road curve -> harvest row, with the labelled time ellipsis
+- Overlays: market-chart [1608–1656] native-svg
+- CTA: Explore markets → `/app/markets`, Supply outlook → `/app/markets/supply`
+- Features: F04, F08 · Mobile crop centre 0.5
+- A11y: Along a gravel farm road with stacked empty crates, the camera rises to follow the road's curve toward a hazy, distant market town.
 
-## 10 | What a season is worth | 01:09.00–01:17.00 | frames 1656–1847 | P4_late_golden
+## 10 · What a season is worth | 01:09.00–01:17.00 | frames 1656–1847 | P4_late_golden | cost B
 
-**Copy:** _Later in the season — illustrative time-lapse_ · **See the outcome, not just the activity.** Recorded revenue and costs sit beside modelled estimates, never mixed. Gaps are shown as not recorded.
+**A season, honestly counted.** Recorded costs and revenue beside what the plan modelled, so the next season starts from what really happened. _Proof: Later in the season_
 
-- **s10a** frames 1656–1847, 40 mm, agl
-  - start (-40, -60, 1.1) hdg 315° pitch -4° → end (-10, -40, 18) hdg 250° pitch -6°
-  - 'Later in the season' (labelled time-lapse): side track across mature staked tomatoes in plotB with harvested crates at the edge; HOLD 1700–1790 for chart; climb along the same terrain feature toward the horizon. Focus: row.
-- Cut @1656: match-cut-shape, road curve → crop row. explicit time ellipsis, labelled
-- Out: continuous, climb continues into ch11; same SW ridge silhouette
-- Physics: golden low sun from WSW; no instant plant transformation; separate growth-stage assets
-- Overlays: season-waterfall [1700–1790] native-svg: recorded revenue → costs by category → net; modelled range shown separately
-- CTA: Explore Money → `/app/money` · Features: F07, F10
-- A11y: Late-season golden light over mature tomato rows with harvested crates; an illustrative time-lapse.
+- **10A** frames 1656–1679, 45 mm f/5.6→f/5.6, eye, 0 m/s · locked
+  - Pose R: the road curve becomes the harvest row; caption 'Later in the season'; mature plants, red and green fruit, some yellowing leaves, filled crates at the row end. Focus: 2.5 m.
+  - f1656 (38.56, 18.62, 119.72) hdg 225° pitch -6° focus 2.5 m → f1680 (38.56, 18.62, 119.72) hdg 225° pitch -6° focus 2.5 m
+- **10B** frames 1680–1775, 45 mm f/5.6→f/5.6, eye, 0.45 m/s · shake breath 0.15×
+  - Lateral track 1.8 m right along the row: backlit rim light, golden haze. Focus: 2.5 m.
+  - f1680 (38.56, 18.62, 119.72) hdg 225° pitch -6° focus 2.5 m → f1776 (37.29, 19.89, 119.71) hdg 225° pitch -6° focus 2.5 m
+- **10C** frames 1776–1811, 45 mm f/5.6→f/5.6, eye, 0 m/s · hold: loop · locked
+  - Hold (loop): recorded vs modelled waterfall. Focus: 2.5 m.
+  - f1776 (37.29, 19.89, 119.71) hdg 225° pitch -6° focus 2.5 m → f1812 (37.29, 19.89, 119.71) hdg 225° pitch -6° focus 2.5 m
+- **10D** frames 1812–1847, 45 mm f/5.6→f/5.6, eye, 0.395 m/s
+  - Push 0.5 m into the near row's tomato foliage; leaves fill the frame by f1844 (D-OV-021: replaces 'rise into the guava', which sits behind Pose R). Focus: 2.5 m -> 0.08 m.
+  - f1812 (37.29, 19.89, 119.71) hdg 225° pitch -6° focus 2.5 m → f1848 (36.94, 19.54, 119.39) hdg 225° pitch -10° focus 0.08 m
+- Out: occlusion, tomato then guava leaves (leaf-to-leaf), forward velocity reversed into ch11's pull-back
+- Overlays: season-waterfall [1776–1812] native-svg; later-caption [1656–1700] dom-caption ("Later in the season")
+- CTA: Open Money → `/app/money`
+- Features: F07, F10 · Mobile crop centre 0.5
+- A11y: Later in the season, the same tomato row stands heavy with red and green fruit in low golden light, with filled crates at the row's end.
 
-## 11 | The right moment | 01:17.00–01:24.00 | frames 1848–2015 | P4_late_golden
+## 11 · The right moment | 01:17.00–01:24.00 | frames 1848–2015 | P4_late_golden | cost B
 
-**Copy:** **Make the next decision at the right moment.** Observe conditions. Compare options. Review actions. Understand outcomes.
+**Make the next decision at the right moment.** Observe conditions. Compare options. Review actions. Understand outcomes.
 
-- **s11a** frames 1848–2015, 26 mm, agl
-  - start (-10, -40, 18) hdg 225° pitch -8° → end (120, 95, 140) hdg 225° pitch -12°
-  - gentle backward climb revealing the familiar valley, reservoir and channel linking to ch01; decelerate to final still by frame 1980; hold to end. Focus: infinity.
-- Out: end, final still → native footer
-- Physics: no celebratory particles, no 3D logo in scenery
-- CTA: Open demo → `/demo/start` (primary), Explore features → `/features` · Features: —
-- A11y: The camera pulls back over the same valley in late golden light, the reservoir and channel visible.
+- **11A** frames 1848–1871, 32 mm f/5.6→f/8, eye, 0.786 m/s
+  - Pull back out of the guava leaves (mirror of 01C). Focus: 0.3 m -> 12 m.
+  - f1848 (39.70, 23.80, 124.69) hdg 159.95° pitch -9.94° focus 0.3 m → f1872 (39.59, 24.35, 125.24) hdg 185.97° pitch -6° focus 12 m
+- **11B** frames 1872–1967, 32 mm f/8→f/8, eye, 0.796 m/s · shake breath 0.15×
+  - Drift back to the outcrop top, turning right and rising, decelerating: long shadows, reservoir glow, palmyra silhouettes, calm grass. Focus: 12 m -> 25 m.
+  - f1872 (39.59, 24.35, 125.24) hdg 185.97° pitch -6° focus 12 m → f1968 (38.95, 27.47, 125.26) hdg 225° pitch -5° focus 25 m
+- **11C** frames 1968–2015, 32 mm f/8→f/8, eye, 0 m/s · hold: still · locked
+  - Still = Pose B, the frame-0 composition, golden; final copy and CTAs; end poster. Focus: 25 m.
+  - f1968 (38.95, 27.47, 125.26) hdg 225° pitch -5° focus 25 m → f2016 (38.95, 27.47, 125.26) hdg 225° pitch -5° focus 25 m
+- Out: end, bookend with frame 0
+- CTA: Open demo → `/demo/start` (primary), Explore features → `/features`
+- Features: — · Mobile crop centre 0.55
+- A11y: Pulling back out of the guava leaves, we return to the granite outcrop: the same view as the start, now calm and golden at the end of the season.
+
+_Kairos (Greek): the opportune moment. Film imagery is illustrative; product previews use demo data._
