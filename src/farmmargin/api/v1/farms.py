@@ -15,12 +15,19 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 
 from farmmargin.api.deps import get_clock
 from farmmargin.api.v1.identity import Authorized, Context, denied
+from farmmargin.application.crop_schedule import (
+    ScheduleRejected,
+    SeasonSchedule,
+    reviewed_profiles,
+    season_schedule,
+)
 from farmmargin.application.farm_ledger import (
     CASHFLOW_FIELDS,
     FARMER_QUALITY,
     FARMER_SOURCE,
     MARGIN,
     MARGIN_FIELDS,
+    RECORDS,
     SNAPSHOT_SECTIONS,
     FarmerKind,
     IntakeRejected,
@@ -31,7 +38,7 @@ from farmmargin.application.farm_ledger import (
     similar_posting,
     write_scope,
 )
-from farmmargin.core.clock import Clock
+from farmmargin.core.clock import Clock, local_india_date
 from farmmargin.core.contracts import canonical_json
 from farmmargin.core.errors import AppError
 from farmmargin.domain.farm import (
@@ -206,7 +213,11 @@ async def post_event(
 
 
 async def _season(
-    ctx: Context, season_id: UUID, consent: UUID, fields: frozenset[str]
+    ctx: Context,
+    season_id: UUID,
+    consent: UUID,
+    fields: frozenset[str],
+    purposes: frozenset[str] = MARGIN,
 ) -> tuple[FarmDigitalTwin, str]:
     if ctx.member.role != "farmer":
         raise denied()
@@ -214,7 +225,7 @@ async def _season(
     name = None if farm is None else await farm_store.owned_farm_name(ctx.db, farm, lock=False)
     if farm is None or name is None:
         raise _missing()
-    await _consented(ctx, consent, farm, MARGIN, fields)
+    await _consented(ctx, consent, farm, purposes, fields)
     # Reads append nothing, so no processing purpose is granted to the loaded twin.
     twin = await _twin(ctx, farm, name, ConsentGuard(granted_purposes=frozenset()))
     return twin, str(season_id)
@@ -234,6 +245,38 @@ async def get_margin(
 ) -> SeasonMargin:
     twin, sid = await _season(ctx, season_id, consent_id, MARGIN_FIELDS)
     return compute_season_margin(twin.snapshot(tenant_id=twin.tenant_id), sid)
+
+
+@router.get("/seasons/{season_id}/schedule")
+async def get_schedule(
+    season_id: UUID,
+    consent_id: Annotated[UUID, Query()],
+    ctx: Authorized,
+    clock: Annotated[Clock, Depends(get_clock)],
+    observed_stage: Annotated[str | None, Query(min_length=1, max_length=64)] = None,
+) -> SeasonSchedule:
+    """Stage and activity windows from the reviewed crop profile; calendar only, never advice to
+    apply inputs. `observed_stage` is the stage the farmer sees in the field, if any."""
+    twin, sid = await _season(ctx, season_id, consent_id, frozenset({"crop"}), RECORDS)
+    season = twin.snapshot(tenant_id=twin.tenant_id).seasons.get(sid)
+    if season is None:
+        raise _missing()
+    try:
+        registry, catalog = reviewed_profiles()
+    except (OSError, ValueError):
+        raise AppError(
+            code="REFERENCE_INTEGRITY", message="Crop profiles failed validation", status_code=500
+        ) from None
+    try:
+        return season_schedule(
+            season,
+            registry,
+            catalog,
+            today=local_india_date(clock.now_utc()),
+            observed_stage=observed_stage,
+        )
+    except ScheduleRejected as exc:
+        raise _rejected(exc.code, exc) from None
 
 
 class SnapshotMoney(BaseModel):

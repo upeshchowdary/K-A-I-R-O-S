@@ -145,6 +145,13 @@ async def exercise_farm_ledger(
     assert "NO_VERIFIED_HARVEST" in margin.json()["gaps"]
     assert (await read("cashflow", hdr=outsider)).status_code == 404
     assert (await read("cashflow", cid=records)).status_code == 403
+    plan = await read("schedule", cid=records)  # the crop-only consent is enough
+    assert plan.status_code == 200, plan.text
+    # The repository paddy profile is REVIEWED, not APPROVED: no calendar is invented.
+    assert plan.json()["schedule"]["stage_status"] == "UNKNOWN", plan.text
+    assert "UNAPPROVED_PROFILE" in plan.json()["schedule"]["unsupported_reason"]
+    assert plan.json()["weather_adjusted"] is False and plan.json()["profile_region"] is None
+    assert (await read("schedule", hdr=outsider)).status_code == 404
 
     async def snapshot(cid: str = full, hdr: dict[str, str] = owner, **q: str) -> httpx.Response:
         return await client.get(

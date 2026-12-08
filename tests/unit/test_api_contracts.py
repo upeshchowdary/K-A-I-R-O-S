@@ -264,6 +264,7 @@ def test_openapi_routes_and_snapshot_match(repo_root: Path) -> None:
         "/api/v1/seasons/{season_id}/input-plan/proposals",
         "/api/v1/seasons/{season_id}/input-plan/reviews",
         "/api/v1/seasons/{season_id}/margin",
+        "/api/v1/seasons/{season_id}/schedule",
         "/api/v1/sources/coverage",
         "/api/v1/sources/manifests",
     ]
