@@ -483,6 +483,8 @@ def obs(i: int, cost: str, days_ago: int = 1, **kw: Any) -> PriceObservation:
         observed_at=t,
         available_at=kw.get("available_at", t),
         kind="OBSERVED_PURCHASE",
+        contributor=kw.get("farm", f"farm{i}"),
+        source_key=kw.get("shop", "shop"),
     )
 
 
@@ -502,10 +504,31 @@ def test_t04_price_anomaly_needs_sufficient_comparable_sample() -> None:
     hi = assess_price("syn-fert-1", "kg", Decimal("40"), cohort, NOW)
     assert hi.status == "HIGH_PRICE_ALERT" and hi.robust_z and hi.robust_z > Decimal("3.5")
     assert assess_price("syn-fert-1", "kg", Decimal("2"), cohort, NOW).status == "LOW_PRICE_REVIEW"
+    # Every shop at one fixed price (an MRP): above it is overcharging, not "no evidence".
     flat = [obs(i, "10") for i in range(9)]
-    assert (
-        assess_price("syn-fert-1", "kg", Decimal("12"), flat, NOW).status == "INSUFFICIENT_EVIDENCE"
-    )
+    over = assess_price("syn-fert-1", "kg", Decimal("12"), flat, NOW)
+    assert over.status == "HIGH_PRICE_ALERT" and over.reasons == ("UNIFORM_COHORT_PRICE",)
+    assert assess_price("syn-fert-1", "kg", Decimal("10.05"), flat, NOW).status == "WITHIN_RANGE"
+    # Most at the MRP, a few dearer: MAD is 0, the mean absolute deviation decides.
+    most = [*flat, obs(20, "11"), obs(21, "11.5")]
+    hi2 = assess_price("syn-fert-1", "kg", Decimal("13"), most, NOW)
+    assert hi2.status == "HIGH_PRICE_ALERT" and hi2.reasons == ("MEAN_ABSOLUTE_DEVIATION_USED",)
+
+
+def test_t04_one_farmer_cannot_make_the_cohort() -> None:
+    # One farm types 12 shops: capped at 3 readings, and 1 farm is below the privacy floor of 5.
+    solo = [obs(i, str(10 + i % 3), farm="f1", shop=f"s{i}") for i in range(12)]
+    r = assess_price("syn-fert-1", "kg", Decimal("40"), solo, NOW)
+    assert r.status == "INSUFFICIENT_EVIDENCE" and (r.sample_size, r.contributors) == (3, 1)
+    assert r.median is None and "FEWER_THAN_5_CONTRIBUTORS" in r.reasons
+    # A shop's revised price is one reading: the earlier one from the same farm and shop drops.
+    revised = [obs(i, "10", farm=f"f{i % 4}", shop=f"s{i}") for i in range(8)] + [
+        obs(50, "99", days_ago=3, farm="f9", shop="x"),
+        obs(51, "10.5", days_ago=1, farm="f9", shop="x"),
+    ]
+    r2 = assess_price("syn-fert-1", "kg", Decimal("10"), revised, NOW)
+    assert (r2.sample_size, r2.contributors) == (9, 5) and r2.status == "WITHIN_RANGE"
+    assert r2.cohort_sha256 and len(r2.cohort_sha256) == 64
 
 
 # ---------------------------------------------------------------- F03-T05 quotes after preview

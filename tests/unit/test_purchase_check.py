@@ -173,7 +173,7 @@ def check(f: PurchaseFacts, *, snap: Any = None, labels: Any = None, budget: boo
 
 
 def test_urea_at_the_listed_bag_is_checked_but_never_approved_without_a_plan() -> None:
-    out = check(facts(quoted_total_paise=53_400, available_cash_paise=100_000))
+    out = check(facts(quoted_total_paise=53_400, available_cash_paise=100_000, payment="CASH"))
     d = out.decision
     assert out.identity_status == "EXACT" and out.pack_listed is True
     assert out.label.verdict == "NOT_APPLICABLE"
@@ -193,7 +193,11 @@ def test_urea_at_the_listed_bag_is_checked_but_never_approved_without_a_plan() -
         "pack_count",
         "quoted_total_paise",
         "available_cash_paise",
+        "payment",
     )
+    # Cash or credit not stated: the price is not judged against either.
+    terms = check(facts(quoted_total_paise=53_400))
+    assert terms.price is None and "price:PAYMENT_TERMS_NOT_STATED" in terms.not_assessed
     # The stored JSON reads back to the same answer.
     again = PurchaseCheckOutcome.model_validate_json(canonical_json(out.model_dump(mode="json")))
     assert again == out

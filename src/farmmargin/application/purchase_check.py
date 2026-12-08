@@ -11,18 +11,23 @@ reviewed reference data (approved catalog, published label rules). Rules:
 - Need comes from the farm's reviewed input plans and the latest stock count
   (`application/input_plan.py`); without them it is UNKNOWN, never zero, and nothing is
   approvable. Label restrictions block whatever the need.
-- The price is compared only against fresh comparable observations; none are stored yet, so the
-  assessment says INSUFFICIENT_EVIDENCE with sample size 0, never "fair".
+- The price is compared only against the tenant price pool (`quote_observations`): other farms'
+  and the farmer's own recorded quotes for the same product, pack size and payment terms, shared
+  under opt-in `price_benchmark` consent, priced at the counter (no transport, as here). Without
+  the payment terms, or for a pack size the catalog does not list, the price is NOT_ASSESSED.
+  Too few readings or farms is INSUFFICIENT_EVIDENCE, never "fair".
 - The budget check needs a quoted total and expense consent; otherwise it is NOT_ASSESSED.
 - A result expires after CHECK_VALIDITY or when the label review expires, whichever is first.
   Nothing here creates an order or a cart.
 """
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import localcontext
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from farmmargin.application.farm_ledger import MAX_ENTRY_PAISE
 from farmmargin.application.input_plan import NeedEvidence, assess_farm_need
@@ -39,8 +44,10 @@ from farmmargin.domain.procurement import (
     LabelRuleRegistry,
     NeedResult,
     PriceAssessment,
+    PriceObservation,
     ProductCatalog,
     PurchaseCheckResult,
+    Quote,
     UseRequest,
     assess_need,
     assess_price,
@@ -72,6 +79,66 @@ class PurchaseFacts(StrictModel):
     stage: NonEmpty | None = None
     planned_harvest_date: date | None = None  # India date
     applications_this_season: int | None = Field(default=None, ge=0, le=100)
+    payment: Literal["CASH", "CREDIT"] | None = None  # a credit price is not a cash price
+    credit_days: int | None = Field(default=None, ge=1, le=365)
+
+    @model_validator(mode="after")
+    def terms(self) -> "PurchaseFacts":
+        if (self.payment == "CREDIT") != (self.credit_days is not None):
+            raise ValueError("Credit needs the number of days; cash has none")
+        return self
+
+    def payment_terms(self) -> str | None:
+        if self.payment is None:
+            return None
+        return "CASH" if self.payment == "CASH" else f"CREDIT_{self.credit_days}D"
+
+
+@dataclass(frozen=True)
+class PooledQuote:
+    contributor: str  # opaque key of the person, from the price pool
+    quote: Quote
+
+
+def quote_observations(
+    pooled: Sequence[PooledQuote], product_id: str, pack: NormalizedQuantity, terms: str
+) -> list[PriceObservation]:
+    """Counter unit cost of each pooled quote for this product, catalog pack size and terms."""
+    out = []
+    for p in pooled:
+        q = p.quote
+        content = q.verified_quantity()
+        if (
+            q.status != "RESPONDED"
+            or q.product_id != product_id
+            or content is None
+            or q.pack_count is None
+            or (content.unit, content.value) != (pack.unit, pack.value)
+            or q.payment_terms != terms
+            or content.unit not in ("kg", "L")
+        ):
+            continue
+        unit: Literal["kg", "L"] = "kg" if content.unit == "kg" else "L"
+        try:
+            cost = delivered_unit_cost(q.counter_total(), content, q.pack_count)
+        except ValueError:
+            continue
+        if cost <= 0:
+            continue
+        out.append(
+            PriceObservation(
+                observation_id=q.quote_id,
+                product_id=q.product_id,
+                unit=unit,
+                unit_cost_inr=cost,
+                observed_at=q.received_at,
+                available_at=q.recorded_at or q.received_at,
+                kind="OBSERVED_QUOTE",
+                contributor=p.contributor,
+                source_key=q.supplier_id,
+            )
+        )
+    return out
 
 
 class CheckEvidence(StrictModel):
@@ -120,6 +187,7 @@ def run_check(
     *,
     budget_consented: bool,
     need_evidence: NeedEvidence | None,
+    pooled_quotes: Sequence[PooledQuote] = (),
 ) -> PurchaseCheckOutcome:
     season = snap.seasons.get(season_id)
     if season is None:
@@ -173,8 +241,14 @@ def run_check(
             not_assessed.append("price:IDENTITY_NOT_EXACT")
         else:
             unit_cost = delivered_unit_cost(quoted, pack, facts.pack_count)
-            # No stored comparable observations yet: an empty cohort, reported as such.
-            price = assess_price(product.product_id, pack.unit, unit_cost, [], now)
+            terms = facts.payment_terms()
+            if not pack_listed:  # the content is unverified, so a per-kg price means nothing
+                not_assessed.append("price:PACK_SIZE_NOT_IN_CATALOG")
+            elif terms is None:
+                not_assessed.append("price:PAYMENT_TERMS_NOT_STATED")
+            else:
+                cohort = quote_observations(pooled_quotes, product.product_id, pack, terms)
+                price = assess_price(product.product_id, pack.unit, unit_cost, cohort, now)
         if budget_consented:
             cash = facts.available_cash_paise
             budget = check_budget(
@@ -199,6 +273,8 @@ def run_check(
             "planned_harvest_date",
             "applications_this_season",
             "available_cash_paise",
+            "payment",
+            "credit_days",
         )
         if getattr(facts, name) is not None
     ]

@@ -23,8 +23,14 @@ from farmmargin.infrastructure.tenant_session import tenant_transaction
 
 router = APIRouter(prefix="/api/v1", tags=["identity"])
 bearer = HTTPBearer(auto_error=False)
-Purpose = Literal["farm_records", "margin_analysis"]
-FieldName = Literal["area", "crop", "expenses", "sales"]
+Purpose = Literal["farm_records", "margin_analysis", "price_benchmark"]
+FieldName = Literal["area", "crop", "expenses", "sales", "prices"]
+# price_benchmark: the farm's recorded quotes join the tenant's anonymous price pool, and nothing else.
+SCOPES: dict[str, frozenset[str]] = {
+    "farm_records": frozenset({"area", "crop"}),
+    "margin_analysis": frozenset({"area", "crop", "expenses", "sales"}),
+    "price_benchmark": frozenset({"prices"}),
+}
 
 
 class Member(BaseModel):
@@ -129,7 +135,7 @@ async def me(ctx: Authorized) -> Member:
 async def grant(body: ConsentInput, ctx: Authorized) -> ConsentRecord:
     if ctx.member.role != "farmer":
         raise denied()
-    if body.purpose == "farm_records" and not body.fields.issubset({"area", "crop"}):
+    if not body.fields <= SCOPES[body.purpose]:
         raise AppError(code="INVALID_SCOPE", message="Fields outside this purpose", status_code=422)
     if not await ctx.db.scalar(
         text("SELECT CAST(:expiry AS timestamptz)>clock_timestamp()"), {"expiry": body.expires_at}

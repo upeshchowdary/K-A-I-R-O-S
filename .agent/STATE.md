@@ -1,5 +1,22 @@
 # Agent State
 
+## 2026-12-08 F03 tenant price pool for the purchase check price verdict (`CD-P04-09` VERIFIED_LOCAL)
+
+- New consent purpose `price_benchmark` (field `prices` only; `prices` is refused under other purposes): the farmer opts in to their recorded quotes joining the tenant's anonymous price pool.
+- Migration `016_price_pool`: SECURITY DEFINER `fm.pooled_quotes(product, since)`. It returns, for the session tenant only, RESPONDED quotes whose recording consent is still active and whose farm has an active `price_benchmark` consent granted no later than the quote was recorded (no retroactive sharing). The contributor is an opaque hash of the recording *person* (user), so one farmer with several farms or memberships counts once. No farm, membership, user or consent ids leave the function.
+- `domain/procurement/pricing.py` (policy `fm-price-cohort-provisional-2026-12b`):
+  - Only a source's latest price counts per contributor and shop; at most 3 readings per person.
+  - INSUFFICIENT_EVIDENCE below 8 readings or 5 people (MASTER_SPEC privacy floor 5); no median is shown then.
+  - MAD 0 (most shops at one price) falls back to the mean absolute deviation (z = (x - median) / (1.253314 * MeanAD)). Every reading equal (a fixed MRP such as urea): more than 1% above is HIGH_PRICE_ALERT, below LOW_PRICE_REVIEW.
+  - Only the cohort SHA-256 of observation ids is kept as evidence.
+- Purchase check: new optional `payment` CASH/CREDIT + `credit_days`. The price is judged against pooled quotes of the same product, catalog pack size and payment terms, at the counter (goods + tax + other - discount; transport and the farmer's own fare excluded, as the counter total has none). No payment terms: `price:PAYMENT_TERMS_NOT_STATED`; unlisted pack: `price:PACK_SIZE_NOT_IN_CATALOG` (both NOT_ASSESSED).
+- Known limits:
+  - Shop identity is farmer-typed, so the same shop named by two farmers counts as two sources.
+  - The pool is tenant-wide, not district-specific; no MRP ceiling from the catalog.
+  - Real purchases (receipts) are not observations yet; only quotes are.
+- **Verified:** 409 unit/property, 11 integration, 9 db, drill (0 HTTP 500), lint, traceability. OpenAPI regenerated.
+- **Next:** the purchase check references a recorded quote id (the counter price and terms come from the farmer's own quote, not retyped), then F10 preview of a purchase.
+
 ## 2026-12-08 F03 farmer-recorded quotes `POST /quotes`, `POST /quotes/{id}/compare` (`CD-P04-08` VERIFIED_LOCAL)
 
 - `application/quotes.py`: the farm owner records what a shop quoted, refused (`NO_RESPONSE`) or withdrew (`WITHDRAWN`, e.g. out of stock).

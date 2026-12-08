@@ -122,13 +122,21 @@ class Quote(StrictModel):
         return self.pack_net_content
 
     def total_delivered(self) -> Money:
+        return self._total(with_delivery=True)
+
+    def counter_total(self) -> Money:
+        """What is paid at the shop: goods, tax, other charges, less discount; no transport."""
+        return self._total(with_delivery=False)
+
+    def _total(self, *, with_delivery: bool) -> Money:
         if self.status != "RESPONDED" or self.price_per_pack is None or self.pack_count is None:
-            raise ValueError("Only a responded quote has a delivered total")
+            raise ValueError("Only a responded quote has a total")
         goods = Money(amount_paise=self.price_per_pack.amount_paise * self.pack_count)
-        extras = [m for m in (self.tax, self.delivery_fee, self.other_fees) if m is not None]
-        total = sum_money([goods, *extras]) - (self.discount or Money(amount_paise=0))
+        parts = (self.tax, self.delivery_fee if with_delivery else None, self.other_fees)
+        total = sum_money([goods, *(m for m in parts if m is not None)])
+        total = total - (self.discount or Money(amount_paise=0))
         if total.amount_paise < 0:
-            raise ValueError("Discount exceeds the delivered total")
+            raise ValueError("Discount exceeds the total")
         return total
 
 

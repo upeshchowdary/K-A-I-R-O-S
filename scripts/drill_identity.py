@@ -33,6 +33,7 @@ from scripts.drill_schema_restore import IMAGE, docker
 from scripts.farm_ledger_acceptance import exercise_farm_ledger
 from scripts.input_plan_acceptance import exercise_input_plans
 from scripts.job_acceptance import exercise_jobs
+from scripts.price_pool_acceptance import exercise_price_pool
 from scripts.purchase_check_acceptance import exercise_purchase_checks
 from scripts.quote_acceptance import exercise_quotes
 from scripts.reference_acceptance import exercise_reference_review
@@ -254,6 +255,7 @@ async def exercise(url: URL) -> None:
                 headers("operator", operator),
                 farm,
             )
+            await exercise_price_pool(client, engine, headers, issuer, tenant, owner, farm, season)
             path = f"/api/v1/consents/{cid}/revoke"
             assert (await client.post(path, headers=headers("other", foreign))).status_code == 404
             first = await client.post(path, headers=owner)
@@ -284,17 +286,15 @@ async def exercise(url: URL) -> None:
                     VALUES (:t,:m,:m,:f,'margin_analysis',ARRAY['sales'],1,now()-interval '2 days',now()-interval '1 day') RETURNING id"""),
                     dict(t=tenant, m=member, f=farm),
                 )
-                assert (
-                    c.execute(
-                        text(
-                            "SELECT kind,count(*) FROM fm.audit_events WHERE kind LIKE 'CONSENT_%' GROUP BY kind ORDER BY kind"
-                        )
-                    ).all()
-                    == [
-                        ("CONSENT_GRANTED", 5),
-                        ("CONSENT_REVOKED", 4),
-                    ]
-                )  # granted: drill, ledger 2, purchase, quotes; revoked: drill, ledger, plans, quotes
+                assert c.execute(
+                    text(
+                        "SELECT kind,count(*) FROM fm.audit_events WHERE kind LIKE 'CONSENT_%' GROUP BY kind ORDER BY kind"
+                    )
+                ).all() == [
+                    ("CONSENT_GRANTED", 21),
+                    ("CONSENT_REVOKED", 5),
+                ]  # granted: drill, ledger 2, purchase, quotes, price pool 16;
+            # revoked: drill, ledger, plans, quotes, price pool
             assert isinstance(expired, UUID) and not await permit("sales", expired)
             engine.dispose()
 

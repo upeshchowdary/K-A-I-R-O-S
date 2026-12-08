@@ -17,6 +17,7 @@ UREA = dict(
     pack=dict(value="45", unit="kg"),
     pack_count=2,
     quoted_total_paise=53_400,
+    payment="CASH",
     available_cash_paise=100_000,
 )
 

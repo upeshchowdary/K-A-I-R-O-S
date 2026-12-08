@@ -2248,7 +2248,8 @@
             "type": "string",
             "enum": [
               "farm_records",
-              "margin_analysis"
+              "margin_analysis",
+              "price_benchmark"
             ],
             "title": "Purpose"
           },
@@ -2259,7 +2260,8 @@
                 "area",
                 "crop",
                 "expenses",
-                "sales"
+                "sales",
+                "prices"
               ]
             },
             "type": "array",
@@ -3845,6 +3847,22 @@
           "sample_size": {
             "type": "integer",
             "title": "Sample Size"
+          },
+          "contributors": {
+            "type": "integer",
+            "title": "Contributors",
+            "default": 0
+          },
+          "cohort_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Sha256"
           },
           "median": {
             "anyOf": [

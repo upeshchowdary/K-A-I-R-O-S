@@ -5,8 +5,17 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from test_purchase_check import NOW, UREA_GTIN, _catalog  # type: ignore[import-not-found]
+from test_purchase_check import (  # type: ignore[import-not-found]
+    NOW,
+    UREA_GTIN,
+    _catalog,
+    _labels,
+    _snap,
+    check,
+    facts,
+)
 
+from farmmargin.application.purchase_check import PooledQuote, quote_observations, run_check
 from farmmargin.application.quotes import (
     QuoteIn,
     QuoteRejected,
@@ -137,3 +146,58 @@ def test_anchor_must_be_comparable() -> None:
     assert _code(compare_for_anchor, "c", e, [e], {}, NOW) == "QUOTE_NOT_COMPARABLE"
     newer = _quote("z", price_per_pack_paise=26_000)
     assert _code(compare_for_anchor, "c", a, [a, newer], {}, NOW) == "QUOTE_NOT_COMPARABLE"
+
+
+def test_price_pool_judges_a_counter_price_like_for_like() -> None:
+    """Six farms' cash quotes for the 45 kg bag at the urea MRP (Rs 266.50; synthetic shops)."""
+    pool = [
+        PooledQuote(f"farm{i}", _quote(f"p{i}", supplier_name=f"Syn Shop {i}", pack_count=1 + i))
+        for i in range(6)
+    ] + [
+        PooledQuote(f"farm{i}", _quote(f"x{i}", supplier_name=f"Syn Shop {i}", **over))
+        for i, over in enumerate(
+            (
+                dict(payment="CREDIT", credit_days=90, price_per_pack_paise=29_000),  # terms
+                dict(pack=dict(value="40", unit="kg"), price_per_pack_paise=20_000),  # unlisted
+                dict(received_on="2026-07-19", price_per_pack_paise=40_000),  # superseded
+            )
+        )
+    ]
+    # Pickup bus fare is transport, not the counter price: still Rs 266.50 a bag.
+    pool.append(
+        PooledQuote("farm7", _quote("p7", supplier_name="Syn Shop 7", delivery_paise=4_000))
+    )
+    pool.append(PooledQuote("farm8", _quote("p8", supplier_name="Syn Shop 8")))
+    pool.append(PooledQuote("farm9", _quote("p9", supplier_name="Syn Shop 9")))
+    pack = pool[0].quote.pack_net_content
+    assert pack is not None
+    obs = quote_observations(pool, "syn-urea", pack, "CASH")
+    assert sorted(o.observation_id for o in obs) == sorted(
+        [f"p{i}" for i in range(6)] + ["x2", "p7", "p8", "p9"]
+    )  # x2 is older than p2 from the same shop, so the cohort keeps p2
+    fair = run(53_300, pool)
+    assert fair.price.status == "WITHIN_RANGE" and fair.price.reasons == ("UNIFORM_COHORT_PRICE",)
+    assert fair.price.sample_size == 9 and fair.price.contributors == 9
+    over = run(60_000, pool)  # Rs 300 a bag against the fixed Rs 266.50
+    assert over.price.status == "HIGH_PRICE_ALERT" and "PRICE_ALERT" in over.decision.results
+    credit = run(60_000, pool, payment="CREDIT", credit_days=90)  # one credit reading only
+    assert credit.price.status == "INSUFFICIENT_EVIDENCE"
+    loose = check(
+        facts(quoted_total_paise=50_000, payment="CASH", pack=dict(value="40", unit="kg")),
+    )
+    assert loose.price is None and "price:PACK_SIZE_NOT_IN_CATALOG" in loose.not_assessed
+
+
+def run(total: int, pool: list[PooledQuote], **terms: Any) -> Any:
+    f = facts(quoted_total_paise=total, **(terms or dict(payment="CASH")))
+    return run_check(
+        f,
+        _snap(),
+        "s1",
+        _catalog(),
+        _labels(),
+        NOW,
+        budget_consented=False,
+        need_evidence=None,
+        pooled_quotes=pool,
+    )

@@ -202,3 +202,21 @@ async def insert_comparison(
             )
     except IntegrityError:
         raise _conflict() from None
+
+
+async def pooled_quotes(
+    db: AsyncSession, product_id: str, since: datetime
+) -> list[tuple[str, StoredQuoteView]]:
+    """The tenant price pool (opt-in `price_benchmark` consent; see migration 016_price_pool)."""
+    rows = await db.execute(
+        text(
+            "SELECT contributor,document,document_sha256 FROM fm.pooled_quotes(:p, CAST(:since AS timestamptz))"
+        ),
+        {"p": product_id, "since": since},
+    )
+    out = []
+    for r in rows:
+        m = r._mapping
+        view = StoredQuoteView.model_validate_json(_checked(m["document"], m["document_sha256"]))
+        out.append((m["contributor"], view))
+    return out
