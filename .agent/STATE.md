@@ -1,5 +1,14 @@
 # Agent State
 
+## 2026-12-08 P05 model registry and model cards (`CD-P05-02` VERIFIED_LOCAL)
+
+- `intelligence/ml/registry/` (pure): `ModelCard` (uses, sources with licence and training rights, feature version, policy, paired backtest metrics by report hash, limits, subgroup notes, data_kind REAL|SYNTHETIC), SHA-256 card hash. `beats_baselines`: every baseline, every declared horizon, paired n >= min_paired (>= 30), no horizon worse than baseline x (1+tolerance, max 0.25), strictly better in total, unknown metric fails, optional coverage floor.
+- `Registry`: REGISTERED -> CANDIDATE -> CHAMPION / REJECTED; CHAMPION -> RETIRED; RETIRED -> CHAMPION is rollback. PROMOTE only by an agronomist reviewer who is a different person from registrant and submitter (a second role does not help), only on REAL authorized data, review expiry <= 366 days; an expired champion is not served (callers use the baseline). One champion per (target, scope): a promotion names and retires the current one in the same event. No auto-promote.
+- Migration `019_model_registry`: `fm.model_cards`, `fm.model_registry_events` (append-only, contiguous per-scope sequence, staff-only insert RLS); triggers re-check transitions, roles, four-eyes, synthetic/rights and champion replacement.
+- Admin API `/api/v1/admin/models/{cards,submissions,reviews,champion}` with Idempotency-Key; loads re-hash cards and replay all events (fail closed `REGISTRY_INTEGRITY`). OpenAPI regenerated.
+- Known limits: the metric gate runs in the app, not the DB trigger; `report_sha256` is the submitter's claim until backtest reports are stored; reviewer role is `agronomist_reviewer` until a model-risk role exists; no shadow evaluation, MLflow/DVC, training CLI, inference reading the champion, or HTTP acceptance script. No REAL card exists; nothing promoted.
+- **Verified:** 477 unit/property (26 new), 12 db/integration (log `artifacts/p05_registry_db.log`), lint, traceability.
+
 ## 2026-12-08 P05 M05 expense/quote anomaly review score baseline (`CD-P05-03` VERIFIED_LOCAL)
 
 - `intelligence/ml/anomaly/` (pure, policy `m05-cohort-baseline-2026-12`): an item is compared only with the same registration, formulation, region and canonical unit (paise/kg never vs paise/L), verified net content within 2x pack size, observed within +/-30 days and recorded by `as_of`. The item and its own shop are excluded; each shop counts once (its latest reading).

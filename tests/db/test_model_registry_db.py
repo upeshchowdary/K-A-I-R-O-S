@@ -120,6 +120,9 @@ def test_model_registry_tables() -> None:
             upgrade(conn)
             t, other = uuid4(), uuid4()
             conn.execute(text("INSERT INTO fm.tenants(id) VALUES (:a),(:b)"), dict(a=t, b=other))
+            # Identity rows are provisioned by the bootstrap session: fm.users forces RLS even
+            # for the schema owner, and the app role may only read its own identity.
+            conn.exec_driver_sql("RESET ROLE")
             users = {name: uuid4() for name in ("omar", "sana", "rita", "fara")}
             for name, uid in users.items():
                 conn.execute(
