@@ -78,6 +78,13 @@ class Settings(BaseSettings):
         default=Path("./artifacts/object_store"),
         validation_alias="OBJECT_STORE_ROOT",
     )
+    # Farm image uploads (MASTER_SPEC §10.1 local example limits: 10 MB, 20 MP decoded).
+    media_max_bytes: int = Field(
+        default=10 * 1024 * 1024, validation_alias="MEDIA_MAX_BYTES", ge=1024, le=50 * 1024 * 1024
+    )
+    media_max_pixels: int = Field(
+        default=20_000_000, validation_alias="MEDIA_MAX_PIXELS", ge=307_200, le=50_000_000
+    )
     probe_timeout_seconds: float = Field(
         default=2.0,
         validation_alias="PROBE_TIMEOUT_SECONDS",

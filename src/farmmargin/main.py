@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -19,6 +20,7 @@ from farmmargin.api.v1.farms import router as farm_router
 from farmmargin.api.v1.identity import router as identity_router
 from farmmargin.api.v1.input_plans import router as input_plan_router
 from farmmargin.api.v1.jobs import router as jobs_router
+from farmmargin.api.v1.media import router as media_router
 from farmmargin.api.v1.purchase_checks import router as purchase_check_router
 from farmmargin.api.v1.quotes import router as quote_router
 from farmmargin.api.v1.router import api_v1_router
@@ -28,7 +30,9 @@ from farmmargin.core.clock import Clock, SystemClock
 from farmmargin.core.config import Settings, load_settings
 from farmmargin.core.identity import LocalVerifier
 from farmmargin.core.telemetry import configure_telemetry, emit_structured_event
+from farmmargin.infrastructure.object_store import LocalContentStore
 from farmmargin.infrastructure.probes import DependencyProbe, RealDependencyProbe
+from farmmargin.intelligence.multimodal import ImagePolicy
 
 
 def create_app(
@@ -65,6 +69,12 @@ def create_app(
                 socket_timeout=0.1,
                 socket_connect_timeout=0.1,
             )
+        app.state.media_policy = ImagePolicy(
+            max_bytes=resolved_settings.media_max_bytes,
+            max_pixels=resolved_settings.media_max_pixels,
+        )
+        app.state.media_store = LocalContentStore(resolved_settings.object_store_root / "media")
+        app.state.media_slots = asyncio.Semaphore(2)  # bounded concurrent image decodes
         app.state.identity_verifier = None
         engine = None
         if (
@@ -139,4 +149,5 @@ def create_app(
     app.include_router(input_plan_router)
     app.include_router(quote_router)
     app.include_router(scheme_router)
+    app.include_router(media_router)
     return app
