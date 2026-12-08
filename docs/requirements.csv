@@ -35,7 +35,7 @@ F07,AI Profit Attribution and Verification,MASTER_SPEC.md#§8-F07,src/farmmargin
 F08,Regional Crop Oversupply Intelligence,MASTER_SPEC.md#§8-F08,docs/features/F08.md,,,NOT_STARTED
 F09,Voice-First Personal Farm Manager,MASTER_SPEC.md#§8-F09,docs/features/F09.md,,,NOT_STARTED
 F10,Autonomous Recommendation-to-Execution Engine,MASTER_SPEC.md#§8-F10,docs/features/F10.md,,,NOT_STARTED
-F11,Government Scheme Eligibility Engine,MASTER_SPEC.md#§8-F11,docs/features/F11.md,,,NOT_STARTED
+F11,Government Scheme Eligibility Engine,MASTER_SPEC.md#§8-F11,src/farmmargin/domain/schemes/;data/reference/schemes/fact_catalog.yaml;docs/features/F11.md,tests/unit/test_scheme_eligibility.py,.agent/TEST_EVIDENCE.jsonl,IN_PROGRESS
 C01,Identity RBAC and consent service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,src/farmmargin/api/v1/identity.py;src/farmmargin/infrastructure/consent.py,scripts/drill_identity.py;tests/unit/test_identity_tokens.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/local-identity.md,IN_PROGRESS
 C02,Ledger money and canonical units service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
 C03,Evidence and knowledge retrieval service,MASTER_SPEC.md#§1.2;MASTER_SPEC.md#§8.12,planned:src/farmmargin/intelligence/rag/,,,NOT_STARTED
@@ -99,9 +99,9 @@ F10-T01,Zero unapproved external calls across forged/stale/revoked states,MASTER
 F10-T02,Idempotency conflict crash reconciliation and atomic rollback,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
 F10-T03,Webhook signature replay protection and non-regression,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
 F10-T04,Missing live credentials disabled mode revocation and kill switch,MASTER_SPEC.md#§8-F10,planned:src/farmmargin/domain/execution/,,,NOT_STARTED
-F11-T01,Kleene three-valued logic synthetic scheme rule trace,MASTER_SPEC.md#§8-F11,src/farmmargin/core/money/;src/farmmargin/core/units/;src/farmmargin/core/numeric.py,tests/unit/test_money_units.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/common-v1.md,IN_PROGRESS
-F11-T02,Effective date rule revision cache invalidation and official link,MASTER_SPEC.md#§8-F11,planned:src/farmmargin/domain/schemes/,,,NOT_STARTED
-F11-T03,PDF injection resistance operator allowlist and Telugu parity,MASTER_SPEC.md#§8-F11,planned:src/farmmargin/domain/schemes/,,,NOT_STARTED
+F11-T01,Kleene three-valued logic synthetic scheme rule trace,MASTER_SPEC.md#§8-F11,src/farmmargin/domain/schemes/rules.py;src/farmmargin/domain/schemes/evaluate.py,tests/unit/test_scheme_eligibility.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F11-T02,Effective date rule revision cache invalidation and official link,MASTER_SPEC.md#§8-F11,src/farmmargin/domain/schemes/registry.py,tests/unit/test_scheme_eligibility.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
+F11-T03,PDF injection resistance operator allowlist and Telugu parity,MASTER_SPEC.md#§8-F11,src/farmmargin/domain/schemes/rules.py;src/farmmargin/domain/schemes/render.py,tests/unit/test_scheme_eligibility.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 E2E-01,AP paddy twin fields duplicate expense and replay,MASTER_SPEC.md#§13.2-E2E-01,planned:tests/e2e/,,,NOT_STARTED
 E2E-02,Telugu voice yellow crop poor photo and OOD abstention,MASTER_SPEC.md#§13.2-E2E-02,planned:tests/e2e/,,,NOT_STARTED
 E2E-03,Receipt OCR unit normalization quote compare and injection,MASTER_SPEC.md#§13.2-E2E-03,planned:tests/e2e/,,,NOT_STARTED

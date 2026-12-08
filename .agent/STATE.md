@@ -1,5 +1,14 @@
 # Agent State
 
+## 2026-12-08 F11 scheme eligibility engine (`F11-T01..T03` VERIFIED_LOCAL)
+
+- `src/farmmargin/domain/schemes/`: typed rule AST (AND/OR/NOT/EQ/LT/LTE/GT/GTE/IN/RANGE/EXISTS) over the whitelisted `data/reference/schemes/fact_catalog.yaml` (12 facts, en/te/hi labels, sensitive flags); units converted to canonical at parse; no eval/regex; depth/size limits; AST hash computed, never trusted.
+- Kleene evaluation with trace; missing/unconfirmed (REPORTED/INFERRED)/stale/future/conflicting/unit-less facts → UNKNOWN with reason; only decisive missing facts are asked, sensitive ones separated.
+- Versions: PUBLISHED needs reviewer + review expiry + reviewer boundary truth tables (run at load); overlapping windows rejected; WITHDRAWN / stale review / no version → UNKNOWN; official links https + allowlisted gov domains, no creds/port/redirect params. Cache key = tenant + rule hash + fact hash + exact as-of instant.
+- Deterministic en/te/hi rendering preserves numbers and negation. Eligibility carries no money (benefit only via verified F07 receipt).
+- No real scheme rules published (needs source-hashed official documents + reviewer). 329 unit/property, 11 integration, lint/mypy/traceability pass.
+- **Next:** `F03` purchase firewall P04 slice — catalog and PPQS/CIBRC label rules + delivered-unit-cost comparison (`F03-T01`, `F03-T03`), `src/farmmargin/domain/procurement/`.
+
 ## 2026-12-08 F07 basic actual margin (`F07-T01..T03` VERIFIED_LOCAL)
 
 - **Single ledger:** money stays on the F01 event log (`EXPENSE_POSTED`/`SALE_POSTED`), typed by `src/farmmargin/domain/farm/ledger.py` (categories → flows CASH_COST / NONCASH_COST / FINANCING_IN/OUT / RECEIPT; SETTLED vs PENDING; sale deductions; partial refunds via `refund_of`; dedupe on document line and supplier invoice line among active postings). Only REPORTED/VERIFIED actuals post.

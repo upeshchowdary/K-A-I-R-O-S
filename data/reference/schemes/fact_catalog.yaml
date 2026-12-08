@@ -1,0 +1,44 @@
+# F11 whitelisted eligibility facts. Rules may reference ONLY these names.
+# sensitive: asked only when decisive, never collected by default (no Aadhaar/bank data).
+# No scheme criteria live here; reviewed rule versions are separate, source-hashed and published by a reviewer.
+version: "2026-12-08.1"
+facts:
+  state_code:
+    kind: TEXT
+    labels: {en: "State", te: "రాష్ట్రం", hi: "राज्य"}
+  district_code:
+    kind: TEXT
+    labels: {en: "District", te: "జిల్లా", hi: "ज़िला"}
+  cultivable_land_area:
+    kind: DECIMAL
+    canonical_unit: ha
+    labels: {en: "Cultivable land area", te: "సాగు భూమి విస్తీర్ణం", hi: "कृषि योग्य भूमि क्षेत्र"}
+  is_landholder:
+    kind: BOOL
+    labels: {en: "Owns cultivable land in land records", te: "భూ రికార్డుల్లో సాగు భూమి యజమాని", hi: "भू-अभिलेख में कृषि भूमि का स्वामी"}
+  is_institutional_landholder:
+    kind: BOOL
+    labels: {en: "Institutional landholder", te: "సంస్థాగత భూమి యజమాని", hi: "संस्थागत भूमिधारक"}
+  is_income_tax_payer:
+    kind: BOOL
+    sensitive: true
+    labels: {en: "Paid income tax in the last assessment year", te: "గత అసెస్మెంట్ సంవత్సరంలో ఆదాయపు పన్ను చెల్లించారు", hi: "पिछले कर-निर्धारण वर्ष में आयकर दिया"}
+  holds_constitutional_post:
+    kind: BOOL
+    labels: {en: "Holds or held a constitutional post", te: "రాజ్యాంగ పదవిలో ఉన్నారు లేదా ఉండేవారు", hi: "संवैधानिक पद पर हैं या थे"}
+  is_government_employee:
+    kind: BOOL
+    labels: {en: "Serving or retired government employee", te: "ప్రభుత్వ ఉద్యోగి (సేవలో లేదా పదవీ విరమణ)", hi: "सरकारी कर्मचारी (सेवारत या सेवानिवृत्त)"}
+  farmer_age_years:
+    kind: DECIMAL
+    labels: {en: "Age (years)", te: "వయస్సు (సంవత్సరాలు)", hi: "आयु (वर्ष)"}
+  crop_id:
+    kind: TEXT
+    labels: {en: "Crop", te: "పంట", hi: "फसल"}
+  land_record_date:
+    kind: DATE
+    labels: {en: "Land record ownership date", te: "భూ రికార్డు యాజమాన్య తేదీ", hi: "भू-अभिलेख स्वामित्व तिथि"}
+  annual_household_income:
+    kind: DECIMAL
+    sensitive: true
+    labels: {en: "Annual household income (INR)", te: "వార్షిక కుటుంబ ఆదాయం (రూ.)", hi: "वार्षिक पारिवारिक आय (रु.)"}
