@@ -1,5 +1,14 @@
 # Agent State
 
+## 2026-12-10 P07 F02 simulator core (`CD-P07-01` VERIFIED_LOCAL)
+
+- Pure `domain/scenarios/` (policy `fm-f02-scenario-2026-12`, PROVISIONAL): provenance-typed options; a missing, unapproved or disallowed input makes the option UNSUPPORTED (never zero). Exact acre->ha. Integer-paise cash-basis margin (net sales + verified subsidy - production - finance; principal moves cash, not margin) and a dated cash timeline. Spec A Rs25,000 vs B Rs24,000 reproduced exactly.
+- Hard worst-case liquidity floor plus land/labour/water/calendar give INFEASIBLE: shown, never ranked. Ranking E[margin] - lambda*CVaR with lambda=0 (no approved risk preference); not a recommendation.
+- Float-free SHA-256 counter CRN Monte Carlo (role-keyed streams): bit-identical replay, exact zero paired delta, exact fractional CVaR, type-1 quantiles; typed TIMEOUT with no partial statistics. Unknown cultivar UNSUPPORTED unless an approved, labelled farmer yield. `scientific_model=NONE_ASSUMPTION_BASED`.
+- Known limits: no API, async job, persistence, cache or OR-Tools/HiGHS solver (enumeration only); F02-T05 DSSAT not started; inputs sampled independently, uncalibrated; simple ACT/365 loans; calendar admissibility is a caller flag; profile yield treated as saleable; repo crop profile is REVIEWED so the profile adapter refuses it.
+- **Verified:** 621 unit/property (13 new, 1 skipped), lint, traceability.
+- **Next:** API/async job layer for F02 scenarios and F04 sale options (loader from `fm.market_prices_as_of`, champion serve check), then P08 or remaining P09 features.
+
 ## 2026-12-10 P07 F04 net sale options (`CD-P07-02` VERIFIED_LOCAL)
 
 - Pure domain `domain/market/sale_options.py`: sell-now (reported modal price or authorized bid) vs wait (M01 forecast only), integer paise, exact quintal conversion, every cost stated FLAT/PERCENT/UNKNOWN (unknown never zero: net unknown, unranked), spoilage reduces kg before price.
