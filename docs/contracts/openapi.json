@@ -232,6 +232,122 @@
         }
       }
     },
+    "/api/v1/farms/{farm_id}/scenario-runs": {
+      "post": {
+        "tags": [
+          "scenario-runs"
+        ],
+        "summary": "Submit Run",
+        "operationId": "submit_run_api_v1_farms__farm_id__scenario_runs_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scenario-runs/{run_id}": {
+      "get": {
+        "tags": [
+          "scenario-runs"
+        ],
+        "summary": "Get Run",
+        "operationId": "get_run_api_v1_scenario_runs__run_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -3411,6 +3527,33 @@
         ],
         "title": "AnomalyReview"
       },
+      "AreaInput": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "ha",
+              "acre"
+            ],
+            "title": "Unit"
+          },
+          "source": {
+            "$ref": "#/components/schemas/InputSource"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "unit",
+          "source"
+        ],
+        "title": "AreaInput"
+      },
       "ArtifactInfo": {
         "properties": {
           "artifact_id": {
@@ -3594,6 +3737,41 @@
         ],
         "title": "CapabilitiesResponse",
         "description": "Safe capability registry response for Stage 01 bootstrap."
+      },
+      "CashPoint": {
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "inflow_paise": {
+            "type": "integer",
+            "title": "Inflow Paise"
+          },
+          "outflow_paise": {
+            "type": "integer",
+            "title": "Outflow Paise"
+          },
+          "lowest_balance_paise": {
+            "type": "integer",
+            "title": "Lowest Balance Paise"
+          },
+          "closing_balance_paise": {
+            "type": "integer",
+            "title": "Closing Balance Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on",
+          "inflow_paise",
+          "outflow_paise",
+          "lowest_balance_paise",
+          "closing_balance_paise"
+        ],
+        "title": "CashPoint"
       },
       "CashflowDay": {
         "properties": {
@@ -4233,7 +4411,7 @@
         ],
         "title": "ConsentRecord"
       },
-      "CostLine": {
+      "CostLine-Input": {
         "properties": {
           "state": {
             "type": "string",
@@ -4301,6 +4479,62 @@
         ],
         "title": "CostLine",
         "description": "One stated cost: flat paise, percent of gross, or explicitly unknown."
+      },
+      "CostLine-Output": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Line Id"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "PRODUCTION",
+              "SALE_LOGISTICS",
+              "FINANCE_CHARGE"
+            ],
+            "title": "Category"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "TOTAL",
+              "PER_HA",
+              "PER_KG_SOLD"
+            ],
+            "title": "Basis"
+          },
+          "amount_paise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Estimate"
+              },
+              {
+                "$ref": "#/components/schemas/Unavailable"
+              }
+            ],
+            "title": "Amount Paise"
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Paid On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line_id",
+          "category",
+          "basis",
+          "amount_paise",
+          "paid_on"
+        ],
+        "title": "CostLine",
+        "description": "Planned dated outflow; ``amount_paise`` is per basis unit (total, per hectare, per kg sold)."
       },
       "CostOutcome": {
         "properties": {
@@ -4773,6 +5007,60 @@
         "title": "ErrorEnvelope",
         "description": "Canonical error response envelope."
       },
+      "Estimate": {
+        "properties": {
+          "distribution": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Point"
+              },
+              {
+                "$ref": "#/components/schemas/Uniform"
+              },
+              {
+                "$ref": "#/components/schemas/Triangular"
+              },
+              {
+                "$ref": "#/components/schemas/QuantileTriple"
+              }
+            ],
+            "title": "Distribution",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "P10_P50_P90": "#/components/schemas/QuantileTriple",
+                "POINT": "#/components/schemas/Point",
+                "TRIANGULAR": "#/components/schemas/Triangular",
+                "UNIFORM": "#/components/schemas/Uniform"
+              }
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/InputSource"
+          },
+          "crn_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9._:-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crn Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "distribution",
+          "source"
+        ],
+        "title": "Estimate"
+      },
       "EventIn": {
         "properties": {
           "consent_id": {
@@ -5060,6 +5348,70 @@
         ],
         "title": "FactValue",
         "description": "A farm fact with provenance. ``value=None`` means the farmer confirmed 'none'."
+      },
+      "FarmConstraints": {
+        "properties": {
+          "opening_cash_paise": {
+            "type": "integer",
+            "maximum": 1000000000000000.0,
+            "minimum": -1000000000000000.0,
+            "title": "Opening Cash Paise"
+          },
+          "cash_floor_paise": {
+            "type": "integer",
+            "maximum": 1000000000000000.0,
+            "minimum": -1000000000000000.0,
+            "title": "Cash Floor Paise"
+          },
+          "cash_source": {
+            "$ref": "#/components/schemas/InputSource"
+          },
+          "land_available_ha": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Land Available Ha"
+          },
+          "labour_days_available": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labour Days Available"
+          },
+          "water_m3_available": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water M3 Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "opening_cash_paise",
+          "cash_floor_paise",
+          "cash_source"
+        ],
+        "title": "FarmConstraints",
+        "description": "Liquidity floor is the farmer-approved lowest cumulative cash; None resources are unchecked."
       },
       "FeatureCapability": {
         "properties": {
@@ -5405,6 +5757,38 @@
         ],
         "title": "InputPlanOut"
       },
+      "InputSource": {
+        "properties": {
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "OBSERVED",
+              "FORECAST",
+              "REVIEWED_PROFILE",
+              "FARMER_ASSUMED"
+            ],
+            "title": "Provenance"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Reference"
+          },
+          "farmer_approved": {
+            "type": "boolean",
+            "title": "Farmer Approved",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provenance",
+          "reference"
+        ],
+        "title": "InputSource"
+      },
       "Job": {
         "properties": {
           "id": {
@@ -5727,19 +6111,57 @@
         "title": "LivenessResponse",
         "description": "Process liveness payload; does not imply dependency or feature readiness."
       },
+      "Loan": {
+        "properties": {
+          "principal_paise": {
+            "type": "integer",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Principal Paise"
+          },
+          "annual_rate": {
+            "type": "string",
+            "title": "Annual Rate"
+          },
+          "drawdown_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Drawdown On"
+          },
+          "repay_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Repay On"
+          },
+          "source": {
+            "$ref": "#/components/schemas/InputSource"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "principal_paise",
+          "annual_rate",
+          "drawdown_on",
+          "repay_on",
+          "source"
+        ],
+        "title": "Loan",
+        "description": "Simple interest, ACT/365 fixed; interest rounded half-up to paise once."
+      },
       "Logistics": {
         "properties": {
           "transport": {
-            "$ref": "#/components/schemas/CostLine"
+            "$ref": "#/components/schemas/CostLine-Input"
           },
           "loading": {
-            "$ref": "#/components/schemas/CostLine"
+            "$ref": "#/components/schemas/CostLine-Input"
           },
           "commission": {
-            "$ref": "#/components/schemas/CostLine"
+            "$ref": "#/components/schemas/CostLine-Input"
           },
           "market_fee": {
-            "$ref": "#/components/schemas/CostLine"
+            "$ref": "#/components/schemas/CostLine-Input"
           }
         },
         "additionalProperties": false,
@@ -5845,6 +6267,61 @@
         ],
         "title": "ManifestSummary",
         "description": "Sanitized reviewed manifest summary (license, status, egress hosts; zero credentials)."
+      },
+      "MarginBreakdown": {
+        "properties": {
+          "basis": {
+            "type": "string",
+            "const": "CASH_PROJECTED_CENTRAL",
+            "title": "Basis",
+            "default": "CASH_PROJECTED_CENTRAL"
+          },
+          "saleable_kg": {
+            "type": "string",
+            "title": "Saleable Kg"
+          },
+          "gross_sales_paise": {
+            "type": "integer",
+            "title": "Gross Sales Paise"
+          },
+          "sale_logistics_paise": {
+            "type": "integer",
+            "title": "Sale Logistics Paise"
+          },
+          "net_sales_paise": {
+            "type": "integer",
+            "title": "Net Sales Paise"
+          },
+          "verified_other_revenue_paise": {
+            "type": "integer",
+            "title": "Verified Other Revenue Paise"
+          },
+          "production_costs_paise": {
+            "type": "integer",
+            "title": "Production Costs Paise"
+          },
+          "finance_costs_paise": {
+            "type": "integer",
+            "title": "Finance Costs Paise"
+          },
+          "net_margin_paise": {
+            "type": "integer",
+            "title": "Net Margin Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "saleable_kg",
+          "gross_sales_paise",
+          "sale_logistics_paise",
+          "net_sales_paise",
+          "verified_other_revenue_paise",
+          "production_costs_paise",
+          "finance_costs_paise",
+          "net_margin_paise"
+        ],
+        "title": "MarginBreakdown"
       },
       "MediaOut": {
         "properties": {
@@ -6108,6 +6585,66 @@
           "amount_paise"
         ],
         "title": "Money"
+      },
+      "MonteCarloResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "TIMEOUT",
+              "NOT_RUN"
+            ],
+            "title": "Status"
+          },
+          "rng": {
+            "type": "string",
+            "const": "fm-f02-crn-sha256-v1",
+            "title": "Rng",
+            "default": "fm-f02-crn-sha256-v1"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "iterations_requested": {
+            "type": "integer",
+            "title": "Iterations Requested"
+          },
+          "iterations_completed": {
+            "type": "integer",
+            "title": "Iterations Completed"
+          },
+          "time_budget_ms": {
+            "type": "integer",
+            "title": "Time Budget Ms"
+          },
+          "summaries": {
+            "items": {
+              "$ref": "#/components/schemas/RiskSummary"
+            },
+            "type": "array",
+            "title": "Summaries"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "seed",
+          "iterations_requested",
+          "iterations_completed",
+          "time_budget_ms",
+          "summaries",
+          "note"
+        ],
+        "title": "MonteCarloResult"
       },
       "NeedResult": {
         "properties": {
@@ -6434,308 +6971,6 @@
           "catalog_sha256"
         ],
         "title": "OcrProvenance"
-      },
-      "OptionResult": {
-        "properties": {
-          "option_id": {
-            "type": "string",
-            "maxLength": 2048,
-            "minLength": 1,
-            "title": "Option Id"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "SELL_NOW",
-              "WAIT_N_DAYS"
-            ],
-            "title": "Kind"
-          },
-          "market_id": {
-            "type": "string",
-            "maxLength": 2048,
-            "minLength": 1,
-            "title": "Market Id"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "AVAILABLE",
-              "UNKNOWN",
-              "STALE",
-              "INFEASIBLE",
-              "NOT_COMPARABLE",
-              "EXPIRED",
-              "EXCLUDED"
-            ],
-            "title": "Status"
-          },
-          "reasons": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Reasons"
-          },
-          "evidence_kind": {
-            "type": "string",
-            "enum": [
-              "REPORTED_MODAL",
-              "BUYER_BID",
-              "FORECAST"
-            ],
-            "title": "Evidence Kind"
-          },
-          "evidence_id": {
-            "type": "string",
-            "maxLength": 2048,
-            "minLength": 1,
-            "title": "Evidence Id"
-          },
-          "source_date": {
-            "type": "string",
-            "format": "date",
-            "title": "Source Date"
-          },
-          "sale_date": {
-            "type": "string",
-            "format": "date",
-            "title": "Sale Date"
-          },
-          "wait_days": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Wait Days"
-          },
-          "price_inr_per_kg": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price Inr Per Kg"
-          },
-          "price_band_inr_per_kg": {
-            "anyOf": [
-              {
-                "prefixItems": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "type": "array",
-                "maxItems": 3,
-                "minItems": 3
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price Band Inr Per Kg"
-          },
-          "arrivals_tonnes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Arrivals Tonnes"
-          },
-          "quantity_kg": {
-            "type": "string",
-            "title": "Quantity Kg"
-          },
-          "saleable_kg_low": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Saleable Kg Low"
-          },
-          "saleable_kg_high": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Saleable Kg High"
-          },
-          "costs": {
-            "items": {
-              "$ref": "#/components/schemas/CostOutcome"
-            },
-            "type": "array",
-            "title": "Costs",
-            "default": []
-          },
-          "gross_paise": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Gross Paise"
-          },
-          "net_paise": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Net Paise"
-          },
-          "net_p10_paise": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Net P10 Paise"
-          },
-          "net_p50_paise": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Net P50 Paise"
-          },
-          "net_p90_paise": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Net P90 Paise"
-          },
-          "forecast_support": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forecast Support"
-          },
-          "forecast_model_version": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forecast Model Version"
-          },
-          "forecast_registry_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Forecast Registry Status"
-          },
-          "actionable": {
-            "type": "boolean",
-            "title": "Actionable"
-          },
-          "requires_farmer_confirmation": {
-            "type": "boolean",
-            "const": true,
-            "title": "Requires Farmer Confirmation",
-            "default": true
-          },
-          "rank": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rank"
-          },
-          "p10_beats_best_actual": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P10 Beats Best Actual"
-          },
-          "p50_minus_best_actual_paise": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P50 Minus Best Actual Paise"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "option_id",
-          "kind",
-          "market_id",
-          "status",
-          "reasons",
-          "evidence_kind",
-          "evidence_id",
-          "source_date",
-          "sale_date",
-          "wait_days",
-          "quantity_kg",
-          "actionable"
-        ],
-        "title": "OptionResult"
       },
       "PackageWeight": {
         "properties": {
@@ -7221,6 +7456,26 @@
           "recorded_at"
         ],
         "title": "PlanRevisionOut"
+      },
+      "Point": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "POINT",
+            "title": "Kind",
+            "default": "POINT"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "Point"
       },
       "PoolExclusion": {
         "properties": {
@@ -8129,6 +8384,37 @@
         ],
         "title": "QualityMetrics"
       },
+      "QuantileTriple": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "P10_P50_P90",
+            "title": "Kind",
+            "default": "P10_P50_P90"
+          },
+          "p10": {
+            "type": "string",
+            "title": "P10"
+          },
+          "p50": {
+            "type": "string",
+            "title": "P50"
+          },
+          "p90": {
+            "type": "string",
+            "title": "P90"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "p10",
+          "p50",
+          "p90"
+        ],
+        "title": "QuantileTriple",
+        "description": "P10/P50/P90 read as a two-segment piecewise-linear quantile function.\n\nQ(u) = P50 + (u - 0.5) * (P50 - P10) / 0.4 for u < 0.5, and P50 + (u - 0.5) * (P90 - P50) / 0.4\nfor u >= 0.5: it passes exactly through the three stated quantiles and extends each segment\nlinearly to u=0 and u=1. A lower end below zero is refused, never clipped."
+      },
       "QuantityIn": {
         "properties": {
           "value": {
@@ -8990,6 +9276,118 @@
         ],
         "title": "RevisionOut"
       },
+      "RiskSummary": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Option Id"
+          },
+          "assumption_based": {
+            "type": "boolean",
+            "title": "Assumption Based"
+          },
+          "expected_margin_paise": {
+            "type": "integer",
+            "title": "Expected Margin Paise"
+          },
+          "mean_standard_error_paise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Standard Error Paise"
+          },
+          "p10_margin_paise": {
+            "type": "integer",
+            "title": "P10 Margin Paise"
+          },
+          "p50_margin_paise": {
+            "type": "integer",
+            "title": "P50 Margin Paise"
+          },
+          "p90_margin_paise": {
+            "type": "integer",
+            "title": "P90 Margin Paise"
+          },
+          "loss_count": {
+            "type": "integer",
+            "title": "Loss Count"
+          },
+          "probability_of_loss": {
+            "type": "string",
+            "title": "Probability Of Loss"
+          },
+          "cvar_alpha": {
+            "type": "string",
+            "title": "Cvar Alpha"
+          },
+          "cvar_loss_paise": {
+            "type": "integer",
+            "title": "Cvar Loss Paise"
+          },
+          "liquidity_breach_count": {
+            "type": "integer",
+            "title": "Liquidity Breach Count"
+          },
+          "probability_liquidity_breach": {
+            "type": "string",
+            "title": "Probability Liquidity Breach"
+          },
+          "mean_delta_vs_baseline_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Delta Vs Baseline Paise"
+          },
+          "probability_worse_than_baseline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability Worse Than Baseline"
+          },
+          "score_paise": {
+            "type": "integer",
+            "title": "Score Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "assumption_based",
+          "expected_margin_paise",
+          "mean_standard_error_paise",
+          "p10_margin_paise",
+          "p50_margin_paise",
+          "p90_margin_paise",
+          "loss_count",
+          "probability_of_loss",
+          "cvar_alpha",
+          "cvar_loss_paise",
+          "liquidity_breach_count",
+          "probability_liquidity_breach",
+          "mean_delta_vs_baseline_paise",
+          "probability_worse_than_baseline",
+          "score_paise"
+        ],
+        "title": "RiskSummary"
+      },
       "RuleCheck": {
         "properties": {
           "rule": {
@@ -9023,6 +9421,32 @@
           "reason"
         ],
         "title": "RuleCheck"
+      },
+      "RunBody": {
+        "properties": {
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "request": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Request"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "consent_id",
+          "request"
+        ],
+        "title": "RunBody"
       },
       "SaleOptionsIn": {
         "properties": {
@@ -9153,7 +9577,7 @@
           },
           "options": {
             "items": {
-              "$ref": "#/components/schemas/OptionResult"
+              "$ref": "#/components/schemas/farmmargin__domain__market__sale_options__OptionResult"
             },
             "type": "array",
             "title": "Options"
@@ -9204,6 +9628,432 @@
           "evidence_ids"
         ],
         "title": "SaleOptionsResult"
+      },
+      "ScenarioComparison": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "const": "fm-f02-scenario-2026-12",
+            "title": "Policy Id",
+            "default": "fm-f02-scenario-2026-12"
+          },
+          "policy_status": {
+            "type": "string",
+            "const": "PROVISIONAL",
+            "title": "Policy Status",
+            "default": "PROVISIONAL"
+          },
+          "data_label": {
+            "type": "string",
+            "enum": [
+              "SYNTHETIC",
+              "FARM"
+            ],
+            "title": "Data Label"
+          },
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "inputs_sha256": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Inputs Sha256"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "iterations": {
+            "type": "integer",
+            "title": "Iterations"
+          },
+          "scientific_model": {
+            "type": "string",
+            "const": "NONE_ASSUMPTION_BASED",
+            "title": "Scientific Model",
+            "default": "NONE_ASSUMPTION_BASED"
+          },
+          "scientific_note": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Scientific Note",
+            "default": "No crop model: DSSAT/crop simulation is out of scope until F02-T05 local field-trial validation. Yields are observed, approved-profile or farmer-assumed inputs, never predicted; weather is not represented."
+          },
+          "calibration": {
+            "type": "string",
+            "const": "UNCALIBRATED_STATED_INPUTS",
+            "title": "Calibration",
+            "default": "UNCALIBRATED_STATED_INPUTS"
+          },
+          "dependence_note": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Dependence Note",
+            "default": "Input distributions are the sources' stated uncertainty, uncalibrated; yield, price and each cost are sampled independently (no estimated correlation)."
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/farmmargin__domain__scenarios__engine__OptionResult"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "ranking": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ranking"
+          },
+          "ranking_basis": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Ranking Basis"
+          },
+          "unchecked_constraints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unchecked Constraints"
+          },
+          "provenance_summary": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Provenance Summary"
+          },
+          "monte_carlo": {
+            "$ref": "#/components/schemas/MonteCarloResult"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "data_label",
+          "season_id",
+          "inputs_sha256",
+          "seed",
+          "iterations",
+          "options",
+          "ranking",
+          "ranking_basis",
+          "unchecked_constraints",
+          "provenance_summary",
+          "monte_carlo"
+        ],
+        "title": "ScenarioComparison"
+      },
+      "ScenarioOption": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Option Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "NO_CHANGE",
+              "ALTERNATIVE"
+            ],
+            "title": "Kind"
+          },
+          "crop_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Crop Id"
+          },
+          "variety_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9._:-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variety Id"
+          },
+          "area": {
+            "$ref": "#/components/schemas/AreaInput"
+          },
+          "saleable_yield_kg_per_ha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Estimate"
+              },
+              {
+                "$ref": "#/components/schemas/Unavailable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saleable Yield Kg Per Ha"
+          },
+          "sale_price_paise_per_kg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Estimate"
+              },
+              {
+                "$ref": "#/components/schemas/Unavailable"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Price Paise Per Kg"
+          },
+          "sale_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Sale On"
+          },
+          "sale_paid_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Paid On"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostLine-Output"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Costs",
+            "default": []
+          },
+          "loan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Loan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subsidies": {
+            "items": {
+              "$ref": "#/components/schemas/Subsidy"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Subsidies",
+            "default": []
+          },
+          "labour_days": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labour Days"
+          },
+          "water_m3": {
+            "anyOf": [
+              {
+                "type": "string",
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water M3"
+          },
+          "calendar_violation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Violation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "label",
+          "kind",
+          "crop_id",
+          "variety_id",
+          "area",
+          "saleable_yield_kg_per_ha",
+          "sale_price_paise_per_kg",
+          "sale_on"
+        ],
+        "title": "ScenarioOption"
+      },
+      "ScenarioRequest": {
+        "properties": {
+          "season_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Season Id"
+          },
+          "data_label": {
+            "type": "string",
+            "enum": [
+              "SYNTHETIC",
+              "FARM"
+            ],
+            "title": "Data Label"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioOption"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Options"
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/FarmConstraints"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "season_id",
+          "data_label",
+          "options",
+          "constraints"
+        ],
+        "title": "ScenarioRequest"
+      },
+      "ScenarioRunOut": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "TIMED_OUT",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "request_sha256": {
+            "type": "string",
+            "title": "Request Sha256"
+          },
+          "seed_source": {
+            "type": "string",
+            "enum": [
+              "CLIENT",
+              "DERIVED_FROM_REQUEST_SHA256"
+            ],
+            "title": "Seed Source"
+          },
+          "request": {
+            "$ref": "#/components/schemas/ScenarioRequest"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/SimulationSettings"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScenarioComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "farm_id",
+          "job_id",
+          "status",
+          "created_at",
+          "finished_at",
+          "request_sha256",
+          "seed_source",
+          "request",
+          "settings",
+          "result"
+        ],
+        "title": "ScenarioRunOut"
       },
       "SchemeEligibility": {
         "properties": {
@@ -10115,6 +10965,46 @@
         ],
         "title": "ServingStatus"
       },
+      "SimulationSettings": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Seed"
+          },
+          "iterations": {
+            "type": "integer",
+            "maximum": 50000.0,
+            "minimum": 1.0,
+            "title": "Iterations",
+            "default": 1000
+          },
+          "time_budget_ms": {
+            "type": "integer",
+            "maximum": 120000.0,
+            "minimum": 1.0,
+            "title": "Time Budget Ms",
+            "default": 10000
+          },
+          "cvar_alpha": {
+            "type": "string",
+            "title": "Cvar Alpha",
+            "default": "0.95"
+          },
+          "risk_lambda": {
+            "type": "string",
+            "title": "Risk Lambda",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seed"
+        ],
+        "title": "SimulationSettings"
+      },
       "SnapshotMoney": {
         "properties": {
           "totals": {
@@ -10509,6 +11399,60 @@
         ],
         "title": "StoredQuoteView"
       },
+      "Subsidy": {
+        "properties": {
+          "subsidy_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Subsidy Id"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "maximum": 1000000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Paise"
+          },
+          "expected_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Expected On"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SANCTIONED_VERIFIED",
+              "CLAIMED_UNVERIFIED",
+              "PROJECTED"
+            ],
+            "title": "Status"
+          },
+          "evidence_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Ref"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "subsidy_id",
+          "amount_paise",
+          "expected_on",
+          "status"
+        ],
+        "title": "Subsidy",
+        "description": "Only SANCTIONED_VERIFIED with evidence counts as cash; others are listed, never counted."
+      },
       "Supplier": {
         "properties": {
           "supplier_id": {
@@ -10689,6 +11633,77 @@
         ],
         "title": "TraceStep"
       },
+      "Triangular": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "TRIANGULAR",
+            "title": "Kind",
+            "default": "TRIANGULAR"
+          },
+          "low": {
+            "type": "string",
+            "title": "Low"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "high": {
+            "type": "string",
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "mode",
+          "high"
+        ],
+        "title": "Triangular"
+      },
+      "Unavailable": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "Unavailable"
+      },
+      "Uniform": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "UNIFORM",
+            "title": "Kind",
+            "default": "UNIFORM"
+          },
+          "low": {
+            "type": "string",
+            "title": "Low"
+          },
+          "high": {
+            "type": "string",
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "Uniform"
+      },
       "Uploaded": {
         "properties": {
           "artifact_id": {
@@ -10783,7 +11798,7 @@
             "title": "Horizon Days"
           },
           "storage": {
-            "$ref": "#/components/schemas/CostLine"
+            "$ref": "#/components/schemas/CostLine-Input"
           },
           "spoilage": {
             "anyOf": [
@@ -10833,6 +11848,466 @@
           "serving"
         ],
         "title": "WaitServing"
+      },
+      "farmmargin__domain__market__sale_options__OptionResult": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Option Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SELL_NOW",
+              "WAIT_N_DAYS"
+            ],
+            "title": "Kind"
+          },
+          "market_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Market Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNKNOWN",
+              "STALE",
+              "INFEASIBLE",
+              "NOT_COMPARABLE",
+              "EXPIRED",
+              "EXCLUDED"
+            ],
+            "title": "Status"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "evidence_kind": {
+            "type": "string",
+            "enum": [
+              "REPORTED_MODAL",
+              "BUYER_BID",
+              "FORECAST"
+            ],
+            "title": "Evidence Kind"
+          },
+          "evidence_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Evidence Id"
+          },
+          "source_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Source Date"
+          },
+          "sale_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Sale Date"
+          },
+          "wait_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Wait Days"
+          },
+          "price_inr_per_kg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Inr Per Kg"
+          },
+          "price_band_inr_per_kg": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Band Inr Per Kg"
+          },
+          "arrivals_tonnes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrivals Tonnes"
+          },
+          "quantity_kg": {
+            "type": "string",
+            "title": "Quantity Kg"
+          },
+          "saleable_kg_low": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saleable Kg Low"
+          },
+          "saleable_kg_high": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saleable Kg High"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostOutcome"
+            },
+            "type": "array",
+            "title": "Costs",
+            "default": []
+          },
+          "gross_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Paise"
+          },
+          "net_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Paise"
+          },
+          "net_p10_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net P10 Paise"
+          },
+          "net_p50_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net P50 Paise"
+          },
+          "net_p90_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net P90 Paise"
+          },
+          "forecast_support": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Support"
+          },
+          "forecast_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Model Version"
+          },
+          "forecast_registry_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Registry Status"
+          },
+          "actionable": {
+            "type": "boolean",
+            "title": "Actionable"
+          },
+          "requires_farmer_confirmation": {
+            "type": "boolean",
+            "const": true,
+            "title": "Requires Farmer Confirmation",
+            "default": true
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "p10_beats_best_actual": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10 Beats Best Actual"
+          },
+          "p50_minus_best_actual_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Minus Best Actual Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "kind",
+          "market_id",
+          "status",
+          "reasons",
+          "evidence_kind",
+          "evidence_id",
+          "source_date",
+          "sale_date",
+          "wait_days",
+          "quantity_kg",
+          "actionable"
+        ],
+        "title": "OptionResult"
+      },
+      "farmmargin__domain__scenarios__engine__OptionResult": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Option Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "NO_CHANGE",
+              "ALTERNATIVE"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "FEASIBLE",
+              "INFEASIBLE",
+              "UNSUPPORTED"
+            ],
+            "title": "Status"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "infeasible_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Infeasible Reasons"
+          },
+          "scientific_support": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "UNSUPPORTED",
+              "NOT_MODELLED"
+            ],
+            "title": "Scientific Support"
+          },
+          "yield_provenance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "OBSERVED",
+                  "FORECAST",
+                  "REVIEWED_PROFILE",
+                  "FARMER_ASSUMED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield Provenance"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions"
+          },
+          "provenance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Provenance"
+          },
+          "area_ha": {
+            "type": "string",
+            "title": "Area Ha"
+          },
+          "central": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarginBreakdown"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/CashPoint"
+            },
+            "type": "array",
+            "title": "Timeline"
+          },
+          "lowest_cash_central_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Cash Central Paise"
+          },
+          "lowest_cash_worst_case_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Cash Worst Case Paise"
+          },
+          "excluded_subsidies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Subsidies"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "label",
+          "kind",
+          "status",
+          "missing",
+          "infeasible_reasons",
+          "scientific_support",
+          "yield_provenance",
+          "assumptions",
+          "provenance",
+          "area_ha",
+          "central",
+          "timeline",
+          "lowest_cash_central_paise",
+          "lowest_cash_worst_case_paise",
+          "excluded_subsidies"
+        ],
+        "title": "OptionResult"
       }
     },
     "securitySchemes": {
