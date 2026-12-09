@@ -22,6 +22,7 @@ from farmmargin.api.v1.identity import router as identity_router
 from farmmargin.api.v1.input_plans import router as input_plan_router
 from farmmargin.api.v1.jobs import router as jobs_router
 from farmmargin.api.v1.media import router as media_router
+from farmmargin.api.v1.ocr_drafts import router as ocr_draft_router
 from farmmargin.api.v1.purchase_checks import router as purchase_check_router
 from farmmargin.api.v1.quotes import router as quote_router
 from farmmargin.api.v1.router import api_v1_router
@@ -88,6 +89,7 @@ def create_app(
                 outcome="degraded",
                 error_code=exc.code,
             )
+        app.state.ocr_slots = asyncio.Semaphore(1)  # one OCR read at a time (bounded memory)
         app.state.identity_verifier = None
         engine = None
         if (
@@ -164,4 +166,5 @@ def create_app(
     app.include_router(quote_router)
     app.include_router(scheme_router)
     app.include_router(media_router)
+    app.include_router(ocr_draft_router)
     return app

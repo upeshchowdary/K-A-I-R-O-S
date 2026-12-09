@@ -1,5 +1,13 @@
 # Codex checkpoint: CD-00 / CD-P02-01 / P03 Completion
 
+## 2026-12-09 backend takeover — receipt and product-label drafts
+
+The backend worktree combines `6bb5c9f` with Claude's saved draft `e8cdf86` in a pending merge. The startup conflict is resolved. Keep the optional engine builder and its one-worker limit together. The new API defaults to Telugu plus English and accepts Hindi or English on first draft creation. Consent, owner isolation, duplicate invoice handling and critical-field confirmation were exercised against isolated PostgreSQL. A confirmation never posts a ledger entry.
+
+The remaining F03 acceptance work includes E2E-03 through the purchase comparison and the M09 evaluation on approved, redacted, annotated receipts and labels. Record per-language exact money, unit and identity results before enabling real use. The derived draft and correction records are append-only and consent-filtered. Include their retention and deletion in the pilot review separately from image-byte erasure.
+
+Verification logs: `artifacts/ocr_draft_verify.log` and `artifacts/ocr_draft_identity.log`. Keep the draft worktree until the pending merge is committed.
+
 ## 2026-12-08 F11 scheme eligibility engine (`F11-T01..T03` VERIFIED_LOCAL)
 
 - `src/farmmargin/domain/schemes/`: typed rule AST (AND/OR/NOT/EQ/LT/LTE/GT/GTE/IN/RANGE/EXISTS) over the whitelisted `data/reference/schemes/fact_catalog.yaml` (12 facts, en/te/hi labels, sensitive flags); units converted to canonical at parse; no eval/regex; depth/size limits; AST hash computed, never trusted.

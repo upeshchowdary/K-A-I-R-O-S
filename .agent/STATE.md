@@ -1,5 +1,9 @@
 # Agent State
 
+## 2026-12-09 receipt and product-label OCR draft integration
+
+`CD-P06-03` integrates the existing parser, migration 023 and draft/confirmation API with the optional Paddle engine. Farmers select a supported recognition language and explicitly resolve critical fields. A timed-out recognition worker retains its slot until it exits. Missing unit prices leave line arithmetic incomplete. Synthetic verification passed with 579 unit/property tests, 16 database/integration tests, and the identity/farm-ledger drill. One optional test was skipped. F03-T02 and P06 remain in progress. See the latest handoff for the pending merge and outstanding real-data gates.
+
 ## 2026-12-09 P06 PaddleOCR engine adapter (`CD-P06-04` VERIFIED_LOCAL)
 
 - Engine-neutral contract `intelligence/multimodal/ocr_types.py` (`OcrResult`/`OcrToken`: page, polygon, text, Decimal confidence proxy or None, engine/model versions, languages, preprocessing version, source SHA-256).

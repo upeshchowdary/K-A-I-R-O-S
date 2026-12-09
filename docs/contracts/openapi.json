@@ -2882,6 +2882,207 @@
           }
         }
       }
+    },
+    "/api/v1/media/{media_id}/ocr-drafts": {
+      "post": {
+        "tags": [
+          "ocr-drafts"
+        ],
+        "summary": "Create Draft",
+        "operationId": "create_draft_api_v1_media__media_id__ocr_drafts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          },
+          {
+            "name": "consent_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consent Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "te",
+                "hi",
+                "en"
+              ],
+              "type": "string",
+              "description": "Script to read alongside English on first draft creation",
+              "default": "te",
+              "title": "Language"
+            },
+            "description": "Script to read alongside English on first draft creation"
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ocr-drafts/{draft_id}": {
+      "get": {
+        "tags": [
+          "ocr-drafts"
+        ],
+        "summary": "Get Draft",
+        "operationId": "get_draft_api_v1_ocr_drafts__draft_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ocr-drafts/{draft_id}/confirmations": {
+      "post": {
+        "tags": [
+          "ocr-drafts"
+        ],
+        "summary": "Confirm Fields",
+        "operationId": "confirm_fields_api_v1_ocr_drafts__draft_id__confirmations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3499,6 +3700,45 @@
         ],
         "title": "ChampionOut"
       },
+      "ChangeRequest": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^(?:supplier_name|invoice_number|invoice_date|tax|discount|round_off|total|brand|product_name|registration_no|net_quantity|net_unit|batch|manufactured_on|expires_on|line\\.[1-9][0-9]{0,2}\\.(?:description|quantity|unit|unit_price|amount))$",
+            "title": "Key"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CONFIRM",
+              "CORRECT",
+              "ABSENT"
+            ],
+            "title": "Action"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "action"
+        ],
+        "title": "ChangeRequest"
+      },
       "Charges": {
         "properties": {
           "price_per_pack_paise": {
@@ -3800,6 +4040,25 @@
         ],
         "title": "ComparisonRecord"
       },
+      "ConfirmationBody": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeRequest"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "changes"
+        ],
+        "title": "ConfirmationBody"
+      },
       "ConsentInput": {
         "properties": {
           "farm_id": {
@@ -4002,6 +4261,169 @@
         "title": "DependencyCheckResult",
         "description": "Sanitized single dependency probe result (never exposes hostnames/credentials/versions)."
       },
+      "DraftField": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^(?:supplier_name|invoice_number|invoice_date|tax|discount|round_off|total|brand|product_name|registration_no|net_quantity|net_unit|batch|manufactured_on|expires_on|line\\.[1-9][0-9]{0,2}\\.(?:description|quantity|unit|unit_price|amount))$",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MONEY",
+              "SIGNED_MONEY",
+              "QUANTITY",
+              "UNIT",
+              "DATE",
+              "MONTH",
+              "TEXT"
+            ],
+            "title": "Kind"
+          },
+          "critical": {
+            "type": "boolean",
+            "title": "Critical"
+          },
+          "absent_allowed": {
+            "type": "boolean",
+            "title": "Absent Allowed"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIDENT",
+              "UNCERTAIN",
+              "CONFLICT",
+              "MISSING"
+            ],
+            "title": "Status"
+          },
+          "reasons": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "OCR_CONFIDENCE_LOW",
+                "OCR_CONFIDENCE_UNKNOWN",
+                "LAYOUT_HEURISTIC",
+                "NO_LABEL_KEYWORD",
+                "NO_TABLE_HEADER",
+                "UNREADABLE_NUMBER",
+                "INVALID_DIGIT_GROUPING",
+                "AMBIGUOUS_DECIMAL_SEPARATOR",
+                "AMOUNT_OUT_OF_RANGE",
+                "NEGATIVE_AMOUNT",
+                "NON_POSITIVE_QUANTITY",
+                "NON_POSITIVE_PRICE",
+                "UNKNOWN_UNIT",
+                "LINE_ARITHMETIC_MISMATCH",
+                "LINE_ARITHMETIC_UNVERIFIABLE",
+                "POSSIBLE_DIGIT_SHIFT",
+                "TOTAL_MISMATCH",
+                "TOTAL_UNVERIFIABLE",
+                "NO_LINE_ITEMS",
+                "MULTIPLE_VALUES",
+                "INVALID_DATE",
+                "AMBIGUOUS_DAY_MONTH",
+                "DAY_MONTH_ORDER_INFERRED",
+                "DATE_IN_FUTURE",
+                "DATE_BEFORE_LOWER_BOUND",
+                "EXPIRY_BEFORE_MANUFACTURE",
+                "QUANTITY_OUTSIDE_CATALOG_RANGE",
+                "UNIT_DIMENSION_MISMATCH",
+                "NET_CONTENT_NOT_A_CATALOG_PACK",
+                "REGISTRATION_CONTRADICTS_CATALOG",
+                "REGISTRATION_NOT_IN_CATALOG",
+                "IDENTIFIERS_POINT_TO_DIFFERENT_PRODUCTS"
+              ]
+            },
+            "type": "array",
+            "title": "Reasons",
+            "default": []
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "alternatives": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Alternatives",
+            "default": []
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "catalog_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Value"
+          },
+          "raw_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Text"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/TokenRef"
+            },
+            "type": "array",
+            "title": "Tokens",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "critical",
+          "absent_allowed",
+          "status"
+        ],
+        "title": "DraftField"
+      },
       "DraftIn": {
         "properties": {
           "expected_revision": {
@@ -4022,6 +4444,62 @@
           "document"
         ],
         "title": "DraftIn"
+      },
+      "DraftOut": {
+        "properties": {
+          "duplicate": {
+            "type": "boolean",
+            "title": "Duplicate"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/OcrDraft"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DraftState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "duplicate",
+          "draft",
+          "state"
+        ],
+        "title": "DraftOut"
+      },
+      "DraftState": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "CONFIRMED",
+              "DUPLICATE_INVOICE"
+            ],
+            "title": "Status"
+          },
+          "resolved": {
+            "$ref": "#/components/schemas/Resolved"
+          },
+          "confirmations": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Confirmations"
+          },
+          "posted": {
+            "type": "boolean",
+            "const": false,
+            "title": "Posted",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "resolved",
+          "confirmations"
+        ],
+        "title": "DraftState"
       },
       "EntryKey": {
         "properties": {
@@ -4531,6 +5009,51 @@
         "title": "FieldGeometryVersion",
         "description": "Immutable geometry revision for a field; never silently edits earlier seasons."
       },
+      "FieldState": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "critical": {
+            "type": "boolean",
+            "title": "Critical"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "CORRECTED",
+              "ABSENT"
+            ],
+            "title": "Resolution"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "critical",
+          "resolution",
+          "value"
+        ],
+        "title": "FieldState"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4812,6 +5335,45 @@
         ],
         "title": "LabelCheck"
       },
+      "LabelIdentity": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CANDIDATE",
+              "CONFLICT",
+              "NOT_FOUND"
+            ],
+            "title": "Status"
+          },
+          "candidates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "default": []
+          },
+          "catalog_registration_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Registration No"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "LabelIdentity",
+        "description": "Catalog candidates the label points to. OCR never makes an identity EXACT; the catalog's\nverified registration stands whatever the label says."
+      },
       "LedgerTotals": {
         "properties": {
           "gross_receipts_settled": {
@@ -4888,6 +5450,51 @@
         "type": "object",
         "title": "LedgerTotals",
         "description": "Exact paise aggregates over active postings; every amount counted exactly once."
+      },
+      "LineCheck": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Line"
+          },
+          "arithmetic": {
+            "type": "string",
+            "enum": [
+              "MATCH",
+              "MISMATCH",
+              "UNVERIFIABLE"
+            ],
+            "title": "Arithmetic"
+          },
+          "computed_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed Paise"
+          },
+          "catalog_candidates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Catalog Candidates",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line",
+          "arithmetic",
+          "computed_paise"
+        ],
+        "title": "LineCheck"
       },
       "LivenessResponse": {
         "properties": {
@@ -5441,6 +6048,148 @@
         ],
         "title": "NormalizedQuantity"
       },
+      "OcrDraft": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Draft Id"
+          },
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Media Id"
+          },
+          "document_type": {
+            "type": "string",
+            "enum": [
+              "RECEIPT",
+              "PRODUCT_LABEL"
+            ],
+            "title": "Document Type"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          },
+          "upload_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Upload Day"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/OcrProvenance"
+          },
+          "document": {
+            "$ref": "#/components/schemas/ParsedDocument"
+          },
+          "duplicate_invoice_candidate": {
+            "type": "boolean",
+            "title": "Duplicate Invoice Candidate"
+          },
+          "verified": {
+            "type": "boolean",
+            "const": false,
+            "title": "Verified",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draft_id",
+          "farm_id",
+          "media_id",
+          "document_type",
+          "uploaded_at",
+          "upload_day",
+          "created_at",
+          "provenance",
+          "document",
+          "duplicate_invoice_candidate"
+        ],
+        "title": "OcrDraft"
+      },
+      "OcrProvenance": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "model_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Model Ids"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "preprocessing_version": {
+            "type": "string",
+            "title": "Preprocessing Version"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source Sha256"
+          },
+          "ocr_result_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Ocr Result Sha256"
+          },
+          "token_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Token Count"
+          },
+          "parser_policy_version": {
+            "type": "string",
+            "title": "Parser Policy Version"
+          },
+          "catalog_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Catalog Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "engine",
+          "engine_version",
+          "model_ids",
+          "languages",
+          "preprocessing_version",
+          "source_sha256",
+          "ocr_result_sha256",
+          "token_count",
+          "parser_policy_version",
+          "catalog_sha256"
+        ],
+        "title": "OcrProvenance"
+      },
       "PackageWeight": {
         "properties": {
           "value_kg": {
@@ -5461,6 +6210,73 @@
         ],
         "title": "PackageWeight",
         "description": "Reference to a verified net-weight record; caller must authorize that evidence."
+      },
+      "ParsedDocument": {
+        "properties": {
+          "document_type": {
+            "type": "string",
+            "enum": [
+              "RECEIPT",
+              "PRODUCT_LABEL"
+            ],
+            "title": "Document Type"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/DraftField"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "line_checks": {
+            "items": {
+              "$ref": "#/components/schemas/LineCheck"
+            },
+            "type": "array",
+            "title": "Line Checks",
+            "default": []
+          },
+          "total_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TotalCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "identity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelIdentity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flags": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "DUPLICATE_INVOICE_CANDIDATE",
+                "EXPIRED_AT_UPLOAD",
+                "NO_TEXT_READ"
+              ]
+            },
+            "type": "array",
+            "title": "Flags",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_type",
+          "fields"
+        ],
+        "title": "ParsedDocument"
       },
       "PersonalScheduleItem": {
         "properties": {
@@ -7355,6 +8171,87 @@
         ],
         "title": "RegistryOut"
       },
+      "Resolved": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldState"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "pending": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pending"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "arithmetic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CONSISTENT",
+                  "INCONSISTENT",
+                  "INCOMPLETE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arithmetic"
+          },
+          "registration_agrees": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Agrees"
+          },
+          "invoice_identity": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Identity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fields",
+          "pending",
+          "complete",
+          "arithmetic",
+          "registration_agrees",
+          "invoice_identity"
+        ],
+        "title": "Resolved"
+      },
       "ReviewIn": {
         "properties": {
           "ref_key": {
@@ -8735,6 +9632,108 @@
           "fulfilment"
         ],
         "title": "Supplier"
+      },
+      "TokenRef": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "polygon": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 3,
+            "title": "Polygon"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "page",
+          "polygon",
+          "confidence"
+        ],
+        "title": "TokenRef"
+      },
+      "TotalCheck": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "MATCH",
+              "MISMATCH",
+              "UNVERIFIABLE"
+            ],
+            "title": "Status"
+          },
+          "computed_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed Paise"
+          },
+          "difference_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Paise"
+          },
+          "tolerance_paise": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tolerance Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "computed_paise",
+          "difference_paise",
+          "tolerance_paise"
+        ],
+        "title": "TotalCheck"
       },
       "TraceStep": {
         "properties": {
