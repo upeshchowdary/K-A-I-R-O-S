@@ -174,6 +174,64 @@
         }
       }
     },
+    "/api/v1/farms/{farm_id}/sale-options": {
+      "post": {
+        "tags": [
+          "sale-options"
+        ],
+        "summary": "Compare Sale Options",
+        "operationId": "compare_sale_options_api_v1_farms__farm_id__sale_options_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleOptionsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleOptionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -4175,6 +4233,142 @@
         ],
         "title": "ConsentRecord"
       },
+      "CostLine": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "FLAT",
+              "PERCENT_OF_GROSS",
+              "UNKNOWN"
+            ],
+            "title": "State"
+          },
+          "paise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paise"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "ge": 0,
+                "le": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "QUOTE",
+                  "VERIFIED_ROUTE",
+                  "SCHEDULE",
+                  "USER_ASSUMPTION"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "CostLine",
+        "description": "One stated cost: flat paise, percent of gross, or explicitly unknown."
+      },
+      "CostOutcome": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TRANSPORT",
+              "LOADING",
+              "COMMISSION",
+              "MARKET_FEE",
+              "STORAGE"
+            ],
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "FLAT",
+              "PERCENT_OF_GROSS",
+              "UNKNOWN"
+            ],
+            "title": "State"
+          },
+          "paise_p10": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paise P10"
+          },
+          "paise_p50": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paise P50"
+          },
+          "paise_p90": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paise P90"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "state",
+          "paise_p10",
+          "paise_p50",
+          "paise_p90"
+        ],
+        "title": "CostOutcome"
+      },
       "CoverageResponse": {
         "properties": {
           "states": {
@@ -5533,6 +5727,32 @@
         "title": "LivenessResponse",
         "description": "Process liveness payload; does not imply dependency or feature readiness."
       },
+      "Logistics": {
+        "properties": {
+          "transport": {
+            "$ref": "#/components/schemas/CostLine"
+          },
+          "loading": {
+            "$ref": "#/components/schemas/CostLine"
+          },
+          "commission": {
+            "$ref": "#/components/schemas/CostLine"
+          },
+          "market_fee": {
+            "$ref": "#/components/schemas/CostLine"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transport",
+          "loading",
+          "commission",
+          "market_fee"
+        ],
+        "title": "Logistics",
+        "description": "All four are required: an omitted cost is not a zero cost."
+      },
       "ManifestListResponse": {
         "properties": {
           "count": {
@@ -5749,6 +5969,31 @@
           "role"
         ],
         "title": "Member"
+      },
+      "MissingEvidence": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "title": "Option Id"
+          },
+          "market_id": {
+            "type": "string",
+            "title": "Market Id"
+          },
+          "reason": {
+            "type": "string",
+            "const": "NO_REPORTED_PRICE_FOR_SERIES",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "market_id",
+          "reason"
+        ],
+        "title": "MissingEvidence"
       },
       "ModelCardIn": {
         "properties": {
@@ -6189,6 +6434,308 @@
           "catalog_sha256"
         ],
         "title": "OcrProvenance"
+      },
+      "OptionResult": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Option Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SELL_NOW",
+              "WAIT_N_DAYS"
+            ],
+            "title": "Kind"
+          },
+          "market_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Market Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNKNOWN",
+              "STALE",
+              "INFEASIBLE",
+              "NOT_COMPARABLE",
+              "EXPIRED",
+              "EXCLUDED"
+            ],
+            "title": "Status"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "evidence_kind": {
+            "type": "string",
+            "enum": [
+              "REPORTED_MODAL",
+              "BUYER_BID",
+              "FORECAST"
+            ],
+            "title": "Evidence Kind"
+          },
+          "evidence_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Evidence Id"
+          },
+          "source_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Source Date"
+          },
+          "sale_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Sale Date"
+          },
+          "wait_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Wait Days"
+          },
+          "price_inr_per_kg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Inr Per Kg"
+          },
+          "price_band_inr_per_kg": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Band Inr Per Kg"
+          },
+          "arrivals_tonnes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrivals Tonnes"
+          },
+          "quantity_kg": {
+            "type": "string",
+            "title": "Quantity Kg"
+          },
+          "saleable_kg_low": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saleable Kg Low"
+          },
+          "saleable_kg_high": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saleable Kg High"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostOutcome"
+            },
+            "type": "array",
+            "title": "Costs",
+            "default": []
+          },
+          "gross_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Paise"
+          },
+          "net_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Paise"
+          },
+          "net_p10_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net P10 Paise"
+          },
+          "net_p50_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net P50 Paise"
+          },
+          "net_p90_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net P90 Paise"
+          },
+          "forecast_support": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Support"
+          },
+          "forecast_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Model Version"
+          },
+          "forecast_registry_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Registry Status"
+          },
+          "actionable": {
+            "type": "boolean",
+            "title": "Actionable"
+          },
+          "requires_farmer_confirmation": {
+            "type": "boolean",
+            "const": true,
+            "title": "Requires Farmer Confirmation",
+            "default": true
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "p10_beats_best_actual": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10 Beats Best Actual"
+          },
+          "p50_minus_best_actual_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Minus Best Actual Paise"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "kind",
+          "market_id",
+          "status",
+          "reasons",
+          "evidence_kind",
+          "evidence_id",
+          "source_date",
+          "sale_date",
+          "wait_days",
+          "quantity_kg",
+          "actionable"
+        ],
+        "title": "OptionResult"
       },
       "PackageWeight": {
         "properties": {
@@ -7019,6 +7566,37 @@
         ],
         "title": "PriceReviewOut"
       },
+      "ProduceIn": {
+        "properties": {
+          "crop_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+            "title": "Crop Id"
+          },
+          "variety_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+            "title": "Variety Id"
+          },
+          "grade_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+            "title": "Grade Id"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/QuantityIn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop_id",
+          "variety_id",
+          "grade_id",
+          "quantity"
+        ],
+        "title": "ProduceIn"
+      },
       "ProductLine": {
         "properties": {
           "product_id": {
@@ -7550,6 +8128,37 @@
           "bright_fraction"
         ],
         "title": "QualityMetrics"
+      },
+      "QuantityIn": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "kg",
+              "quintal"
+            ],
+            "title": "Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "unit"
+        ],
+        "title": "QuantityIn"
       },
       "Quote": {
         "properties": {
@@ -8415,6 +9024,187 @@
         ],
         "title": "RuleCheck"
       },
+      "SaleOptionsIn": {
+        "properties": {
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+            "title": "Source Id"
+          },
+          "produce": {
+            "$ref": "#/components/schemas/ProduceIn"
+          },
+          "latest_sale_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Sale Date"
+          },
+          "sell_now": {
+            "items": {
+              "$ref": "#/components/schemas/SellNowIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Sell Now"
+          },
+          "wait": {
+            "items": {
+              "$ref": "#/components/schemas/WaitIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Wait"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "consent_id",
+          "source_id",
+          "produce",
+          "latest_sale_date"
+        ],
+        "title": "SaleOptionsIn"
+      },
+      "SaleOptionsOut": {
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/SaleOptionsResult"
+          },
+          "wait_serving": {
+            "items": {
+              "$ref": "#/components/schemas/WaitServing"
+            },
+            "type": "array",
+            "title": "Wait Serving"
+          },
+          "missing_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/MissingEvidence"
+            },
+            "type": "array",
+            "title": "Missing Evidence"
+          },
+          "rendered": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Rendered"
+          },
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result",
+          "wait_serving",
+          "missing_evidence",
+          "rendered",
+          "farm_id"
+        ],
+        "title": "SaleOptionsOut"
+      },
+      "SaleOptionsResult": {
+        "properties": {
+          "policy_version": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Policy Version"
+          },
+          "inputs_sha256": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Inputs Sha256"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "quantity_kg": {
+            "type": "string",
+            "title": "Quantity Kg"
+          },
+          "bids_unavailable": {
+            "type": "boolean",
+            "title": "Bids Unavailable"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionResult"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "ranking": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ranking"
+          },
+          "best_actual_option_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Actual Option Id"
+          },
+          "wait_rule": {
+            "type": "string",
+            "const": "WAIT_FLAGGED_ONLY_IF_P10_NET_BEATS_BEST_ACTUAL",
+            "title": "Wait Rule",
+            "default": "WAIT_FLAGGED_ONLY_IF_P10_NET_BEATS_BEST_ACTUAL"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy_version",
+          "inputs_sha256",
+          "as_of",
+          "quantity_kg",
+          "bids_unavailable",
+          "options",
+          "ranking",
+          "best_actual_option_id",
+          "evidence_ids"
+        ],
+        "title": "SaleOptionsResult"
+      },
       "SchemeEligibility": {
         "properties": {
           "scheme_id": {
@@ -9243,6 +10033,88 @@
         "title": "SeasonState",
         "description": "Seasonal crop registration pinned to its creation geometry version."
       },
+      "SellNowIn": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+            "title": "Option Id"
+          },
+          "market_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+            "title": "Market Id"
+          },
+          "logistics": {
+            "$ref": "#/components/schemas/Logistics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "market_id",
+          "logistics"
+        ],
+        "title": "SellNowIn"
+      },
+      "ServingStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "BASELINE_NO_CHAMPION",
+              "BASELINE_CHAMPION_REVIEW_EXPIRED",
+              "BASELINE_CHAMPION_RUNTIME_UNAVAILABLE"
+            ],
+            "title": "Status"
+          },
+          "served": {
+            "type": "string",
+            "const": "UNREGISTERED_BASELINE",
+            "title": "Served",
+            "default": "UNREGISTERED_BASELINE"
+          },
+          "checked_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Checked Scopes"
+          },
+          "champion_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Champion Scope"
+          },
+          "champion_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Champion Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "checked_scopes",
+          "champion_scope",
+          "champion_model"
+        ],
+        "title": "ServingStatus"
+      },
       "SnapshotMoney": {
         "properties": {
           "totals": {
@@ -9423,6 +10295,54 @@
           "clause_text"
         ],
         "title": "SourceClause"
+      },
+      "Spoilage": {
+        "properties": {
+          "low_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Low Percent"
+          },
+          "high_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "High Percent"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "REVIEWED_ASSUMPTION",
+              "VALIDATED_MODEL",
+              "USER_ASSUMPTION"
+            ],
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low_percent",
+          "high_percent",
+          "basis"
+        ],
+        "title": "Spoilage",
+        "description": "Mass lost while waiting, percent of stored kg; a point is low == high."
       },
       "StatedFact": {
         "properties": {
@@ -9839,6 +10759,80 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WaitIn": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+            "title": "Option Id"
+          },
+          "market_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+            "title": "Market Id"
+          },
+          "horizon_days": {
+            "type": "integer",
+            "enum": [
+              1,
+              3,
+              7,
+              14
+            ],
+            "title": "Horizon Days"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/CostLine"
+          },
+          "spoilage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Spoilage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logistics": {
+            "$ref": "#/components/schemas/Logistics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "market_id",
+          "horizon_days",
+          "storage",
+          "spoilage",
+          "logistics"
+        ],
+        "title": "WaitIn"
+      },
+      "WaitServing": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "title": "Option Id"
+          },
+          "evidence_id": {
+            "type": "string",
+            "title": "Evidence Id"
+          },
+          "serving": {
+            "$ref": "#/components/schemas/ServingStatus"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "evidence_id",
+          "serving"
+        ],
+        "title": "WaitServing"
       }
     },
     "securitySchemes": {
