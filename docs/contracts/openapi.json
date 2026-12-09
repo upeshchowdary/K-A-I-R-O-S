@@ -2418,6 +2418,122 @@
         }
       }
     },
+    "/api/v1/quotes/{quote_id}/price-reviews": {
+      "post": {
+        "tags": [
+          "quotes"
+        ],
+        "summary": "Review Quote Price",
+        "operationId": "review_quote_price_api_v1_quotes__quote_id__price_reviews_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quote Id"
+            }
+          },
+          {
+            "name": "consent_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consent Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quote-price-reviews/{review_id}": {
+      "get": {
+        "tags": [
+          "quotes"
+        ],
+        "summary": "Get Price Review",
+        "operationId": "get_price_review_api_v1_quote_price_reviews__review_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/schemes": {
       "get": {
         "tags": [
@@ -2837,6 +2953,204 @@
           "history"
         ],
         "title": "ActionOut"
+      },
+      "AnomalyReview": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "QUOTE",
+              "EXPENSE"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "HIGH",
+              "LOW",
+              "WITHIN",
+              "INSUFFICIENT_COHORT",
+              "NOT_SCORABLE"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "registry_status": {
+            "type": "string",
+            "const": "UNREGISTERED_BASELINE",
+            "title": "Registry Status",
+            "default": "UNREGISTERED_BASELINE"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "paise/kg",
+              "paise/L"
+            ],
+            "title": "Unit"
+          },
+          "unit_price_paise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Paise"
+          },
+          "cohort_size": {
+            "type": "integer",
+            "title": "Cohort Size"
+          },
+          "cohort_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Sha256"
+          },
+          "median_paise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Paise"
+          },
+          "scale_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MAD",
+                  "IQR",
+                  "UNIFORM"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scale Method"
+          },
+          "mad_paise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mad Paise"
+          },
+          "iqr_paise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iqr Paise"
+          },
+          "robust_z": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Robust Z"
+          },
+          "lower_bound_paise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Bound Paise"
+          },
+          "upper_bound_paise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Bound Paise"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/ExcludedCount"
+            },
+            "type": "array",
+            "title": "Excluded",
+            "default": []
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "default": []
+          },
+          "inputs_sha256": {
+            "type": "string",
+            "title": "Inputs Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item_id",
+          "kind",
+          "status",
+          "message",
+          "as_of",
+          "policy_version",
+          "unit",
+          "unit_price_paise",
+          "cohort_size",
+          "cohort_sha256",
+          "inputs_sha256"
+        ],
+        "title": "AnomalyReview"
       },
       "ArtifactInfo": {
         "properties": {
@@ -3961,6 +4275,34 @@
           "review_ref"
         ],
         "title": "EvidenceInfo"
+      },
+      "ExcludedCount": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "UNIT_MISMATCH",
+              "UNVERIFIED_NET_CONTENT",
+              "PACK_SIZE_NOT_COMPARABLE",
+              "OUTSIDE_WINDOW",
+              "SAME_SHOP_AS_ITEM",
+              "SUPERSEDED_BY_SHOP_LATEST"
+            ],
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "count"
+        ],
+        "title": "ExcludedCount"
       },
       "FactValue": {
         "properties": {
@@ -5517,6 +5859,31 @@
         ],
         "title": "PlanRevisionOut"
       },
+      "PoolExclusion": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "DIFFERENT_TERMS",
+              "NOT_PRICEABLE",
+              "CONTRIBUTOR_CAP"
+            ],
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason",
+          "count"
+        ],
+        "title": "PoolExclusion"
+      },
       "PostedEntry": {
         "properties": {
           "event_id": {
@@ -5817,6 +6184,24 @@
           "sample_size"
         ],
         "title": "PriceAssessment"
+      },
+      "PriceReviewOut": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "record": {
+            "$ref": "#/components/schemas/QuotePriceReview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "farm_id",
+          "record"
+        ],
+        "title": "PriceReviewOut"
       },
       "ProductLine": {
         "properties": {
@@ -6641,6 +7026,86 @@
           "expired"
         ],
         "title": "QuoteOut"
+      },
+      "QuotePriceReview": {
+        "properties": {
+          "review_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Review Id"
+          },
+          "quote_id": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Quote Id"
+          },
+          "quote_sha256": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Quote Sha256"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At"
+          },
+          "price_basis": {
+            "type": "string",
+            "const": "COUNTER_TOTAL",
+            "title": "Price Basis",
+            "default": "COUNTER_TOTAL"
+          },
+          "payment_terms": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Payment Terms"
+          },
+          "cohort_contributors": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cohort Contributors"
+          },
+          "min_contributors": {
+            "type": "integer",
+            "minimum": 5.0,
+            "title": "Min Contributors"
+          },
+          "max_per_contributor": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Max Per Contributor"
+          },
+          "pool_excluded": {
+            "items": {
+              "$ref": "#/components/schemas/PoolExclusion"
+            },
+            "type": "array",
+            "title": "Pool Excluded",
+            "default": []
+          },
+          "review": {
+            "$ref": "#/components/schemas/AnomalyReview"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "review_id",
+          "quote_id",
+          "quote_sha256",
+          "reviewed_at",
+          "payment_terms",
+          "cohort_contributors",
+          "min_contributors",
+          "max_per_contributor",
+          "review"
+        ],
+        "title": "QuotePriceReview",
+        "description": "One review, as shown to the farmer at `reviewed_at`. Holds no other farm's identifiers."
       },
       "RankBasis": {
         "properties": {

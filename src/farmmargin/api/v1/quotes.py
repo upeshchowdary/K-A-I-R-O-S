@@ -7,6 +7,12 @@
   same product, total quantity and payment terms by delivered unit cost, and freezes the result.
   Quotes whose consent was revoked are not processed.
 - `GET /quote-comparisons/{id}`: the frozen comparison, with whether it has expired.
+- `POST /quotes/{id}/price-reviews?consent_id=`: the M05 review score of the quote's counter price
+  against the tenant price pool (other people's quotes shared under opt-in `price_benchmark`),
+  computed now and kept append-only as what was shown (`application/quote_review.py`). It needs the
+  same expense consent as the quote itself (margin_analysis covering expenses) and the quote's own
+  recording consent still active. "Needs review" is never a finding of fraud.
+- `GET /quote-price-reviews/{id}`: that stored review.
 Every POST needs an `Idempotency-Key`: a retry replays (200), another request under the key is 409.
 """
 
@@ -14,12 +20,18 @@ from datetime import datetime, timedelta
 from typing import Annotated, Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Header, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from farmmargin.api.deps import get_clock
 from farmmargin.api.v1.identity import Authorized, Context, denied
 from farmmargin.application.farm_ledger import MARGIN
+from farmmargin.application.purchase_check import PooledQuote
+from farmmargin.application.quote_review import (
+    QuoteNotReviewable,
+    QuotePriceReview,
+    review_quote,
+)
 from farmmargin.application.quotes import (
     QUOTE_LOOKBACK_DAYS,
     ComparisonRecord,
@@ -35,6 +47,7 @@ from farmmargin.core.contracts import canonical_hash, canonical_json
 from farmmargin.core.errors import AppError
 from farmmargin.infrastructure import farm_store, quote_store, reference_store
 from farmmargin.infrastructure.consent import permits_processing
+from farmmargin.intelligence.ml.anomaly import AnomalyPolicy
 
 router = APIRouter(prefix="/api/v1", tags=["quotes"])
 BODY_LIMIT = 16_384
@@ -68,6 +81,11 @@ class ComparisonOut(BaseModel):
     farm_id: UUID
     record: ComparisonRecord
     expired: bool
+
+
+class PriceReviewOut(BaseModel):
+    farm_id: UUID
+    record: QuotePriceReview
 
 
 def _missing() -> AppError:
@@ -254,3 +272,85 @@ async def get_comparison(
     return ComparisonOut(
         farm_id=c.farm_id, record=c.record, expired=clock.now_utc() >= c.record.expires_at
     )
+
+
+@router.post("/quotes/{quote_id}/price-reviews", status_code=201)
+async def review_quote_price(
+    quote_id: UUID,
+    consent_id: Annotated[UUID, Query()],
+    ctx: Authorized,
+    clock: Annotated[Clock, Depends(get_clock)],
+    idempotency_key: Annotated[UUID, Header()],
+    response: Response,
+) -> PriceReviewOut:
+    _farmer(ctx)
+    try:
+        anchor = await quote_store.get_quote(ctx.db, quote_id)
+    except quote_store.StoredQuoteCorrupt:
+        raise _integrity() from None
+    if anchor is None:  # another farmer's quote is invisible (RLS)
+        raise _missing()
+    if not await _permitted(ctx, consent_id, anchor.farm_id) or not await _permitted(
+        ctx, anchor.consent_id, anchor.farm_id
+    ):
+        raise _no_consent()  # a quote whose consent was revoked is not processed
+    key = str(idempotency_key)
+    request_sha = canonical_hash({"quote_id": str(quote_id), "consent_id": str(consent_id)})
+    now = clock.now_utc()
+    policy = AnomalyPolicy()
+    try:
+        prior = await quote_store.price_review_by_idempotency(ctx.db, key)
+        if prior is not None:
+            if prior.request_sha256 != request_sha or prior.actor_id != ctx.member.membership_id:
+                raise _idempotency_conflict()
+            response.status_code = 200
+            return PriceReviewOut(farm_id=prior.farm_id, record=prior.record)
+        catalog = build_catalog(await reference_store.load(ctx.db, "CATALOG_PRODUCT"))
+        quote = anchor.view.quote
+        since = quote.received_at - timedelta(days=policy.window_days)
+        pool = await quote_store.pooled_quotes(ctx.db, quote.product_id, since)
+    except (quote_store.StoredQuoteCorrupt, reference_store.StoredReferenceCorrupt):
+        raise _integrity() from None
+    if len(pool) >= quote_store.POOL_LIMIT:  # older comparable quotes may be cut off
+        raise AppError(
+            code="PRICE_POOL_INCOMPLETE",
+            message="Too many pooled quotes to review this price completely",
+            status_code=503,
+        )
+    try:
+        record = review_quote(
+            str(uuid4()),
+            quote,
+            anchor.sha256,
+            [PooledQuote(contributor=c, quote=v.quote) for c, v in pool],
+            catalog,
+            now,
+            policy,
+        )
+    except QuoteNotReviewable as exc:
+        raise AppError(code=exc.code, message=str(exc), status_code=409) from None
+    await quote_store.insert_price_review(
+        ctx.db,
+        tenant=ctx.member.tenant_id,
+        farm=anchor.farm_id,
+        record=record,
+        consent_id=consent_id,
+        actor=ctx.member.membership_id,
+        request_sha256=request_sha,
+        idempotency_key=key,
+    )
+    out = PriceReviewOut(farm_id=anchor.farm_id, record=record)
+    await ctx.audit("QUOTE_PRICE_REVIEWED", out)
+    return out
+
+
+@router.get("/quote-price-reviews/{review_id}")
+async def get_price_review(review_id: UUID, ctx: Authorized) -> PriceReviewOut:
+    _farmer(ctx)
+    try:
+        r = await quote_store.get_price_review(ctx.db, review_id)
+    except quote_store.StoredQuoteCorrupt:
+        raise _integrity() from None
+    if r is None:
+        raise _missing()
+    return PriceReviewOut(farm_id=r.farm_id, record=r.record)
