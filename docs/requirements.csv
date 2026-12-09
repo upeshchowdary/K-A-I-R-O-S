@@ -54,7 +54,7 @@ M05,Expense and quote anomaly review score,MASTER_SPEC.md#§9.1-M05,src/farmmarg
 M06,Postharvest loss grade and net realizable value,MASTER_SPEC.md#§9.1-M06,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
 M07,Causal intervention effects ATT/ATE/CATE,MASTER_SPEC.md#§9.1-M07,planned:src/farmmargin/domain/causal/,,,NOT_STARTED
 M08,Weather-derived risk score,MASTER_SPEC.md#§9.1-M08,planned:src/farmmargin/intelligence/ml/,,,NOT_STARTED
-M09,OCR fields and document classification,MASTER_SPEC.md#§9.1-M09,planned:src/farmmargin/intelligence/multimodal/ocr/,,,NOT_STARTED
+M09,OCR fields and document classification,MASTER_SPEC.md#§9.1-M09,scripts/evaluate_ocr_fields.py;src/farmmargin/infrastructure/ocr_paddle.py,tests/unit/test_ocr_evaluation.py,.agent/TEST_EVIDENCE.jsonl;docs/contracts/ocr-field-evaluation.md,IN_PROGRESS
 M10,Multilingual ASR translation and TTS,MASTER_SPEC.md#§9.1-M10,planned:src/farmmargin/intelligence/multimodal/asr/,,,NOT_STARTED
 M11,Retrieval and LLM tool/answer quality,MASTER_SPEC.md#§9.1-M11,planned:src/farmmargin/intelligence/rag/,,,NOT_STARTED
 F01-T01,Expense event idempotency and concurrency,MASTER_SPEC.md#§8-F01,src/farmmargin/domain/farm/events.py;src/farmmargin/domain/farm/twin.py,tests/unit/test_farm_twin.py::test_f01_t01_idempotency_conflict_concurrency_and_reversal,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
@@ -105,7 +105,7 @@ F11-T02,Effective date rule revision cache invalidation and official link,MASTER
 F11-T03,PDF injection resistance operator allowlist and Telugu parity,MASTER_SPEC.md#§8-F11,src/farmmargin/domain/schemes/rules.py;src/farmmargin/domain/schemes/render.py,tests/unit/test_scheme_eligibility.py,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 E2E-01,AP paddy twin fields duplicate expense and replay,MASTER_SPEC.md#§13.2-E2E-01,planned:tests/e2e/,,,NOT_STARTED
 E2E-02,Telugu voice yellow crop poor photo and OOD abstention,MASTER_SPEC.md#§13.2-E2E-02,planned:tests/e2e/,,,NOT_STARTED
-E2E-03,Receipt OCR unit normalization quote compare and injection,MASTER_SPEC.md#§13.2-E2E-03,planned:tests/e2e/,,,NOT_STARTED
+E2E-03,Receipt OCR unit normalization quote compare and injection,MASTER_SPEC.md#§13.2-E2E-03,src/farmmargin/api/v1/ocr_drafts.py;src/farmmargin/api/v1/quotes.py;src/farmmargin/api/v1/purchase_checks.py;src/farmmargin/api/v1/actions.py,tests/db/test_ocr_draft_db.py::test_e2e_03_receipt_confirmation_and_quote_comparison,.agent/TEST_EVIDENCE.jsonl,VERIFIED_LOCAL
 E2E-04,F02 scenario A/B deficit constraint and missing cultivar,MASTER_SPEC.md#§13.2-E2E-04,planned:tests/e2e/,,,NOT_STARTED
 E2E-05,F04 market A/B spoilage wait and expired weather warning,MASTER_SPEC.md#§13.2-E2E-05,planned:tests/e2e/,,,NOT_STARTED
 E2E-06,F05 group withdrawal and quote expiry before dispatch,MASTER_SPEC.md#§13.2-E2E-06,planned:tests/e2e/,,,NOT_STARTED

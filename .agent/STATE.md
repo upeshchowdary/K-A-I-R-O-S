@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-09 M09 field evaluation
+
+The offline scorer matches OCR drafts to annotated stored-image hashes and measures pre-confirmation errors, omissions and review load. Only synthetic scorer fixtures have been exercised. See the M09 handoff and `docs/contracts/ocr-field-evaluation.md`.
+
+## 2026-12-09 E2E-03 receipt, quote comparison and action refusal
+
+The HTTP/DB scenario uses a synthetic image and OCR adapter. Two 500 g packs at ₹300 each rank at ₹600/kg against one 1 kg pack at ₹550/kg when payment terms agree and delivery is explicitly zero. The lower price cannot establish label suitability or authorize an action preview. Real-document evaluation remains open under M09/F03-T05.
+
 ## 2026-12-09 receipt and product-label OCR draft integration
 
 `CD-P06-03` integrates the existing parser, migration 023 and draft/confirmation API with the optional Paddle engine. Farmers select a supported recognition language and explicitly resolve critical fields. A timed-out recognition worker retains its slot until it exits. Missing unit prices leave line arithmetic incomplete. Synthetic verification passed with 579 unit/property tests, 16 database/integration tests, and the identity/farm-ledger drill. One optional test was skipped. F03-T02 and P06 remain in progress. See the latest handoff for the pending merge and outstanding real-data gates.

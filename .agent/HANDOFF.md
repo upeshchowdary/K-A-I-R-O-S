@@ -1,10 +1,18 @@
 # Codex checkpoint: CD-00 / CD-P02-01 / P03 Completion
 
+## 2026-12-09 M09 critical-field scorer
+
+Run `uv run python -m scripts.evaluate_ocr_fields --gold GOLD.jsonl --drafts DRAFTS.jsonl` on pre-confirmation draft exports. The input contract is in `docs/contracts/ocr-field-evaluation.md`. Evaluate each candidate on the same independently annotated holdout and retain failed reads in its denominator. The scorer reports annotated fields by language and document type, including separate field-level results. M09 is in progress. The next evidence needed is an approved redacted holdout, its rights and split provenance, and native-speaker-reviewed annotations. No real-document score has been established.
+
+## 2026-12-09 receipt-to-purchase acceptance (E2E-03)
+
+The isolated PostgreSQL test `test_e2e_03_receipt_confirmation_and_quote_comparison` uploads a synthetic receipt image, supplies deterministic OCR tokens for its stored hash, confirms the critical fields over HTTP, and uses the farmer-confirmed pack and price to record a separately barcode-verified shop offer. The scenario covers missing delivery, a catalog mismatch, different credit terms, and refusal of an action preview when the pesticide has no reviewed label. The next F03/M09 evidence gate requires approved redacted receipts and labels with human field annotations. The synthetic scenario measures workflow behavior only.
+
 ## 2026-12-09 backend takeover — receipt and product-label drafts
 
 The backend worktree combines `6bb5c9f` with Claude's saved draft `e8cdf86` in a pending merge. The startup conflict is resolved. Keep the optional engine builder and its one-worker limit together. The new API defaults to Telugu plus English and accepts Hindi or English on first draft creation. Consent, owner isolation, duplicate invoice handling and critical-field confirmation were exercised against isolated PostgreSQL. A confirmation never posts a ledger entry.
 
-The remaining F03 acceptance work includes E2E-03 through the purchase comparison and the M09 evaluation on approved, redacted, annotated receipts and labels. Record per-language exact money, unit and identity results before enabling real use. The derived draft and correction records are append-only and consent-filtered. Include their retention and deletion in the pilot review separately from image-byte erasure.
+Record per-language exact money, unit and identity results before enabling real use. The derived draft and correction records are append-only and consent-filtered. Include their retention and deletion in the pilot review separately from image-byte erasure.
 
 Verification logs: `artifacts/ocr_draft_verify.log` and `artifacts/ocr_draft_identity.log`. Keep the draft worktree until the pending merge is committed.
 
