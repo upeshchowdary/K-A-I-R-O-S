@@ -1,0 +1,41 @@
+"""F04 market intelligence: net sale options (MASTER_SPEC §8 F04)."""
+
+from farmmargin.domain.market.sale_options import (
+    POLICY_VERSION,
+    BidOption,
+    BuyerBid,
+    CostLine,
+    Logistics,
+    OptionResult,
+    PriceQuote,
+    Produce,
+    ReportedPrice,
+    SaleOptionsPolicy,
+    SaleOptionsRequest,
+    SaleOptionsResult,
+    SellNowOption,
+    Spoilage,
+    WaitOption,
+    evaluate_sale_options,
+    render_option,
+)
+
+__all__ = [
+    "POLICY_VERSION",
+    "BidOption",
+    "BuyerBid",
+    "CostLine",
+    "Logistics",
+    "OptionResult",
+    "PriceQuote",
+    "Produce",
+    "ReportedPrice",
+    "SaleOptionsPolicy",
+    "SaleOptionsRequest",
+    "SaleOptionsResult",
+    "SellNowOption",
+    "Spoilage",
+    "WaitOption",
+    "evaluate_sale_options",
+    "render_option",
+]
