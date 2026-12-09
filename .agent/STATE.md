@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 P09 F08 harvest-pressure core (`CD-P09-01` VERIFIED_LOCAL)
+
+- `domain/market/harvest_pressure.py` (pure, Decimal): production = area x yield; weekly split with explicit out-of-window mass (fractions must sum to exactly 1); district->state by sample-wise sum; pressure ratio only with an evidence-backed arrival_share and a positive reference backed by >=3 seasons; classified only against reviewed thresholds, else INSUFFICIENT_EVIDENCE; demand stays unknown.
+- Not done: API/DB for F08 (`GET /regions/{id}/oversupply`), M02 yield model, crop-calendar weights, F08-T03 held-out evaluation (needs real arrivals/official releases).
+- **Verified:** lint, 7 new unit tests, traceability.
+- **Next:** F08 API/data layer, or P08 / F05 / F06 / F09.
+
 ## 2026-12-10 P07 F04 sale options API + F02 durable scenario runs (`CD-P07-03`, `CD-P07-04` VERIFIED_LOCAL)
 
 - F04: `POST /api/v1/farms/{farm_id}/sale-options`, read-only, farmer + `margin_analysis`/sales consent. Server-side evidence only (`application/market_evidence.py`): latest REPORTED modal per market from `fm.market_prices_as_of` (exact grade/variety; missing = listed, never invented); wait = served M01 baseline `ROLLING_MEDIAN_28` at the latest 09:00 IST issue, horizons 1/3/7/14. Champion check always serves the labelled baseline (no promoted-model runtime); corrupt registry fails closed. No bid partner: `bids_unavailable`.
