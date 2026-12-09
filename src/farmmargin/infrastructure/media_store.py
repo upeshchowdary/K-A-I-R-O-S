@@ -1,4 +1,5 @@
-"""PostgreSQL farm media records (migration 020_farm_media: append-only, owner-only RLS).
+"""PostgreSQL farm media records (migration 020_farm_media: append-only, owner-only RLS; erasure
+log in 021_media_retention).
 
 Rows are visible only to the farm owner and only while the consent they were stored under is
 active. A loaded record is re-hashed and re-validated, so an edited row fails closed.
@@ -83,6 +84,20 @@ async def lock_farm(db: AsyncSession, farm: UUID) -> None:
     await db.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
         {"key": f"fm.farm_media:{farm}"},
+    )
+
+
+def object_lock_key(stored_sha256: str) -> str:
+    """Advisory lock key shared by an upload writing an object and retention deleting it."""
+    return f"fm.media_object:{stored_sha256}"
+
+
+async def lock_object(db: AsyncSession, stored_sha256: str) -> None:
+    """Hold the object's lock until commit: retention cannot delete it before the row is visible,
+    and an object retention already deleted is written again by this upload."""
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": object_lock_key(stored_sha256)},
     )
 
 

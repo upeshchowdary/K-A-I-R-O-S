@@ -31,7 +31,7 @@ from farmmargin.core.clock import Clock, SystemClock
 from farmmargin.core.config import Settings, load_settings
 from farmmargin.core.identity import LocalVerifier
 from farmmargin.core.telemetry import configure_telemetry, emit_structured_event
-from farmmargin.infrastructure.object_store import LocalContentStore
+from farmmargin.infrastructure.object_store import LocalContentStore, media_root
 from farmmargin.infrastructure.probes import DependencyProbe, RealDependencyProbe
 from farmmargin.intelligence.multimodal import ImagePolicy
 
@@ -74,7 +74,7 @@ def create_app(
             max_bytes=resolved_settings.media_max_bytes,
             max_pixels=resolved_settings.media_max_pixels,
         )
-        app.state.media_store = LocalContentStore(resolved_settings.object_store_root / "media")
+        app.state.media_store = LocalContentStore(media_root(resolved_settings.object_store_root))
         app.state.media_slots = asyncio.Semaphore(2)  # bounded concurrent image decodes
         app.state.identity_verifier = None
         engine = None

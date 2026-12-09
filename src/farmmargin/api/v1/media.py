@@ -220,6 +220,9 @@ async def upload_media(
             policy_version=outcome.policy_version,
         )
         # Bytes first: a row never names a missing object (an object without a row is unreachable).
+        # The object lock (held to commit) keeps the retention job from deleting these bytes
+        # between `put` finding them already stored and this row becoming visible.
+        await media_store.lock_object(ctx.db, facts.stored_sha256)
         try:
             address = await asyncio.to_thread(store.put, outcome.stored)
         except OSError:
