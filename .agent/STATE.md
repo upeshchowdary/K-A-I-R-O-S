@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 P07 F04 net sale options (`CD-P07-02` VERIFIED_LOCAL)
+
+- Pure domain `domain/market/sale_options.py`: sell-now (reported modal price or authorized bid) vs wait (M01 forecast only), integer paise, exact quintal conversion, every cost stated FLAT/PERCENT/UNKNOWN (unknown never zero: net unknown, unranked), spoilage reduces kg before price.
+- Only AVAILABLE sell-now options are ranked; `actionable=true` only for an authorized unexpired bid with a fully known net. Wait options are never ranked or actionable: P10/P50/P90 net at the spoilage bounds, flagged only when even the P10 net beats the best actual (the farmer holding stock carries the downside). Grade/variety mismatch or UNSPECIFIED grade is NOT_COMPARABLE; prices older than 3 days STALE; expired bid EXPIRED; bid outage keeps the reported-price comparison. Deterministic en/te/hi display with identical numbers.
+- Known limits: no API/DB loader yet (needs `fm.market_prices_as_of` loader and champion serve check in the app layer); baseline forecasts only; wait band is a bound-based sensitivity, not a joint distribution; no partial sales/split lots; `latest_sale_date` supplied by the caller; 3-day staleness provisional; no real AGMARKNET or bid data. F04-T03 out-of-time backtests stay with M01.
+- **Verified:** 608 unit/property (26 new), lint, traceability.
+
 ## 2026-12-09 M09 field evaluation
 
 The offline scorer matches OCR drafts to annotated stored-image hashes and measures pre-confirmation errors, omissions and review load. Only synthetic scorer fixtures have been exercised. See the M09 handoff and `docs/contracts/ocr-field-evaluation.md`.
