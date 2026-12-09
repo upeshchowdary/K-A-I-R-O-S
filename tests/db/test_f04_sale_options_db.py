@@ -151,7 +151,10 @@ async def _ingest(conn: AsyncConnection, tmp_path: Path) -> None:
             rows.append(_row("Rythu Bazar", day, 2100, grade=""))
         if day == LAST:
             rows[0] = _row("Tenali", day, 2450)
-        await run(day, rows, "v1", datetime.combine(day + timedelta(days=1), time(6), IST))
+        if any(c.market_id == "MKT-TENALI" and c.local_date == day for c in CLOSURES):
+            rows = rows[1:]  # notified holiday: a closed market reports no price
+        if rows:
+            await run(day, rows, "v1", datetime.combine(day + timedelta(days=1), time(6), IST))
     # Correction to 8 Dec, published 10:30 IST on 9 Dec (after the 09:00 forecast issue).
     fixed = [_row("Tenali", LAST, 2500), _row("Rythu Bazar", LAST, 2100, grade="")]
     await run(LAST, fixed, "v2", datetime(2026, 12, 9, 5, 0, tzinfo=UTC))
