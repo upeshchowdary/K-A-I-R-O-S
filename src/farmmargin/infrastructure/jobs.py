@@ -1,5 +1,7 @@
-"""PostgreSQL-backed local consent verification jobs. Each call uses its caller's transaction."""
+"""PostgreSQL-backed durable jobs (consent review, F02 scenario runs). Each call uses its caller's
+transaction."""
 
+from typing import Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
@@ -7,6 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from farmmargin.core.contracts import canonical_hash
 from farmmargin.core.errors import AppError
+
+# fm.jobs.kind (migration 024): which handler runs the job.
+JobKind = Literal["consent-review", "scenario-run"]
 
 
 async def allowed(db: AsyncSession, consent: UUID) -> bool:
@@ -51,14 +56,21 @@ async def emit(db: AsyncSession, job: UUID, kind: str, trace: str) -> None:
 
 
 async def enqueue(
-    db: AsyncSession, tenant: UUID, actor: UUID, consent: UUID, key: UUID, trace: str
+    db: AsyncSession,
+    tenant: UUID,
+    actor: UUID,
+    consent: UUID,
+    key: UUID,
+    trace: str,
+    *,
+    kind: JobKind = "consent-review",
 ) -> UUID:
     if not await allowed(db, consent):
         raise AppError(code="FORBIDDEN", message="Active owned consent required", status_code=403)
-    args = dict(t=tenant, a=actor, c=consent, k=f"consent-review:{actor}:{key}")
+    args = dict(t=tenant, a=actor, c=consent, k=f"{kind}:{actor}:{key}", kind=kind)
     job = await db.scalar(
-        text("""INSERT INTO fm.jobs(tenant_id,actor_id,consent_id,run_key,status,due_at)
-        VALUES(:t,:a,:c,:k,'QUEUED',clock_timestamp()) ON CONFLICT(tenant_id,run_key) DO NOTHING RETURNING id"""),
+        text("""INSERT INTO fm.jobs(tenant_id,actor_id,consent_id,run_key,status,due_at,kind)
+        VALUES(:t,:a,:c,:k,'QUEUED',clock_timestamp(),:kind) ON CONFLICT(tenant_id,run_key) DO NOTHING RETURNING id"""),
         args,
     )
     if job is None:
@@ -83,7 +95,8 @@ async def enqueue(
 async def terminal(db: AsyncSession, job: UUID, status: str, trace: str) -> None:
     await db.execute(
         text("""UPDATE fm.jobs SET status=:status,attempt_id=NULL,lease_until=NULL,
-        result_ref=CASE WHEN :status='SUCCEEDED' THEN consent_id ELSE NULL END WHERE id=:id"""),
+        result_ref=CASE WHEN :status='SUCCEEDED' AND kind='consent-review' THEN consent_id END
+        WHERE id=:id"""),
         dict(id=job, status=status),
     )
     await db.execute(
@@ -95,6 +108,11 @@ async def terminal(db: AsyncSession, job: UUID, status: str, trace: str) -> None
     if status != "CANCELLED":
         await emit(db, job, "validated_result" if status == "SUCCEEDED" else "error", trace)
     await emit(db, job, "done", trace)
+
+
+async def status(db: AsyncSession, job: UUID) -> str | None:
+    value = await db.scalar(text("SELECT status FROM fm.jobs WHERE id=:id"), {"id": job})
+    return None if value is None else str(value)
 
 
 async def cancel(db: AsyncSession, job: UUID, trace: str) -> None:
@@ -110,14 +128,18 @@ async def cancel(db: AsyncSession, job: UUID, trace: str) -> None:
     await terminal(db, job, "CANCELLED", trace)
 
 
-async def claim(db: AsyncSession, trace: str) -> tuple[UUID, UUID] | None:
+async def claim(
+    db: AsyncSession, trace: str, *, kind: JobKind = "consent-review"
+) -> tuple[UUID, UUID] | None:
+    """Claim the next due job of this kind (a worker only runs the kind it has a handler for)."""
     row = (
         await db.execute(
             text("""SELECT j.id,j.consent_id,j.attempt FROM fm.jobs j JOIN fm.outbox o
-        ON o.job_id=j.id AND o.tenant_id=j.tenant_id WHERE o.delivered_at IS NULL
+        ON o.job_id=j.id AND o.tenant_id=j.tenant_id WHERE o.delivered_at IS NULL AND j.kind=:kind
         AND ((j.status='QUEUED' AND j.due_at<=clock_timestamp())
         OR (j.status='RUNNING' AND j.lease_until<=clock_timestamp()))
-        ORDER BY j.due_at,j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED""")
+        ORDER BY j.due_at,j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED"""),
+            {"kind": kind},
         )
     ).one_or_none()
     if row is None:
