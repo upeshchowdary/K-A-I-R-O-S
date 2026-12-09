@@ -1,5 +1,16 @@
 # Agent State
 
+## 2026-12-09 P06 farm media retention and erasure (`CD-P06-02` VERIFIED_LOCAL) and M05 review on recorded quotes (`CD-P05-04` VERIFIED_LOCAL)
+
+- Migration `021_media_retention`: append-only `fm.farm_media_erasures` (CONSENT_REVOKED if revoked before expiry, else CONSENT_EXPIRED; trigger re-checks lapse and reason, stamps erased_at; owner-only FORCE RLS, no app grant). `fm.farm_media` stays append-only; erased rows keep only ids, hashes, sizes, quality metrics; bytes go.
+- Job `uv run python -m scripts.media_retention [--dry-run] [--grace-hours 24]` (schema-owner login, like purge_expired_content): erasures page by page, then a sweep. An object is deleted only when no un-erased record of any farm names its hash (refcount after a per-hash advisory try-lock); the upload takes the same lock before `put` until commit, so the sweep either sees the row or the upload rewrites the object; held = `busy`, retried next run. Orphans and crashed `.incoming-` writes go only after the grace period. Only `<sha[:2]>/<sha>` names; links/junctions/reparse points refused; output is counts only.
+- M05 on F03 quotes (`application/quote_review.py`): priced on the F03 counter total (no delivery/own fetch cost); unstated costs, refusals, products not in the catalog are not reviewable; net content verified only if recorded verified and still a catalog pack (else NOT_SCORABLE). Cohort only from `fm.pooled_quotes` (opt-in, non-retroactive, person hash), same payment terms, tenant pool scope (quotes carry no region); shop = SHA-256 of the farmer-stated shop key (own shop excluded across farms); <= 3 shops per person, < 5 people abstains.
+- `POST /quotes/{id}/price-reviews?consent_id` (Idempotency-Key) + `GET /quote-price-reviews/{id}`: farmer only, own farm (else 404), margin_analysis/expenses + the quote's consent active (else 403). Migration `022_quote_price_reviews` (after 021; append-only, owner-only RLS). OpenAPI regenerated.
+- Known limits: retention runs on the owner login, no per-image erasure (revoke the consent), full-root scan, hashes kept, no scheduler, an old app instance without the lock could race; M05 pool is tenant-wide (no district), farmer-stated shop names (spelling variants split, same names merge), 2x pack rule differs from F03 exact pack, 2000-row pool cap fails closed (503), stored reviews stay visible after revocation, thresholds uncalibrated.
+- Test lessons: in single-outer-transaction DB tests, transaction-level advisory locks stay held, and the app clock must be injected after startup.
+- **Verified:** 529 unit/property (30 new, 1 skipped), 15 db/integration, drill exit 0 (0 HTTP 500), lint, traceability. Built by 2 parallel agents, merged and DB-verified centrally.
+- **Next:** F03-T02 OCR drafts on stored receipt/label images (P06; needs a reviewed OCR dependency decision), or M04 image quality calibration set; real-data M01/M05 metrics stay blocked on authorized data.
+
 ## 2026-12-08 P06-T01 secure farm image upload and quality gate (`CD-P06-01` VERIFIED_LOCAL)
 
 - `POST /seasons/{id}/media?consent_id&kind=CROP_PHOTO|RECEIPT|PRODUCT_LABEL` (raw body, Idempotency-Key), `GET /media/{id}`. Farmer only, own season, new consent purpose `farm_media` (field `photos`). Another farm is 404; revoked consent is 403 and hides stored records.

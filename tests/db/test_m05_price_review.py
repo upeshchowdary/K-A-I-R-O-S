@@ -162,7 +162,6 @@ async def _scenario(conn: AsyncConnection, url: str, tmp_path: Path) -> None:
     )
     app = create_app(settings)
     clock = _Clock()
-    app.state.clock = clock
     async with (
         app.router.lifespan_context(app),
         httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
@@ -170,6 +169,7 @@ async def _scenario(conn: AsyncConnection, url: str, tmp_path: Path) -> None:
         app.state.identity_sessions = async_sessionmaker(
             bind=conn, join_transaction_mode="create_savepoint"
         )
+        app.state.clock = clock  # after startup, which installs the system clock
         await _run(client, conn, headers, farms, members, clock)
 
 

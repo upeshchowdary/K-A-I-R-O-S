@@ -10,7 +10,7 @@ never another farm's, person's, quote's or shop's identifier.
 from alembic import op
 
 revision = "022_quote_price_reviews"
-down_revision = "020_farm_media"
+down_revision = "021_media_retention"
 
 SHA = "~ '^[0-9a-f]{64}$'"
 MEMBER = "nullif(current_setting('fm.member_id',true),'')::uuid"

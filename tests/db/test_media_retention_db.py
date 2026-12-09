@@ -6,6 +6,7 @@ A second connection stands in for a concurrent upload holding an object's adviso
 """
 
 import asyncio
+import hashlib
 import json
 import os
 import selectors
@@ -38,6 +39,7 @@ from farmmargin.infrastructure.media_retention import RetentionRoleRequired, run
 from farmmargin.infrastructure.media_store import object_lock_key
 from farmmargin.infrastructure.migrations import upgrade
 from farmmargin.infrastructure.object_store import LocalContentStore, media_root
+from farmmargin.intelligence.multimodal.image_gate import ImagePolicy, inspect_image
 from farmmargin.main import create_app
 
 pytestmark = pytest.mark.db
@@ -202,7 +204,8 @@ async def _run(
     async def as_superuser(sql: str, args: dict[str, Any] | None = None) -> Any:
         await conn.exec_driver_sql("RESET SESSION AUTHORIZATION")
         try:
-            return await conn.scalar(text(sql), args or {})
+            result = await conn.execute(text(sql), args or {})
+            return result.scalar() if result.returns_rows else None
         finally:
             await conn.exec_driver_sql("SET SESSION AUTHORIZATION farmmargin_app")
 
@@ -293,19 +296,25 @@ async def _run(
         "UPDATE fm.consents SET expires_at=created_at+interval '1 microsecond' WHERE id=:c",
         {"c": photos_b},
     )
-    # A concurrent upload of the same bytes holds the object lock: the job must not delete.
+    # A concurrent upload holding an object's lock makes the job skip that object this run.
+    # This test runs inside one outer transaction, and transaction-level advisory locks this
+    # connection ever took stay held until it ends, so each race uses bytes it never locked.
+    contested = store.put(b"synthetic orphan, contested by an upload in flight")
+    os.utime(obj(contested), (OLD, OLD))
     async with engine.connect() as other:
         await other.begin()
         await other.execute(
             text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
-            {"k": object_lock_key(h_shared)},
+            {"k": object_lock_key(contested)},
         )
         held = await job()
         assert held.erasures.model_dump() == {"consent_revoked": 0, "consent_expired": 1}
-        assert held.objects.busy == 1 and held.objects.released == 0 and obj(h_shared).exists()
+        assert held.objects.busy == 1 and obj(contested).exists()
+        assert held.objects.released == 1 and not obj(h_shared).exists()
         await other.rollback()
-    released = await job()
-    assert released.objects.released == 1 and not obj(h_shared).exists()
+    swept = await job()
+    assert swept.objects.busy == 0 and swept.objects.orphans_deleted == 1
+    assert not obj(contested).exists()
     assert (
         await as_superuser(
             "SELECT count(*) FROM fm.farm_media_erasures WHERE reason='CONSENT_EXPIRED'"
@@ -321,16 +330,18 @@ async def _run(
     assert (await job()).objects.kept_referenced == 1 and obj(h_shared).exists()
 
     # The upload waits for the object lock held by a running sweep, then writes the bytes.
-    store.delete(h_shared)  # as if the sweep had just deleted them under its lock
+    fresh = _encode(_field(seed=23), quality=92)
+    h_fresh = hashlib.sha256(inspect_image(fresh, ImagePolicy()).stored).hexdigest()
+    assert not obj(h_fresh).exists()
     app_pid = await conn.scalar(text("SELECT pg_backend_pid()"))
+    renewed_b = await _consent(client, b, farm_b, "farm_media", ["photos"])
     async with engine.connect() as other:
         await other.begin()
         await other.execute(
             text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
-            {"k": object_lock_key(h_shared)},
+            {"k": object_lock_key(h_fresh)},
         )
-        renewed_b = await _consent(client, b, farm_b, "farm_media", ["photos"])
-        pending = asyncio.create_task(upload(b, season_b, renewed_b, shared))
+        pending = asyncio.create_task(upload(b, season_b, renewed_b, fresh))
         for _ in range(200):
             waiting = await other.scalar(
                 text("""SELECT count(*) FROM pg_locks WHERE locktype='advisory'
@@ -341,10 +352,10 @@ async def _run(
                 break
             await asyncio.sleep(0.05)
         assert waiting == 1 and not pending.done()
-        assert not obj(h_shared).exists()
+        assert not obj(h_fresh).exists()
         await other.rollback()
-    rewritten = await pending
-    assert rewritten["image"]["stored_sha256"] == h_shared and obj(h_shared).exists()
+    written = await pending
+    assert written["image"]["stored_sha256"] == h_fresh and obj(h_fresh).exists()
 
     # The erasure log is append-only, owner-only, and only accepts a real lapse with its reason.
     await conn.exec_driver_sql("RESET SESSION AUTHORIZATION")
