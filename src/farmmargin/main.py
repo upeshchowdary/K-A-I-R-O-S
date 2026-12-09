@@ -32,6 +32,7 @@ from farmmargin.core.config import Settings, load_settings
 from farmmargin.core.identity import LocalVerifier
 from farmmargin.core.telemetry import configure_telemetry, emit_structured_event
 from farmmargin.infrastructure.object_store import LocalContentStore, media_root
+from farmmargin.infrastructure.ocr_paddle import OcrEngineUnavailable, build_ocr_engine
 from farmmargin.infrastructure.probes import DependencyProbe, RealDependencyProbe
 from farmmargin.intelligence.multimodal import ImagePolicy
 
@@ -76,6 +77,17 @@ def create_app(
         )
         app.state.media_store = LocalContentStore(media_root(resolved_settings.object_store_root))
         app.state.media_slots = asyncio.Semaphore(2)  # bounded concurrent image decodes
+        try:  # optional OCR engine; None when OCR_ENGINE=none or the engine cannot run here
+            app.state.ocr_engine = build_ocr_engine(resolved_settings)
+        except OcrEngineUnavailable as exc:
+            app.state.ocr_engine = None
+            emit_structured_event(
+                telemetry.logger,
+                event="ocr.unavailable",
+                trace_id="00000000",
+                outcome="degraded",
+                error_code=exc.code,
+            )
         app.state.identity_verifier = None
         engine = None
         if (

@@ -85,6 +85,18 @@ class Settings(BaseSettings):
     media_max_pixels: int = Field(
         default=20_000_000, validation_alias="MEDIA_MAX_PIXELS", ge=307_200, le=50_000_000
     )
+    # Optional OCR engine (MASTER_SPEC §10.3). `paddle` needs the `ocr` extra and pinned model files
+    # under OCR_MODEL_DIR; weights are fetched only when OCR_ALLOW_MODEL_DOWNLOAD is set (local/test).
+    ocr_engine: Literal["none", "paddle"] = Field(default="none", validation_alias="OCR_ENGINE")
+    ocr_model_dir: Path = Field(
+        default=Path("./artifacts/ocr_models"), validation_alias="OCR_MODEL_DIR"
+    )
+    ocr_allow_model_download: bool = Field(
+        default=False, validation_alias="OCR_ALLOW_MODEL_DOWNLOAD"
+    )
+    ocr_max_characters: int = Field(
+        default=20_000, validation_alias="OCR_MAX_CHARACTERS", ge=100, le=100_000
+    )
     probe_timeout_seconds: float = Field(
         default=2.0,
         validation_alias="PROBE_TIMEOUT_SECONDS",
@@ -103,6 +115,14 @@ class Settings(BaseSettings):
     )
     ogd_api_key: SecretStr | None = Field(default=None, validation_alias="OGD_API_KEY")
     ogd_resource_id: str | None = Field(default=None, validation_alias="OGD_RESOURCE_ID")
+
+    @model_validator(mode="after")
+    def _ocr_download_local_only(self) -> Settings:
+        if self.ocr_allow_model_download and (
+            self.app_env not in {"local", "test"} or self.mode != "demo"
+        ):
+            raise ValueError("OCR model downloads are allowed only in local/test demo mode")
+        return self
 
     @field_validator("database_url", "ingest_database_url")
     @classmethod
