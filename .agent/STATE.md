@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-10 F08 API/data layer — BLOCKED on a reviewed region/crop mapping (no code change)
+
+- `GET /regions/{id}/oversupply` is deliberately not built: it would return INSUFFICIENT_EVIDENCE for every request (a placeholder endpoint, forbidden by AGENTS.md).
+- Sourced already: `fm.regional_crop_stats_as_of` (v009: free-text state/district/crop, area_ha, production_tonnes, yield_t_ha) and `fm.market_arrivals_as_of` (v008, REPORTED arrival_kg). Reference kinds in v012 are only CATALOG_PRODUCT and LABEL_RULE.
+- **Missing, needs owner approval:** a reviewed mapping from source state/district/crop text to a region id and `crop_id` (no name-matching fallback: renamed/split districts, transliterations would mis-join), a district boundary-era check (v010 `effective_district_boundary_era`; seasons from another era must not count toward `MIN_REFERENCE_SEASONS`), crop-calendar harvest fractions, arrival share, reviewed pressure thresholds.
+- Readers to write once the mapping exists: stats reader (t->kg, NULL stays None, filter product_class/spatial_support), reference-arrival reader (REPORTED only, count fully supported seasons, any unreported market-day = season unsupported). Last season's production must be typed as a persistence estimate.
+- **Next without approval:** P08 (RAG/context/MCP), F05, F06, F09.
+
 ## 2026-12-10 P09 F08 harvest-pressure core (`CD-P09-01` VERIFIED_LOCAL)
 
 - `domain/market/harvest_pressure.py` (pure, Decimal): production = area x yield; weekly split with explicit out-of-window mass (fractions must sum to exactly 1); district->state by sample-wise sum; pressure ratio only with an evidence-backed arrival_share and a positive reference backed by >=3 seasons; classified only against reviewed thresholds, else INSUFFICIENT_EVIDENCE; demand stays unknown.
