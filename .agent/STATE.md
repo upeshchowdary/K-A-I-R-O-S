@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-09 P06 PaddleOCR engine adapter (`CD-P06-04` VERIFIED_LOCAL)
+
+- Engine-neutral contract `intelligence/multimodal/ocr_types.py` (`OcrResult`/`OcrToken`: page, polygon, text, Decimal confidence proxy or None, engine/model versions, languages, preprocessing version, source SHA-256).
+- PaddleOCR 3.8.0 / PaddlePaddle 3.3.1 adopted after a Windows CPU probe as the optional `ocr` extra (`uv sync --extra ocr`). `PaddleOcrEngine` (`infrastructure/ocr_paddle.py`): PP-OCRv5 mobile det + one rec model per read (te+en->te, hi+en->devanagari, en; te+hi refused), models pinned by revision and SHA-256 under `OCR_MODEL_DIR`, download only with `OCR_ALLOW_MODEL_DOWNLOAD` (local/test demo); oneDNN forced off (crash in 3.3.1); limits refuse, never truncate.
+- Wired as `app.state.ocr_engine` (None by default; `OCR_ENGINE=none|paddle`).
+- Known limits: synthetic only, no accuracy claim; Telugu/Devanagari vowel signs dropped on synthetic text (benchmark on real annotated receipts, M09); ~3 s/image CPU and one lock (needs a worker under load); single-page images only, no PDF/Docling; no rotation/deskew; the paddle stack is ~730 MB and the single universal lock pins numpy 2.3.5 / PyYAML 6.0.2 for the whole project (move OCR to a separate worker project if that becomes a problem).
+- **Verified:** 548 unit/property (19 new) with paddle absent, opt-in `ocr_model` real-inference test online and offline, lint, pip-audit clean.
+
 ## 2026-12-09 P06 farm media retention and erasure (`CD-P06-02` VERIFIED_LOCAL) and M05 review on recorded quotes (`CD-P05-04` VERIFIED_LOCAL)
 
 - Migration `021_media_retention`: append-only `fm.farm_media_erasures` (CONSENT_REVOKED if revoked before expiry, else CONSENT_EXPIRED; trigger re-checks lapse and reason, stamps erased_at; owner-only FORCE RLS, no app grant). `fm.farm_media` stays append-only; erased rows keep only ids, hashes, sizes, quality metrics; bytes go.
