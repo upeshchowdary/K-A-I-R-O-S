@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-10 P07 F04 sale options API + F02 durable scenario runs (`CD-P07-03`, `CD-P07-04` VERIFIED_LOCAL)
+
+- F04: `POST /api/v1/farms/{farm_id}/sale-options`, read-only, farmer + `margin_analysis`/sales consent. Server-side evidence only (`application/market_evidence.py`): latest REPORTED modal per market from `fm.market_prices_as_of` (exact grade/variety; missing = listed, never invented); wait = served M01 baseline `ROLLING_MEDIAN_28` at the latest 09:00 IST issue, horizons 1/3/7/14. Champion check always serves the labelled baseline (no promoted-model runtime); corrupt registry fails closed. No bid partner: `bids_unavailable`.
+- F02: `POST /api/v1/farms/{farm_id}/scenario-runs` (Idempotency-Key) + `GET /api/v1/scenario-runs/{run_id}`; `python -m farmmargin.local_jobs scenario-worker`. v024 `fm.scenario_runs` (FORCE RLS owner+consent; append-only request; result once, only when job SUCCEEDED); `fm.jobs.kind` so the consent-review worker never claims scenario jobs. Client sources must be approved FARMER_ASSUMED; forecast price references resolve at submit via the same baseline and are stored resolved (season-end sale dates beyond 14 days are UNSUPPORTED with the horizon named, never extrapolated).
+- Known limits: baseline horizons make F02 forecast prices usable only for near-term sales; `latest_prices` scans the whole source as of `as_of` (fine at pilot size, needs a filtered query for all-India history); spec path `/seasons/{id}/harvest-options` not used (farm-scoped instead); OpenAPI schema names for shared `OptionResult`/`CostLine` are now module-qualified.
+- **Verified:** lint, 670 unit (1 skipped), DB 19 passed, drill 0 HTTP 500, traceability.
+- **Next:** P08 (RAG/context/MCP) or remaining P09 features (F05/F06/F08/F09); F04-T03 out-of-time backtests and F02-T04 need real series.
+
 ## 2026-12-10 P07 F02 simulator core (`CD-P07-01` VERIFIED_LOCAL)
 
 - Pure `domain/scenarios/` (policy `fm-f02-scenario-2026-12`, PROVISIONAL): provenance-typed options; a missing, unapproved or disallowed input makes the option UNSUPPORTED (never zero). Exact acre->ha. Integer-paise cash-basis margin (net sales + verified subsidy - production - finance; principal moves cash, not margin) and a dated cash timeline. Spec A Rs25,000 vs B Rs24,000 reproduced exactly.
