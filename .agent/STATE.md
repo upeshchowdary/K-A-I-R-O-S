@@ -4,7 +4,7 @@
 
 - New source `des_apy_web` (data.desagri.gov.in): AP district APY 2015-16..2022-23, all crops; 2023-24+ not on the public site (UPAg API needs an owner account). Rights UNKNOWN ("All rights reserved" footer): raw data only in git-ignored `artifacts/des_apy_web/`.
 - TLS: the site sends leaf <- YR2 only and certifi lacks Root YR; `providers/http.tls_context_with` adds the fingerprint-pinned Let's Encrypt cross-sign `data/trust/letsencrypt-root-yr-by-x1.pem` (still verifies to ISRG Root X1). Manifest schema now allows `text/html`.
-- Cross-check vs the data.gov.in channel (2013-14/2014-15): 1340 match, 17 differ (mostly coconut); OGD `crop_year` is the START year of the agri year.
+- Cross-check vs the data.gov.in channel (2013-14/2014-15): 1340 match, 17 differ (mostly coconut), 105 OGD-only and 73 web-only keys (same crop under different season labels: never mix channels in one baseline); no independent check from 2015-16; OGD `crop_year` is the START year of the agri year. TLS context clears PARTIAL_CHAIN (3.13 default). Mapping rows carry the version's LGD code (region hash 2ab1071a...7790).
 - Mapping candidate (`scripts/build_des_web_mappings.py`, PENDING): AdminHistory eras 2014 / 2022 (26 districts) / 2025-12-31 (28 districts); 2021-22 and 2025-26 straddle and are quarantined; Annamayya 2021-22 = pre-existence. No crosswalk exists, so nothing is split or summed. Current-era districts have 0 clean seasons (need 3); no arrival-quantity source; price history starts 2025-12-06. Report: `docs/reviews/F08-source-and-mapping-approval.md`.
 - Open: `build_des_web_mappings.py` should reuse `des_apy_web.parse_report`; `certifi` is imported directly but only a transitive dependency (add to pyproject on the next dependency review).
 

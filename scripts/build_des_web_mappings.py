@@ -261,6 +261,7 @@ def build(html_path: Path, out_dir: Path) -> dict[str, object]:
     resolution = {p: classify(history, p[0], normalise_year(p[1])) for p in pairs}
 
     filled = Counter((c.district_label, c.year_label) for c in cells if c.has_production)
+    versions = {v.key: v for v in history.versions}
     region_rows: list[dict[str, object]] = []
     for label, year in pairs:
         r = resolution[(label, year)]
@@ -271,6 +272,9 @@ def build(html_path: Path, out_dir: Path) -> dict[str, object]:
                 "label_key": label_key(name),
                 "agri_year": normalise_year(year),
                 "region_id": r.region_id,
+                # LGD code of that exact district version; None (never guessed) where LGD lists none.
+                "lgd_code": versions[r.region_id].lgd_code if r.region_id else None,
+                "lgd_status": versions[r.region_id].lgd_status if r.region_id else None,
                 "status": "PENDING" if r.region_id else "QUARANTINED",
                 "reason": r.reason.value if r.reason else None,
                 "production_cells": filled[(label, year)],

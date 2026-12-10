@@ -14,6 +14,7 @@ pytestmark = pytest.mark.unit
 def test_pinned_cross_sign_loads_on_top_of_certifi_roots() -> None:
     ctx = http.tls_context_with(("letsencrypt-root-yr-by-x1.pem",))
     assert ctx.verify_mode is ssl.CERT_REQUIRED and ctx.check_hostname
+    assert not ctx.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN  # the cross-sign is never an anchor
     subjects: set[str] = set()
     for cert in ctx.get_ca_certs():
         subjects.update(str(pair[1]) for rdn in cert["subject"] for pair in rdn

@@ -83,6 +83,9 @@ def tls_context_with(names: tuple[str, ...]) -> ssl.SSLContext:
     cross-sign cannot become a trust anchor; a fingerprint mismatch refuses to build the context.
     """
     ctx = ssl.create_default_context(cafile=certifi.where())
+    # Python 3.13+ sets PARTIAL_CHAIN by default, which would let a pinned cross-sign act as an
+    # anchor on its own; clear it so every chain must still end at a self-signed certifi root.
+    ctx.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
     for name in names:
         expected = PINNED_INTERMEDIATES.get(name)
         if expected is None:

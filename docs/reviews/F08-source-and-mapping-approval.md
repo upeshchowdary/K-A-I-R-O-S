@@ -63,13 +63,31 @@ F08 oversupply endpoint stays unbuilt, and every district version stays `INSUFFI
    - An empty cell is missing, never zero.
    - Rows mixing Whole Year with seasonal rows are quarantined. None occurred in this report.
 
+## 2a. Cross-check against the data.gov.in channel (live pull 2026-12-10)
+
+The DES web report for 2013-14 and 2014-15 was compared with the data.gov.in (OGD) rows of the same
+agency. The OGD `crop_year` is the START year of the agricultural year (start-year alignment gives
+1340 matches; end-year alignment gives 2).
+- 1340 keys match exactly on area and production.
+- 17 keys differ: 12 in production only (mostly coconut, whose unit is nuts and which is never
+  auto-mapped), 1 in area only, 4 in both (turmeric, small millets). The web figures look revised.
+- 105 keys exist only in OGD and 73 only in the web report. The examples are the same crop under a
+  different season label (for example Whole Year in one channel and Kharif in the other). The two
+  channels must never be mixed into one seasonal baseline without a reviewed season mapping.
+- There is NO independent cross-check from 2015-16 onwards: OGD stops at 2014 and Dataful was not
+  used (licence unknown).
+- The manifest is `ENABLED` like the other rights-UNKNOWN manifests here: that only permits the pull
+  into git-ignored artifacts; nothing is loaded into the DB until the licence decision below.
+
 ## 3. Mapping candidate and quarantine counts (real report, 2026-12-10)
 
 **Region table**: `artifacts/des_apy_web/mapping/region_candidates.pending.yaml`, rows sha256
-**`86b27a928c493d779a308a274be1a8100d15f20fae610589ac7286fddfccc7b6`**. This is the sha256 of the
+**`2ab1071a3d3d05c850e3916bd86ac41dc931291a19afe7e0233d2cdc15297790`**. This is the sha256 of the
 canonically sorted rows. An approval must bind to this hash. The hash is reproducible from the
 raw sha256 above plus `AdminHistory` at this commit. Any edit to `AdminHistory` or to the script
-changes it. No loader enforces it yet.
+changes it. No loader enforces it yet. Every resolved row carries the LGD code of that exact
+district version from `AdminHistory` (all 104 resolved rows are LGD LISTED); the 2025-era districts
+have no LGD codes yet.
 
 | District-year pairs | Count |
 |---|---|
@@ -191,7 +209,7 @@ the 3 required. F08 therefore stays `INSUFFICIENT_EVIDENCE` for every current di
 2. **UPAg account.** Create the login and provide credentials via `.env` only. This is the only
    route to 2023-24+ district APY and to estimates with a revision status.
 3. **Region mapping approval by hash.** Review `region_candidates.pending.yaml` (rows sha256
-   `86b27a92...c7b6`). Approval binds to that exact hash, and any edit voids it.
+   `2ab1071a...7790`). Approval binds to that exact hash, and any edit voids it.
 4. **Crop alias approval by hash** (`IN-AP-DES-WEB-CROPS`, entries sha256 `744b22d0...b14d`),
    including the decision on the 24 REVIEW names and 12 blocked crops.
 5. **Whether to commission a 2022-to-2025 "territory unchanged" crosswalk** from gazette or LGD
