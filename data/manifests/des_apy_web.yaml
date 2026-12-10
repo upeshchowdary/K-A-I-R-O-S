@@ -1,0 +1,37 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# DES APY web report (Horizontal Crop and Vertical Year). Probed 2026-12-10: GET form page (session
+# cookie + CSRF token in input#hdnrltoken), then POST /report/crop/horizontal_crop_vertical_year.
+# robots.txt allows all. The page footer reads "Copyright (c) 2021 ... All rights reserved": rights
+# are UNKNOWN, so raw pages and rows stay in git-ignored artifacts/ only.
+schema_version: "1"
+source_id: des_apy_web
+title: DES district crop area, production and yield (APY) web report, 2015-16 onwards
+authority: Directorate of Economics & Statistics, Ministry of Agriculture & Farmers Welfare (data.desagri.gov.in)
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "UNKNOWN - site footer: Copyright 2021, all rights reserved; no open licence stated"
+redistribution: UNKNOWN
+permitted_purposes: [regional_crop_statistics, model_benchmarking]
+egress_hosts: [data.desagri.gov.in]
+media_types: [text/html]
+# A 2015-2022 AP page is ~1.2 MiB; 16 MiB bounds a multi-state or longer range.
+max_bytes: 16777216
+fields:
+  - {name: state_label, kind: text, required: true}
+  - {name: district_label, kind: text, required: true}
+  - {name: agri_year, kind: text, required: true}
+  - {name: season_label, kind: text, required: true}
+  - {name: crop_label, kind: text, required: true}
+  - {name: area_ha, kind: decimal, unit: ha, required: false}
+  # Unit is read per column from the page header (Tonnes, Nuts, Bales, ...), never assumed.
+  - {name: production, kind: decimal, unit: per-column header unit, required: false}
+  - {name: yield_value, kind: decimal, unit: per-column header unit per ha, required: false}
+natural_key: [state_label, district_label, agri_year, season_label, crop_label]
+refresh: on_demand
+stale_after_seconds: 31536000
+max_rejected_fraction: "0"
+allows_future_effective: false
+# 1 request / 10 s (form GET and each report POST); one POST per state x year range.
+requests_per_minute: 6
+last_verified_at: "2026-12-10T16:18:38Z"

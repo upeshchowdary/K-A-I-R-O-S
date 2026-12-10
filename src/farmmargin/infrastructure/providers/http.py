@@ -6,10 +6,13 @@ Never logs or returns request URLs, headers or payload text: URLs may carry prov
 import asyncio
 import hashlib
 import random
+import ssl
 from collections.abc import Awaitable, Callable
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from typing import cast
 
+import certifi
 import httpx
 from pydantic import Field
 
@@ -27,6 +30,8 @@ _SIGNATURES: dict[str, Callable[[bytes], bool]] = {
     "application/gzip": lambda b: b.startswith(b"\x1f\x8b"),
     "image/tiff": lambda b: b[:4] in (b"II*\x00", b"MM\x00*"),
     "text/csv": lambda b: _utf8_text(b),
+    # HTML report pages (e.g. DES web APY): valid UTF-8 whose first non-space byte is "<".
+    "text/html": lambda b: _utf8_text(b) and b.removeprefix(b"\xef\xbb\xbf").lstrip()[:1] == b"<",
     # Generic binary / GRIB is accepted only as a GRIB2 stream (magic "GRIB", edition 2).
     "application/octet-stream": lambda b: b.startswith(b"GRIB") and b[7:8] == b"\x02",
     "application/grib": lambda b: b.startswith(b"GRIB") and b[7:8] == b"\x02",
@@ -61,10 +66,42 @@ class FetchPolicy(StrictModel):
     backoff_cap_seconds: float = Field(default=30.0, gt=0, le=600)
 
 
-def build_client(transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
+# Extra intermediates a provider fails to send, pinned by SHA-256 of the DER bytes. Verification
+# still has to end at a certifi root (here ISRG Root X1); nothing is ever trusted on its own.
+PINNED_INTERMEDIATES: dict[str, str] = {
+    "letsencrypt-root-yr-by-x1.pem": (
+        "072639d0b140d5bffae16ad9c3f6cc6086040621f51ee61a6d46a8915c07cf76"
+    ),
+}
+_TRUST_DIR = Path(__file__).resolve().parents[4] / "data" / "trust"
+
+
+def tls_context_with(names: tuple[str, ...]) -> ssl.SSLContext:
+    """certifi roots plus pinned intermediates, loaded as untrusted chain helpers.
+
+    OpenSSL only accepts a chain that ends at a self-signed root in the store, so a pinned
+    cross-sign cannot become a trust anchor; a fingerprint mismatch refuses to build the context.
+    """
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    for name in names:
+        expected = PINNED_INTERMEDIATES.get(name)
+        if expected is None:
+            raise SourceFetchError("NOT_PERMITTED", "Intermediate is not pinned")
+        text = (_TRUST_DIR / name).read_text(encoding="ascii")
+        der = ssl.PEM_cert_to_DER_cert(text[text.index("-----BEGIN CERTIFICATE-----") :])
+        if hashlib.sha256(der).hexdigest() != expected:
+            raise SourceFetchError("NOT_PERMITTED", "Pinned intermediate fingerprint mismatch")
+        ctx.load_verify_locations(cadata=der)
+    return ctx
+
+
+def build_client(
+    transport: httpx.AsyncBaseTransport | None = None, *, verify: ssl.SSLContext | None = None
+) -> httpx.AsyncClient:
     """Shared pool: no redirects, no ambient proxy/netrc credentials, explicit timeouts."""
     return httpx.AsyncClient(
         transport=transport,
+        verify=verify if verify is not None else True,
         follow_redirects=False,
         trust_env=False,
         timeout=httpx.Timeout(connect=5.0, read=20.0, write=10.0, pool=5.0),
@@ -151,7 +188,7 @@ async def _read_once(
         body = b"".join(chunks)
         if not body:
             raise SourceFetchError("CONTENT_REJECTED", "Empty body with 200 status")
-        if not _SIGNATURES[media](body[:65536] if media != "text/csv" else body):
+        if not _SIGNATURES[media](body[:65536] if media not in ("text/csv", "text/html") else body):
             raise SourceFetchError("CONTENT_REJECTED", "Body signature does not match type")
         return RawPayload(
             outcome="CONTENT", content=body, sha256=hashlib.sha256(body).hexdigest(),

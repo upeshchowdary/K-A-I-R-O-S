@@ -23,7 +23,7 @@ DateFormat = Literal["iso", "dd/mm/yyyy"]
 MediaType = Literal[
     "application/json", "text/csv", "application/pdf", "application/zip", "application/gzip",
     "application/xml", "text/xml", "image/tiff", "application/octet-stream",
-    "application/grib", "application/x-grib",
+    "application/grib", "application/x-grib", "text/html",
 ]  # fmt: skip
 # RFC 2606 / RFC 6761 names that can never resolve to a live provider.
 _RESERVED_SUFFIXES = (".invalid", ".test", ".example")
