@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 P08 context builder + A15 policy + call guard (`CD-P08-03` VERIFIED_LOCAL)
+
+- `intelligence/context/builder.py`: protected facts byte-for-byte and never trimmed (over budget = abstain); cross-tenant/farm and stale-snapshot facts refused; revoked-consent facts dropped; same-key conflicts and missing required keys reported, never guessed; conservative token estimate; tools filtered by actor scope and model; evidence ranked, duplicates dropped, omissions listed; cache key over every scope dimension; no semantic cache for financial/action/agronomy.
+- `intelligence/graph/policy.py`: A15 is fail-closed (missing/UNKNOWN = REVIEW, FAIL = DENY, writes need human review + approval; embedded instructions recorded, not obeyed); call guard (no repeated tool+args, 4-call cap, writes never retried); typed intents route to services with no LLM.
+- **Still open for P08:** LangGraph state/checkpoint/resume, MCP facade + registry (§7.6), hybrid retrieval over reviewed evidence (pgvector/FTS not set up), provider budgets/LiteLLM allowlist, the 18 skills, A00-A15 node wiring. P08 is NOT complete.
+- **Next:** persistence + API for F05/F06/F09 (migrations from v025) or the MCP facade contract.
+
 ## 2026-12-10 F09 conversation safeguards built (`CD-P09-05` VERIFIED_LOCAL)
 
 - `intelligence/graph/understanding.py` + `routing.py` (pure, 22 tests, SYNTHETIC): a transcript never commits; ASR alternatives that disagree or sit on fifteen/fifty-style pairs force confirmation; bag/sack never becomes kg; negation and done-vs-planned read from markers (UNKNOWN is not done); translation parity on number, unit, polarity; farm scope limited to the caller's tenant (other tenant's farm looks like missing; same-name farms are asked about); image routing by intent/shape with embedded instructions flagged and ignored; provider choice needs approval + quota + PII clearance else DETERMINISTIC_ONLY; offline drafts sync once and external actions need online + live approval.
