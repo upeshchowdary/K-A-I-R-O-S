@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 F09 conversation safeguards built (`CD-P09-05` VERIFIED_LOCAL)
+
+- `intelligence/graph/understanding.py` + `routing.py` (pure, 22 tests, SYNTHETIC): a transcript never commits; ASR alternatives that disagree or sit on fifteen/fifty-style pairs force confirmation; bag/sack never becomes kg; negation and done-vs-planned read from markers (UNKNOWN is not done); translation parity on number, unit, polarity; farm scope limited to the caller's tenant (other tenant's farm looks like missing; same-name farms are asked about); image routing by intent/shape with embedded instructions flagged and ignored; provider choice needs approval + quota + PII clearance else DETERMINISTIC_ONLY; offline drafts sync once and external actions need online + live approval.
+- A test caught a real bug (a `\w` tokenizer split Telugu/Hindi words at combining marks); fixed.
+- **Still open for F09:** native-speaker review of the Hindi/Telugu number lexicon (read-back only until then), ASR/VAD/TTS/translation integration, typed ledger fast path wiring (F09-T01 total paddy expenses), SSE, conversation/consent tables and endpoints, gold evaluation suite.
+- **Next:** P08 (context builder, MCP facade), then persistence + APIs for F05/F06/F09 (migrations from v025).
+
 ## 2026-12-10 F06 causal estimate core built (`CD-P09-04` VERIFIED_LOCAL)
 
 - `domain/causal/estimate.py` (pure, 10 tests, SYNTHETIC data with known truth): post-treatment covariates invalidate the design; withdrawn-consent and other-crop/region rows dropped and counted; <5 farms in an arm = SUPPRESSED with no numbers; <30 = INSUFFICIENT_EVIDENCE (labelled confounded raw difference only); no overlap = NO_OVERLAP; else ATT by exact stratification, farm-clustered bootstrap CI (fixed seed), SMD, ESS, dropped-treated share. Causal claim only if all declared confounders measured, |SMD|<0.1, interval present, little non-overlap; promotion needs an agronomist AND a statistician, and expires.
