@@ -1,5 +1,17 @@
 # Agent State
 
+## 2026-12-10 P08 batch: preference store, shared health, approval token, retrieval core, 18 skills
+
+- `CD-P08-03f` preference persistence v026 (`infrastructure/preference_store.py`): append-only typed tables, advisory lock per farm, tombstones on erase. Open: API, consent wiring, retention purge.
+- `CD-P08-02c` `providers/health_store.py`: kill switch + breaker shared via Valkey (fail closed). Slots still per process.
+- `CD-P08-06b` `mcp/approval.py`: HMAC approval token verifier + single-use nonce protocol. Open: approval endpoint, DB nonce ledger, key service, facade handler wiring.
+- `CD-P08-07a` `context/retrieval.py`: pure hybrid-retrieval core. Open: pgvector/FTS tables, embeddings, current-version catalog.
+- `CD-P08-05a` 18 production skills + `intelligence/skills.py` validator (reviewer pending-human-review).
+- Removed legacy `choose_provider`/`Provider`; F09 uses `answer_turn`.
+- Gateway behaviour change: a success during an active cooldown no longer closes the breaker; `open_until` never moves earlier.
+- `mcp/approval.py` imports `ActorRole` from `graph/preferences.py`; move to a neutral module later.
+- Gates: lint+mypy clean, 1558 unit passed, 51 DB passed, identity drill ok.
+
 ## 2026-12-10 P08 preferences core and checkpoint store (`CD-P08-03d`, `CD-P08-03e` IN_PROGRESS)
 
 - `graph/preferences.py`: closed registry of 7 typed keys (no free text), PROPOSED -> CONFIRMED (authorized farmer/reviewer, never the model) -> REVOKED event fold, retention 365 d (90 d observed), consent gate, erase tombstones. Store later: append-only, `check_append` in the insert transaction, keep tombstone ids.

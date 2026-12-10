@@ -5,13 +5,13 @@ import pytest
 from farmmargin.intelligence.graph.routing import (
     Draft,
     FarmRef,
-    Provider,
     Route,
-    choose_provider,
+    TurnStatus,
     external_action_allowed,
     resolve_farm,
     route_image,
     sync_drafts,
+    turn_result,
 )
 from farmmargin.intelligence.graph.understanding import (
     Polarity,
@@ -22,6 +22,7 @@ from farmmargin.intelligence.graph.understanding import (
     read,
     translation_parity,
 )
+from farmmargin.intelligence.providers.gateway import Outcome, Status
 
 pytestmark = pytest.mark.unit
 
@@ -142,12 +143,13 @@ def test_t03_embedded_instruction_cannot_change_route() -> None:
 
 
 def test_t04_provider_fallback_never_fabricates_and_pii_stays_home() -> None:
-    cloud = Provider("cloud", approved=True, pii_cleared=False, quota_ok=True)
-    local = Provider("local", approved=True, pii_cleared=True, quota_ok=False)
-    assert choose_provider([cloud, local], has_pii=True) == (None, "DETERMINISTIC_ONLY")
-    assert choose_provider([cloud, local], has_pii=False) == ("cloud", "OK")
-    unapproved = Provider("new", approved=False, pii_cleared=True, quota_ok=True)
-    assert choose_provider([unapproved], has_pii=False)[0] is None
+    # The gateway allowlist is the only provider policy (the PII/remote rules are tested in
+    # test_p08_usage_bridge); here: an outcome without a completion never yields text.
+    for status in (Status.DETERMINISTIC_ONLY, Status.UNAVAILABLE, Status.OK):
+        out = Outcome(status, None, "p/m" if status is Status.OK else None, (), (), "PERSONAL")
+        res = turn_result(out)
+        assert res.draft_text is None and res.model is None
+        assert res.status is not TurnStatus.MODEL_DRAFT and res.queue_for_sync
 
 
 def test_t04_offline_drafts_sync_once_and_actions_need_live_approval() -> None:

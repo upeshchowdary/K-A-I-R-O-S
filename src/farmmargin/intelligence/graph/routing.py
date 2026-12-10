@@ -109,24 +109,6 @@ def route_image(
 
 
 @dataclass(frozen=True)
-class Provider:
-    name: str
-    approved: bool
-    pii_cleared: bool
-    quota_ok: bool
-
-
-def choose_provider(providers: Sequence[Provider], *, has_pii: bool) -> tuple[str | None, str]:
-    """LEGACY (F09-T04 flag-based rule). New code uses `turn_request` + `answer_turn`, where the
-    gateway allowlist decides. Kept unchanged: `Provider` has no location, so it cannot be mapped
-    onto the data-class rule without guessing what `pii_cleared` means."""
-    for p in sorted(providers, key=lambda x: x.name):
-        if p.approved and p.quota_ok and (p.pii_cleared or not has_pii):
-            return p.name, "OK"
-    return None, "DETERMINISTIC_ONLY"
-
-
-@dataclass(frozen=True)
 class Turn:
     """What the router needs to know about one conversation turn. No prompt text lives here."""
 

@@ -3,8 +3,16 @@
 Daily token/request budgets live in a CounterStore (counters.py). The default is in-process, so
 each worker enforces its own copy; pass a ValkeyCounterStore and every worker shares one exact
 count. If the shared store cannot be reached the gateway fails closed: no provider call, the
-reason BUDGET_UNAVAILABLE and Status.UNAVAILABLE (models exist, none may serve now). The kill
-switch, the circuit breaker and the per-model concurrency slots stay in this process.
+reason BUDGET_UNAVAILABLE and Status.UNAVAILABLE (models exist, none may serve now).
+
+The kill switch and the circuit breaker live in a HealthStore (health_store.py). The default is
+in-process; pass a ValkeyHealthStore and every worker sees the same kill flags and the same breaker.
+If that store cannot be reached the gateway fails closed the same way: reason
+KILL_SWITCH_UNAVAILABLE (the kill check failed) or BREAKER_UNAVAILABLE (the breaker check failed),
+no provider call, any budget already reserved given back. A breaker update after a call that did
+happen cannot undo the call: it is dropped, and the next check fails closed if the store is down.
+The `killed` field below is a static in-process list that applies in addition to the store's flags.
+Per-model concurrency slots stay in this process (see health_store.py for why).
 
 The gateway never stores or logs prompt text, never keeps provider error text, never rotates
 accounts, and never calls a model the policy did not clear for that exact request.
@@ -28,6 +36,14 @@ from farmmargin.intelligence.providers.counters import (
     InMemoryCounterStore,
     Scope,
 )
+from farmmargin.intelligence.providers.health_store import (
+    AUTH_COOLDOWN_S,
+    BREAKER_COOLDOWN_S,
+    HealthStore,
+    HealthStoreError,
+    InMemoryHealthStore,
+    clamp_cooldown,
+)
 from farmmargin.intelligence.providers.policy import (
     Allowlist,
     ModelEntry,
@@ -39,10 +55,7 @@ from farmmargin.intelligence.providers.policy import (
 # tried even when the request is not safe to repeat. A timeout or dropped call is unknown.
 DEFINITE_REFUSAL = frozenset({"RATE_LIMITED", "AUTH", "REJECTED"})
 MAX_CALLS = 3  # one try, one safe retry, one fallback: never more
-BREAKER_THRESHOLD = 3
-BREAKER_COOLDOWN_S = 30.0
-AUTH_COOLDOWN_S = 3600.0
-MAX_COOLDOWN_S = 86_400.0
+PROBE_MARGIN_S = 10.0  # a half-open probe lease outlasts the call's own deadline by this much
 _IST = timedelta(hours=5, minutes=30)
 
 
@@ -131,37 +144,6 @@ class Outcome:
 
 
 @dataclass
-class _Breaker:
-    state: str = "CLOSED"
-    failures: int = 0
-    open_until: datetime | None = None
-    probing: bool = False
-
-    def allow(self, now: datetime) -> bool:
-        if self.state == "OPEN" and self.open_until is not None and now >= self.open_until:
-            self.state, self.probing = "HALF_OPEN", False
-        if self.state == "CLOSED":
-            return True
-        if self.state == "HALF_OPEN" and not self.probing:
-            self.probing = True  # exactly one probe
-            return True
-        return False
-
-    def success(self) -> None:
-        self.state, self.failures, self.open_until, self.probing = "CLOSED", 0, None, False
-
-    def release(self) -> None:
-        self.probing = False
-
-    def fail(self, now: datetime, cooldown_s: float, *, force: bool) -> None:
-        self.probing = False
-        self.failures += 1
-        if force or self.state == "HALF_OPEN" or self.failures >= BREAKER_THRESHOLD:
-            self.state = "OPEN"
-            self.open_until = now + timedelta(seconds=min(cooldown_s, MAX_COOLDOWN_S))
-
-
-@dataclass
 class _Reservation:
     day: date
     tenant: str
@@ -182,12 +164,14 @@ class Gateway:
     rng: Callable[[], float] = random.random
     mono: Callable[[], float] = time.monotonic
     counters: CounterStore | None = None  # None: private in-process counters
+    health: HealthStore | None = None  # None: private in-process kill flags and breakers
     _store: CounterStore = field(init=False, repr=False)
+    _health: HealthStore = field(init=False, repr=False)
     _inflight: Counter[str] = field(default_factory=Counter)
-    _breakers: dict[str, _Breaker] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self._store = self.counters if self.counters is not None else InMemoryCounterStore()
+        self._health = self.health if self.health is not None else InMemoryHealthStore()
 
     # ---- accounting -------------------------------------------------------------------------
     def _now(self) -> datetime:
@@ -204,6 +188,11 @@ class Gateway:
     ) -> tuple[_Reservation | None, str]:
         if e.provider in self.killed or e.key in self.killed:
             return None, "KILLED"
+        try:
+            if await self._health.is_killed((e.provider, e.key)):
+                return None, "KILLED"
+        except HealthStoreError:
+            return None, "KILL_SWITCH_UNAVAILABLE"  # fail closed: an unknown flag is not "healthy"
         if self._inflight[e.key] >= e.max_concurrency:
             return None, "CONCURRENCY"
         self._inflight[e.key] += 1  # taken before any await so concurrent tasks cannot overshoot
@@ -230,8 +219,18 @@ class Gateway:
         if not granted.granted:
             self._inflight[e.key] -= 1
             return None, f"BUDGET_{(granted.denied_kind or '').upper()}"
-        br = self._breakers.setdefault(e.provider, _Breaker())
-        if not br.allow(now):  # after the budget check: allow() may take the half-open probe slot
+        # after the budget check: allow() may take the half-open probe lease
+        try:
+            allowed = await self._health.allow(e.provider, "", now, e.deadline_s + PROBE_MARGIN_S)
+        except HealthStoreError:
+            self._inflight[e.key] -= 1
+            await self._give_back(day, keys, est, requests=1)  # no provider call was made
+            return None, "BREAKER_UNAVAILABLE"
+        except BaseException:
+            self._inflight[e.key] -= 1
+            await self._give_back(day, keys, est, requests=1)
+            raise
+        if not allowed:
             self._inflight[e.key] -= 1
             await self._give_back(day, keys, est, requests=1)
             return None, "BREAKER_OPEN"
@@ -261,28 +260,45 @@ class Gateway:
         with contextlib.suppress(CounterStoreError):
             await self._store.adjust(res.day, res.keys, delta)
 
+    async def _breaker_fail(
+        self, e: ModelEntry, now: datetime, cooldown_s: float, *, force: bool
+    ) -> None:
+        # the call already happened: a lost update cannot undo it, and the next check fails closed
+        with contextlib.suppress(HealthStoreError):
+            await self._health.fail(e.provider, "", now, cooldown_s, force=force)
+
+    async def _breaker_success(self, e: ModelEntry, now: datetime) -> None:
+        with contextlib.suppress(HealthStoreError):
+            await self._health.success(e.provider, "", now)
+
+    async def _breaker_release(self, e: ModelEntry) -> None:
+        with contextlib.suppress(HealthStoreError):
+            await self._health.release(e.provider, "")
+
     async def _provider_error(
-        self, res: _Reservation, br: _Breaker, err: ProviderError
+        self, res: _Reservation, err: ProviderError
     ) -> tuple[str, Completion | None, bool]:
+        e = res.model
         now = self._now()  # after the call: the cooldown runs from the failure
         delta = self._close(res, actual=None, keep=err.charged)  # charged: tokens stay reserved
         if err.kind is ErrKind.RATE_LIMITED:
-            wait = BREAKER_COOLDOWN_S if err.retry_after_s is None else err.retry_after_s
-            br.fail(now, max(1.0, wait), force=True)  # honour the limit, no retry, no rotation
+            # honour the limit (clamped to 1 s .. 1 day), no retry, no rotation
+            await self._breaker_fail(
+                e, now, clamp_cooldown(err.retry_after_s, BREAKER_COOLDOWN_S), force=True
+            )
         elif err.kind is ErrKind.AUTH:
-            br.fail(now, AUTH_COOLDOWN_S, force=True)
+            await self._breaker_fail(e, now, AUTH_COOLDOWN_S, force=True)
         elif err.kind is ErrKind.TRANSIENT:
-            br.fail(now, BREAKER_COOLDOWN_S, force=False)
+            await self._breaker_fail(e, now, BREAKER_COOLDOWN_S, force=False)
         else:
-            br.release()
-        await self._settle(res, delta)  # breaker state is final before this may suspend
+            await self._breaker_release(e)
+        await self._settle(res, delta)  # breaker state is final before the settle may suspend
         return err.kind.value, None, err.kind is ErrKind.TRANSIENT
 
     # ---- one provider call --------------------------------------------------------------------
     async def _invoke(
         self, e: ModelEntry, r: Request, payload: object, res: _Reservation, timeout_s: float
     ) -> tuple[str, Completion | None, bool]:
-        br = self._breakers[e.provider]
         try:
             comp = await asyncio.wait_for(self.transport(e, payload), timeout=timeout_s)
             if not (
@@ -296,22 +312,22 @@ class Gateway:
                 raise ProviderError(ErrKind.REJECTED, charged=True)  # unverifiable: never returned
         except (TimeoutError, ProviderError) as err:
             if isinstance(err, ProviderError) and err.kind is not ErrKind.TIMEOUT:
-                return await self._provider_error(res, br, err)
+                return await self._provider_error(res, err)
             now = self._now()  # a timeout, however it was raised, has an unknown outcome
             self._close(res, actual=None, keep=True)  # nothing to settle: tokens stay reserved
-            br.fail(now, BREAKER_COOLDOWN_S, force=False)
+            await self._breaker_fail(e, now, BREAKER_COOLDOWN_S, force=False)
             return "TIMEOUT", None, True
         except Exception:  # unknown failure: no text kept, not retried, counts against health
             now = self._now()
             self._close(res, actual=None, keep=True)
-            br.fail(now, BREAKER_COOLDOWN_S, force=False)
+            await self._breaker_fail(e, now, BREAKER_COOLDOWN_S, force=False)
             return "ERROR", None, False
         except BaseException:  # cancellation: free the slot, keep tokens, let it propagate
             self._close(res, actual=None, keep=True)
-            br.release()
+            await self._breaker_release(e)
             raise
         delta = self._close(res, actual=comp.prompt_tokens + comp.output_tokens, keep=False)
-        br.success()
+        await self._breaker_success(e, self._now())
         await self._settle(res, delta)
         return "OK", comp, False
 
