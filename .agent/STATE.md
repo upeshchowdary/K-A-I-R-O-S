@@ -1,5 +1,11 @@
 # Agent State
 
+## 2026-12-10 P08 typed agent state and checkpoints (`CD-P08-03b` IN_PROGRESS)
+
+- `intelligence/graph/state.py`: `AgentState` (ids, canonical-JSON facts, counters only), declared-field reducer, fact conflicts escalate, approval lifecycle (service-only), HMAC-signed tenant-scoped `Checkpoint`, `resume` revalidates and drops stale facts/evidence/approval.
+- Facts are canonical JSON so equality means same value; a conflict keeps the old value and sets `FACT_CONFLICT` until a trusted `resolve_conflict`.
+- **Still open:** LangGraph graph wiring (A00-A15 nodes), Postgres checkpointer (encrypted retention, key from secret store, `seq` ordering and replay of an older checkpoint), durable preferences with revocation, provider usage reconciliation into `calls_used/tokens_used`.
+
 ## 2026-12-10 P08 provider policy and gateway (`CD-P08-02a` IN_PROGRESS)
 
 - `intelligence/providers/policy.py`: reviewed allowlist (fails at startup on unknown/paid cost, missing review/terms, PERSONAL/RESTRICTED remote, INTERNAL remote without approval), `classify` (highest wins, unknown = RESTRICTED), eligibility by data class, capability, locale, context.
