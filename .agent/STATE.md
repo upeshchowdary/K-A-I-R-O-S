@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 P08 provider policy and gateway (`CD-P08-02a` IN_PROGRESS)
+
+- `intelligence/providers/policy.py`: reviewed allowlist (fails at startup on unknown/paid cost, missing review/terms, PERSONAL/RESTRICTED remote, INTERNAL remote without approval), `classify` (highest wins, unknown = RESTRICTED), eligibility by data class, capability, locale, context.
+- `intelligence/providers/gateway.py`: Indian-day tenant/global/model budgets with reserve and reconcile, concurrency cap, per-provider breaker with one half-open probe, 429 honoured without retry, one safe retry for reads, max 3 calls, request deadline, kill switch, audit with codes only. Outcome is OK, UNAVAILABLE or DETERMINISTIC_ONLY.
+- **Shipped allowlist is empty on purpose:** real entries need a reviewed exact model id, terms and a tested locale. Tests use SYNTHETIC entries. Until reviewed entries exist every request is DETERMINISTIC_ONLY.
+- **Still open:** LiteLLM transport adapter (maps its errors to `ErrKind`), shared counter store (Valkey) so budgets are exact across workers, real reviewed entries, local Ollama/llama.cpp benchmark, F09 use of this gateway instead of `routing.choose_provider`.
+
 ## 2026-12-10 P08 MCP facade contract (`CD-P08-06a` IN_PROGRESS)
 
 - `intelligence/mcp/registry.py`: 41 typed tools over the 15 spec namespaces; no caller-supplied tenant/actor/approval/trace argument; write tools hidden from models.
