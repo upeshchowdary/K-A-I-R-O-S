@@ -21,6 +21,8 @@ CHECKS = (
     "prediction_approved", "uncertainty_stated", "safe", "resources_ok",
 )  # fmt: skip
 WRITE_CHECKS = ("human_review", "current_approval")
+# Only these may be declared not applicable; authorization, consent, safety and approvals never can.
+WAIVABLE = frozenset({"prediction_approved", "uncertainty_stated"})
 MAX_TOOL_CALLS = 4
 
 
@@ -45,10 +47,13 @@ def evaluate(
     not_applicable: frozenset[str] = frozenset(),
     untrusted_instruction_seen: bool = False,
 ) -> PolicyResult:
-    """`not_applicable` names checks that truly do not apply to this request (e.g. prediction)."""
+    """A check passes only when its value is exactly "PASS"; anything else is UNKNOWN, and only
+    "FAIL" denies. `not_applicable` may name only WAIVABLE checks (e.g. no prediction in play)."""
+    if not not_applicable <= WAIVABLE:
+        raise ValueError(f"not waivable: {sorted(not_applicable - WAIVABLE)}")
     needed = [c for c in (*CHECKS, *(WRITE_CHECKS if is_write else ())) if c not in not_applicable]
     failed = tuple(c for c in needed if results.get(c) == "FAIL")
-    unknown = tuple(c for c in needed if results.get(c, "UNKNOWN") == "UNKNOWN")
+    unknown = tuple(c for c in needed if results.get(c) not in {"PASS", "FAIL"})
     flag = untrusted_instruction_seen
     if failed:
         return PolicyResult(Decision.DENY, failed, unknown, flag)

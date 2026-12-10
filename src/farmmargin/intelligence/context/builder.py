@@ -9,8 +9,8 @@ Rules, in order:
    no longer holds is dropped (CONSENT_NOT_ACTIVE). History never overrides the current snapshot.
 2. Two protected facts with the same key but different values are a CONFLICT; nothing picks one.
    A key the intent requires but that is absent is MISSING_FACTS. Unknown is never filled in.
-3. Tokens are a conservative estimate (utf-8 bytes / 2, which over-counts both English and
-   Telugu), plus an output reserve. Provider usage reconciles later; this never under-counts.
+3. Tokens are bounded by the utf-8 byte count (a byte-fallback tokenizer's worst case, so never
+   an under-count for English or Telugu), plus an output reserve. Provider usage reconciles later.
 4. After protected facts, only noncritical items are added, in a fixed order: tool schemas the
    actor's scopes and the model allow, then evidence references by rank, then optional text by
    priority. Anything left out is listed in `omissions` with a reason; duplicates are dropped.
@@ -26,7 +26,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from hashlib import sha256
-from math import ceil
 
 
 class IntentClass(StrEnum):
@@ -105,7 +104,7 @@ class ContextBundle:
 
 
 def estimate_tokens(text: str) -> int:
-    return ceil(len(text.encode("utf-8")) / 2)
+    return len(text.encode("utf-8"))  # worst case: a byte-fallback tokenizer, one token per byte
 
 
 def canonical_json(value: object) -> str:

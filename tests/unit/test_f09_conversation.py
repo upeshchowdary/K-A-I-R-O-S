@@ -30,6 +30,12 @@ pytestmark = pytest.mark.unit
     ("text", "expected"),
     [
         ("spent 1500 on urea", 1500),
+        ("spent 1,500", 1500),
+        ("spent 1,50,000", 150000),
+        ("spent 12,345", 12345),
+        ("sold 2.5 quintal for 1800", 2.5),
+        ("spent 1,5", None),  # not a valid grouping: unparsed, never a later number
+        ("1,50", None),
         ("fifteen bags", 15),
         ("fifty", 50),
         ("one hundred and fifty", 150),
@@ -47,7 +53,8 @@ pytestmark = pytest.mark.unit
 def test_parse_number(text: str, expected: int | None) -> None:
     from farmmargin.intelligence.graph.understanding import _tokens
 
-    assert parse_number(_tokens(text)) == expected
+    got = parse_number(_tokens(text))
+    assert got == expected and (expected is None) == (got is None)
 
 
 def test_t02_fifteen_vs_fifty_must_be_confirmed_and_never_commits() -> None:
@@ -151,3 +158,14 @@ def test_t04_offline_drafts_sync_once_and_actions_need_live_approval() -> None:
     assert not external_action_allowed(online=False, live_approval=True)
     assert not external_action_allowed(online=True, live_approval=False)
     assert external_action_allowed(online=True, live_approval=True)
+
+
+def test_translation_parity_checks_every_number_and_unit() -> None:
+    assert translation_parity("sold 2.5 quintal for 1800", "2.5 క్వింటాల్ 1800 కి అమ్మాను") == []
+    assert translation_parity("sold 2.5 quintal for 1800", "2.5 quintal for 1500") == [
+        "NUMBER_CHANGED"
+    ]
+    assert translation_parity("50 kg and 2 acre", "50 kg and 2 kg") == ["UNIT_CHANGED"]
+    assert translation_parity("spent 1,5", "spent 1,5") == [
+        "NUMBER_CHANGED"
+    ]  # unparsed: never "safe"

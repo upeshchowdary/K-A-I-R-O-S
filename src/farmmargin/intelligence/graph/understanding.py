@@ -20,6 +20,7 @@ import re
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import StrEnum
 
 _DIGIT_SETS = ("0123456789", "०१२३४५६७८९", "౦౧౨౩౪౫౬౭౮౯")
@@ -101,7 +102,7 @@ class UnitKind(StrEnum):
 
 @dataclass(frozen=True)
 class Reading:
-    number: int | None
+    number: Decimal | None
     unit: str | None
     unit_kind: UnitKind
     polarity: Polarity
@@ -111,7 +112,7 @@ class Reading:
 def _tokens(text: str) -> list[str]:
     # whitespace-based: Indic words carry combining marks that `\w` regexes would split apart
     text = unicodedata.normalize("NFC", "".join(_DIGITS.get(c, c) for c in text.casefold()))
-    return re.findall(r"\d+(?:\.\d+)?|[^\s\d.,;:!?()\"]+", text)
+    return re.findall(r"\d+(?:,\d+)*(?:\.\d+)?|[^\s\d.,;:!?()\"]+", text)
 
 
 _NEG_SUFFIX = ("వద్దు", "లేదు", "కాదు")  # Telugu negation is often glued to the verb
@@ -121,14 +122,29 @@ def _negated(tok: str) -> bool:
     return tok in _NEGATION or tok.endswith(_NEG_SUFFIX)
 
 
-def parse_number(tokens: Sequence[str]) -> int | None:
-    """First whole number in the tokens; digits or words. None when none is present or understood."""
+_WESTERN = re.compile(r"\d{1,3}(,\d{3})*(\.\d+)?")
+_INDIAN = re.compile(r"\d{1,2}(,\d{2})*,\d{3}(\.\d+)?")
+_PLAIN = re.compile(r"\d+(\.\d+)?")
+
+
+def _numeric(tok: str) -> Decimal | None:
+    """A digit token as an exact Decimal. Plain, western (1,500) or Indian (1,50,000) grouping
+    only; any other comma use ("1,5") is not guessed at and gives None."""
+    if _PLAIN.fullmatch(tok) or _WESTERN.fullmatch(tok) or _INDIAN.fullmatch(tok):
+        return Decimal(tok.replace(",", ""))
+    return None
+
+
+def parse_number(tokens: Sequence[str]) -> Decimal | None:
+    """First number in the tokens (digits or words). None when there is none or it is not
+    understood. Once a digit token is met it is the answer or UNPARSED: a later number is never
+    taken instead."""
     total, current, seen = 0, 0, False
     for tok in tokens:
-        if re.fullmatch(r"\d+", tok):
+        if tok[:1].isdigit():
             if seen:
                 break
-            return int(tok)
+            return _numeric(tok)
         if tok in _WORDS:
             v = _WORDS[tok]
             tail = current % 100
@@ -147,7 +163,32 @@ def parse_number(tokens: Sequence[str]) -> int | None:
             continue
         elif seen:
             break
-    return total + current if seen else None
+    return Decimal(total + current) if seen else None
+
+
+def all_numbers(tokens: Sequence[str]) -> list[Decimal | None]:
+    """Every number in order (None for one that could not be understood), for parity checks."""
+    out: list[Decimal | None] = []
+    run: list[str] = []
+
+    def flush() -> None:
+        if run:
+            out.append(parse_number(run))
+            run.clear()
+
+    for i, tok in enumerate(tokens):
+        numberish = tok[:1].isdigit() or tok in _WORDS or tok in _HUNDREDS or tok in _THOUSANDS
+        if tok[:1].isdigit():
+            flush()
+            out.append(_numeric(tok))
+        elif numberish or (
+            tok == "and" and run and i + 1 < len(tokens) and tokens[i + 1] in _WORDS
+        ):
+            run.append(tok)
+        else:
+            flush()
+    flush()
+    return out
 
 
 def read(text: str) -> Reading:
@@ -182,7 +223,7 @@ def confirmation_reasons(alternatives: Sequence[str], *, writes: bool) -> list[s
     values = {r.number for r in reads}
     if len(values) > 1:
         reasons.append("ALTERNATIVES_DISAGREE")
-    nums = sorted(v for v in values if v is not None)
+    nums = sorted(int(v) for v in values if v is not None and v == v.to_integral_value())
     if any((a, b) in _CONFUSABLE for a in nums for b in nums):
         reasons.append("CONFUSABLE_NUMBERS")
     if any(r.number is None for r in reads) and writes:
@@ -199,13 +240,15 @@ def confirmation_reasons(alternatives: Sequence[str], *, writes: bool) -> list[s
 
 
 def translation_parity(source: str, translated: str) -> list[str]:
-    """Differences in critical facts between a source text and its translation. Empty means safe."""
-    a, b = read(source), read(translated)
+    """Differences in critical facts between a source text and its translation. Empty means safe.
+    Every number, every unit and the polarity must match, not just the first."""
+    ta, tb = _tokens(source), _tokens(translated)
     problems = []
-    if a.number != b.number:
+    na, nb = all_numbers(ta), all_numbers(tb)
+    if None in na or None in nb or sorted(na, key=str) != sorted(nb, key=str):
         problems.append("NUMBER_CHANGED")
-    if a.unit != b.unit:
+    if sorted(_UNITS[t] for t in ta if t in _UNITS) != sorted(_UNITS[t] for t in tb if t in _UNITS):
         problems.append("UNIT_CHANGED")
-    if a.polarity != b.polarity:
+    if read(source).polarity != read(translated).polarity:
         problems.append("POLARITY_CHANGED")
     return problems

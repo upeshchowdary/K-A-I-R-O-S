@@ -93,12 +93,12 @@ def test_protected_over_budget_abstains_instead_of_truncating() -> None:
 def test_only_noncritical_items_are_trimmed_and_output_is_reserved() -> None:
     facts = [fact("a", 1)]
     optional = [
-        OptionalText("hi", "p" * 600, 9),
-        OptionalText("lo", "q" * 600, 1),
-        OptionalText("dup", "p" * 600, 5),
+        OptionalText("hi", "p" * 200, 9),
+        OptionalText("lo", "q" * 200, 1),
+        OptionalText("dup", "p" * 200, 5),
     ]
-    b = build([], SCOPE, SNAP, "m1", Budget(800, 300), facts, optional=optional)
-    assert b.optional_text == ("p" * 600,) and b.token_estimate <= 500
+    b = build([], SCOPE, SNAP, "m1", Budget(600, 300), facts, optional=optional)
+    assert b.optional_text == ("p" * 200,) and b.token_estimate <= 500
     assert "OVER_BUDGET:lo" in b.omissions and "DUPLICATE:dup" in b.omissions
     assert protected_digest(b.protected_facts) == protected_digest(facts)
 
@@ -121,8 +121,8 @@ def test_evidence_by_rank_and_dedup() -> None:
 
 
 def test_token_estimate_never_undercounts_telugu_or_english() -> None:
-    assert estimate_tokens("fertiliser") >= 5  # at most ~4 chars/token in English
-    assert estimate_tokens("ఎరువు") >= len("ఎరువు")  # about a token per Telugu code point or more
+    for text in ("fertiliser", "ఎరువు", "खाद"):  # a byte-fallback tokenizer is one token per byte
+        assert estimate_tokens(text) >= len(text.encode("utf-8"))
 
 
 def test_cache_key_separates_every_dimension_and_blocks_semantic_cache() -> None:
@@ -182,3 +182,17 @@ def test_call_guard_and_router() -> None:
     assert route_intent("total_spend") == ("ledger.total_spend", False)  # no LLM for a typed read
     assert route_intent("DROP TABLE farms") == ("classifier", True)
     assert route_intent(None) == ("classifier", True)
+
+
+def test_a15_only_an_exact_pass_passes_and_core_checks_cannot_be_waived() -> None:
+    from farmmargin.intelligence.graph.policy import CHECKS, Decision, evaluate
+
+    allp = {c: "PASS" for c in CHECKS}
+    for sloppy in ("pass", "OK", "true", "PASS ", "", "ok"):
+        r = evaluate({**allp, "consent": sloppy}, is_write=False)
+        assert r.decision is Decision.REVIEW and r.unknown == ("consent",), sloppy
+    for core in ("authorized", "consent", "safe"):
+        with pytest.raises(ValueError):
+            evaluate(allp, is_write=False, not_applicable=frozenset({core}))
+    with pytest.raises(ValueError):
+        evaluate(allp, is_write=True, not_applicable=frozenset({"human_review"}))

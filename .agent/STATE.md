@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 Review fixes to F05/F06/F09/P08 cores (advisor review)
+
+- Fixed fail-open and overclaim defects found on review, each with a regression test: A15 policy now passes only on the exact value `PASS` and core checks cannot be waived; F06 promotion needs both roles and two different reviewers, and no causal claim without assessed balance or declared confounders; F09 parses `1,500` / `1,50,000` / `2.5` exactly and never falls through to a later number, parity compares every number and unit; token estimate bounded by utf-8 bytes; F05 has one `dispatch_blockers` gate over the CURRENT offer and intents.
+- P08 rows renamed `CD-P08-03a` / `CD-P08-04a` and marked IN_PROGRESS (they cover only the ContextBuilder core and A15 policy/call guard).
+- Evidence corrections appended for CD-P09-01/02 (their tests lacked the unit marker, so the standard gate had not run them). Standard gate now: 768 passed, 1 skipped.
+- **Next:** F05 persistence + API from migration v025.
+
 ## 2026-12-10 P08 context builder + A15 policy + call guard (`CD-P08-03` VERIFIED_LOCAL)
 
 - `intelligence/context/builder.py`: protected facts byte-for-byte and never trimmed (over budget = abstain); cross-tenant/farm and stale-snapshot facts refused; revoked-consent facts dropped; same-key conflicts and missing required keys reported, never guessed; conservative token estimate; tools filtered by actor scope and model; evidence ranked, duplicates dropped, omissions listed; cache key over every scope dimension; no semantic cache for financial/action/agronomy.

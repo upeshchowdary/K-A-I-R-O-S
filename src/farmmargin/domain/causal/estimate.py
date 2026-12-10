@@ -143,14 +143,17 @@ def _control_weights(rows: Sequence[Obs], keys: Sequence[str]) -> dict[int, floa
     return w
 
 
-def _smd(rows: Sequence[Obs], weights: Mapping[int, float], names: Sequence[str]) -> float:
-    worst = 0.0
+def _smd(rows: Sequence[Obs], weights: Mapping[int, float], names: Sequence[str]) -> float | None:
+    """Worst |SMD| over the covariates that could be assessed; None when none could."""
+    worst: float | None = None
     for name in names:
-        t = [r.covariates[name] for r in rows if r.treated and r.covariates]
+        t = [
+            r.covariates[name] for r in rows if r.treated and r.covariates and name in r.covariates
+        ]
         c = [
             (r.covariates[name], weights[i])
             for i, r in enumerate(rows)
-            if i in weights and r.covariates
+            if i in weights and r.covariates and name in r.covariates
         ]
         if len(t) < 2 or len(c) < 2:
             continue
@@ -160,7 +163,8 @@ def _smd(rows: Sequence[Obs], weights: Mapping[int, float], names: Sequence[str]
         mt = _mean(t)
         vt = sum((x - mt) ** 2 for x in t) / (len(t) - 1)
         pooled = sqrt((vt + vc) / 2)
-        worst = max(worst, abs(mt - mc) / pooled if pooled else 0.0)
+        value = abs(mt - mc) / pooled if pooled else 0.0
+        worst = value if worst is None else max(worst, value)
     return worst
 
 
@@ -223,7 +227,11 @@ def estimate_att(
     smd = _smd(rows, weights, covariate_names)
     ci = _bootstrap_ci(rows, keys, seed, rounds)
     limits = list(missing)
-    if smd >= MAX_ABS_SMD:
+    if not design.declared_confounders:
+        limits.append("NO_CONFOUNDERS_DECLARED")
+    if smd is None:
+        limits.append("BALANCE_NOT_ASSESSED")
+    elif smd >= MAX_ABS_SMD:
         limits.append("COVARIATE_IMBALANCE")
     if dropped_share > MAX_DROPPED_TREATED_SHARE:
         limits.append("TARGET_POPULATION_CHANGED_BY_NON_OVERLAP")
@@ -270,8 +278,10 @@ def approve(
     """Promote a causal-claim estimate. Needs an agronomist AND a statistician; else None."""
     if est.status is not Status.ESTIMATED or not est.causal_claim:
         return None
-    if set(signoffs) < REQUIRED_ROLES or any(not v for v in signoffs.values()):
+    if not set(signoffs) >= REQUIRED_ROLES or any(not signoffs[r] for r in REQUIRED_ROLES):
         return None
+    if len({signoffs[r] for r in REQUIRED_ROLES}) < len(REQUIRED_ROLES):
+        return None  # one person cannot sign both roles
     return replace(est, approved_by=dict(signoffs), expires_at=expires_at)
 
 

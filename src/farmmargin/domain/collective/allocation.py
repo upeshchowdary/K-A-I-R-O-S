@@ -247,7 +247,7 @@ def solve(
     return Solution(Status.OPTIMAL, options[0], tuple(options), reasons, excluded)
 
 
-def verify(option: Option, offer: Offer, intents: Sequence[Intent]) -> list[str]:
+def verify(option: Option, offer: Offer, intents: Sequence[Intent], now: datetime) -> list[str]:
     """Re-check an allocation from scratch (post-solve audit). Empty list means every rule holds."""
     problems: list[str] = []
     by_ref = {i.member_ref: i for i in intents}
@@ -260,6 +260,8 @@ def verify(option: Option, offer: Offer, intents: Sequence[Intent]) -> list[str]
         if intent is None or not intent.opted_in or intent.withdrawn:
             problems.append(f"NOT_A_CONSENTING_MEMBER:{s.member_ref}")
             continue
+        if intent.expires_at <= now:
+            problems.append(f"INTENT_EXPIRED:{s.member_ref}")
         if s.qty_units != intent.qty_units or s.qty_units % offer.pack_units:
             problems.append(f"QUANTITY_OR_PACK_MISMATCH:{s.member_ref}")
         if s.total_paise > intent.max_total_paise:
@@ -305,3 +307,16 @@ class SupplierView:
 def supplier_view(option: Option) -> SupplierView:
     """All a supplier may see: the offer and total units. No members, caps, shares or locations."""
     return SupplierView(option.offer_id, option.units)
+
+
+def dispatch_blockers(
+    option: Option,
+    offer: Offer,
+    intents: Sequence[Intent],
+    approvals: Sequence[Approval],
+    now: datetime,
+) -> list[str]:
+    """The one gate before an order: re-verifies the allocation against the CURRENT offer and the
+    CURRENT intents (a member who withdrew or expired after approving is caught), then requires
+    every member's approval of this exact revision. Empty list = may proceed."""
+    return verify(option, offer, intents, now) + order_blockers(option, approvals, now)

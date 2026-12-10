@@ -130,12 +130,14 @@ def test_t03_post_treatment_covariate_invalidates_design() -> None:
 
 
 def test_t03_promotion_needs_both_reviewers_and_expires() -> None:
-    est = estimate_att(farms(400, 8), DESIGN, rounds=100)
+    est = estimate_att(farms(400, 8), DESIGN, covariate_names=("baseline",), rounds=100)
     exp = T0 + timedelta(days=180)
     assert approve(est, {"STATISTICIAN": "rev-1"}, exp) is None  # one reviewer is not enough
     assert approve(est, {"STATISTICIAN": "rev-1", "AGRONOMIST": ""}, exp) is None
     ok = approve(est, {"STATISTICIAN": "rev-1", "AGRONOMIST": "rev-2"}, exp)
     assert ok is not None
+    assert approve(est, {"STATISTICIAN": "r1", "FARMER": "x"}, exp) is None  # wrong second role
+    assert approve(est, {"STATISTICIAN": "same", "AGRONOMIST": "same"}, exp) is None  # one person
     assert runtime_visible(ok, T0 + timedelta(days=1)) and not runtime_visible(ok, exp)
     assert not runtime_visible(est, T0)  # a draft never reaches farmers
     weak = estimate_att(farms(400, 9, with_water=False), DESIGN, rounds=100)
@@ -154,3 +156,36 @@ def test_t03_conflicting_evidence_is_shown_with_tiers_and_fit() -> None:
         ("trial-1", "TRIAL", 1, True),
         ("obs-1", "OBSERVATIONAL_ASSOCIATION", -1, False),
     ]
+
+
+def test_balance_not_assessed_or_no_confounders_is_never_a_causal_claim() -> None:
+    no_cov = estimate_att(farms(400, 10), DESIGN, rounds=100)  # no covariates given to check
+    assert "BALANCE_NOT_ASSESSED" in no_cov.limitations and no_cov.causal_claim is False
+    assert no_cov.max_abs_smd is None
+    no_conf = Design(
+        question="q",
+        crop="paddy",
+        region="IN-AP.guntur@2025",
+        time_zero=T0,
+        declared_confounders=(),
+    )
+    est = estimate_att(farms(400, 11), no_conf, covariate_names=("baseline",), rounds=100)
+    assert "NO_CONFOUNDERS_DECLARED" in est.limitations and est.causal_claim is False
+
+
+def test_rows_missing_a_covariate_do_not_crash() -> None:
+    rows = [
+        Obs(
+            r.farm_id,
+            r.treated,
+            r.outcome,
+            r.crop,
+            r.region,
+            True,
+            r.strata,
+            {} if i % 2 else r.covariates,
+        )
+        for i, r in enumerate(farms(400, 12))
+    ]
+    est = estimate_att(rows, DESIGN, covariate_names=("baseline", "nonexistent"), rounds=100)
+    assert est.status is Status.ESTIMATED and est.max_abs_smd is not None

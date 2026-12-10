@@ -14,6 +14,7 @@ from farmmargin.domain.collective.allocation import (
     Status,
     apportion,
     check_approval,
+    dispatch_blockers,
     order_blockers,
     solve,
     supplier_view,
@@ -61,7 +62,7 @@ def test_t01_toy_split_and_withdrawal() -> None:
     totals = {s.member_ref: s.total_paise for s in sol.chosen.shares}
     assert totals == {"a": 110_000, "b": 220_000, "c": 330_000}  # Rs 1,100 / 2,200 / 3,300
     assert sol.chosen.invoice_paise == 660_000  # Rs 6,600
-    assert verify(sol.chosen, offer(), members) == []
+    assert verify(sol.chosen, offer(), members, NOW) == []
     members[2] = dataclasses.replace(members[2], withdrawn=True)  # third withdraws: 30 < 50
     after = run(members, [offer()])
     assert after.status is Status.INFEASIBLE and after.chosen is None  # no ghost order
@@ -85,7 +86,7 @@ def test_t02_odd_paise_and_tax_reconcile() -> None:
     sol = run(members, [o])
     assert sol.chosen is not None
     assert sum(s.total_paise for s in sol.chosen.shares) == sol.chosen.invoice_paise
-    assert verify(sol.chosen, o, members) == []
+    assert verify(sol.chosen, o, members, NOW) == []
 
 
 def _brute(intents: list[Intent], o: Offer, min_members: int = 2) -> tuple[int, int] | None:
@@ -233,3 +234,23 @@ def test_group_needs_one_common_delivery_date() -> None:
     assert both.status is Status.INFEASIBLE and both.reasons["O1"] == "NO_COMMON_DELIVERY_DATE"
     ok = run([early, intent("b", 30, window_from=date(2026, 12, 16), window_to=D2)], [offer()])
     assert ok.chosen is not None and ok.chosen.units == 55
+
+
+def test_dispatch_gate_catches_late_withdrawal_expiry_and_changed_offer() -> None:
+    members = [intent("a", 25), intent("b", 30)]
+    opt = run(members, [offer()]).chosen
+    assert opt is not None
+    approvals = [Approval("a", opt.revision_hash), Approval("b", opt.revision_hash)]
+    assert dispatch_blockers(opt, offer(), members, approvals, NOW) == []
+    later = [
+        dataclasses.replace(members[0], withdrawn=True),
+        members[1],
+    ]  # a withdraws after approving
+    assert any(
+        p.startswith("NOT_A_CONSENTING_MEMBER:a")
+        for p in dispatch_blockers(opt, offer(), later, approvals, NOW)
+    )
+    lapsed = [dataclasses.replace(members[0], expires_at=NOW + timedelta(hours=1)), members[1]]
+    assert dispatch_blockers(opt, offer(), lapsed, approvals, NOW + timedelta(hours=2)) != []
+    repriced = offer(unit_price_paise=9_000)  # the supplier changed terms after approval
+    assert "REVISION_HASH_MISMATCH" in dispatch_blockers(opt, repriced, members, approvals, NOW)
