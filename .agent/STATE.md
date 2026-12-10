@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 P08 transport, shared budgets, F09 bridge (`CD-P08-02b`, `CD-P08-03c` IN_PROGRESS)
+
+- `providers/transport_http.py`: OpenAI-compatible transport (Ollama/llama.cpp); LOCAL entries only on literal loopback/private IPs; missing usage = TRANSIENT (never invented); no retries of its own.
+- `providers/counters.py`: `CounterStore` (in-memory default, Valkey Lua atomic multi-scope reserve, hashed keys, 25 h TTL, fail-closed `BUDGET_UNAVAILABLE`). Gateway takes `counters=`; slots, kill switch and breaker stay per process.
+- `graph/routing.py`: `turn_request`/`turn_result`/`answer_turn` over the gateway (PII >= PERSONAL, unlabeled = RESTRICTED); `choose_provider` is legacy. `graph/usage.py`: `record_usage(state, outcome, seq)` (calls always, tokens only if reported, `USAGE_UNKNOWN`; replay guarded by never-decreasing `usage_seq`, which survives a refresh).
+- **Still open:** reviewed real model entries + benchmark, LangGraph nodes, Postgres checkpointer, shared breaker/kill switch if workers > 1.
+
 ## 2026-12-10 P08 typed agent state and checkpoints (`CD-P08-03b` IN_PROGRESS)
 
 - `intelligence/graph/state.py`: `AgentState` (ids, canonical-JSON facts, counters only), declared-field reducer, fact conflicts escalate, approval lifecycle (service-only), HMAC-signed tenant-scoped `Checkpoint`, `resume` revalidates and drops stale facts/evidence/approval.

@@ -72,6 +72,7 @@ class AgentState:
     quality_flags: tuple[str, ...] = ()
     calls_used: int = 0
     tokens_used: int = 0
+    usage_seq: int = 0  # last gateway outcome counted; survives a refresh so replays stay inert
     decision_id: str | None = None
     approval_state: ApprovalState = ApprovalState.NONE
     approval_id: str | None = None
@@ -87,7 +88,7 @@ class AgentState:
                 _id(getattr(self, name), name)
         if not isinstance(self.locale, str) or not _LOCALE.match(self.locale):
             raise StateError("BAD_locale")
-        for name in ("snapshot_revision", "calls_used", "tokens_used"):
+        for name in ("snapshot_revision", "calls_used", "tokens_used", "usage_seq"):
             v = getattr(self, name)
             if not isinstance(v, int) or isinstance(v, bool) or v < 0:
                 raise StateError(f"BAD_{name}")
@@ -140,7 +141,7 @@ def _fact(f: FactRef) -> None:
 _REPLACE = {"locale", "intent"}
 _ONCE = {"farm_id", "snapshot_id", "decision_id"}
 _APPEND = {"evidence_ids", "selected_tools", "tool_result_refs", "quality_flags"}
-_COUNTERS = {"calls_used", "tokens_used"}
+_COUNTERS = {"calls_used", "tokens_used", "usage_seq"}
 DECLARED = frozenset(
     _REPLACE | _ONCE | _APPEND | _COUNTERS
     | {"required_facts", "facts", "snapshot_revision", "source_versions"}
@@ -294,7 +295,8 @@ def _dump(s: AgentState) -> str:
         "evidence_ids": list(s.evidence_ids), "selected_tools": list(s.selected_tools),
         "tool_result_refs": list(s.tool_result_refs), "quality_flags": list(s.quality_flags),
         "source_versions": [list(p) for p in s.source_versions],
-        "calls_used": s.calls_used, "tokens_used": s.tokens_used, "decision_id": s.decision_id,
+        "calls_used": s.calls_used, "tokens_used": s.tokens_used, "usage_seq": s.usage_seq,
+        "decision_id": s.decision_id,
         "approval_state": s.approval_state.value, "approval_id": s.approval_id,
         "approval_terms_hash": s.approval_terms_hash,
         "approval_expires_at": s.approval_expires_at.astimezone(UTC).isoformat()
@@ -315,7 +317,8 @@ def _load(payload: str) -> AgentState:
         selected_tools=tuple(d["selected_tools"]), tool_result_refs=tuple(d["tool_result_refs"]),
         quality_flags=tuple(d["quality_flags"]),
         source_versions=tuple((a, b) for a, b in d["source_versions"]),
-        calls_used=d["calls_used"], tokens_used=d["tokens_used"], decision_id=d["decision_id"],
+        calls_used=d["calls_used"], tokens_used=d["tokens_used"], usage_seq=d["usage_seq"],
+        decision_id=d["decision_id"],
         approval_state=ApprovalState(d["approval_state"]), approval_id=d["approval_id"],
         approval_terms_hash=d["approval_terms_hash"],
         approval_expires_at=datetime.fromisoformat(exp) if exp else None,

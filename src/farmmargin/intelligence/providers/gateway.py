@@ -1,7 +1,10 @@
 """Provider gateway: budgets, circuit breaker, one bounded retry, no silent egress (CD-P08-02).
 
-State is in-process. A deployment with several workers needs a shared counter store before the
-daily budgets are exact across them; until then each worker enforces its own copy.
+Daily token/request budgets live in a CounterStore (counters.py). The default is in-process, so
+each worker enforces its own copy; pass a ValkeyCounterStore and every worker shares one exact
+count. If the shared store cannot be reached the gateway fails closed: no provider call, the
+reason BUDGET_UNAVAILABLE and Status.UNAVAILABLE (models exist, none may serve now). The kill
+switch, the circuit breaker and the per-model concurrency slots stay in this process.
 
 The gateway never stores or logs prompt text, never keeps provider error text, never rotates
 accounts, and never calls a model the policy did not clear for that exact request.
@@ -10,6 +13,7 @@ accounts, and never calls a model the policy did not clear for that exact reques
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import random
 import time
 from collections import Counter
@@ -18,6 +22,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 
+from farmmargin.intelligence.providers.counters import (
+    CounterStore,
+    CounterStoreError,
+    InMemoryCounterStore,
+    Scope,
+)
 from farmmargin.intelligence.providers.policy import (
     Allowlist,
     ModelEntry,
@@ -53,10 +63,15 @@ class ErrKind(StrEnum):
 class ProviderError(Exception):
     """Raised by a transport. Its message is dropped on purpose: it may echo the prompt."""
 
-    def __init__(self, kind: ErrKind, retry_after_s: float | None = None) -> None:
+    def __init__(
+        self, kind: ErrKind, retry_after_s: float | None = None, *, charged: bool = False
+    ) -> None:
         super().__init__(kind.value)
         self.kind = kind
         self.retry_after_s = retry_after_s
+        # True when the provider did the work but its usage is unknown or unusable: the estimate
+        # stays reserved (unknown is never zero)
+        self.charged = charged
 
 
 @dataclass(frozen=True)
@@ -166,10 +181,13 @@ class Gateway:
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
     rng: Callable[[], float] = random.random
     mono: Callable[[], float] = time.monotonic
-    _tokens: Counter[tuple[date, str, str]] = field(default_factory=Counter)
-    _reqs: Counter[tuple[date, str, str]] = field(default_factory=Counter)
+    counters: CounterStore | None = None  # None: private in-process counters
+    _store: CounterStore = field(init=False, repr=False)
     _inflight: Counter[str] = field(default_factory=Counter)
     _breakers: dict[str, _Breaker] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self._store = self.counters if self.counters is not None else InMemoryCounterStore()
 
     # ---- accounting -------------------------------------------------------------------------
     def _now(self) -> datetime:
@@ -181,51 +199,84 @@ class Gateway:
     def _day(self, now: datetime) -> date:
         return (now + _IST).date()  # a farmer's day, not UTC
 
-    def _reserve(self, e: ModelEntry, r: Request, now: datetime) -> tuple[_Reservation | None, str]:
+    async def _reserve(
+        self, e: ModelEntry, r: Request, now: datetime
+    ) -> tuple[_Reservation | None, str]:
         if e.provider in self.killed or e.key in self.killed:
             return None, "KILLED"
         if self._inflight[e.key] >= e.max_concurrency:
             return None, "CONCURRENCY"
+        self._inflight[e.key] += 1  # taken before any await so concurrent tasks cannot overshoot
         day, est = self._day(now), r.estimate
         scopes = (
-            (("g", ""), self.budgets.global_daily_tokens, self.budgets.global_daily_requests),
-            (
-                ("t", r.tenant_id),
+            Scope("g", "", self.budgets.global_daily_tokens, self.budgets.global_daily_requests),
+            Scope(
+                "t",
+                r.tenant_id,
                 self.budgets.tenant_daily_tokens,
                 self.budgets.tenant_daily_requests,
             ),
-            (("m", e.key), e.daily_token_cap, e.daily_request_cap),
+            Scope("m", e.key, e.daily_token_cap, e.daily_request_cap),
         )
-        for (kind, name), tok_cap, req_cap in scopes:
-            if (
-                self._tokens[(day, kind, name)] + est > tok_cap
-                or self._reqs[(day, kind, name)] + 1 > req_cap
-            ):
-                return None, f"BUDGET_{kind.upper()}"
+        keys = tuple((s.kind, s.ident) for s in scopes)
+        try:
+            granted = await self._store.reserve(day, scopes, est, 1)
+        except CounterStoreError:
+            self._inflight[e.key] -= 1
+            return None, "BUDGET_UNAVAILABLE"  # fail closed: no count, no call
+        except BaseException:
+            self._inflight[e.key] -= 1
+            raise
+        if not granted.granted:
+            self._inflight[e.key] -= 1
+            return None, f"BUDGET_{(granted.denied_kind or '').upper()}"
         br = self._breakers.setdefault(e.provider, _Breaker())
-        if not br.allow(now):  # last: allow() may take the single half-open probe slot
+        if not br.allow(now):  # after the budget check: allow() may take the half-open probe slot
+            self._inflight[e.key] -= 1
+            await self._give_back(day, keys, est, requests=1)
             return None, "BREAKER_OPEN"
-        keys = tuple(s[0] for s in scopes)
-        for kind, name in keys:
-            self._tokens[(day, kind, name)] += est
-            self._reqs[(day, kind, name)] += 1
-        self._inflight[e.key] += 1
         return _Reservation(day, r.tenant_id, e, est, keys), ""
 
-    def _close(self, res: _Reservation, *, actual: int | None, keep: bool) -> None:
-        """Release the in-flight slot and settle tokens. Requests stay counted: the attempt happened."""
+    async def _give_back(
+        self, day: date, keys: tuple[tuple[str, str], ...], tokens: int, *, requests: int
+    ) -> None:
+        # on failure the reservation stays counted: can over-count, never over-spend
+        with contextlib.suppress(CounterStoreError):
+            await self._store.release(day, keys, tokens, requests)
+
+    def _close(self, res: _Reservation, *, actual: int | None, keep: bool) -> int:
+        """Free the in-flight slot and return the token delta to settle. Requests stay counted."""
         if res.closed:
-            return
+            return 0
         res.closed = True
         self._inflight[res.model.key] -= 1
         if actual is not None:
-            delta = actual - res.est  # reconcile to what the provider reports, over or under
-        elif keep:
-            delta = 0  # outcome unknown (timeout, cancel): never undercount
+            return actual - res.est  # reconcile to what the provider reports, over or under
+        return 0 if keep else -res.est  # unknown outcome (timeout, cancel): never undercount
+
+    async def _settle(self, res: _Reservation, delta: int) -> None:
+        if delta == 0:
+            return
+        # on failure the estimate stays reserved: can over-count, never let spend pass a cap
+        with contextlib.suppress(CounterStoreError):
+            await self._store.adjust(res.day, res.keys, delta)
+
+    async def _provider_error(
+        self, res: _Reservation, br: _Breaker, err: ProviderError
+    ) -> tuple[str, Completion | None, bool]:
+        now = self._now()  # after the call: the cooldown runs from the failure
+        delta = self._close(res, actual=None, keep=err.charged)  # charged: tokens stay reserved
+        if err.kind is ErrKind.RATE_LIMITED:
+            wait = BREAKER_COOLDOWN_S if err.retry_after_s is None else err.retry_after_s
+            br.fail(now, max(1.0, wait), force=True)  # honour the limit, no retry, no rotation
+        elif err.kind is ErrKind.AUTH:
+            br.fail(now, AUTH_COOLDOWN_S, force=True)
+        elif err.kind is ErrKind.TRANSIENT:
+            br.fail(now, BREAKER_COOLDOWN_S, force=False)
         else:
-            delta = -res.est
-        for kind, name in res.keys:
-            self._tokens[(res.day, kind, name)] += delta
+            br.release()
+        await self._settle(res, delta)  # breaker state is final before this may suspend
+        return err.kind.value, None, err.kind is ErrKind.TRANSIENT
 
     # ---- one provider call --------------------------------------------------------------------
     async def _invoke(
@@ -242,25 +293,14 @@ class Gateway:
                     for n in (comp.prompt_tokens, comp.output_tokens)
                 )
             ):
-                raise ProviderError(ErrKind.REJECTED)  # unverifiable response is never returned
-        except TimeoutError:
-            now = self._now()
-            self._close(res, actual=None, keep=True)
+                raise ProviderError(ErrKind.REJECTED, charged=True)  # unverifiable: never returned
+        except (TimeoutError, ProviderError) as err:
+            if isinstance(err, ProviderError) and err.kind is not ErrKind.TIMEOUT:
+                return await self._provider_error(res, br, err)
+            now = self._now()  # a timeout, however it was raised, has an unknown outcome
+            self._close(res, actual=None, keep=True)  # nothing to settle: tokens stay reserved
             br.fail(now, BREAKER_COOLDOWN_S, force=False)
             return "TIMEOUT", None, True
-        except ProviderError as err:
-            now = self._now()  # after the call: the cooldown runs from the failure
-            self._close(res, actual=None, keep=False)
-            if err.kind is ErrKind.RATE_LIMITED:
-                wait = BREAKER_COOLDOWN_S if err.retry_after_s is None else err.retry_after_s
-                br.fail(now, max(1.0, wait), force=True)  # honour the limit, no retry, no rotation
-            elif err.kind is ErrKind.AUTH:
-                br.fail(now, AUTH_COOLDOWN_S, force=True)
-            elif err.kind is ErrKind.TRANSIENT:
-                br.fail(now, BREAKER_COOLDOWN_S, force=False)
-            else:
-                br.release()
-            return err.kind.value, None, err.kind is ErrKind.TRANSIENT
         except Exception:  # unknown failure: no text kept, not retried, counts against health
             now = self._now()
             self._close(res, actual=None, keep=True)
@@ -270,8 +310,9 @@ class Gateway:
             self._close(res, actual=None, keep=True)
             br.release()
             raise
-        self._close(res, actual=comp.prompt_tokens + comp.output_tokens, keep=False)
+        delta = self._close(res, actual=comp.prompt_tokens + comp.output_tokens, keep=False)
         br.success()
+        await self._settle(res, delta)
         return "OK", comp, False
 
     # ---- public -----------------------------------------------------------------------------
@@ -292,7 +333,7 @@ class Gateway:
                     return Outcome(
                         Status.UNAVAILABLE, None, None, tuple(attempts), _sorted(reasons), dc
                     )
-                res, why1 = self._reserve(e, r, self._now())
+                res, why1 = await self._reserve(e, r, self._now())
                 if res is None:
                     reasons[why1] += 1
                     break
