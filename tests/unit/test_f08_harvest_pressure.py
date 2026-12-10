@@ -11,6 +11,8 @@ from farmmargin.domain.market.harvest_pressure import (
     split_harvest,
 )
 
+pytestmark = pytest.mark.unit
+
 T = PressureThresholds(low=D("0.7"), high=D("1.3"), reviewed=True)
 
 

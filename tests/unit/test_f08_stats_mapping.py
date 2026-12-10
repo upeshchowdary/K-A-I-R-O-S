@@ -17,6 +17,8 @@ from farmmargin.domain.market.stats_mapping import (
 )
 from farmmargin.domain.sources.aliases import load_crop_catalog
 
+pytestmark = pytest.mark.unit
+
 REF = Path(__file__).parents[2] / "data" / "reference"
 HISTORY = load_admin_history(REF / "admin" / "IN-AP-admin-history.yaml")
 

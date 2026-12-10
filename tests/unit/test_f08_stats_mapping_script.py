@@ -12,6 +12,8 @@ sys.path.insert(0, str(ROOT))
 
 from scripts.build_des_mappings import build  # noqa: E402
 
+pytestmark = pytest.mark.unit
+
 
 def test_generator_writes_pending_table_and_counts_quarantine(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

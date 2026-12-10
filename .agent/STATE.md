@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-10 F05 collective purchase core built (`CD-P09-03` VERIFIED_LOCAL); DES still 502
+
+- Retried the DES pull once: still an empty 502, so no alias table; F08 stays blocked as in the entry below.
+- Built `domain/collective/allocation.py` and `negotiation.py` (pure domain, 17 tests): one authorized offer per group; eligibility = opted in, not withdrawn, unexpired, same product, whole packs, window overlap; the group also needs ONE common delivery date; exact subset search (<=16 members, else TOO_LARGE) maximising units served then lowest invoice with every member's own cap enforced; integer paise with largest-remainder split of tax and shared delivery so shares equal the invoice; approvals bind to a revision hash + actor + expiry; supplier view = offer id and total units only; counteroffer drafts are real-offer, price-reducing, floor- and round-bounded, never binding; callbacks applied once per event id.
+- **Found and fixed a gate gap:** four unit test files lacked `pytestmark = pytest.mark.unit`, so `task.py test` silently skipped them (the F08 pressure and mapping tests among them). All are marked now; the gate runs 713 tests.
+- **Still open for F05:** consent storage and group tables (migration v025+), intent/withdraw/group/RFQ-preview/allocation-preview endpoints, RFQ send via F10 (needs partner approval), CP-SAT for groups over 16 (ortools not installed; adding it is a dependency decision), E2E-06.
+- **Next:** F05 persistence + API, then F06, F09, P08.
+
 ## 2026-12-10 F08 mapping decided and built (`CD-P09-02` VERIFIED_LOCAL); API still blocked
 
 - **Owner delegated the mapping decision ("do what's best") on 2026-12-10.** Decided: region = district *version* `id@era` from `AdminHistory`; no second mapping format; crop aliases reuse `AliasTable` with `source_id: des_crop_statistics`.
