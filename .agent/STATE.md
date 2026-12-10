@@ -1,5 +1,13 @@
 # Agent State
 
+## 2026-12-10 F08 mapping decided and built (`CD-P09-02` VERIFIED_LOCAL); API still blocked
+
+- **Owner delegated the mapping decision ("do what's best") on 2026-12-10.** Decided: region = district *version* `id@era` from `AdminHistory`; no second mapping format; crop aliases reuse `AliasTable` with `source_id: des_crop_statistics`.
+- Built `domain/market/stats_mapping.py`: crop year = 1 Jul-30 Jun and must sit inside ONE era (pre-2014 undivided state, 2021-22 and 2025-26 quarantined; 2014-15 resolves); fixed season vocabulary, WHOLE_YEAR mixed with seasonal rows quarantined (no double count); rice/paddy, cotton, coconut, groundnut, jute/mesta, areca/cashew never auto-MAP (the normalizer's blanket "tonnes" is wrong for them); candidate crop aliases only on exact unambiguous catalog name.
+- `scripts/build_des_mappings.py` turns a real pull (JSONL under git-ignored `artifacts/`) into a PENDING table plus quarantine counts. **No table is committed or approved**: `api.data.gov.in` returned 502 on 3 attempts today, so no real DES vocabulary was observed, and an approval needs observed rows with counts like the IN-AP market table.
+- **Real remaining F08 blockers:** (1) first successful DES pull, then run the script and approve by hash; (2) no current-season area/production source, and DES is published with a lag (check max `crop_year` on the first pull; last-season persistence may be years stale); (3) arrival share, crop-calendar fractions and thresholds still need data. The endpoint stays unbuilt.
+- **Next:** P08 (RAG/context/MCP), F05, F06, F09 (migrations from v025).
+
 ## 2026-12-10 F08 API/data layer — BLOCKED on a reviewed region/crop mapping (no code change)
 
 - `GET /regions/{id}/oversupply` is deliberately not built: it would return INSUFFICIENT_EVIDENCE for every request (a placeholder endpoint, forbidden by AGENTS.md).
