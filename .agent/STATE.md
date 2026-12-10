@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 P08 MCP facade contract (`CD-P08-06a` IN_PROGRESS)
+
+- `intelligence/mcp/registry.py`: 41 typed tools over the 15 spec namespaces; no caller-supplied tenant/actor/approval/trace argument; write tools hidden from models.
+- `intelligence/mcp/facade.py`: fail-closed dispatcher (same NOT_FOUND for unknown/forbidden/unimplemented, exact arg typing, tenant/freshness/size/JSON checks on results, sanitized errors, UNTRUSTED_TEXT labelling, call guard for model callers). Tools with no real handler are never listed, so there is no placeholder endpoint.
+- **Still open:** MCP SDK transport with pinned protocol revision, real handlers (each needs its service), auth/approval-token verification for execute, deadline-bound job tools, injection/forged-approval/replay/quota tests.
+- DES retried once more: no response; mapping still unapproved.
+
 ## 2026-12-10 F05 persistence/API deliberately NOT started; branch re-verified
 
 - DES retry: connect timeout this time (was 502 earlier); still no pull, F08 mapping unapproved.
