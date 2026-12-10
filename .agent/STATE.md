@@ -2,7 +2,7 @@
 
 ## 2026-12-10 P08 batch 2: durable approval ledger, preference API, turn orchestrator
 
-- `CD-P08-06b` v027 `fm.approval_consumed` + `infrastructure/nonce_ledger.py` (`DbNonceLedger`): single use across workers, fail closed. `ActorRole` now lives in `intelligence/roles.py` (graph/preferences re-exports it). Open: approval endpoint, key service, purge scheduler.
+- `CD-P08-06b` v027 `fm.approval_consumed` + `infrastructure/nonce_ledger.py` (`DbNonceLedger`): single use across workers, fail closed. `ActorRole` now lives in `intelligence/roles.py` (graph/preferences re-exports it). Open: approval endpoint, key service, purge scheduler. When the endpoint is built, the nonce consume and the action it authorizes MUST commit in one transaction (consume runs uncommitted in the caller's transaction, so separate commits would let a rolled-back nonce be replayed).
 - `CD-P08-03f` v028 + `api/v1/preferences.py`: opt-in `personalization` consent (field `preferences`, added to identity SCOPES/Purpose/FieldName); revoke stops writes and hides prefs from context at once, no deletion; DB-clock retention purge (tombstone first). Open: purge scheduler, reviewers unsupported, revoke-vs-write race untested. OpenAPI snapshot and pinned path list updated.
 - `CD-P08-04b` `graph/orchestrator.py`: framework-free A00-A15 runner; A00, A01, A11, A14, A15 and explain are real, the rest are ports with refusing defaults. Open: handlers, durable journal, number words in prose, native-speaker templates.
 - Gates: lint+mypy clean, 1710 unit, 68 DB/integration, identity drill ok.

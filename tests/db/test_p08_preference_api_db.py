@@ -557,7 +557,7 @@ async def _grant_through_endpoint(api: Api, w: World) -> None:
     consents = "/api/v1/consents"
     # The scope is exact: personalization covers the `preferences` field and nothing else.
     wrong = await api.client.post(consents, headers=api.who["b"], json=body(["area"]))
-    assert wrong.status_code >= 400, wrong.text
+    assert wrong.status_code == 422 and wrong.json()["error"]["code"] == "INVALID_SCOPE"
     assert (await api.get("b", farm)).json()["consent_active"] is False
     granted = await api.client.post(consents, headers=api.who["b"], json=body(["preferences"]))
     assert granted.status_code == 201, granted.text
