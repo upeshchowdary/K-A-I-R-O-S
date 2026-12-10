@@ -45,8 +45,8 @@ from enum import StrEnum
 from typing import Protocol
 
 from farmmargin.domain.execution import ActionEvent, ActionState, current_state
-from farmmargin.intelligence.graph.preferences import ActorRole
 from farmmargin.intelligence.mcp.registry import ID_RE
+from farmmargin.intelligence.roles import ActorRole
 
 EXECUTE_SCOPE = "execute"
 MAX_TOKEN_BYTES = 2048

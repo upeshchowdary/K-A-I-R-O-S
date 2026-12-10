@@ -14,10 +14,18 @@ events as append-only typed rows and calls the core inside the same transaction:
 - `erase` asks the core for the tombstones, then calls the one definer function that records them
   and deletes the events. The ids stay on record for good, so a replay cannot bring them back.
 
-CONSENT: no consent purpose named "personalization" exists in `fm.consents`, so this module does
-not look one up. The caller resolves the decision and passes it as a typed `ConsentDecision`, as
-the core requires. The market catalog is the caller's too (`known_market_ids`); it is required, so
-the mandi check cannot be skipped by leaving it out.
+CONSENT: the purpose is `personalization` (fields `preferences`, version 1) in `fm.consents`.
+`consent_decision` resolves the typed `ConsentDecision` the core requires from a fresh database
+check (migration 028): never cached, so revoking the consent stops new writes and hides every
+stored preference on the very next call. A farmer session passes `lock=True`, which holds a share
+lock on the consent row until the transaction ends, so a revoke waits for an in-flight write and
+every later write is refused. A revoke deletes nothing; `erase` is the separate farmer action. The
+market catalog is the caller's (`known_market_ids`); it is required, so the mandi check cannot be
+skipped by leaving it out.
+
+PURGE: `purge_expired` calls the definer function of migration 028, which removes events past
+retention (tombstone first) without changing what `fold` returns. It takes the retention from
+the core's constants, so the numbers live in one place.
 
 Time: appends and reads use the database clock unless a read passes its own aware `now`; a caller
 clock never decides what an append may be dated. Errors carry a short code only, never an id or a
@@ -39,6 +47,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from farmmargin.intelligence.graph.preferences import (
     CLOCK_SKEW,
     MAX_EVENTS,
+    PERSONALIZATION_PURPOSE,
+    RETENTION_DEFAULT,
+    RETENTION_OBSERVED,
     Actor,
     ActorRole,
     ConsentDecision,
@@ -56,6 +67,7 @@ from farmmargin.intelligence.graph.preferences import (
     fold,
     has_consent,
     read_for_context,
+    retention_for,
 )
 from farmmargin.intelligence.graph.preferences import (
     erase as core_erase,
@@ -74,6 +86,7 @@ _CODES = {
     "FM012": "ERASED_EVENT",
     "FM013": "CONFIRM_MISMATCH",
     "FM021": "ERASE_MISMATCH",
+    "FM022": "PURGE_SCOPE",
 }
 
 
@@ -401,15 +414,134 @@ async def erase(db: AsyncSession, tenant: UUID, farm: UUID) -> tuple[Tombstone, 
         raise store_error(e) from None
 
 
+async def db_now(db: AsyncSession) -> datetime:
+    """The database clock: the one time source for stamping events, reads and the purge."""
+    try:
+        return await _clock(db)
+    except DBAPIError as e:
+        raise store_error(e) from None
+
+
+async def consent_decision(
+    db: AsyncSession, tenant: UUID, farm: UUID, *, lock: bool = False
+) -> ConsentDecision:
+    """The farm's `personalization` consent as the core's typed decision, read fresh.
+
+    `lock=False` uses the owner-run lookup of migration 028, so any role of the tenant (the context
+    builder) sees the farm's decision. `lock=True` is for the farmer's own session before a write:
+    it reads the consent rows under a share lock held to the end of the transaction. Under the
+    owner-only row security a session that is not the farm's owner sees no row there, so it is
+    refused (fail closed), never granted.
+    """
+    _tenant(tenant)
+    _farm(farm)
+    try:
+        if lock:
+            rows = await db.execute(
+                text("""SELECT true FROM fm.consents WHERE farm_id=:f AND purpose=:p AND version=1
+                AND revoked_at IS NULL AND expires_at>clock_timestamp()
+                AND fields @> ARRAY['preferences'] FOR SHARE"""),
+                {"f": farm, "p": PERSONALIZATION_PURPOSE},
+            )
+            granted = rows.first() is not None
+        else:
+            granted = (
+                await db.scalar(text("SELECT fm.personalization_consent_active(:f)"), {"f": farm})
+            ) is True
+    except DBAPIError as e:
+        raise store_error(e) from None
+    return ConsentDecision(str(tenant), str(farm), PERSONALIZATION_PURPOSE, granted)
+
+
+async def get_event(
+    db: AsyncSession, tenant: UUID, farm: UUID, event_id: str
+) -> PreferenceEvent | None:
+    """One stored event of this farm by id (an idempotent retry reuses its stamped time)."""
+    _tenant(tenant)
+    _farm(farm)
+    try:
+        row = (
+            await db.execute(
+                text(f"""SELECT {_COLUMNS} FROM fm.farm_preference_events
+                WHERE tenant_id=:t AND farm_id=:f AND event_id=:e"""),
+                {"t": tenant, "f": farm, "e": event_id},
+            )
+        ).first()
+    except DBAPIError as e:
+        raise store_error(e) from None
+    return None if row is None else row_to_event(dict(row._mapping))
+
+
+async def pending_proposals(
+    db: AsyncSession,
+    tenant: UUID,
+    farm: UUID,
+    consent: ConsentDecision,
+    now: datetime | None = None,
+) -> tuple[PreferenceEvent, ...]:
+    """Proposals still waiting for the farmer: per key the latest PROPOSED event that no later
+    event of the key (confirmation or revoke) follows, and that is within its retention.
+    Empty without consent. Sorted by key."""
+    _tenant(tenant)
+    _farm(farm)
+    if not isinstance(consent, ConsentDecision):
+        raise PreferenceError("BAD_consent")
+    try:
+        at = _now(now, await _clock(db))
+        if not has_consent(consent, str(tenant), str(farm)):
+            return ()
+        history = await _history(db, tenant, farm)
+        erased = await _erased_ids(db, tenant, farm)
+    except DBAPIError as e:
+        raise store_error(e) from None
+    fold(history, at, tenant_id=str(tenant), farm_id=str(farm), erased_ids=erased)  # integrity
+    live = [e for e in history if e.event_id not in erased]
+    out: list[PreferenceEvent] = []
+    for key in PreferenceKey:
+        mine = sorted((e for e in live if e.key is key), key=lambda e: e.order)
+        if not mine or mine[-1].kind is not Kind.PROPOSED:
+            continue
+        last = mine[-1]
+        if last.source is not None and last.at + retention_for(last.source) > at:
+            out.append(last)
+    return tuple(out)
+
+
+async def purge_expired(db: AsyncSession, tenant: UUID, farm: UUID) -> int:
+    """Remove the farm's preference events past retention; returns how many.
+
+    The database decides by its own clock, tombstones first, and never changes what `fold` returns
+    (see migration 028). Safe to repeat; needs no consent (it only removes data).
+    """
+    _tenant(tenant)
+    _farm(farm)
+    try:
+        async with db.begin_nested():
+            deleted = await db.scalar(
+                text("SELECT fm.purge_expired_farm_preferences(:f,:d,:o)"),
+                {"f": farm, "d": RETENTION_DEFAULT, "o": RETENTION_OBSERVED},
+            )
+    except DBAPIError as e:
+        raise store_error(e) from None
+    if not isinstance(deleted, int):
+        raise PreferenceStoreError("DB_ERROR")
+    return deleted
+
+
 __all__ = [
     "AppendStatus",
     "PreferenceStoreError",
     "append",
+    "consent_decision",
+    "db_now",
     "erase",
     "event_farm",
     "event_params",
+    "get_event",
     "load",
     "load_for_context",
+    "pending_proposals",
+    "purge_expired",
     "row_to_event",
     "store_error",
     "tombstones_for",

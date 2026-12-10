@@ -46,6 +46,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, timezone
 from enum import StrEnum
 
+from farmmargin.intelligence.roles import ActorRole as ActorRole  # re-export: the old import path
+
 IST = timezone(timedelta(hours=5, minutes=30), "IST")  # India has no DST
 CLOCK_SKEW = timedelta(minutes=5)
 RETENTION_DEFAULT = timedelta(days=365)
@@ -99,14 +101,6 @@ class Source(StrEnum):
     FARMER_STATED = "FARMER_STATED"
     OBSERVED = "OBSERVED"
     IMPORTED = "IMPORTED"
-
-
-class ActorRole(StrEnum):
-    FARMER = "FARMER"  # the farm owner or a member the farm has given preference rights
-    REVIEWER = "REVIEWER"  # staff reviewer
-    SYSTEM = "SYSTEM"  # server job, observation, consent cascade
-    MEMBER = "MEMBER"  # someone else using the device or farm (family, worker): no rights
-    MODEL = "MODEL"  # an LLM: may never write a preference event
 
 
 @dataclass(frozen=True)

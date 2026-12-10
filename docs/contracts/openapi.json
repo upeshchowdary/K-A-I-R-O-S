@@ -348,6 +348,322 @@
         }
       }
     },
+    "/api/v1/farms/{farm_id}/preferences": {
+      "get": {
+        "tags": [
+          "preferences"
+        ],
+        "summary": "List Preferences",
+        "operationId": "list_preferences_api_v1_farms__farm_id__preferences_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "preferences"
+        ],
+        "summary": "Erase",
+        "description": "Erase every stored preference event of the farm. Needs no consent; ids stay on record.",
+        "operationId": "erase_api_v1_farms__farm_id__preferences_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farm_id}/preferences/{key}/proposals": {
+      "post": {
+        "tags": [
+          "preferences"
+        ],
+        "summary": "Propose",
+        "description": "The farmer states a value. It is only a proposal until the farmer confirms it.",
+        "operationId": "propose_api_v1_farms__farm_id__preferences__key__proposals_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PreferenceKey"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValueIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenceEventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farm_id}/preferences/{key}/confirmations": {
+      "post": {
+        "tags": [
+          "preferences"
+        ],
+        "summary": "Confirm",
+        "description": "The farmer confirms a stored proposal; key and value come from the proposal, not the body.",
+        "operationId": "confirm_api_v1_farms__farm_id__preferences__key__confirmations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PreferenceKey"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenceEventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farm_id}/preferences/{key}/revocations": {
+      "post": {
+        "tags": [
+          "preferences"
+        ],
+        "summary": "Revoke",
+        "description": "Stop using the key's value. Needs no consent: a farmer can always withdraw.",
+        "operationId": "revoke_api_v1_farms__farm_id__preferences__key__revocations_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PreferenceKey"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenceEventOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -4276,6 +4592,21 @@
         ],
         "title": "ComparisonRecord"
       },
+      "ConfirmIn": {
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$",
+            "title": "Proposal Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "proposal_id"
+        ],
+        "title": "ConfirmIn"
+      },
       "ConfirmationBody": {
         "properties": {
           "changes": {
@@ -4309,7 +4640,8 @@
               "margin_analysis",
               "price_benchmark",
               "scheme_eligibility",
-              "farm_media"
+              "farm_media",
+              "personalization"
             ],
             "title": "Purpose"
           },
@@ -4323,7 +4655,8 @@
                 "sales",
                 "prices",
                 "eligibility_facts",
-                "photos"
+                "photos",
+                "preferences"
               ]
             },
             "type": "array",
@@ -4949,6 +5282,25 @@
           "version"
         ],
         "title": "EntryKey"
+      },
+      "ErasedOut": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "erased_events": {
+            "type": "integer",
+            "title": "Erased Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "farm_id",
+          "erased_events"
+        ],
+        "title": "ErasedOut"
       },
       "ErrorBody": {
         "properties": {
@@ -5832,6 +6184,15 @@
           "result_ref"
         ],
         "title": "Job"
+      },
+      "Kind": {
+        "type": "string",
+        "enum": [
+          "PROPOSED",
+          "CONFIRMED",
+          "REVOKED"
+        ],
+        "title": "Kind"
       },
       "LabelCheck": {
         "properties": {
@@ -7060,6 +7421,53 @@
         ],
         "title": "ParsedDocument"
       },
+      "PendingOut": {
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "title": "Proposal Id"
+          },
+          "key": {
+            "$ref": "#/components/schemas/PreferenceKey"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "title": "Value"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "proposed_at": {
+            "type": "string",
+            "title": "Proposed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposal_id",
+          "key",
+          "value",
+          "source",
+          "proposed_at"
+        ],
+        "title": "PendingOut"
+      },
       "PersonalScheduleItem": {
         "properties": {
           "activity": {
@@ -7636,6 +8044,132 @@
         ],
         "title": "PostedEntry",
         "description": "An active-or-corrected ledger posting; immutable once projected."
+      },
+      "PreferenceEventOut": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "key": {
+            "$ref": "#/components/schemas/PreferenceKey"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "recorded_at": {
+            "type": "string",
+            "title": "Recorded At"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "key",
+          "kind",
+          "recorded_at",
+          "created"
+        ],
+        "title": "PreferenceEventOut"
+      },
+      "PreferenceKey": {
+        "type": "string",
+        "enum": [
+          "response_language",
+          "area_unit",
+          "weight_unit",
+          "channel",
+          "notification_quiet_hours",
+          "preferred_mandi_ids",
+          "explain_level"
+        ],
+        "title": "PreferenceKey"
+      },
+      "PreferenceOut": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/PreferenceKey"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "title": "Value"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "title": "Confirmed At"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "source",
+          "confirmed_at",
+          "expires_at"
+        ],
+        "title": "PreferenceOut"
+      },
+      "PreferencesOut": {
+        "properties": {
+          "farm_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Farm Id"
+          },
+          "consent_active": {
+            "type": "boolean",
+            "title": "Consent Active"
+          },
+          "preferences": {
+            "items": {
+              "$ref": "#/components/schemas/PreferenceOut"
+            },
+            "type": "array",
+            "title": "Preferences"
+          },
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/PendingOut"
+            },
+            "type": "array",
+            "title": "Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "farm_id",
+          "consent_active",
+          "preferences",
+          "pending"
+        ],
+        "title": "PreferencesOut"
       },
       "PreviewEvidence": {
         "properties": {
@@ -11136,6 +11670,15 @@
         "title": "SnapshotOut",
         "description": "Farm records as the system knew them at `as_of`.\n\n`as_of` selects what had been recorded by that instant, not what happened by then: a July bill\nfirst entered in August is absent from a 31 July view. Sections the consent does not cover are\nnull and listed in `withheld`, never shown as empty."
       },
+      "Source": {
+        "type": "string",
+        "enum": [
+          "FARMER_STATED",
+          "OBSERVED",
+          "IMPORTED"
+        ],
+        "title": "Source"
+      },
       "SourceClause": {
         "properties": {
           "url": {
@@ -11774,6 +12317,37 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValueIn": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
+              },
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 1
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "ValueIn",
+        "description": "A typed value: a token or a window as text, or an ordered list of market ids."
       },
       "WaitIn": {
         "properties": {
