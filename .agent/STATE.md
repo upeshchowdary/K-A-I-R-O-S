@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 P08 preferences core and checkpoint store (`CD-P08-03d`, `CD-P08-03e` IN_PROGRESS)
+
+- `graph/preferences.py`: closed registry of 7 typed keys (no free text), PROPOSED -> CONFIRMED (authorized farmer/reviewer, never the model) -> REVOKED event fold, retention 365 d (90 d observed), consent gate, erase tombstones. Store later: append-only, `check_append` in the insert transaction, keep tombstone ids.
+- `infrastructure/checkpoint_store.py` + migration `v025`: AES-256-GCM (key ring from caller, `cryptography` via pyjwt[crypto]), head table for replay/stale protection, newest-row-only load, 24 h expiry, purge/erase. `save` needs state tenant == str(tenant uuid) and refuses checkpoints >5 min ahead of DB clock.
+- **Still open:** wire store + preferences into LangGraph nodes, preferences table/API, retention scheduler, key service.
+- DES retried again (api.data.gov.in timed out); F08 mapping still unapproved.
+
 ## 2026-12-10 P08 transport, shared budgets, F09 bridge (`CD-P08-02b`, `CD-P08-03c` IN_PROGRESS)
 
 - `providers/transport_http.py`: OpenAI-compatible transport (Ollama/llama.cpp); LOCAL entries only on literal loopback/private IPs; missing usage = TRANSIENT (never invented); no retries of its own.
