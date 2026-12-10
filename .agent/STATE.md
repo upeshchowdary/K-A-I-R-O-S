@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-10 F05 persistence/API deliberately NOT started; branch re-verified
+
+- DES retry: connect timeout this time (was 502 earlier); still no pull, F08 mapping unapproved.
+- **Decision: do not build F05 intents/groups storage or endpoints yet.** (1) `fm.farms` has no district or location attribute, so there is no honest coarse cluster key for matching; (2) no real supplier offers or RFQ adapter exist (P10 partner approval), so allocation-preview and rfq-previews would be always-empty placeholders, which AGENTS.md forbids; (3) groups span tenants while all storage is tenant-RLS, and a cross-tenant aggregate path (SECURITY DEFINER, k>=5, active consent only) needs legal review per the F05 release blocker. Building storage first would only add dead surface.
+- **What would unblock it:** a farm district/location attribute (own feature, farmer-declared then verified), a `collective_purchase` consent purpose with a `purchase_intent` field, a product catalog id on intents, and a real offer source. Then: migration v025 (tenant-RLS intents + withdrawal events + k-floored aggregate function), store, endpoints, DB tests.
+- Re-verified at HEAD: lint, mypy, 768 unit tests, check_requirements, 19 DB/integration tests, identity drill all pass.
+
 ## 2026-12-10 Review fixes to F05/F06/F09/P08 cores (advisor review)
 
 - Fixed fail-open and overclaim defects found on review, each with a regression test: A15 policy now passes only on the exact value `PASS` and core checks cannot be waived; F06 promotion needs both roles and two different reviewers, and no causal claim without assessed balance or declared confounders; F09 parses `1,500` / `1,50,000` / `2.5` exactly and never falls through to a later number, parity compares every number and unit; token estimate bounded by utf-8 bytes; F05 has one `dispatch_blockers` gate over the CURRENT offer and intents.
