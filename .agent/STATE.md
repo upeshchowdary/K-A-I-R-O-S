@@ -1,5 +1,11 @@
 # Agent State
 
+## 2026-12-10 F06 causal estimate core built (`CD-P09-04` VERIFIED_LOCAL)
+
+- `domain/causal/estimate.py` (pure, 10 tests, SYNTHETIC data with known truth): post-treatment covariates invalidate the design; withdrawn-consent and other-crop/region rows dropped and counted; <5 farms in an arm = SUPPRESSED with no numbers; <30 = INSUFFICIENT_EVIDENCE (labelled confounded raw difference only); no overlap = NO_OVERLAP; else ATT by exact stratification, farm-clustered bootstrap CI (fixed seed), SMD, ESS, dropped-treated share. Causal claim only if all declared confounders measured, |SMD|<0.1, interval present, little non-overlap; promotion needs an agronomist AND a statistician, and expires.
+- **Still open for F06:** typed evidence graph storage and ingestion, DoWhy refuters / sensitivity to unmeasured confounding / multiple-testing control, query-differencing limits and stable cohorts, runtime applicability matching, E2E-07, endpoints.
+- **Next:** F09 voice/chat core, then P08; F05/F06 persistence + API.
+
 ## 2026-12-10 F05 collective purchase core built (`CD-P09-03` VERIFIED_LOCAL); DES still 502
 
 - Retried the DES pull once: still an empty 502, so no alias table; F08 stays blocked as in the entry below.
