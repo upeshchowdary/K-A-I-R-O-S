@@ -474,3 +474,76 @@ async def test_audit_and_outcome_never_carry_prompt_or_provider_text() -> None:
     )
     assert "ERROR" in [a.code for a in out.attempts]
     assert PII not in repr(req())  # the request holds metadata only
+
+
+# ---- cooldown runs from the failure, not from the call start ------------------------------------
+def _slow_fail(now: list[datetime], secs: float, err: BaseException) -> object:
+    async def step() -> Completion:
+        now[0] = now[0] + timedelta(seconds=secs)  # the provider took this long to answer
+        raise err
+
+    return step
+
+
+async def test_rate_limit_cooldown_starts_when_the_429_arrives() -> None:
+    now = [T0]
+    spy = Spy(_slow_fail(now, 25, ProviderError(ErrKind.RATE_LIMITED, retry_after_s=60)))
+    g = gw(spy, local(), clock=now)
+    await g.complete(req(), "x")  # 429 lands at T0+25, so the limit runs to T0+85
+    now[0] = T0 + timedelta(seconds=25 + 59)
+    out = await g.complete(req(), "x")
+    assert ("BREAKER_OPEN", 1) in out.reasons and len(spy.calls) == 1
+    now[0] = T0 + timedelta(seconds=25 + 61)
+    assert (await g.complete(req(), "x")).status is Status.OK
+
+
+async def test_timeouts_still_open_the_breaker_when_the_call_is_slow() -> None:
+    now = [T0]
+
+    async def hang() -> Completion:
+        now[0] = now[0] + timedelta(seconds=30)  # the clock moves while the call hangs
+        await asyncio.sleep(5)
+        return Completion("late", 1, 1)
+
+    spy = Spy(hang, hang, hang)
+    g = gw(spy, local(deadline_s=0.05), clock=now)
+    for _ in range(3):
+        await g.complete(req(), "x")
+    out = await g.complete(req(), "x")  # a cooldown measured from the call start would be over
+    assert ("BREAKER_OPEN", 1) in out.reasons and len(spy.calls) == 3
+
+
+# ---- unsafe requests: fallback only after a definite refusal ------------------------------------
+@pytest.mark.parametrize(
+    ("err", "falls_back"),
+    [
+        (ProviderError(ErrKind.RATE_LIMITED), True),
+        (ProviderError(ErrKind.AUTH), True),
+        (ProviderError(ErrKind.REJECTED), True),
+        (ProviderError(ErrKind.TRANSIENT), False),
+        (RuntimeError("boom"), False),
+    ],
+)
+async def test_unsafe_request_falls_back_only_after_a_definite_refusal(
+    err: BaseException, falls_back: bool
+) -> None:
+    spy = Spy(err)
+    out = await gw(spy, local(), remote()).complete(req(safe_to_retry=False), "x")
+    assert (len(spy.calls) == 2) is falls_back
+    assert (out.status is Status.OK) is falls_back
+
+
+async def test_unsafe_request_is_not_resent_after_a_timeout() -> None:
+    async def hang() -> Completion:
+        await asyncio.sleep(5)
+        return Completion("late", 1, 1)
+
+    spy = Spy(hang)
+    out = await gw(spy, local(deadline_s=0.05), remote()).complete(req(safe_to_retry=False), "x")
+    assert out.status is Status.UNAVAILABLE and len(spy.calls) == 1
+
+
+async def test_default_repr_of_outcome_hides_model_output() -> None:
+    out = await gw(Spy(Completion(f"echo {PII}", 5, 5)), local()).complete(req(), "x")
+    assert out.completion is not None and PII in out.completion.text
+    assert PII not in repr(out) and PII not in repr(out.audit())

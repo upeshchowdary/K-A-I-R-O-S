@@ -25,6 +25,9 @@ from farmmargin.intelligence.providers.policy import (
     candidates,
 )
 
+# A failure after which the provider certainly did not act on the request, so another model may be
+# tried even when the request is not safe to repeat. A timeout or dropped call is unknown.
+DEFINITE_REFUSAL = frozenset({"RATE_LIMITED", "AUTH", "REJECTED"})
 MAX_CALLS = 3  # one try, one safe retry, one fallback: never more
 BREAKER_THRESHOLD = 3
 BREAKER_COOLDOWN_S = 30.0
@@ -58,7 +61,7 @@ class ProviderError(Exception):
 
 @dataclass(frozen=True)
 class Completion:
-    text: str
+    text: str = field(repr=False)  # model output may echo private data: never in a default repr
     prompt_tokens: int
     output_tokens: int
 
@@ -228,7 +231,6 @@ class Gateway:
     async def _invoke(
         self, e: ModelEntry, r: Request, payload: object, res: _Reservation, timeout_s: float
     ) -> tuple[str, Completion | None, bool]:
-        now = self._now()
         br = self._breakers[e.provider]
         try:
             comp = await asyncio.wait_for(self.transport(e, payload), timeout=timeout_s)
@@ -242,10 +244,12 @@ class Gateway:
             ):
                 raise ProviderError(ErrKind.REJECTED)  # unverifiable response is never returned
         except TimeoutError:
+            now = self._now()
             self._close(res, actual=None, keep=True)
             br.fail(now, BREAKER_COOLDOWN_S, force=False)
             return "TIMEOUT", None, True
         except ProviderError as err:
+            now = self._now()  # after the call: the cooldown runs from the failure
             self._close(res, actual=None, keep=False)
             if err.kind is ErrKind.RATE_LIMITED:
                 wait = BREAKER_COOLDOWN_S if err.retry_after_s is None else err.retry_after_s
@@ -258,6 +262,7 @@ class Gateway:
                 br.release()
             return err.kind.value, None, err.kind is ErrKind.TRANSIENT
         except Exception:  # unknown failure: no text kept, not retried, counts against health
+            now = self._now()
             self._close(res, actual=None, keep=True)
             br.fail(now, BREAKER_COOLDOWN_S, force=False)
             return "ERROR", None, False
@@ -303,6 +308,10 @@ class Gateway:
                     retried = True
                     await self.sleep(min(1.0, 0.2 * (1.0 + self.rng())))
                     continue
+                if not r.safe_to_retry and code not in DEFINITE_REFUSAL:
+                    return Outcome(
+                        Status.UNAVAILABLE, None, None, tuple(attempts), _sorted(reasons), dc
+                    )
                 break
             if calls >= MAX_CALLS:
                 break
