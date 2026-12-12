@@ -4878,7 +4878,8 @@
               "LOADING",
               "COMMISSION",
               "MARKET_FEE",
-              "STORAGE"
+              "STORAGE",
+              "PAYMENT_DELAY"
             ],
             "title": "Kind"
           },
@@ -12470,7 +12471,8 @@
             "enum": [
               "REPORTED_MODAL",
               "BUYER_BID",
-              "FORECAST"
+              "FORECAST",
+              "MSP_PROCUREMENT"
             ],
             "title": "Evidence Kind"
           },

@@ -1,0 +1,17 @@
+# Reviewed agricultural extension referral contacts (diagnose-crop DC-09).
+# NO CONTACT IS ENTERED UNTIL A HUMAN VERIFIES IT against an official directory. The assistant must
+# never invent a name, phone number or office, and must never claim an expert reviewed a case.
+# Official directories found 2026-12-10 (reviewer to verify currency before copying any entry):
+# - ICAR Division of Agricultural Extension (KVK network): https://www.icar.org.in/agricultural-extension-division
+# - KVK Telephone Directory 2024 (ICAR / ATARI Bengaluru): https://ataribengaluru.icar.gov.in/KVK.html
+# Entry template:
+#  - contact_id: kvk-<district>
+#    kind: KVK | STATE_AGRICULTURE_OFFICE | VILLAGE_EXTENSION_CENTRE
+#    name: <office name as published>
+#    geography: IN-AP | IN-AP.<district-id>
+#    phone: <as published>
+#    source_url: <official directory URL>
+#    verified_on: YYYY-MM-DD
+#    reviewed_by: <human reviewer id>
+schema_version: "1"
+contacts: []

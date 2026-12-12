@@ -1,0 +1,24 @@
+# Regulated input price rules (verify-input). NO PRICE IS ENTERED UNTIL A HUMAN REVIEWS THE
+# CURRENT OFFICIAL NOTICE: a rule needs review: REVIEWED and reviewed_by, plus its source_url.
+# Official sources found 2026-12-10 (to be re-checked by the reviewer, not trusted from here):
+# - Urea statutory MRP per 45 kg bag, exclusive of neem-coating charges and taxes, notified under
+#   the Urea Subsidy Scheme (Dept of Fertilizers):
+#   https://pib.gov.in/PressReleasePage.aspx?PRID=2080027
+#   https://eparlib.sansad.in/bitstream/123456789/2987368/1/AU4185_wZJPSe.pdf (Lok Sabha answer)
+# - 45 kg bag replaced 50 kg by notification dated 4 Sep 2017 (same Lok Sabha answers).
+# - P&K fertilisers (DAP, MOP, NPK) are decontrolled under NBS: the printed pack MRP is the ceiling.
+# Template (do not uncomment without review):
+#  - rule_id: urea-45kg-national
+#    product_kind: urea
+#    regime: STATUTORY_MRP
+#    pack_net_kg: "45"
+#    ceiling_paise: <from the current official notice>
+#    excludes: [NEEM_COATING, GST, STATE_LEVY]
+#    geography: IN
+#    effective_from: <date of the notice>
+#    source_url: <official notice URL>
+#    review: REVIEWED
+#    reviewed_by: <human reviewer id>
+schema_version: "1"
+printed_mrp_kinds: [dap, mop, npk_complex, ssp]
+rules: []

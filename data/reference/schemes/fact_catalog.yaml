@@ -1,7 +1,7 @@
 # F11 whitelisted eligibility facts. Rules may reference ONLY these names.
 # sensitive: asked only when decisive, never collected by default (no Aadhaar/bank data).
 # No scheme criteria live here; reviewed rule versions are separate, source-hashed and published by a reviewer.
-version: "2026-12-08.1"
+version: "2026-12-10.1"
 facts:
   state_code:
     kind: TEXT
@@ -42,3 +42,16 @@ facts:
     kind: DECIMAL
     sensitive: true
     labels: {en: "Annual household income (INR)", te: "వార్షిక కుటుంబ ఆదాయం (రూ.)", hi: "वार्षिक पारिवारिक आय (रु.)"}
+  # Tenure and cultivation rights (added 2026-12-10). Many schemes and MSP procurement differ for
+  # owners and tenants; a missing value is UNKNOWN, never "owner". Document types are state-scoped
+  # codes (e.g. "IN-AP:CCRC"), so other states add their own without schema change. English-only
+  # labels until native-language review (te/hi deferred by the owner).
+  land_tenure:
+    kind: TEXT
+    labels: {en: "Land tenure (OWNER, TENANT, SHARECROPPER, MIXED)"}
+  holds_cultivation_rights_document:
+    kind: BOOL
+    labels: {en: "Holds a government-issued cultivation rights document for this land"}
+  cultivation_rights_document_type:
+    kind: TEXT
+    labels: {en: "Cultivation rights document type (state-scoped code)"}

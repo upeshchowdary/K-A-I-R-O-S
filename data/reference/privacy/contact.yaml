@@ -1,0 +1,6 @@
+# Organisational privacy contact for deletion, access and dispute requests (consent-scope CS-09).
+# PENDING until the owner supplies a real contact. While pending, the assistant says no named
+# privacy contact exists yet and hands the request to human review; it never invents one.
+schema_version: "1"
+status: PENDING
+contact: null
