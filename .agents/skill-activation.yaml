@@ -1,0 +1,4 @@
+# Runtime activation (owner-controlled). A listed skill is used only if it ALSO has a current,
+# valid human approval and its service is ready. Listing an unapproved skill activates nothing.
+schema_version: "1"
+enabled: []

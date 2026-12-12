@@ -1,0 +1,813 @@
+# Skill invariant -> test traceability (single source). Every [ID] in a SKILL.md Invariants
+# section maps here. `blocked` = enforcement does not exist yet; a blocked safety-critical
+# invariant prevents approval of its skill. Changing an entry makes that skill's approval stale.
+schema_version: '1'
+skills:
+  route-intent:
+    prefix: RI
+    requires: &id001
+    - tool-budget
+    - consent-scope
+    invariants:
+      RI-01:
+        tests:
+        - tests/unit/test_p08_context_builder.py::test_call_guard_and_router
+        - tests/unit/test_p08_orchestrator.py::test_typed_intent_goes_to_its_service_with_no_model_call
+      RI-02:
+        tests:
+        - tests/unit/test_p08_orchestrator.py::test_typo_and_out_of_menu_answers_ask_instead_of_guessing
+      RI-03:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_registry_has_no_identity_or_approval_arguments_and_writes_are_hidden
+        - tests/unit/test_f09_conversation.py::test_t01_farm_scope_ambiguity_and_tenant_isolation
+      RI-04:
+        tests:
+        - tests/unit/test_p08_agent_state.py::test_same_revision_different_value_escalates_and_keeps_the_old_value
+        - tests/unit/test_p08_orchestrator.py::test_conflicting_verified_facts_escalate
+      RI-05:
+        tests:
+        - tests/unit/test_f09_conversation.py::test_t03_embedded_instruction_cannot_change_route
+        - tests/unit/test_p08_orchestrator.py::test_instructions_in_tool_output_are_recorded_and_change_nothing
+      RI-06:
+        tests:
+        - tests/unit/test_f09_conversation.py::test_t02_one_bag_is_not_a_weight
+      RI-07:
+        tests:
+        - tests/unit/test_p08_context_builder.py::test_a15_policy_fails_closed
+      RI-08:
+        tests:
+        - tests/unit/test_p08_usage_bridge.py::test_personal_restricted_or_unlabelled_never_reach_a_remote_model
+      RI-09:
+        tests:
+        - tests/unit/test_skill_gate_orchestrator.py::test_no_classification_without_route_intent_and_no_model_call
+      RI-10:
+        tests:
+        - tests/unit/test_p08_preferences.py::test_model_can_never_write_any_event
+      RI-11:
+        status: blocked
+        blocked_reason: No reviewed emergency-phrase list or fixed emergency message exists yet (te/hi phrases need native review).
+      RI-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+      RI-91:
+        tests: &id002
+        - tests/unit/test_p08_mcp_facade.py::test_arguments_are_exactly_typed_and_values_never_echoed
+        - tests/unit/test_p08_mcp_facade.py::test_expired_result_is_stale_with_no_data_and_oversize_is_refused_not_cut
+  twin-update:
+    prefix: TU
+    requires: *id001
+    invariants:
+      TU-01:
+        tests:
+        - tests/unit/test_farm_twin.py::test_f01_t02_acre_conversion_invalid_polygon_and_pinned_season_geometry
+      TU-02:
+        tests:
+        - tests/unit/test_farm_twin.py::test_f01_t01_idempotency_conflict_concurrency_and_reversal
+        - tests/unit/test_farm_twin.py::test_f01_duplicate_event_id_and_idempotency_covers_all_content
+      TU-03:
+        tests:
+        - tests/unit/test_farm_twin.py::test_f01_t03_soil_precedence_as_of_exclusion_and_replay_hash_parity
+      TU-04:
+        tests:
+        - tests/unit/test_farm_twin.py::test_f01_station_weather_is_not_a_field_measurement
+      TU-05:
+        tests:
+        - tests/unit/test_farm_twin.py::test_f01_t05_t06_staleness_tenant_isolation_sync_conflict_and_consent_revocation
+      TU-06:
+        tests:
+        - tests/unit/test_farm_twin.py::test_f01_structural_edit_requires_expected_revision
+      TU-07:
+        tests:
+        - tests/unit/test_farm_restore.py::test_restore_fails_closed_on_gap_reorder_or_tamper
+      TU-08:
+        tests:
+        - tests/unit/test_p08_agent_state.py::test_same_revision_different_value_escalates_and_keeps_the_old_value
+        - tests/unit/test_p08_context_builder.py::test_missing_and_conflicting_facts_never_guessed
+      TU-09:
+        tests:
+        - tests/unit/test_real_world_ledger.py::test_ap_land_units_are_exact
+        - tests/unit/test_real_world_ledger.py::test_dates_are_india_calendar_days_and_never_future
+      TU-10:
+        tests:
+        - tests/unit/test_f09_conversation.py::test_t02_fifteen_vs_fifty_must_be_confirmed_and_never_commits
+        - tests/unit/test_f09_conversation.py::test_t02_negation_and_tense
+      TU-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+      TU-91:
+        tests: *id002
+  diagnose-crop:
+    prefix: DC
+    requires:
+    - tool-budget
+    - consent-scope
+    - evidence-validation
+    safety_data:
+    - data/reference/extension/contacts.yaml
+    invariants:
+      DC-01:
+        tests:
+        - tests/unit/test_f09_conversation.py::test_t03_image_routing
+        - tests/unit/test_media_gate.py::test_format_comes_from_magic_bytes_only
+      DC-02:
+        tests:
+        - tests/unit/test_crop_schedule.py::test_repository_profiles_are_not_approved_so_the_schedule_is_unknown
+        - tests/unit/test_crop_profiles.py::test_missing_unapproved_and_cross_region_fail_closed
+      DC-03:
+        tests:
+        - tests/unit/test_p08_retrieval_core.py::test_each_filter_excludes_even_when_a_searcher_returned_it
+        - tests/unit/test_p08_retrieval_core.py::test_expiry_day_is_excluded_and_boundaries_use_the_ist_date
+        - tests/unit/test_p08_retrieval_core.py::test_current_versions_catalog_blocks_superseded_and_unverified
+      DC-04:
+        tests:
+        - tests/unit/test_p08_retrieval_core.py::test_abstain_no_eligible_evidence_when_nothing_returned_or_all_ineligible
+        - tests/unit/test_p08_retrieval_core.py::test_abstain_insufficient_for_weak_match_and_min_chunks
+        - tests/unit/test_p08_orchestrator.py::test_no_evidence_means_no_model_call
+      DC-05:
+        tests:
+        - tests/unit/test_p08_orchestrator.py::test_model_cannot_pass_checks_by_claiming_them
+        - tests/unit/test_p08_context_builder.py::test_a15_only_an_exact_pass_passes_and_core_checks_cannot_be_waived
+      DC-06:
+        tests:
+        - tests/unit/test_procurement.py::test_t02_fake_label_text_cannot_override_verified_registration
+        - tests/unit/test_purchase_check.py::test_pesticide_off_label_or_close_to_harvest_is_blocked
+      DC-07:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_shipped_directories_hold_no_unverified_contact
+        - tests/unit/test_skill_domain_improvements.py::test_referral_most_specific_fresh_contact_only
+      DC-08:
+        tests:
+        - tests/unit/test_p08_context_builder.py::test_cache_key_separates_every_dimension_and_blocks_semantic_cache
+      DC-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      DC-91:
+        tests: *id002
+  field-weather:
+    prefix: FW
+    requires: *id001
+    invariants:
+      FW-01:
+        tests:
+        - tests/unit/test_weather_source.py::test_kairos_advisory_expires_and_never_claims_official_govt_warning
+        - tests/unit/test_ecmwf_chirps_openmeteo_gdacs.py::test_gdacs_adapter_and_kairos_advisories_never_official
+      FW-02:
+        tests:
+        - tests/unit/test_weather_source.py::test_rain_accumulates_only_over_complete_ranges
+      FW-03:
+        tests:
+        - tests/unit/test_weather_source.py::test_parse_is_exact_and_fill_becomes_missing
+      FW-04:
+        tests:
+        - tests/unit/test_soil_stats_sat_docs.py::test_satellite_blocks_requester_pays_and_masks_cloudy_ndvi
+      FW-05:
+        tests:
+        - tests/unit/test_m01_forecast.py::test_closure_and_missing_stay_distinct_and_are_never_filled
+      FW-06:
+        tests:
+        - tests/unit/test_farm_twin.py::test_f01_station_weather_is_not_a_field_measurement
+      FW-07:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_expired_result_is_stale_with_no_data_and_oversize_is_refused_not_cut
+      FW-08:
+        tests:
+        - tests/unit/test_ecmwf_chirps_openmeteo_gdacs.py::test_ecmwf_ifs_and_aifs_unit_conversions
+  compare-margin:
+    prefix: CM
+    requires: *id001
+    invariants:
+      CM-01:
+        tests:
+        - tests/unit/test_outcomes_margin.py::test_f07_t01_spec_net_35000_exclusions_and_reversal
+      CM-02:
+        tests:
+        - tests/unit/test_outcomes_margin.py::test_f07_t01_economic_basis_and_area_withheld_when_under_review
+      CM-03:
+        tests:
+        - tests/unit/test_outcomes_margin.py::test_f07_t03_unconfirmed_ocr_draft_never_posts
+      CM-04:
+        tests:
+        - tests/unit/test_real_world_ledger.py::test_credit_bill_paid_in_instalments_counts_cost_once
+        - tests/unit/test_real_world_ledger.py::test_sanctioned_subsidy_counts_only_when_received
+        - tests/unit/test_real_world_ledger.py::test_trader_pays_later_in_parts_and_quantity_stays_known
+      CM-05:
+        tests:
+        - tests/unit/test_real_world_ledger.py::test_typo_amounts_are_refused
+      CM-06:
+        tests:
+        - tests/unit/test_cashflow.py::test_budget_not_recorded_is_not_zero
+        - tests/unit/test_cashflow.py::test_cashflow_empty_season_is_reported_not_zero_filled
+        - tests/unit/test_cashflow.py::test_decision_budget_signals_review_but_never_block
+      CM-07:
+        tests:
+        - tests/unit/test_money_units.py::test_reversal_conserves_paise
+        - tests/unit/test_prediction_log.py::test_f07_t04_outcome_outside_interval_is_logged_without_overwriting_the_prediction
+      CM-08:
+        tests:
+        - tests/unit/test_p08_context_builder.py::test_cache_key_separates_every_dimension_and_blocks_semantic_cache
+        - tests/unit/test_p08_context_builder.py::test_protected_facts_are_carried_byte_for_byte
+      CM-09:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_cash_and_economic_profit_are_separate_and_exact
+        - tests/unit/test_skill_domain_improvements.py::test_farmer_estimates_are_labelled_and_never_cash
+      CM-10:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_missing_applicable_cost_withholds_economic_profit
+        - tests/unit/test_skill_domain_improvements.py::test_tenant_rent_and_credit_interest_cannot_be_waved_away
+        - tests/unit/test_skill_domain_improvements.py::test_unknown_tenure_or_unasked_credit_is_not_assumed_owner_or_debt_free
+      CM-11:
+        status: blocked
+        blocked_reason: Cost coverage (domain/outcomes/cost_coverage.py) is built and tested, but the get_margin service does not call it yet.
+      CM-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      CM-91:
+        tests: *id002
+  harvest-sell:
+    prefix: HS
+    requires: *id001
+    invariants:
+      HS-01:
+        tests:
+        - tests/unit/test_f04_sale_options.py::test_t01_net_proceeds_rank_a_over_b
+        - tests/unit/test_f04_sale_options.py::test_t01_quintal_units_exact
+      HS-02:
+        tests:
+        - tests/unit/test_f04_sale_options.py::test_t02_spoilage_reduces_mass_before_price
+        - tests/unit/test_f04_sale_options.py::test_t02_unknown_spoilage_or_storage_abstains_not_zero
+      HS-03:
+        tests:
+        - tests/unit/test_f04_sale_options.py::test_wait_not_ranked_unless_p10_beats_best_actual
+      HS-04:
+        tests:
+        - tests/unit/test_f04_sale_options.py::test_t03_missing_arrivals_flagged_not_imputed
+        - tests/unit/test_f04_sale_options.py::test_t03_grade_or_variety_mismatch_not_comparable
+      HS-05:
+        tests:
+        - tests/unit/test_f04_sale_options.py::test_t03_evidence_after_decision_time_excluded
+        - tests/unit/test_f04_sale_options.py::test_stale_price_returns_last_observation_not_current
+        - tests/unit/test_m01_forecast.py::test_nothing_published_after_the_issue_time_changes_a_forecast
+        - tests/unit/test_m01_forecast.py::test_support_abstention_and_horizons
+      HS-06:
+        tests:
+        - tests/unit/test_f04_sale_options_api.py::test_client_cannot_inject_evidence
+        - tests/unit/test_f04_sale_options_api.py::test_serving_status_never_labels_baseline_a_champion
+      HS-07:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_mass_cuts_apply_before_price_and_can_flip_the_ranking
+        - tests/unit/test_skill_domain_improvements.py::test_unassessed_realisation_is_flagged_and_unknown_deductions_unrank
+      HS-08:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_delayed_payment_costs_the_farmers_rate_or_stays_unknown
+        - tests/unit/test_real_world_ledger.py::test_trader_pays_later_in_parts_and_quantity_stays_known
+      HS-09:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_msp_procurement_is_ranked_on_net_when_reviewed_and_eligible
+        - tests/unit/test_skill_domain_improvements.py::test_msp_procurement_never_assumed_available
+        - tests/unit/test_skill_domain_improvements.py::test_msp_at_exact_moisture_limit_is_accepted_and_unreviewed_locale_refused
+      HS-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      HS-91:
+        tests: *id002
+  verify-input:
+    prefix: VI
+    requires: *id001
+    safety_data:
+    - data/reference/procurement/regulated_prices.yaml
+    invariants:
+      VI-01:
+        tests:
+        - tests/unit/test_procurement.py::test_t01_delivered_unit_cost_not_pack_price
+        - tests/unit/test_procurement.py::test_t01_taxes_fees_and_discount_enter_the_total
+        - tests/unit/test_procurement.py::test_t01_zero_or_missing_net_content_rejected
+      VI-02:
+        tests:
+        - tests/unit/test_procurement.py::test_t02_fake_label_text_cannot_override_verified_registration
+        - tests/unit/test_procurement.py::test_t03_product_name_similarity_not_enough
+      VI-03:
+        tests:
+        - tests/unit/test_procurement.py::test_t03_withdrawn_or_banned_registration_denies
+        - tests/unit/test_procurement.py::test_t03_expired_registration_and_unknown_registration
+      VI-04:
+        tests:
+        - tests/unit/test_purchase_check.py::test_pesticide_off_label_or_close_to_harvest_is_blocked
+        - tests/unit/test_purchase_check.py::test_urea_at_the_listed_bag_is_checked_but_never_approved_without_a_plan
+      VI-05:
+        tests:
+        - tests/unit/test_purchase_check.py::test_budget_needs_a_quote_and_expense_consent_and_never_blocks
+      VI-06:
+        tests:
+        - tests/unit/test_quotes.py::test_comparison_ranks_only_like_for_like
+        - tests/unit/test_input_plan.py::test_missing_or_doubtful_evidence_is_unknown_never_zero
+      VI-07:
+        tests:
+        - tests/unit/test_ocr_draft.py::test_350_read_as_3500_breaks_line_and_total_checks
+        - tests/unit/test_ocr_draft.py::test_500_g_read_as_500_kg_is_outside_the_catalog_range
+      VI-08:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_shipped_price_table_holds_no_unreviewed_price
+        - tests/unit/test_skill_domain_improvements.py::test_statutory_ceiling_boundary_and_excess
+        - tests/unit/test_skill_domain_improvements.py::test_only_excluded_charges_are_legitimate_extras
+        - tests/unit/test_skill_domain_improvements.py::test_pack_must_be_verified_and_equal_never_prorated
+        - tests/unit/test_skill_domain_improvements.py::test_unreviewed_expired_and_state_specific_rules
+        - tests/unit/test_skill_domain_improvements.py::test_printed_mrp_needs_confirmation_and_market_products_are_not_judged
+      VI-09:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_counterfeit_is_never_declared_and_price_alone_is_only_review
+      VI-10:
+        status: blocked
+        blocked_reason: Regulated-price and counterfeit-risk checks are built and tested, but check_purchase / compare_quotes do not call them yet, and no price rule has been human-reviewed.
+      VI-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      VI-91:
+        tests: *id002
+  compare-scenarios:
+    prefix: SC
+    requires: *id001
+    invariants:
+      SC-01:
+        tests:
+        - tests/unit/test_f02_scenarios.py::test_f02_t01_spec_example_exact_paise_and_cash_timeline
+        - tests/unit/test_f02_scenarios.py::test_acre_to_hectare_is_exact_and_rounding_happens_once
+      SC-02:
+        tests:
+        - tests/unit/test_f02_scenarios.py::test_f02_t02_infeasible_options_shown_but_never_ranked
+      SC-03:
+        tests:
+        - tests/unit/test_f02_scenarios.py::test_unknown_is_never_zero_and_unverified_subsidy_not_counted
+        - tests/unit/test_f02_scenarios.py::test_f02_t04_unknown_cultivar_and_missing_yield_never_fabricated
+      SC-04:
+        tests:
+        - tests/unit/test_f02_scenarios.py::test_f02_t03_seeded_replay_identical_and_seed_matters
+        - tests/unit/test_f02_scenarios.py::test_f02_t04_timeout_is_typed_without_partial_statistics
+      SC-05:
+        tests:
+        - tests/unit/test_f02_scenario_runs.py::test_client_cannot_state_server_evidence
+        - tests/unit/test_f02_scenario_runs.py::test_farmer_assumption_needs_approval
+        - tests/unit/test_f02_scenario_runs.py::test_unconnected_forecast_source_makes_the_option_unsupported
+      SC-06:
+        tests:
+        - tests/unit/test_crop_profiles.py::test_missing_unapproved_and_cross_region_fail_closed
+        - tests/unit/test_fao56.py::test_crop_kc_stages_gdd_and_soil_water_balance
+      SC-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      SC-91:
+        tests: *id002
+  aggregate-rfq:
+    prefix: AR
+    requires: *id001
+    invariants:
+      AR-01:
+        tests:
+        - tests/unit/test_f05_collective.py::test_t01_toy_split_and_withdrawal
+        - tests/unit/test_f05_collective.py::test_apportion_sums_exactly_and_is_deterministic
+        - tests/unit/test_f05_collective.py::test_t02_odd_paise_and_tax_reconcile
+      AR-02:
+        tests:
+        - tests/unit/test_f05_collective.py::test_t02_cap_forces_feasible_alternative_and_matches_brute_force
+        - tests/unit/test_f05_collective.py::test_t02_all_caps_too_low_is_infeasible_with_reason
+        - tests/unit/test_f05_collective.py::test_group_needs_one_common_delivery_date
+      AR-03:
+        tests:
+        - tests/unit/test_f05_collective.py::test_real_offers_only_and_expiry
+        - tests/unit/test_f05_collective.py::test_t04_counteroffer_real_bounded_never_binding
+      AR-04:
+        tests:
+        - tests/unit/test_f05_collective.py::test_non_consenting_expired_and_other_product_are_never_included
+        - tests/unit/test_f05_collective.py::test_t03_supplier_sees_only_aggregate
+      AR-05:
+        tests:
+        - tests/unit/test_f05_collective.py::test_t03_approvals_bind_to_revision_actor_and_expiry
+      AR-06:
+        tests:
+        - tests/unit/test_quotes.py::test_comparison_ranks_only_like_for_like
+        - tests/unit/test_p08_usage_bridge.py::test_personal_restricted_or_unlabelled_never_reach_a_remote_model
+      AR-07:
+        status: blocked
+        blocked_reason: No consent purpose for pooled purchasing exists in the identity/consent service yet.
+      AR-08:
+        status: blocked
+        blocked_reason: No farm district field exists yet; group eligibility cannot be checked by place.
+      AR-09:
+        status: blocked
+        blocked_reason: No verified supplier offer source exists; synthetic offers are never production evidence.
+      AR-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      AR-91:
+        tests: *id002
+  assess-intervention:
+    prefix: AIV
+    requires:
+    - tool-budget
+    - consent-scope
+    - evidence-validation
+    invariants:
+      AIV-01:
+        tests:
+        - tests/unit/test_f06_causal_estimate.py::test_t01_raw_difference_is_confounded_and_adjustment_recovers_truth
+        - tests/unit/test_f06_causal_estimate.py::test_balance_not_assessed_or_no_confounders_is_never_a_causal_claim
+        - tests/unit/test_f06_causal_estimate.py::test_t01_missing_confounder_limits_the_claim
+      AIV-02:
+        tests:
+        - tests/unit/test_f06_causal_estimate.py::test_t02_tiny_cohort_is_suppressed_with_no_numbers
+        - tests/unit/test_f06_causal_estimate.py::test_t02_privacy_floor_is_not_evidence_sufficiency
+        - tests/unit/test_f06_causal_estimate.py::test_t02_no_overlap
+      AIV-03:
+        tests:
+        - tests/unit/test_f06_causal_estimate.py::test_t02_other_crop_withdrawn_consent_and_counts
+      AIV-04:
+        tests:
+        - tests/unit/test_f06_causal_estimate.py::test_t03_post_treatment_covariate_invalidates_design
+      AIV-05:
+        tests:
+        - tests/unit/test_f06_causal_estimate.py::test_t03_promotion_needs_both_reviewers_and_expires
+      AIV-06:
+        tests:
+        - tests/unit/test_f06_causal_estimate.py::test_t03_conflicting_evidence_is_shown_with_tiers_and_fit
+      AIV-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      AIV-91:
+        tests: *id002
+  regional-balance:
+    prefix: RB
+    requires: *id001
+    safety_data:
+    - data/reference/weather/des_crop_statistics.yaml
+    - data/reference/admin/IN-AP-admin-history.yaml
+    invariants:
+      RB-01:
+        tests:
+        - tests/unit/test_f08_harvest_pressure.py::test_production_is_not_arrival_and_demand_stays_unknown
+      RB-02:
+        tests:
+        - tests/unit/test_f08_harvest_pressure.py::test_unknown_inputs_are_never_zero_or_high
+        - tests/unit/test_f08_harvest_pressure.py::test_f08_t02_ratio_reported_but_not_high_until_calibrated
+      RB-03:
+        tests:
+        - tests/unit/test_f08_harvest_pressure.py::test_state_samples_are_the_samplewise_sum_of_districts
+        - tests/unit/test_f08_harvest_pressure.py::test_out_of_window_mass_is_explicit_and_fractions_must_sum_to_one
+      RB-04:
+        tests:
+        - tests/unit/test_f08_stats_mapping.py::test_quarantine_reasons
+        - tests/unit/test_f08_stats_mapping.py::test_spelling_variants_reach_one_territory
+        - tests/unit/test_f08_stats_mapping.py::test_bare_source_year_needs_reviewed_convention
+      RB-05:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_f08_inputs_must_be_recent_resolved_and_market_backed
+      RB-06:
+        status: blocked
+        blocked_reason: 'No current-season area/production source: the only DES resource ends at 2014-15.'
+      RB-07:
+        status: blocked
+        blocked_reason: No consented regional aggregate pipeline exists yet.
+      RB-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      RB-91:
+        tests: *id002
+  check-eligibility:
+    prefix: CE
+    requires: *id001
+    safety_data:
+    - data/reference/schemes/fact_catalog.yaml
+    invariants:
+      CE-01:
+        tests:
+        - tests/unit/test_scheme_eligibility.py::test_f11_t01_kleene_truth_table_on_synthetic_rule
+        - tests/unit/test_scheme_eligibility.py::test_property_kleene_matches_reference_truth_table
+      CE-02:
+        tests:
+        - tests/unit/test_scheme_eligibility.py::test_f11_t01_unusable_facts_are_unknown_never_defaulted
+        - tests/unit/test_skill_domain_improvements.py::test_tenancy_facts_exist_and_missing_tenure_is_unknown_not_owner
+      CE-03:
+        tests:
+        - tests/unit/test_scheme_eligibility.py::test_f11_t02_amendment_as_of_cache_review_gates_and_links
+        - tests/unit/test_scheme_eligibility.py::test_registry_rejects_bad_versions
+        - tests/unit/test_scheme_screening.py::test_scheme_rules_are_published_by_a_second_person_and_checked
+      CE-04:
+        tests:
+        - tests/unit/test_scheme_eligibility.py::test_f11_t02_ask_only_decisive_and_flag_sensitive_facts
+        - tests/unit/test_scheme_screening.py::test_farmer_facts_are_typed_stamped_and_minimal
+      CE-05:
+        tests:
+        - tests/unit/test_scheme_eligibility.py::test_f11_t03_injection_operator_allowlist_and_localized_parity
+      CE-06:
+        tests:
+        - tests/unit/test_scheme_screening.py::test_screening_three_states_region_and_ist_dates
+      CE-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      CE-91:
+        tests: *id002
+  approve-action:
+    prefix: AA
+    requires: *id001
+    invariants:
+      AA-01:
+        tests:
+        - tests/unit/test_action_preview.py::test_preview_states_the_exact_purchase
+        - tests/unit/test_action_preview.py::test_review_results_are_carried_not_hidden
+      AA-02:
+        tests:
+        - tests/unit/test_action_preview.py::test_preview_refused_without_a_current_approvable_quote_check
+        - tests/unit/test_action_preview.py::test_anything_material_changed_is_stale
+        - tests/unit/test_action_preview.py::test_state_is_derived_from_events_and_expiry
+      AA-03:
+        tests:
+        - tests/unit/test_p08_mcp_approval.py::test_tampered_payload_and_signature_denied
+        - tests/unit/test_p08_mcp_approval.py::test_wrong_key_denied
+        - tests/unit/test_p08_mcp_approval.py::test_changed_preview_invalidates_approval
+      AA-04:
+        tests:
+        - tests/unit/test_p08_mcp_approval.py::test_replay_is_denied
+        - tests/unit/test_p08_mcp_approval.py::test_second_token_for_same_preview_is_denied
+        - tests/unit/test_p08_nonce_ledger.py::test_verifier_replay_is_denied_without_the_second_key
+      AA-05:
+        tests:
+        - tests/unit/test_p08_mcp_approval.py::test_non_human_or_unlisted_roles_cannot_approve
+        - tests/unit/test_p08_mcp_approval.py::test_tenant_and_actor_bound_to_caller
+        - tests/unit/test_p08_mcp_approval.py::test_messages_never_echo_token_or_key_material
+      AA-06:
+        tests:
+        - tests/unit/test_p08_orchestrator.py::test_a_write_becomes_an_approval_interrupt_and_nothing_runs
+        - tests/unit/test_p08_orchestrator.py::test_a_write_tool_never_reaches_the_facade
+        - tests/unit/test_p08_orchestrator.py::test_changed_terms_void_the_old_approval_and_ask_again
+        - tests/unit/test_p08_orchestrator.py::test_expired_approval_is_not_a_handoff
+      AA-07:
+        tests:
+        - tests/unit/test_f09_conversation.py::test_t04_offline_drafts_sync_once_and_actions_need_live_approval
+      AA-08:
+        tests:
+        - tests/unit/test_skill_gate_orchestrator.py::test_a_proposal_from_any_specialist_needs_approve_action
+        - tests/unit/test_skill_gate_orchestrator.py::test_no_approval_request_without_approve_action
+      AA-09:
+        safety_critical: false
+        status: blocked
+        blocked_reason: The authenticated approval endpoint and the farmer-facing cancel flow are not built; until then nothing can be approved.
+      AA-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      AA-91:
+        tests: *id002
+  verify-benefit:
+    prefix: VB
+    requires: *id001
+    invariants:
+      VB-01:
+        tests:
+        - tests/unit/test_outcomes_margin.py::test_f07_t02_direct_vs_estimated_savings_no_double_attribution
+      VB-02:
+        tests:
+        - tests/unit/test_outcomes_margin.py::test_f07_t03_duplicates_drafts_refunds_and_incomplete_flags
+        - tests/unit/test_outcomes_margin.py::test_f07_t03_unconfirmed_ocr_draft_never_posts
+        - tests/unit/test_outcomes_margin.py::test_f07_as_of_view_never_counts_a_refund_before_its_original
+      VB-03:
+        tests:
+        - tests/unit/test_outcomes_margin.py::test_property_cash_net_identity_and_exact_reversal
+      VB-04:
+        tests:
+        - tests/unit/test_prediction_log.py::test_f07_t04_outcome_outside_interval_is_logged_without_overwriting_the_prediction
+        - tests/unit/test_prediction_log.py::test_f07_t04_only_like_for_like_and_honest_timing_compare
+      VB-05:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tool_is_disabled_by_default_and_only_a_service_can_use_it_when_enabled
+      VB-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+        - tests/unit/test_skill_gate_orchestrator.py::test_every_specialist_abstains_when_its_skill_is_inactive
+      VB-91:
+        tests: *id002
+  localize-response:
+    prefix: LR
+    requires: *id001
+    invariants:
+      LR-01:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_uncleared_locales_are_blocked_even_when_digits_match
+        - tests/unit/test_skill_gate_orchestrator.py::test_held_localization_returns_verified_english_never_an_unreviewed_language
+        - tests/unit/test_skill_gate_orchestrator.py::test_locale_scope_of_an_approval_is_enforced
+      LR-02:
+        tests:
+        - tests/unit/test_skill_domain_improvements.py::test_parity_failures
+        - tests/unit/test_skill_domain_improvements.py::test_parity_passes_only_exact_digits_and_never_claims_meaning
+      LR-03:
+        tests:
+        - tests/unit/test_p08_orchestrator.py::test_translation_that_changes_a_quantity_falls_back_to_the_source_text
+        - tests/unit/test_p08_orchestrator.py::test_unverifiable_or_missing_translations_are_never_shown_as_verified
+        - tests/unit/test_f09_conversation.py::test_t02_translation_must_keep_negation_numbers_units
+      LR-04:
+        tests:
+        - tests/unit/test_p08_usage_bridge.py::test_personal_restricted_or_unlabelled_never_reach_a_remote_model
+      LR-05:
+        status: blocked
+        blocked_reason: Telugu/Hindi number-word, unit, negation lexicons and approved templates need native-speaker review (deferred by the owner).
+      LR-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+      LR-91:
+        tests: *id002
+  evidence-validation:
+    prefix: EV
+    requires:
+    - tool-budget
+    invariants:
+      EV-01:
+        tests:
+        - tests/unit/test_p08_orchestrator.py::test_model_cannot_pass_checks_by_claiming_them
+        - tests/unit/test_p08_orchestrator.py::test_a_bad_draft_gets_one_corrective_retry_then_a_fixed_fallback
+      EV-02:
+        tests:
+        - tests/unit/test_p08_retrieval_core.py::test_each_filter_excludes_even_when_a_searcher_returned_it
+        - tests/unit/test_p08_retrieval_core.py::test_empty_authority_allowlist_fails_closed
+        - tests/unit/test_p08_retrieval_core.py::test_current_versions_catalog_blocks_superseded_and_unverified
+        - tests/unit/test_p08_retrieval_core.py::test_expiry_day_is_excluded_and_boundaries_use_the_ist_date
+      EV-03:
+        tests:
+        - tests/unit/test_p08_retrieval_core.py::test_condition_group_is_taken_whole_via_companion
+        - tests/unit/test_p08_retrieval_core.py::test_group_with_missing_or_ineligible_sibling_is_dropped_entirely
+        - tests/unit/test_p08_retrieval_core.py::test_selects_at_most_six_within_token_budget_never_cutting_a_chunk
+      EV-04:
+        tests:
+        - tests/unit/test_p08_orchestrator.py::test_no_evidence_means_no_model_call
+        - tests/unit/test_p08_orchestrator.py::test_instruction_text_in_a_document_is_recorded_and_not_sent_to_the_model
+      EV-05:
+        tests:
+        - tests/unit/test_p08_retrieval_core.py::test_own_tenant_chunk_visible_other_tenant_not
+        - tests/unit/test_p08_context_builder.py::test_cross_tenant_farm_and_stale_snapshot_are_refused
+        - tests/unit/test_p08_context_builder.py::test_protected_over_budget_abstains_instead_of_truncating
+      EV-06:
+        tests:
+        - tests/unit/test_p08_orchestrator.py::test_stale_source_downgrades_fresh_even_if_the_port_says_pass
+        - tests/unit/test_p08_retrieval_core.py::test_abstain_stale_only_when_the_only_failure_is_currency
+      EV-07:
+        tests:
+        - tests/unit/test_skill_gate_orchestrator.py::test_no_model_explanation_without_evidence_validation
+      EV-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+      EV-91:
+        tests: *id002
+  tool-budget:
+    prefix: TB
+    invariants:
+      TB-01:
+        tests:
+        - tests/unit/test_p08_context_builder.py::test_call_guard_and_router
+        - tests/unit/test_p08_orchestrator.py::test_tool_call_cap_ends_the_turn_even_if_the_handler_swallows_it
+        - tests/unit/test_p08_orchestrator.py::test_repeated_call_is_stopped_and_is_not_a_silent_success
+      TB-02:
+        tests:
+        - tests/unit/test_p08_usage_bridge.py::test_failed_attempts_count_as_calls_and_retry_then_ok_counts_tokens_once
+        - tests/unit/test_p08_provider_policy.py::test_failed_call_releases_tokens_but_timeout_keeps_them
+      TB-03:
+        tests:
+        - tests/unit/test_p08_provider_policy.py::test_tenant_budget_blocks_then_resets_on_the_indian_day
+        - tests/unit/test_p08_counter_store.py::test_each_day_has_its_own_counters
+      TB-04:
+        tests:
+        - tests/unit/test_p08_context_builder.py::test_protected_over_budget_abstains_instead_of_truncating
+  consent-scope:
+    prefix: CSC
+    safety_data:
+    - data/reference/privacy/contact.yaml
+    invariants:
+      CSC-01:
+        tests:
+        - tests/unit/test_p08_preferences.py::test_consent_gate
+        - tests/unit/test_p08_preferences.py::test_reads_without_consent_return_nothing
+        - tests/unit/test_p08_preferences.py::test_append_needs_consent_except_a_revoke
+      CSC-02:
+        tests:
+        - tests/unit/test_p08_preferences.py::test_revoke_hides_value_and_anyone_but_the_model_can_revoke
+        - tests/unit/test_p08_preferences.py::test_older_revoke_does_not_hide_newer_reconfirmation
+        - tests/unit/test_p08_preferences.py::test_revoke_then_replay_does_not_resurrect
+      CSC-03:
+        tests:
+        - tests/unit/test_p08_preferences.py::test_proposed_alone_is_not_effective
+        - tests/unit/test_p08_preferences.py::test_model_can_never_write_any_event
+        - tests/unit/test_p08_preferences.py::test_only_authorized_farmer_or_reviewer_confirms
+        - tests/unit/test_p08_preferences.py::test_shared_phone_only_the_authorized_actor_decides
+      CSC-04:
+        tests:
+        - tests/unit/test_p08_preferences.py::test_observed_source_expires_after_90_days
+        - tests/unit/test_p08_preferences.py::test_imported_uses_the_default_period
+        - tests/unit/test_p08_preferences.py::test_reconfirmation_renews_retention
+        - tests/unit/test_p08_preferences.py::test_retention_boundary_at_exactly_the_expiry_instant
+      CSC-05:
+        tests:
+        - tests/unit/test_p08_preferences.py::test_mixed_tenants_or_farms_are_refused
+        - tests/unit/test_p08_preferences.py::test_errors_and_reprs_hold_no_ids_or_values
+        - tests/unit/test_p08_context_builder.py::test_revoked_consent_drops_the_fact_and_makes_it_missing
+      CSC-06:
+        tests:
+        - tests/unit/test_p08_orchestrator.py::test_withdrawn_consent_fact_is_not_used_and_active_consent_proceeds
+        - tests/unit/test_f06_causal_estimate.py::test_t02_other_crop_withdrawn_consent_and_counts
+      CSC-07:
+        tests:
+        - tests/unit/test_p08_usage_bridge.py::test_personal_restricted_or_unlabelled_never_reach_a_remote_model
+        - tests/unit/test_p08_usage_bridge.py::test_remote_entry_cannot_even_be_allowlisted_for_personal_data
+        - tests/unit/test_p08_context_builder.py::test_cache_key_separates_every_dimension_and_blocks_semantic_cache
+      CSC-08:
+        status: blocked
+        blocked_reason: The owner has not supplied a real organisational privacy contact (data/reference/privacy/contact.yaml is PENDING).
+      CSC-90:
+        tests:
+        - tests/unit/test_p08_mcp_facade.py::test_write_tools_never_reach_a_model_even_when_enabled
+        - tests/unit/test_p08_mcp_facade.py::test_result_from_another_tenant_is_dropped
+        - tests/unit/test_p08_mcp_facade.py::test_untrusted_text_is_labelled_and_a_handler_cannot_relabel_it
+        - tests/unit/test_p08_skills_core.py::test_write_and_model_hidden_tools_are_refused
+        - tests/unit/test_skill_trust.py::test_tampered_record_fields_break_the_signature
+        - tests/unit/test_skill_trust.py::test_any_content_change_makes_the_approval_stale
+      CSC-91:
+        tests: *id002

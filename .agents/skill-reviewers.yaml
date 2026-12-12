@@ -1,0 +1,6 @@
+# Human reviewers allowed to sign skill approvals (Ed25519 public keys). TRUST ANCHOR.
+# Only the owner adds an entry, using the output of `scripts/skill_approval.py keygen`, and every
+# change to this file must be reviewed by the owner in git: an agent with write access could add
+# its own key here, and this file is the control against that. `kind` must be `human`.
+schema_version: "1"
+reviewers: []

@@ -49,14 +49,14 @@ Load for weather and field-status questions: will it rain, how hot, wind for spr
 8. Station or district data is not a field measurement; say which one you used.
 
 ## Invariants
-- Advisory expires, valid-until exclusive, never official: `tests/unit/test_weather_source.py::test_kairos_advisory_expires_and_never_claims_official_govt_warning` and `tests/unit/test_ecmwf_chirps_openmeteo_gdacs.py::test_gdacs_adapter_and_kairos_advisories_never_official`.
-- Rain total only over complete ranges: `tests/unit/test_weather_source.py::test_rain_accumulates_only_over_complete_ranges`.
-- Fill values become missing, never zero: `tests/unit/test_weather_source.py::test_parse_is_exact_and_fill_becomes_missing`.
-- Cloud-masked index is blank and marked not reported: `tests/unit/test_soil_stats_sat_docs.py::test_satellite_blocks_requester_pays_and_masks_cloudy_ndvi`.
-- Missing price or weather series stays missing, closures differ from missing: `tests/unit/test_m01_forecast.py::test_closure_and_missing_stay_distinct_and_are_never_filled`.
-- Station weather is not a field measurement: `tests/unit/test_farm_twin.py::test_f01_station_weather_is_not_a_field_measurement`.
-- Tool results from another tenant are dropped and expired ones come back stale with no data: `tests/unit/test_p08_mcp_facade.py::test_expired_result_is_stale_with_no_data_and_oversize_is_refused_not_cut`.
-- Unit conversions are exact (IFS, Open-Meteo): `tests/unit/test_ecmwf_chirps_openmeteo_gdacs.py::test_ecmwf_ifs_and_aifs_unit_conversions`.
+- [FW-01] Advisory expires, valid-until exclusive, never official.
+- [FW-02] Rain total only over complete ranges.
+- [FW-03] Fill values become missing, never zero.
+- [FW-04] Cloud-masked index is blank and marked not reported.
+- [FW-05] Missing price or weather series stays missing, closures differ from missing.
+- [FW-06] Station weather is not a field measurement.
+- [FW-07] Tool results from another tenant are dropped and expired ones come back stale with no data.
+- [FW-08] Unit conversions are exact (IFS, Open-Meteo).
 
 ## Abort and escalation
 - No forecast, expired warning, or all-cloud scenes: answer `unknown` and when new data is expected, if known.
