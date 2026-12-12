@@ -4,7 +4,7 @@
  * track driving one persistent canvas (Lenis → GSAP ScrollTrigger → transient store), and the copy as
  * beats: two per chapter, each in its own scroll window clear of the cuts (BEAT_WINDOWS), placed on the
  * frame where the picture leaves room. A bar along the foot of the stage shows the chapters (and jumps to
- * them) and skips the film. Motion is paused or turned off from the header's display settings.
+ * them) and skips the film. The film is stopped with Motion: Off in the header's display settings.
  */
 /* eslint-disable react-hooks/immutability -- the engine store is a transient mutable object by design (no React
    state per frame); GSAP and pointer handlers write into it, the render loop reads it. */
@@ -129,7 +129,9 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
         const fin = b.win.from <= 0 ? 1 : clamp01((st.local - b.win.from) / 0.05);
         const o = on ? fin * clamp01((b.win.to - st.local) / 0.06) : 0;
         n.style.opacity = o.toFixed(3);
-        n.style.visibility = o > 0.01 ? "visible" : "hidden";
+        // faded beats stay in the accessibility tree (headings, descriptions); only a faded call to action
+        // is taken out of reach, so an invisible link can never be tabbed to or clicked
+        n.querySelector("[data-actions]")?.toggleAttribute("inert", o < 0.5);
         n.style.setProperty("--rise", `${((1 - fin) * 18).toFixed(1)}px`);
       });
       const cur = st.transition ? st.transition.from : st.index;
@@ -220,7 +222,7 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
             {beats.map((b, bi) => {
               return (
                 <div key={b.key} ref={(n) => { copyRefs.current[bi] = n; }} className={styles.copy} data-place={b.win.place} lang="en"
-                  style={{ opacity: bi === 0 ? 1 : 0, visibility: bi === 0 ? "visible" : "hidden" }}>
+                  style={{ opacity: bi === 0 ? 1 : 0 }}>
                   <p className={styles.kicker}>{b.kicker}</p>
                   {/* one headline, always in the page: never swapped for an in-scene copy, so it cannot jump on load */}
                   {b.lead
@@ -230,7 +232,7 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
                   {b.proof && <p className={styles.proof}>{b.proof}</p>}
                   {extras?.[b.key]}
                   {bi === 0 && (
-                    <div className={styles.actions}>
+                    <div className={styles.actions} data-actions>
                       <TactileButton variant="light" href="/demo/start">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
                     </div>
                   )}

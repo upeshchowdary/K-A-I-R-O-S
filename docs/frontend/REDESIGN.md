@@ -108,7 +108,7 @@ Owner asks: check what appears while scrolling the overview, keep only relevant 
   - ch02: model agreement and dated warnings;
   - ch03: the run of season decisions.
   - Before this, text was gone for about 2.3 viewports of ch01.
-- Every claim maps to a real route or the live API. The a11y descriptions now match the rice footage (they described guava and tomato) and are read by screen readers.
+- Every claim maps to a real route or the live API. The a11y descriptions now match the rice footage (they described guava and tomato). Faded beats stay in the accessibility tree; only a faded call to action is made inert.
 - Removed from `/`:
   - the "Why KAIROS" statement, which repeated the film;
   - the 3D delta block, which repeated the `/features` hero (captions included) and was a second WebGL context.
@@ -120,7 +120,7 @@ Owner asks: check what appears while scrolling the overview, keep only relevant 
 - Headlines are sized by `min(5.2vw, 9.4vh)` and capped at 17ch, so they fit short screens.
 - Scrims sit only where text sits.
 - The ch01 headline is one DOM heading. The in-scene WebGL copy that replaced it once loaded was removed (`title3d` off), so it no longer jumps from the middle to the top.
-- One bar along the foot: chapter rail on the left (progress fill; click to jump), "Skip the film" on the right. Pause and Motion live in the header's display settings.
+- One bar along the foot: chapter rail on the left (progress fill; click to jump), "Skip the film" on the right. The film is stopped with Motion: Off (or Reduced) in the header's display settings.
 
 **Scroll**
 - Film length: 1050vh → 810vh (`spanVh` 320/230/230, transitions 84/80, end 30). Page at 1707×735: 12,160 → 9,759 px.
@@ -134,4 +134,9 @@ Owner asks: check what appears while scrolling the overview, keep only relevant 
 - Screenshots at 390×844, 1440×900, and no-WebGL with reduced motion.
 - Chrome: skip lands on the list and moves focus there.
 
-**Not done:** a frame-time re-measure after the DPR change. Chrome throttled the background tab to 1 fps, so this needs a foreground run.
+**Measured** (headed Chromium, Intel UHD integrated GPU, 1707×735 at DPR 1.5, 75 wheel notches through the whole film):
+- Frames over 33 ms: 64 of 729 (9%), down from 74 of 348 (21%). Median 4.2 ms, p90 12.7 ms.
+- Resting in ch02 the DPR steps down to 0.75 and holds at ~25 ms a frame, from ~40 ms.
+- A discrete GPU keeps the full DPR.
+- What is left is render cost: DOF samples and rain on an integrated GPU. Scroll tuning will not reduce it further.
+- Axe tree: all 6 beat headings present; the faded call to action is inert. `/preview/story` and `/lab/depth` load with no console errors.
