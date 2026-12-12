@@ -98,3 +98,40 @@ Checked:
 Score (1–5): Brand 4.5, Hierarchy 4.5, Navigation 5, Motion 4.5, Responsive 4.5, Data truth 5, Accessibility 5, Gates 5.
 
 Not done: a Lighthouse or performance trace (`/` runs two WebGL contexts, so profile before any public launch), 3840-wide 100% crops, and deleting the unused old story components.
+
+### Pass 3: overview content, text placement and scroll (2026-12-12)
+Owner asks: check what appears while scrolling the overview, keep only relevant content, place the text properly, scroll less, scroll more smoothly, remove the film's Pause/Motion buttons, and keep the opening title from jumping.
+
+**Content**
+- The film shows two copy beats per chapter (`BEAT_WINDOWS` in `story.ts`; the second beat of each lives in `overview.en.json` → `more`):
+  - ch01: live weather, with a one-line live reading from `/api/weather`;
+  - ch02: model agreement and dated warnings;
+  - ch03: the run of season decisions.
+  - Before this, text was gone for about 2.3 viewports of ch01.
+- Every claim maps to a real route or the live API. The a11y descriptions now match the rice footage (they described guava and tomato) and are read by screen readers.
+- Removed from `/`:
+  - the "Why KAIROS" statement, which repeated the film;
+  - the 3D delta block, which repeated the `/features` hero (captions included) and was a second WebGL context.
+- Replaced with "Seven more decisions": copy-deck chapters 04–10 as one ruled list. Each row opens its workspace page (farm, maps, scenarios, label check, quotes, markets, money).
+
+**Placement**
+- Header: it floats over a full-bleed stage, so there is no black band once it hides.
+- Grid and anchoring: copy shares the content grid's left edge with the sections below. It anchors on the lower third, except ch02, which uses the upper third so it keeps off the hero drop. ch01 is centred on the path.
+- Headlines are sized by `min(5.2vw, 9.4vh)` and capped at 17ch, so they fit short screens.
+- Scrims sit only where text sits.
+- The ch01 headline is one DOM heading. The in-scene WebGL copy that replaced it once loaded was removed (`title3d` off), so it no longer jumps from the middle to the top.
+- One bar along the foot: chapter rail on the left (progress fill; click to jump), "Skip the film" on the right. Pause and Motion live in the header's display settings.
+
+**Scroll**
+- Film length: 1050vh → 810vh (`spanVh` 320/230/230, transitions 84/80, end 30). Page at 1707×735: 12,160 → 9,759 px.
+- Lenis: `lerp 0.075`, `wheelMultiplier 1.3`.
+- Copy fades are frame-driven, with no CSS transition lagging behind.
+- Under sustained slow frames the DPR may step down to 0.75 and recovers afterwards. Measured before this: ch02 ran at ~40 ms a frame at DPR 1.5 on this machine.
+
+**Checked**
+- tsc, eslint (0 errors), vitest 231 (new: beats stay clear of transitions), build, e2e 14/14.
+- axe clean at 1440 and 390, no horizontal overflow.
+- Screenshots at 390×844, 1440×900, and no-WebGL with reduced motion.
+- Chrome: skip lands on the list and moves focus there.
+
+**Not done:** a frame-time re-measure after the DPR change. Chrome throttled the background tab to 1 fps, so this needs a foreground run.

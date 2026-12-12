@@ -1,24 +1,27 @@
 "use client";
 /**
- * /preview/story — ch01–ch03 assembled as the final page will be: the site's public header, one tall
- * scroll track driving one persistent canvas (Lenis → GSAP ScrollTrigger → transient store), chapter copy
- * in the DOM (fades with its chapter; ch01's headline also stands in the 3D scene) and the site footer as
- * a quiet end. Not linked from any navigation.
+ * The overview film (/ and /preview/story): the public header floating over a full-bleed stage, one scroll
+ * track driving one persistent canvas (Lenis → GSAP ScrollTrigger → transient store), and the copy as
+ * beats: two per chapter, each in its own scroll window clear of the cuts (BEAT_WINDOWS), placed on the
+ * frame where the picture leaves room. A bar along the foot of the stage shows the chapters (and jumps to
+ * them) and skips the film. Motion is paused or turned off from the header's display settings.
  */
 /* eslint-disable react-hooks/immutability -- the engine store is a transient mutable object by design (no React
    state per frame); GSAP and pointer handlers write into it, the render loop reads it. */
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, fmt } from "@/lib/i18n";
+import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { useDemo } from "@/lib/store";
 import { useMotion } from "@/components/layout/Prefs";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { StoryFooter } from "@/components/story/StoryFooter";
 import { createEngineStore, type EngineState } from "./store";
-import { STORY_CHAPTERS, storyAt, storyLayout } from "./story";
+import { BEAT_WINDOWS, STORY_CHAPTERS, storyAt, storyLayout, type BeatWindow } from "./story";
 import { resolveTier, tierSettings, clampTier, type Tier } from "./tiers";
 import { detectTier } from "./detectTier";
 import type { StoryChapter } from "./StoryStage";
@@ -28,7 +31,11 @@ import "@/styles/story.css";
 const StoryStage = dynamic(() => import("./StoryStage"), { ssr: false });
 gsap.registerPlugin(ScrollTrigger);
 
-export interface ChapterCopy { id: string; kicker: string; headline: string; support?: string; fNumber?: number; cropX?: number; poster: string | null }
+export interface BeatCopy { kicker: string; headline: string; support?: string; proof?: string }
+export interface ChapterCopy extends BeatCopy { id: string; a11y?: string; more?: BeatCopy; fNumber?: number; cropX?: number; poster: string | null }
+interface Beat extends BeatCopy { key: string; ci: number; lead: boolean; a11y?: string; win: BeatWindow }
+const FALLBACK_WINDOW: BeatWindow = { from: 0, to: 0.8, place: "bottom" };
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 declare global {
   interface Window { __depthStory?: { state: EngineState; seek: (p: number) => void; tier: number } }
@@ -40,28 +47,38 @@ function webgl2(): boolean {
   try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
 }
 
-export default function StoryPreview({ copy, after, footer }: { copy: ChapterCopy[]; after?: React.ReactNode; footer?: React.ReactNode }) {
+export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
+  copy: ChapterCopy[]; after?: ReactNode; footer?: ReactNode;
+  /** extra content under a beat, keyed by beat key (`ch01b` = ch01's second beat) */
+  extras?: Record<string, ReactNode>;
+  /** id of the section after the film, for "Skip the film" */
+  skipTo?: string;
+}) {
   const { d } = useI18n();
   const motion = useMotion();
-  const setPref = useDemo((s) => s.set);
   const quality = useDemo((s) => s.quality);
   const store = useMemo(() => createEngineStore(), []);
   const track = useRef<HTMLDivElement>(null);
   const copyRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const railRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const lenisRef = useRef<Lenis | null>(null);
   const hasGL = useSyncExternalStore(noop, webgl2, () => false);
   const [detected, setDetected] = useState<{ tier: Tier; mobile: boolean } | null>(null);
   const forcedTier = useSyncExternalStore(noop, () => new URLSearchParams(location.search).get("tier"), () => null);
-  const [playing, setPlaying] = useState(true);
   const [activePoster, setActivePoster] = useState(() => copy[0]?.poster ?? null);
   const [activeChapterId, setActiveChapterId] = useState(() => STORY_CHAPTERS[0]?.id ?? "ch01");
-  const ready = useSyncExternalStore(store.subscribe, () => store.state.ready, () => false);
 
   const chapters: StoryChapter[] = useMemo(() => STORY_CHAPTERS.map((c) => {
     const k = copy.find((x) => x.id === c.id);
     return { ...c, title: k?.headline, fNumber: k?.fNumber, cropX: k?.cropX };
   }), [copy]);
   const lay = useMemo(() => storyLayout(chapters), [chapters]);
+  const beats: Beat[] = useMemo(() => copy.flatMap((c, ci) => {
+    const w = BEAT_WINDOWS[c.id] ?? [FALLBACK_WINDOW];
+    const list: Beat[] = [{ key: `${c.id}a`, ci, lead: true, kicker: c.kicker, headline: c.headline, support: c.support, proof: c.proof, a11y: c.a11y, win: w[0]! }];
+    if (c.more && w[1]) list.push({ key: `${c.id}b`, ci, lead: false, ...c.more, win: w[1] });
+    return list;
+  }), [copy]);
   const activeReady = useSyncExternalStore(
     store.subscribe,
     () => Boolean(store.state.debug[`loaded_${activeChapterId}`]),
@@ -78,12 +95,13 @@ export default function StoryPreview({ copy, after, footer }: { copy: ChapterCop
   const settings = useMemo(() => (gpuTier !== null ? tierSettings(resolveTier(gpuTier, quality), { mobile: gpuMobile, devicePixelRatio: window.devicePixelRatio }) : null), [gpuTier, gpuMobile, quality]);
 
   useEffect(() => { store.state.motion = motion; store.state.snap = true; store.emit(); }, [motion, store]);
-  useEffect(() => { store.state.playing = playing; store.emit(); }, [playing, store]);
 
   // ---- Lenis: one smooth-scroll owner (full motion, fine pointer)
   useEffect(() => {
     if (motion !== "full" || !matchMedia("(pointer: fine)").matches) return;
-    const lenis = new Lenis({ autoRaf: false });
+    // each wheel notch travels ~30 % further than native and is eased in over ~half a second (lerp 0.075 at
+    // 60 fps): the film reads as one long glide, never a step, and still settles where the hand stops
+    const lenis = new Lenis({ autoRaf: false, lerp: 0.075, wheelMultiplier: 1.3 });
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
@@ -103,24 +121,31 @@ export default function StoryPreview({ copy, after, footer }: { copy: ChapterCop
       setActiveChapterId((prev) => (prev === curId ? prev : curId));
       const curPoster = copy[st.index]?.poster ?? copy[0]?.poster ?? null;
       if (curPoster) setActivePoster((prev) => (prev === curPoster ? prev : curPoster));
-      copyRefs.current.forEach((n, i) => {
+      // each beat rises in over 5 % of its chapter and fades out over the last 6 % of its window
+      copyRefs.current.forEach((n, bi) => {
+        const b = beats[bi];
+        if (!n || !b) return;
+        const on = !st.end && !st.transition && st.index === b.ci;
+        const fin = b.win.from <= 0 ? 1 : clamp01((st.local - b.win.from) / 0.05);
+        const o = on ? fin * clamp01((b.win.to - st.local) / 0.06) : 0;
+        n.style.opacity = o.toFixed(3);
+        n.style.visibility = o > 0.01 ? "visible" : "hidden";
+        n.style.setProperty("--rise", `${((1 - fin) * 18).toFixed(1)}px`);
+      });
+      const cur = st.transition ? st.transition.from : st.index;
+      railRefs.current.forEach((n, i) => {
         if (!n) return;
-        const on = !st.end && st.index === i && !st.transition;
-        const local = on ? st.local : 0;
-        // Ch01 is legible from p=0; Ch02/03 rise in smoothly and stay visible cleanly across their scenes
-        const fadeIn = i === 0 ? 1 : Math.min(1, local / 0.08);
-        const fadeOutAt = i === 0 ? 0.34 : i === 1 ? 0.62 : 0.78;
-        const o = on ? fadeIn * (1 - Math.max(0, (local - fadeOutAt) / 0.12)) : 0;
-        n.style.opacity = String(Math.max(0, Math.min(1, o)));
+        n.style.transform = `scaleX(${(st.end || i < cur ? 1 : i === cur ? st.local : 0).toFixed(4)})`;
+        const btn = n.closest("button");
+        if (btn) btn.toggleAttribute("data-active", i === cur && !st.end);
       });
     };
-    const headerPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-total")) || 0;
     const ctx = gsap.context(() => {
       gsap.to(proxy, {
         p: 1, ease: "none",
         scrollTrigger: {
           trigger: el,
-          start: () => `top ${headerPx()}px`,
+          start: "top top",
           end: "bottom bottom",
           scrub: motion === "full" ? true : false,
           onUpdate: (st) => { proxy.p = st.progress; store.state.progress = st.progress; paint(); store.emit(); },
@@ -132,7 +157,7 @@ export default function StoryPreview({ copy, after, footer }: { copy: ChapterCop
     const ro = new ResizeObserver(() => ScrollTrigger.refresh());
     ro.observe(el);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); ctx.revert(); };
-  }, [motion, store, chapters, lay, copy]);
+  }, [motion, store, chapters, lay, copy, beats]);
 
   // ---- capture/test hook
   useEffect(() => {
@@ -141,9 +166,8 @@ export default function StoryPreview({ copy, after, footer }: { copy: ChapterCop
       seek: (p: number) => {
         const el = track.current; if (!el) return;
         lenisRef.current?.resize(); ScrollTrigger.refresh();
-        const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-total")) || 0;
-        const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - hdr);
-        const y = top + p * Math.max(1, el.offsetHeight - window.innerHeight + hdr);
+        const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY);
+        const y = top + p * Math.max(1, el.offsetHeight - window.innerHeight);
         if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y);
         ScrollTrigger.update();
         store.state.snap = true; store.emit();
@@ -155,12 +179,36 @@ export default function StoryPreview({ copy, after, footer }: { copy: ChapterCop
   const showCanvas = hasGL && settings !== null && settings.tier > 0;
   const first = copy[0];
   const posterSrc = activePoster ?? first?.poster ?? null;
+  const o = d.ov2;
+
+  /** smooth-scroll to a story position (0..1) or an element; native scroll when Lenis is off */
+  const glide = (to: number | HTMLElement) => {
+    const el = track.current; if (!el) return;
+    const y = typeof to === "number"
+      ? el.getBoundingClientRect().top + window.scrollY + to * Math.max(1, el.offsetHeight - window.innerHeight)
+      : to.getBoundingClientRect().top + window.scrollY;
+    if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.4 });
+    else window.scrollTo({ top: y, behavior: motion === "full" ? "smooth" : "auto" });
+  };
+  const chapterStart = (i: number) => {
+    const c = chapters[i]; const w = BEAT_WINDOWS[c?.id ?? ""]?.[0];
+    if (!c || i === 0) return 0;
+    return (lay.starts[i]! + ((w?.from ?? 0) + 0.06) * c.spanVh) / lay.totalVh;
+  };
+  const onSkip = (e: MouseEvent<HTMLAnchorElement>) => {
+    const t = skipTo ? document.getElementById(skipTo) : null;
+    if (!t) return;
+    e.preventDefault();
+    glide(t);
+    t.focus({ preventScroll: true });
+  };
+
   return (
     <div className={styles.page}>
-      <PublicHeader onDark />
+      <PublicHeader overlay />
       <main>
         <div ref={track} className={styles.track} style={{ height: `${lay.totalVh}vh` }}>
-          <section className={styles.stage} aria-label={first?.kicker}>
+          <section className={styles.stage} aria-label={o.filmLabel}>
             {/* eslint-disable-next-line @next/next/no-img-element -- poster paints before WebGL and on Motion: Off */}
             {posterSrc && <img className={styles.poster} src={posterSrc} alt="" fetchPriority="high" decoding="async" />}
             {showCanvas && (
@@ -168,23 +216,48 @@ export default function StoryPreview({ copy, after, footer }: { copy: ChapterCop
                 <StoryStage chapters={chapters} store={store} settings={settings} />
               </div>
             )}
-            {copy.map((c, i) => (
-              <div key={c.id} ref={(n) => { copyRefs.current[i] = n; }} className={styles.copy} lang="en" style={{ opacity: i === 0 ? 1 : 0 }}>
-                <p className={styles.kicker}>{c.kicker}</p>
-                {/* ch01's headline also stands in the scene in 3D; DOM copy stays visible in Motion: Off */}
-                <h2 className={i === 0 && showCanvas && ready && motion !== "off" ? styles.srOnly : styles.headline}>{c.headline}</h2>
-                {c.support && <p className={styles.support}>{c.support}</p>}
+            <div className={styles.scrim} aria-hidden />
+            {beats.map((b, bi) => {
+              return (
+                <div key={b.key} ref={(n) => { copyRefs.current[bi] = n; }} className={styles.copy} data-place={b.win.place} lang="en"
+                  style={{ opacity: bi === 0 ? 1 : 0, visibility: bi === 0 ? "visible" : "hidden" }}>
+                  <p className={styles.kicker}>{b.kicker}</p>
+                  {/* one headline, always in the page: never swapped for an in-scene copy, so it cannot jump on load */}
+                  {b.lead
+                    ? <h2 className={styles.headline}>{b.headline}</h2>
+                    : <h3 className={styles.headline}>{b.headline}</h3>}
+                  {b.support && <p className={styles.support}>{b.support}</p>}
+                  {b.proof && <p className={styles.proof}>{b.proof}</p>}
+                  {extras?.[b.key]}
+                  {bi === 0 && (
+                    <div className={styles.actions}>
+                      <TactileButton variant="light" href="/demo/start">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
+                    </div>
+                  )}
+                  {b.a11y && <p className={styles.srOnly}>{b.a11y}</p>}
+                </div>
+              );
+            })}
+            <div className={styles.bar}>
+              <nav className={styles.rail} aria-label={o.chapters}>
+                <ol>
+                  {chapters.map((c, i) => {
+                    const name = o.chapterNames[i] ?? c.id;
+                    return (
+                      <li key={c.id}>
+                        <button type="button" onClick={() => glide(chapterStart(i))} aria-label={fmt(o.goToChapter, { n: i + 1, name })} data-active={i === 0 || undefined}>
+                          <span className={styles.railN}>{String(i + 1).padStart(2, "0")}</span>
+                          <span className={styles.railName}>{name}</span>
+                          <span className={styles.railTrack} aria-hidden><span ref={(n) => { railRefs.current[i] = n; }} className={styles.railFill} /></span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+              <div className={styles.controls}>
+                {skipTo && <a className={styles.btn} href={`#${skipTo}`} onClick={onSkip}>{o.skip}<ArrowDown aria-hidden /></a>}
               </div>
-            ))}
-            <div className={styles.controls}>
-              {motion === "full" && (
-                <button type="button" className={styles.btn} onClick={() => setPlaying((p) => !p)} aria-pressed={!playing}>
-                  {playing ? d.prefs.pause : d.prefs.play}
-                </button>
-              )}
-              <button type="button" className={styles.btn} aria-pressed={motion === "off"} onClick={() => setPref("motion", motion === "off" ? null : "off")}>
-                {d.prefs.motion}: {motion === "off" ? d.prefs.motionOff : motion === "reduced" ? d.prefs.motionReduced : d.prefs.motionFull}
-              </button>
             </div>
           </section>
         </div>

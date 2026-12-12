@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { END_VH, STORY_CHAPTERS, chapterChannels, followDropState, leadDropState, storyAt, storyLayout } from "@/components/depth-engine/story";
+import { BEAT_WINDOWS, END_VH, STORY_CHAPTERS, chapterChannels, followDropState, leadDropState, storyAt, storyLayout } from "@/components/depth-engine/story";
 import { capForGpu, stepDpr } from "@/components/depth-engine/tiers";
 import { imageToViewport, viewWindow, viewportToImage } from "@/components/depth-engine/view";
 
@@ -25,11 +25,25 @@ describe("story layout and transitions", () => {
   it("transition t runs 0→1 monotonically across its window", () => {
     let prev = -1;
     for (let k = 0; k <= 200; k++) {
-      const p = boundary(1) + ((k / 200 - 0.5) * STORY_CHAPTERS[0]!.transitionOut!.vh) / lay.totalVh;
+      const p = boundary(1) + ((k / 200 - 0.5) * (1 - 1e-9) * STORY_CHAPTERS[0]!.transitionOut!.vh) / lay.totalVh; // just inside both edges (float)
       const t = storyAt(p, STORY_CHAPTERS, lay).transition!.t;
       expect(t).toBeGreaterThanOrEqual(prev); prev = t;
     }
     expect(prev).toBeCloseTo(1, 6);
+  });
+  it("every copy beat sits wholly between the transitions, in order and without overlap", () => {
+    STORY_CHAPTERS.forEach((c, i) => {
+      const w = BEAT_WINDOWS[c.id]!;
+      expect(w.length).toBeGreaterThan(0);
+      const inEdge = i > 0 ? STORY_CHAPTERS[i - 1]!.transitionOut!.vh / 2 / c.spanVh : 0;
+      const outEdge = c.transitionOut ? 1 - c.transitionOut.vh / 2 / c.spanVh : 1;
+      w.forEach((b, k) => {
+        expect(b.from).toBeGreaterThanOrEqual(inEdge); expect(b.to).toBeLessThanOrEqual(outEdge); expect(b.to).toBeGreaterThan(b.from + 0.2);
+        if (k > 0) expect(b.from).toBeGreaterThan(w[k - 1]!.to);
+        const mid = (lay.starts[i]! + c.spanVh * (b.from + b.to) / 2) / lay.totalVh;
+        expect(storyAt(mid, STORY_CHAPTERS, lay)).toMatchObject({ index: i, transition: null, end: false });
+      });
+    });
   });
   it("the quiet end comes after ch03", () => {
     expect(storyAt(0.999, STORY_CHAPTERS, lay).end).toBe(true);

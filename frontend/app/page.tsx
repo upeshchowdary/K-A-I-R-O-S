@@ -7,6 +7,7 @@ import { parseScene, sceneBaseUrl } from "@/components/depth-engine/contract";
 import overview from "@/lib/i18n/overview.en.json";
 import { OverviewAfter } from "@/components/story/OverviewAfter";
 import { SiteFooter } from "@/components/story/v2/SiteFooter";
+import { LiveReading } from "@/components/story/v2/LiveReading";
 
 export const metadata: Metadata = {
   title: "KAIROS — Every season. Every decision. A better-informed harvest.",
@@ -33,7 +34,8 @@ function poster(sceneId: string): string | null {
 
 export default function Home() {
   const man = manifest();
-  const chapters = overview.chapters as Record<string, { kicker: string; headline: string; support?: string }>;
+  type Beat = { kicker: string; headline: string; support?: string; proof?: string };
+  const chapters = overview.chapters as Record<string, Beat & { a11y?: string; more?: Beat }>;
   const copy: ChapterCopy[] = STORY_CHAPTERS.map((c) => {
     const m = man.find((x) => x.id === c.id);
     const k = chapters[m?.copyKey ?? c.id] ?? chapters[c.id]!;
@@ -42,10 +44,13 @@ export default function Home() {
       kicker: k.kicker,
       headline: k.headline,
       support: k.support,
+      proof: k.proof,
+      a11y: k.a11y,
+      more: k.more,
       fNumber: m?.segments?.[0]?.fStop?.[0],
       cropX: m?.mobileCrop?.centerX,
       poster: poster(c.sceneId),
     };
   });
-  return <StoryPreview copy={copy} after={<OverviewAfter />} footer={<SiteFooter />} />;
+  return <StoryPreview copy={copy} after={<OverviewAfter />} footer={<SiteFooter />} extras={{ ch01b: <LiveReading /> }} skipTo="ov-season" />;
 }

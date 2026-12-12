@@ -1,9 +1,12 @@
 "use client";
 /**
- * Overview (/) after the photographic film: the case in one statement, the real delta from orbit, the
- * product on one ruled page (live weather beside sample market and money figures), then the close.
+ * Overview (/) after the photographic film: the rest of the season as one ruled list (chapters 04–10 of
+ * the copy deck, each opening its part of the workspace), the product on one ruled page (live weather
+ * beside sample market and money figures), then the close.
  */
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import overview from "@/lib/i18n/overview.en.json";
 import { useCatalog, useReportingSeason } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { useDemo } from "@/lib/store";
@@ -12,9 +15,21 @@ import { lt } from "@/lib/demo/types";
 import { Money, Status } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { LiveWeatherNow } from "@/components/features/LiveWeatherNow";
-import { DeltaStage } from "./v2/DeltaStage";
-import { ScrubWords, SplitReveal, useRefreshOnFonts } from "./v2/motion";
+import { SplitReveal, useRefreshOnFonts } from "./v2/motion";
 import "@/styles/v2.css";
+
+/** the season after the film: copy-deck chapter → the workspace page its call to action opens */
+const SEASON: Array<{ id: string; href: string; note?: boolean }> = [
+  { id: "ch04", href: "/app/farm" },
+  { id: "ch05", href: "/app/maps" },
+  { id: "ch06", href: "/app/farm/scenarios" },
+  { id: "ch07", href: "/app/inputs/documents", note: true },
+  { id: "ch08", href: "/app/inputs/quotes" },
+  { id: "ch09", href: "/app/markets" },
+  { id: "ch10", href: "/app/money" },
+];
+type DeckChapter = { kicker: string; headline: string; support: string; proof?: string; ctas: { primary?: string } };
+const deck = overview.chapters as Record<string, DeckChapter>;
 
 export function OverviewAfter() {
   const { d } = useI18n();
@@ -30,14 +45,37 @@ export function OverviewAfter() {
 
   return (
     <div className="v2 ov-after">
-      <section className="v2-statement" aria-labelledby="ov-why">
+      <section className="ov-season" id="ov-season" tabIndex={-1} aria-labelledby="ov-season-h">
         <div className="v2-in">
-          <p className="v2-eyebrow" id="ov-why">{o.bridgeEyebrow}</p>
-          <ScrubWords className="v2-say">{o.bridge}</ScrubWords>
+          <div className="ov-season-head">
+            <div>
+              <p className="v2-eyebrow">{o.seasonEyebrow}</p>
+              <SplitReveal className="v2-h2" id="ov-season-h">{o.seasonTitle}</SplitReveal>
+            </div>
+            <p className="v2-lede v2-lede-ink">{o.seasonLede}</p>
+          </div>
+          <ol className="ov-season-list">
+            {SEASON.map(({ id, href, note }) => {
+              const c = deck[id];
+              if (!c) return null;
+              const [n, name] = c.kicker.split(" · ");
+              return (
+                <li key={id}>
+                  <Link className="ov-row" href={href}>
+                    <span className="ov-row-n" aria-hidden>{n}</span>
+                    <span className="ov-row-main">
+                      <span className="ov-row-k">{name ?? c.kicker}</span>
+                      <span className="ov-row-h">{c.headline}</span>
+                    </span>
+                    <span className="ov-row-s">{c.support}{note && c.proof ? <em> {c.proof}.</em> : null}</span>
+                    <span className="ov-row-go">{c.ctas.primary}<ArrowUpRight aria-hidden /></span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </section>
-
-      <DeltaStage id="ov-delta" level="h2" stamp={o.deltaStamp} heading={o.deltaTitle} lede={o.deltaLede} />
 
       <section className="ov-tri" aria-labelledby="ov-tri-h">
         <div className="v2-in">

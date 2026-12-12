@@ -243,3 +243,45 @@ html[data-motion="reduced"] .v2-cap-b, html[data-motion="off"] .v2-cap-b { displ
 .v2-code { opacity: 1; color: var(--ink-muted); }
 .v2-panel:nth-child(odd) .v2-code, .v2-panel:nth-child(odd) .v2-panel-lede { color: var(--on-dark-muted); opacity: 1; }
 .v2-panel:nth-child(even) .v2-panel-lede { color: var(--ink-muted); opacity: 1; }
+
+/* ---- overview: the season after the film (ruled list; whole row is the link) ---- */
+.ov-season { padding: clamp(96px, 15vh, 168px) 0 clamp(72px, 11vh, 120px); background: var(--paper); scroll-margin-top: 0; }
+.ov-season:focus { outline: none; }
+.ov-season-head { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: end; gap: 24px 64px; margin-bottom: clamp(40px, 6vh, 64px); }
+.ov-season-head .v2-lede { margin: 0; justify-self: end; max-width: 40ch; }
+.ov-season-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.ov-season-list li { border-bottom: 1px solid var(--border); }
+.ov-row { position: relative; display: grid; grid-template-columns: 4.5rem minmax(0, 1.1fr) minmax(0, 1fr) 11rem; align-items: baseline; gap: 12px 40px;
+  padding: clamp(22px, 3.2vh, 30px) 0; color: var(--ink); text-decoration: none; isolation: isolate; }
+.ov-row::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--pad)); z-index: -1; background: var(--bone); opacity: 0; transition: opacity var(--t-normal) var(--ease-out); }
+.ov-row-n { font: 500 12px/1 var(--font-mono); letter-spacing: 0.08em; color: var(--gold-ink); }
+.ov-row-main { display: grid; gap: 8px; }
+.ov-row-k { font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
+.ov-row-h { font: 500 clamp(24px, 2.3vw, 34px)/1.08 var(--font-display); font-variation-settings: "opsz" 48; letter-spacing: -0.018em; text-wrap: balance;
+  transition: translate 520ms var(--ease-expo); }
+.ov-row-s { font-size: 15.5px; line-height: 1.55; color: var(--ink-muted); text-wrap: pretty; }
+.ov-row-s em { font-style: normal; color: var(--ink-soft-strong, var(--ink-muted)); font-size: 13.5px; }
+.ov-row-go { display: inline-flex; align-items: center; justify-self: end; gap: 8px; font: 600 14px/1.2 var(--font-ui); white-space: nowrap; }
+.ov-row-go svg { width: 16px; height: 16px; transition: transform 420ms var(--ease-expo); }
+@media (hover: hover) {
+  .ov-row:hover::before { opacity: 1; }
+  .ov-row:hover .ov-row-h { translate: 8px 0; }
+  .ov-row:hover .ov-row-go svg { transform: translate(3px, -3px); }
+}
+.ov-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 1023px) {
+  .ov-row { grid-template-columns: 3rem minmax(0, 1fr) auto; }
+  .ov-row-s { grid-column: 2 / 3; }
+  .ov-row-go { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 767px) {
+  .ov-season-head { grid-template-columns: 1fr; }
+  .ov-season-head .v2-lede { justify-self: start; }
+  .ov-row { grid-template-columns: 2.4rem minmax(0, 1fr); gap: 10px 14px; }
+  .ov-row-s, .ov-row-go { grid-column: 2; grid-row: auto; justify-self: start; }
+}
+
+/* the live line inside the overview film */
+.film-live { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: clamp(14px, 2.2vh, 20px) 0 0; font: 500 11px/1.5 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.82); }
+.film-live b { font: 600 15px/1 var(--font-ui); letter-spacing: 0; color: #fff; }
+.film-live .wx-live { flex: none; }

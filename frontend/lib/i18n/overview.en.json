@@ -7,14 +7,26 @@
       "headline": "From cloud to crop to choice.",
       "support": "KAIROS brings weather, field evidence, market prices and farm accounts together, so each decision starts from something you can check.",
       "ctas": { "primary": "Open demo", "secondary": "Watch the story" },
-      "a11y": "From a low granite outcrop at the edge of an illustrative farm, a monsoon storm crosses the fields at dawn; we walk to the rock's edge and step into the leaves of an old guava tree."
+      "a11y": "Green rice terraces climb toward forested hills. Storm clouds gather, rain sweeps across the paddy and the view lifts to follow a single falling drop.",
+      "more": {
+        "kicker": "Live · Krishna delta",
+        "headline": "Read the sky before it reaches the field.",
+        "support": "A live forecast for the delta sits beside the latest Vijayawada airport report and any disaster alerts. Every reading shows its source and the time it was taken.",
+        "proof": "Forecast · Airport report · GDACS alerts"
+      }
     },
     "ch02": {
       "kicker": "02 · The first drop",
       "headline": "It starts with one drop.",
       "support": "Conditions change in small steps. KAIROS helps you notice the ones that matter.",
       "ctas": {},
-      "a11y": "Close to a wet guava leaf, a raindrop swells at the leaf tip, breaks free in slow motion and falls toward a puddle below."
+      "a11y": "Close to a rice leaf beaded with rain, one drop swells, slides along the blade and falls.",
+      "more": {
+        "kicker": "Warnings you can plan around",
+        "headline": "When forecasts disagree, you see it.",
+        "support": "Two independent weather models are compared side by side. Heavy rain, heat and strong wind become dated warnings on your Today page.",
+        "proof": "Model agreement · Warnings · Tasks"
+      }
     },
     "ch03": {
       "kicker": "03 · Where water meets land",
@@ -22,7 +34,13 @@
       "support": "KAIROS keeps three kinds of evidence apart: what was seen in the field, what is estimated for the soil, and what satellites suggest about moisture.",
       "proof": "Field observation · Soil estimate · Moisture proxy",
       "ctas": { "primary": "See field evidence" },
-      "a11y": "At ground level the drop splashes into the puddle, and the water trickles down a furrow past young staked tomato plants as the rain eases."
+      "a11y": "At water level in a flooded paddy, ripples spread between young rice plants as the rain eases, with hills standing behind.",
+      "more": {
+        "kicker": "The season ahead",
+        "headline": "One storm starts a run of decisions.",
+        "support": "Water, inputs, harvest timing and the sale. Each is compared before it is made and recorded after, so the season's margin is counted, not guessed.",
+        "proof": "Plans · Inputs · Markets · Money"
+      }
     },
     "ch04": {
       "kicker": "04 · The living farm",

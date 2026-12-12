@@ -32,7 +32,9 @@ export default function StoryStage(props: StoryStageProps) {
     c.manual = true;
     return c;
   }, []);
-  const max = props.settings.dprMax, scale = props.settings.renderScale, floor = Math.min(1, scale);
+  // when frames run long the DPR may step down to 0.75 (a softer picture beats a stuttering one; ch02 is
+  // mostly bokeh, where it does not show) and climbs back as soon as the frame rate recovers
+  const max = props.settings.dprMax, scale = props.settings.renderScale, floor = Math.max(0.75, Math.min(1, scale) - 0.25);
   const [dpr, setDpr] = useState(() => Math.min(max, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1) * scale);
   return (
     <Canvas camera={camera} dpr={dpr} frameloop="demand" flat linear

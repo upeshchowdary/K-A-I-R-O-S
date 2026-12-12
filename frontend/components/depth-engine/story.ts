@@ -54,12 +54,25 @@ const CH03: Key[] = [
 ];
 
 export const STORY_CHAPTERS: ChapterConfig[] = [
-  { id: "ch01", sceneId: "ch01-sky", spanVh: 420, keys: CH01, focus: "title-rock", cropY: 0.46, zoom: 1.18, title3d: true, transitionOut: { kind: "drop-follow", vh: 96 } },
-  { id: "ch02", sceneId: "ch02-drop", spanVh: 260, keys: CH02, focus: "far-drop", leadDrop: true, transitionOut: { kind: "ripple", vh: 90 } },
-  { id: "ch03", sceneId: "ch03-furrow", spanVh: 280, keys: CH03, focus: "mid-near", cropY: 0.32, ripples: true },
+  { id: "ch01", sceneId: "ch01-sky", spanVh: 320, keys: CH01, focus: "title-rock", cropY: 0.46, zoom: 1.18, transitionOut: { kind: "drop-follow", vh: 84 } },
+  { id: "ch02", sceneId: "ch02-drop", spanVh: 230, keys: CH02, focus: "far-drop", leadDrop: true, transitionOut: { kind: "ripple", vh: 80 } },
+  { id: "ch03", sceneId: "ch03-furrow", spanVh: 230, keys: CH03, focus: "mid-near", cropY: 0.32, ripples: true },
 ];
-/** a quiet end after the last chapter (the page shows the footer / next CTA there) */
-export const END_VH = 90;
+/** a short end after the last chapter, then the page continues straight into the next section */
+export const END_VH = 30;
+
+/**
+ * Where each chapter's copy beats sit (chapter-local 0..1) and where they are placed on the frame. Every
+ * window stays clear of the transitions in and out, so text never rides a cut. `top` keeps the copy off
+ * ch02's hero drop; `center` pairs ch01's opening, headline and first call to action on the path.
+ */
+export type BeatPlace = "bottom" | "top" | "center";
+export interface BeatWindow { from: number; to: number; place: BeatPlace }
+export const BEAT_WINDOWS: Record<string, BeatWindow[]> = {
+  ch01: [{ from: 0, to: 0.3, place: "center" }, { from: 0.38, to: 0.84, place: "bottom" }],
+  ch02: [{ from: 0.2, to: 0.49, place: "top" }, { from: 0.54, to: 0.8, place: "top" }],
+  ch03: [{ from: 0.19, to: 0.56, place: "bottom" }, { from: 0.62, to: 0.97, place: "bottom" }],
+};
 
 export interface StoryLayout { starts: number[]; totalVh: number; completed: Array<Array<{ at: number; ch: Channels }>> }
 
