@@ -14,6 +14,7 @@ from farmmargin.domain.market.stats_mapping import (
     granularity_conflicts,
     resolve_region,
     season_of,
+    source_crop_year,
 )
 from farmmargin.domain.sources.aliases import load_crop_catalog
 
@@ -25,7 +26,15 @@ HISTORY = load_admin_history(REF / "admin" / "IN-AP-admin-history.yaml")
 
 @pytest.mark.parametrize(
     ("raw", "ok"),
-    [("2014-15", True), ("2014-2015", True), ("2014-16", False), ("2014", False), ("14-15", False)],
+    [
+        ("2014-15", True),
+        ("2014-2015", True),
+        ("1999-00", True),
+        ("1999-1900", False),
+        ("2014-16", False),
+        ("2014", False),
+        ("14-15", False),
+    ],
 )
 def test_crop_year_is_july_to_june_and_strict(raw: str, ok: bool) -> None:
     assert (crop_year_window(raw) is not None) is ok
@@ -89,3 +98,16 @@ def test_candidate_rows_map_only_exact_unambiguous_safe_names() -> None:
     assert rows["Maize"].status == "MAPPED" and rows["Maize"].canonical_id == maize.crop_id
     assert rows["Rice"].status == "REVIEW" and "milling" in (rows["Rice"].note or "")
     assert rows["Sesamum"].status == "REVIEW"  # no exact catalog name: left for review
+
+
+@pytest.mark.parametrize(
+    ("raw", "convention", "expected"),
+    [("1997", "start_year", "1997-98"), ("1999.0", "start_year", "1999-00"),
+     ("2014-15", "start_year", "2014-15"), ("2014", None, "2014"), ("97", "start_year", "97")],
+)  # fmt: skip
+def test_bare_source_year_needs_reviewed_convention(
+    raw: str, convention: str | None, expected: str
+) -> None:
+    assert source_crop_year(raw, convention) == expected  # type: ignore[arg-type]
+    if convention is None:
+        assert crop_year_window(source_crop_year(raw, convention)) is None

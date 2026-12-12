@@ -136,3 +136,45 @@ def pressure(
     else:
         cls = PressureClass.NORMAL_RANGE
     return Pressure(cls, ratio, (), demand_unknown)
+
+
+# ---- input readiness (regional-balance RB-07/RB-08) --------------------------------------------
+MAX_STATISTICS_LAG_SEASONS = 2  # newest area/production crop year may lag the current one by this
+
+
+@dataclass(frozen=True)
+class InputReadiness:
+    ready: bool
+    reasons: tuple[str, ...]
+
+
+def input_readiness(
+    *,
+    current_crop_year_start: int,
+    latest_statistics_crop_year_start: int | None,
+    statistics_region_resolved: bool,
+    arrival_seasons: int,
+    price_history_seasons: int,
+    max_lag_seasons: int = MAX_STATISTICS_LAG_SEASONS,
+) -> InputReadiness:
+    """F08 may run only on recent, geographically valid statistics with market context.
+
+    Production alone never implies oversupply: arrivals and price history for at least
+    `MIN_REFERENCE_SEASONS` seasons are required as the seasonal baseline. Data that is too old
+    (e.g. a source ending in 2014-15) or that does not resolve to one current district version is
+    refused, so the answer is INSUFFICIENT_EVIDENCE rather than a stale claim.
+    """
+    reasons: list[str] = []
+    if latest_statistics_crop_year_start is None:
+        reasons.append("STATISTICS_MISSING")
+    elif current_crop_year_start - latest_statistics_crop_year_start > max_lag_seasons:
+        reasons.append("STATISTICS_TOO_OLD")
+    elif latest_statistics_crop_year_start > current_crop_year_start:
+        reasons.append("STATISTICS_FROM_THE_FUTURE")
+    if not statistics_region_resolved:
+        reasons.append("REGION_NOT_RESOLVED")
+    if arrival_seasons < MIN_REFERENCE_SEASONS:
+        reasons.append("ARRIVAL_BASELINE_BELOW_MIN_SEASONS")
+    if price_history_seasons < MIN_REFERENCE_SEASONS:
+        reasons.append("PRICE_HISTORY_BELOW_MIN_SEASONS")
+    return InputReadiness(not reasons, tuple(reasons))

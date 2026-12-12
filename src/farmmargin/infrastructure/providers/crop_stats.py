@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
 
 import httpx
@@ -37,6 +37,8 @@ class DesCropStatsConfig(StrictModel):
     resource_id: str
     state_name: str = "Andhra Pradesh"
     page_limit: int = Field(default=500, ge=1, le=5000)
+    # Reviewed meaning of a bare `crop_year` (e.g. 1997). None = ambiguous, rows stay quarantined.
+    crop_year_convention: Literal["start_year"] | None = None
 
 
 def load_des_crop_stats_config(path: Path) -> DesCropStatsConfig:

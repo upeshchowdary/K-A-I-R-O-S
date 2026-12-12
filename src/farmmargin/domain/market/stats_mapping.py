@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
+from typing import Literal
 
 from farmmargin.domain.admin import AdminHistory
 from farmmargin.domain.sources.aliases import AliasRow, CropCatalog, fold
@@ -52,9 +53,24 @@ def crop_year_window(crop_year: str) -> tuple[date, date] | None:
         return None
     start = int(match.group(1))
     end = match.group(2)
-    if (int(end) if len(end) == 4 else start // 100 * 100 + int(end)) != start + 1:
+    if int(end) != (start + 1 if len(end) == 4 else (start + 1) % 100):  # 1999-00 is valid
         return None
     return date(start, 7, 1), date(start + 1, 6, 30)
+
+
+_BARE_YEAR = re.compile(r"(\d{4})(?:\.0+)?")
+
+
+def source_crop_year(raw: str, convention: Literal["start_year"] | None) -> str:
+    """Rewrite a source's bare year to `YYYY-YY` only under a reviewed per-source convention.
+
+    Without a convention the raw text is returned and `crop_year_window` rejects it (fail-closed).
+    """
+    match = _BARE_YEAR.fullmatch(raw.strip())
+    if match is None or convention is None:
+        return raw.strip()
+    start = int(match.group(1))
+    return f"{start}-{(start + 1) % 100:02d}"
 
 
 @dataclass(frozen=True)

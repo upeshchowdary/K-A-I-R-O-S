@@ -54,8 +54,8 @@ _PRECEDENCE: tuple[Status, ...] = (
     "STALE",
     "UNKNOWN",
 )
-CostKind = Literal["TRANSPORT", "LOADING", "COMMISSION", "MARKET_FEE", "STORAGE"]
-EvidenceKind = Literal["REPORTED_MODAL", "BUYER_BID", "FORECAST"]
+CostKind = Literal["TRANSPORT", "LOADING", "COMMISSION", "MARKET_FEE", "STORAGE", "PAYMENT_DELAY"]
+EvidenceKind = Literal["REPORTED_MODAL", "BUYER_BID", "FORECAST", "MSP_PROCUREMENT"]
 
 
 class SaleOptionsPolicy(StrictModel):
@@ -115,6 +115,29 @@ class Spoilage(StrictModel):
         if self.low_percent > self.high_percent:
             raise ValueError("Spoilage low bound exceeds high bound")
         return self
+
+
+class MassDeductions(StrictModel):
+    """Mandi/centre cuts applied to the weighed mass before price: moisture and weight/tare."""
+
+    moisture_cut_percent: ExactDecimal = Field(ge=0, lt=100)
+    weight_cut_kg: ExactDecimal = Field(ge=0)
+    basis: Literal["QUOTE", "SCHEDULE", "USER_ASSUMPTION"]
+
+
+class PaymentTerms(StrictModel):
+    """When the money arrives. A delay costs the farmer's own stated cost of money; unknown rate
+    with a real delay leaves the net unknown (never treated as free)."""
+
+    days_after_sale: int = Field(ge=0, le=365)
+    annual_interest_percent: ExactDecimal | None = Field(default=None, ge=0, le=100)
+
+
+class Realisation(StrictModel):
+    """Net-realisable adjustments. A None field is UNKNOWN and leaves the option unranked."""
+
+    deductions: MassDeductions | None
+    payment: PaymentTerms | None
 
 
 class PriceQuote(StrictModel):
@@ -180,12 +203,44 @@ class SellNowOption(StrictModel):
     option_id: NonEmpty
     price: ReportedPrice
     logistics: Logistics
+    realisation: Realisation | None = None  # None: not assessed (flagged, not ranked lower)
 
 
 class BidOption(StrictModel):
     option_id: NonEmpty
     bid: BuyerBid
     logistics: Logistics
+    realisation: Realisation | None = None
+
+
+class ProcurementOffer(StrictModel):
+    """A reviewed government procurement (MSP) record for one crop, grade, state and window."""
+
+    evidence_id: NonEmpty
+    scheme_id: NonEmpty
+    crop_id: NonEmpty
+    variety_id: NonEmpty
+    grade_id: NonEmpty  # the procurement grade (e.g. FAQ common / grade A)
+    state_code: NonEmpty = Field(pattern=r"^IN-[A-Z]{2}$")
+    centre_market_id: NonEmpty
+    msp: PriceQuote
+    open_from: date
+    open_to: date
+    max_moisture_percent: ExactDecimal = Field(gt=0, lt=100)
+    requires: tuple[NonEmpty, ...] = ()  # eligibility fact keys, e.g. CROP_REGISTERED
+    payment_days: int | None = Field(default=None, ge=0, le=365)
+    source_url: NonEmpty = Field(pattern=r"^https://")
+    review: Literal["PENDING_REVIEW", "REVIEWED"]
+
+
+class ProcurementOption(StrictModel):
+    option_id: NonEmpty
+    offer: ProcurementOffer
+    farmer_state_code: NonEmpty
+    eligibility: dict[str, bool | None]  # fact key -> confirmed True/False, None unknown
+    measured_moisture_percent: ExactDecimal | None = Field(default=None, ge=0, lt=100)
+    logistics: Logistics
+    interest_percent: ExactDecimal | None = Field(default=None, ge=0, le=100)  # farmer's own rate
 
 
 class WaitOption(StrictModel):
@@ -211,12 +266,14 @@ class SaleOptionsRequest(StrictModel):
     sell_now: tuple[SellNowOption, ...] = ()
     bid_options: tuple[BidOption, ...] | None  # None: bid partner unavailable
     wait: tuple[WaitOption, ...] = ()
+    procurement: tuple[ProcurementOption, ...] = ()
 
     @model_validator(mode="after")
     def unique_ids(self) -> "SaleOptionsRequest":
         ids = [o.option_id for o in self.sell_now]
         ids += [o.option_id for o in self.bid_options or ()]
         ids += [o.option_id for o in self.wait]
+        ids += [o.option_id for o in self.procurement]
         if len(ids) != len(set(ids)):
             raise ValueError("Option ids must be unique")
         return self
@@ -360,7 +417,7 @@ def _match(produce: Produce, crop: str, variety: str, grade: str) -> list[str]:
 def _actual(
     req: SaleOptionsRequest,
     option_id: str,
-    kind: Literal["REPORTED_MODAL", "BUYER_BID"],
+    kind: Literal["REPORTED_MODAL", "BUYER_BID", "MSP_PROCUREMENT"],
     evidence_id: str,
     market_id: str,
     keys: tuple[str, str, str],
@@ -369,9 +426,10 @@ def _actual(
     logistics: Logistics,
     reasons: dict[Status, list[str]],
     arrivals: Decimal | None,
+    realisation: Realisation | None = None,
 ) -> OptionResult:
     kg = req.produce.quantity.value
-    reasons["NOT_COMPARABLE"] = _match(req.produce, *keys)
+    reasons["NOT_COMPARABLE"] = reasons.get("NOT_COMPARABLE", []) + _match(req.produce, *keys)
     status, flat = _status(reasons)
     if kind == "REPORTED_MODAL" and arrivals is None:
         flat += ("ARRIVALS_NOT_REPORTED",)  # shown as missing, never imputed
@@ -393,23 +451,102 @@ def _actual(
         return OptionResult.model_validate(
             base | dict(status=status, reasons=flat, actionable=False)
         )
-    gross = line_total_paise(kg, per_kg)
-    costs, missing, nets = _band_costs(_lines(logistics, None), (gross, gross, gross))
+    sale_kg, extra = _realise(kg, realisation)
+    if sale_kg is not None and sale_kg <= 0:
+        return OptionResult.model_validate(
+            base | dict(status="INFEASIBLE", reasons=(*flat, "DEDUCTIONS_EXCEED_MASS"),
+                        actionable=False)
+        )  # fmt: skip
+    gross = line_total_paise(sale_kg if sale_kg is not None else kg, per_kg)
+    delay = _delay_line(realisation, gross)
+    all_lines = _lines(logistics, None) + ([("PAYMENT_DELAY", delay)] if delay else [])
+    costs, missing, nets = _band_costs(all_lines, (gross, gross, gross))
+    missing = list(extra) + missing
     if missing:
         status, flat = "UNKNOWN", flat + tuple(missing)
+    if realisation is None:
+        flat += ("DEDUCTIONS_NOT_ASSESSED", "PAYMENT_TERMS_NOT_ASSESSED")
+    shown_kg = sale_kg if sale_kg is not None else kg
     return OptionResult.model_validate(
         base
         | dict(
             status=status,
             reasons=flat,
-            saleable_kg_low=kg,
-            saleable_kg_high=kg,
+            saleable_kg_low=shown_kg,
+            saleable_kg_high=shown_kg,
             costs=costs,
             gross_paise=gross,
             net_paise=None if nets is None else nets[1],
             actionable=status == "AVAILABLE" and kind == "BUYER_BID",
         )
     )
+
+
+def _realise(kg: Decimal, r: Realisation | None) -> tuple[Decimal | None, tuple[str, ...]]:
+    """Saleable kg after stated cuts (None = no cuts assessed), and unknown-reason codes."""
+    if r is None:
+        return None, ()
+    if r.deductions is None:
+        return None, ("DEDUCTIONS_UNKNOWN",)
+    with localcontext(WORK_CONTEXT):
+        after_weight = kg - r.deductions.weight_cut_kg
+        return after_weight * (100 - r.deductions.moisture_cut_percent) / 100, ()
+
+
+def _delay_line(r: Realisation | None, gross: int) -> CostLine | None:
+    """Cost of waiting for payment at the farmer's own rate, rounded half-up once."""
+    if r is None:
+        return None
+    if r.payment is None:
+        return CostLine.unknown()
+    days, rate = r.payment.days_after_sale, r.payment.annual_interest_percent
+    if days == 0:
+        return None
+    if rate is None:
+        return CostLine.unknown()
+    with localcontext(WORK_CONTEXT):
+        return CostLine.flat(_half_up(Decimal(gross) * rate * days / Decimal(36500)))
+
+
+def _procurement(req: SaleOptionsRequest, o: ProcurementOption) -> OptionResult:
+    f, today = o.offer, req.as_of.astimezone(IST).date()
+    reasons: dict[Status, list[str]] = {}
+    if f.review != "REVIEWED":
+        reasons["EXCLUDED"] = ["PROCUREMENT_RECORD_NOT_REVIEWED"]
+    if o.farmer_state_code != f.state_code:
+        reasons["NOT_COMPARABLE"] = ["OUTSIDE_PROCUREMENT_STATE"]
+    infeasible, unknown = [], []
+    if not f.open_from <= today <= f.open_to:
+        infeasible.append("OUTSIDE_PROCUREMENT_WINDOW")
+    for key in f.requires:
+        v = o.eligibility.get(key)
+        if v is False:
+            infeasible.append(f"NOT_ELIGIBLE:{key}")
+        elif v is None:
+            unknown.append(f"ELIGIBILITY_UNKNOWN:{key}")
+    if o.measured_moisture_percent is None:
+        unknown.append("MOISTURE_NOT_MEASURED")
+    elif o.measured_moisture_percent > f.max_moisture_percent:
+        infeasible.append("ABOVE_PROCUREMENT_MOISTURE_LIMIT")
+    if infeasible:
+        reasons["INFEASIBLE"] = infeasible
+    if unknown:
+        reasons["UNKNOWN"] = unknown
+    pay = (
+        None
+        if f.payment_days is None
+        else PaymentTerms(
+            days_after_sale=f.payment_days, annual_interest_percent=o.interest_percent
+        )
+    )
+    real = Realisation(
+        deductions=MassDeductions(moisture_cut_percent=Decimal(0), weight_cut_kg=Decimal(0),
+                                  basis="SCHEDULE"),
+        payment=pay,
+    )  # fmt: skip
+    return _actual(req, o.option_id, "MSP_PROCUREMENT", f.evidence_id, f.centre_market_id,
+                   (f.crop_id, f.variety_id, f.grade_id), f.msp, f.open_from, o.logistics,
+                   reasons, None, real)  # fmt: skip
 
 
 def _sell_now(req: SaleOptionsRequest, pol: SaleOptionsPolicy, o: SellNowOption) -> OptionResult:
@@ -431,6 +568,7 @@ def _sell_now(req: SaleOptionsRequest, pol: SaleOptionsPolicy, o: SellNowOption)
         o.logistics,
         reasons,
         p.arrivals_tonnes,
+        o.realisation,
     )
 
 
@@ -457,6 +595,7 @@ def _bid(req: SaleOptionsRequest, o: BidOption) -> OptionResult:
         o.logistics,
         reasons,
         None,
+        o.realisation,
     )
 
 
@@ -535,6 +674,7 @@ def evaluate_sale_options(
     pol = policy or SaleOptionsPolicy()
     actual = [_sell_now(req, pol, o) for o in req.sell_now]
     actual += [_bid(req, o) for o in req.bid_options or ()]
+    actual += [_procurement(req, o) for o in req.procurement]
     ranked = sorted(
         (r for r in actual if r.status == "AVAILABLE"),
         key=lambda r: (-(r.net_paise or 0), r.option_id),
@@ -582,6 +722,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "EXCLUDED": "excluded",
         "REPORTED_MODAL": "reported mandi modal price, not a confirmed sale",
         "BUYER_BID": "buyer bid",
+        "MSP_PROCUREMENT": "government procurement at MSP, at the centre's own checks",
         "FORECAST": "forecast, not a quote",
         "net": "net",
         "range": "range P10-P90",
@@ -655,6 +796,8 @@ def render_option(option: OptionResult, locale: str) -> str:
     if locale not in _TEXT:
         raise ValueError(f"Unsupported locale {locale!r}")
     w = _TEXT[locale]
+    if option.evidence_kind not in w:  # no reviewed wording in this language: refuse, never mix
+        raise ValueError(f"No reviewed {locale!r} label for {option.evidence_kind}")
     head = w[option.kind].format(n=option.wait_days)
     parts = [
         f"{head} · {option.market_id} · {w[option.status]}",

@@ -4,3 +4,8 @@ base_url: https://api.data.gov.in/resource
 resource_id: 35be999b-0208-4354-b557-f6ca9a5355de
 state_name: Andhra Pradesh
 page_limit: 500
+# Bare `crop_year` (API sends 1997) = START year of the Jul-Jun agricultural year (1997 -> 1997-98).
+# Evidence (first real pull 2026-12-10, sha256 d2016447...): statewide AP Kharif yields crash at
+# "2002" (urad 0.05, moong 0.15 t/ha) and "2009" (moong 0.19 t/ha) = the 2002 and 2009 monsoon
+# failures, whose Kharif harvests fall in 2002-03 and 2009-10. End-year would put them at 2003/2010.
+crop_year_convention: start_year
