@@ -1,8 +1,8 @@
 /**
- * Same-origin live weather. Open-Meteo (CC BY 4.0, non-commercial hosted tier) + GDACS events.
+ * Same-origin live weather. Open-Meteo (CC BY 4.0, non-commercial hosted tier) + GDACS events + airport METAR (NOAA).
  * Cached server-side so visitors share one upstream call.
  */
-import { AP_BOUNDS, DEFAULT_POINT, normaliseAlerts, normaliseForecast, normaliseModels, type LiveWeather } from "@/lib/weather";
+import { AP_BOUNDS, DEFAULT_POINT, normaliseAlerts, normaliseForecast, normaliseModels, normaliseStation, STATION, type LiveWeather } from "@/lib/weather";
 
 const OPEN_METEO = "https://api.open-meteo.com/v1/forecast";
 const GDACS = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC,FL,DR&country=India";
@@ -32,10 +32,12 @@ export async function GET(request: Request): Promise<Response> {
     "&hourly=temperature_2m,precipitation,precipitation_probability";
   const models = `${OPEN_METEO}?${where}&forecast_days=7&daily=temperature_2m_max,precipitation_sum&models=ecmwf_ifs025,gfs_seamless`;
 
-  const [main, compare, events] = await Promise.allSettled([get(forecast, 900), get(models, 3600), get(GDACS, 1800)]);
+  const metar = `https://aviationweather.gov/api/data/metar?ids=${STATION.id}&format=json&hours=3`;
+  const [main, compare, events, station] = await Promise.allSettled([get(forecast, 900), get(models, 3600), get(GDACS, 1800), get(metar, 600)]);
   try {
     if (main.status === "rejected") throw main.reason;
-    const body: LiveWeather = { ...normaliseForecast(main.value, { lat, lon }, new Date()), models: [], modelsOk: false, alerts: [], alertsOk: false };
+    const body: LiveWeather = { ...normaliseForecast(main.value, { lat, lon }, new Date()), models: [], modelsOk: false, alerts: [], alertsOk: false, station: null };
+    if (station.status === "fulfilled") try { body.station = normaliseStation(station.value, { lat, lon }, new Date()); } catch {}
     // A failed side source is reported as unavailable, never as "no alerts".
     if (compare.status === "fulfilled") try { body.models = normaliseModels(compare.value); body.modelsOk = true; } catch {}
     if (events.status === "fulfilled") try { body.alerts = normaliseAlerts(events.value, { lat, lon }); body.alertsOk = true; } catch {}

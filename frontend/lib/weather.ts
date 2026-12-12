@@ -17,6 +17,7 @@ export const liveWeatherSchema = z.object({
   models: z.array(z.object({ date: z.string(), ecmwfMax: num, gfsMax: num, ecmwfRain: num, gfsRain: num })),
   alerts: z.array(z.object({ id: z.string(), level: z.string(), title: z.string(), from: z.string(), to: z.string(), url: z.string() })),
   alertsOk: z.boolean(),
+  station: z.object({ distanceKm: z.number(), time: z.string(), tempC: z.number(), humidity: num, windKmh: num }).nullable(),
   modelsOk: z.boolean(),
 });
 export type LiveWeather = z.infer<typeof liveWeatherSchema>;
@@ -37,7 +38,7 @@ const modelSchema = z.object({
 /** Open-Meteo is asked for Asia/Kolkata wall-clock times, which carry no offset. */
 const ist = (t: string) => `${t}:00+05:30`;
 
-export function normaliseForecast(raw: unknown, point: { lat: number; lon: number }, now: Date): Omit<LiveWeather, "models" | "modelsOk" | "alerts" | "alertsOk"> {
+export function normaliseForecast(raw: unknown, point: { lat: number; lon: number }, now: Date): Omit<LiveWeather, "models" | "modelsOk" | "alerts" | "alertsOk" | "station"> {
   const f = forecastSchema.parse(raw);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
   const hourAgo = now.getTime() - 3_600_000;
@@ -67,6 +68,22 @@ export function normaliseModels(raw: unknown): LiveWeather["models"] {
     ecmwfMax: d.temperature_2m_max_ecmwf_ifs025[i] ?? null, gfsMax: d.temperature_2m_max_gfs_seamless[i] ?? null,
     ecmwfRain: d.precipitation_sum_ecmwf_ifs025[i] ?? null, gfsRain: d.precipitation_sum_gfs_seamless[i] ?? null,
   }));
+}
+
+/** Vijayawada airport (VOBZ): the measured reading, offered only near the airport and while recent. */
+export const STATION = { id: "VOBZ", lat: 16.53, lon: 80.797 };
+const metarSchema = z.array(z.object({ obsTime: z.number(), temp: z.number().nullish(), dewp: z.number().nullish(), wspd: z.number().nullish() }));
+
+export function normaliseStation(raw: unknown, point: { lat: number; lon: number }, now: Date): LiveWeather["station"] {
+  const distanceKm = Math.round(Math.hypot(point.lat - STATION.lat, (point.lon - STATION.lon) * Math.cos((point.lat * Math.PI) / 180)) * 111);
+  const latest = metarSchema.parse(raw).sort((a, b) => b.obsTime - a.obsTime)[0];
+  if (distanceKm > 50 || !latest || latest.temp == null || now.getTime() / 1000 - latest.obsTime > 3 * 3600) return null;
+  const vapour = (t: number) => Math.exp((17.625 * t) / (243.04 + t));
+  return {
+    distanceKm, time: new Date(latest.obsTime * 1000).toISOString(), tempC: latest.temp,
+    humidity: latest.dewp == null ? null : Math.round((100 * vapour(latest.dewp)) / vapour(latest.temp)),
+    windKmh: latest.wspd == null ? null : Math.round(latest.wspd * 1.852),
+  };
 }
 
 const gdacsSchema = z.object({

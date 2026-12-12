@@ -13,16 +13,16 @@ export function LiveWeatherNow() {
   const { data, status } = useLiveWeather(DEFAULT_POINT.lat, DEFAULT_POINT.lon);
   if (!data) return <p role="status" className="meta">{status === "error" ? t.unavailable : d.common.loading}</p>;
   const first = advisories(data.days, data.today)[0];
-  const c = data.current;
+  const c = data.station ? { ...data.current, tempC: data.station.tempC, time: data.station.time } : data.current;
   const value = (v: number | null, unit: string) => (v === null ? t.missingObs : `${formatNumber(v, "en", 1)} ${unit}`);
   return (
     <Notice
       tone={first ? "warn" : "info"}
-      title={first ? `${formatDay(first.date, "en")}: ${t.advisory[first.kind]} (${formatNumber(first.value, "en", 1)})` : `${t.now}: ${value(c.tempC, "°C")} · ${t.rain} ${value(c.rainMm, d.units.mm)}`}
+      title={`${t.live}: ` + (first ? `${formatDay(first.date, "en")}: ${t.advisory[first.kind]} (${formatNumber(first.value, "en", 1)})` : `${t.now}: ${value(c.tempC, "°C")} · ${t.rain} ${value(c.rainMm, d.units.mm)}`)}
       action={<TactileButton variant="quiet" size="sm" href="/app/farm/weather">{d.maps.openWeather}</TactileButton>}
     >
       <p className="meta" style={{ margin: 0 }}>
-        {status === "error" ? `${t.stale} ` : ""}{fmt(t.place, { lat: formatNumber(data.point.lat, "en", 3), lon: formatNumber(data.point.lon, "en", 3) })} · {formatDateTime(c.time, "en")} IST · Open-Meteo
+        {status === "error" ? `${t.stale} ` : ""}{fmt(t.place, { lat: formatNumber(data.point.lat, "en", 3), lon: formatNumber(data.point.lon, "en", 3) })} · {formatDateTime(c.time, "en")} · {data.station ? fmt(t.station, { km: data.station.distanceKm }) : "Open-Meteo"}
       </p>
     </Notice>
   );

@@ -274,3 +274,6 @@ html[data-text="large"] .label { font-size: 16px; }
   body { background: #fff; color: #000; }
   .surface { border-color: #bbb; box-shadow: none; break-inside: avoid; }
 }
+
+/* section-head actions keep their label on narrow screens */
+.sh > button, .sh > a { flex-shrink: 0; }

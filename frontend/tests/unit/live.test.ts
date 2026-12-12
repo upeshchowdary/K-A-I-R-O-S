@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { acres, sample, toPixel, zonal, type Raster } from "@/lib/geo-raster";
-import { advisories, normaliseAlerts } from "@/lib/weather";
+import { advisories, normaliseAlerts, normaliseStation } from "@/lib/weather";
 
 const raster: Raster = { width: 4, height: 4, bbox: [80, 16, 81, 17], data: new Uint8ClampedArray(64) };
 for (let i = 0; i < 16; i++) raster.data.set([255, 0, i < 8 ? 255 : 0, 255], i * 4); // top half clear, bottom half cloud
@@ -31,6 +31,13 @@ describe("live weather rules", () => {
   it("flags only upcoming days that cross a threshold", () => {
     expect(advisories([{ ...day, date: "2026-12-01", rainMm: 200 }, day, { ...day, date: "2026-12-14", rainMm: 70 }], "2026-12-13"))
       .toEqual([{ date: "2026-12-14", kind: "heavyRain", value: 70 }]);
+  });
+  it("offers the airport reading only when near and recent", () => {
+    const now = new Date("2026-12-12T15:00:00Z");
+    const raw = [{ obsTime: now.getTime() / 1000 - 1800, temp: 24, dewp: 21, wspd: 3 }];
+    expect(normaliseStation(raw, { lat: 16.506, lon: 80.648 }, now)).toMatchObject({ distanceKm: 16, tempC: 24, humidity: 83, windKmh: 6 });
+    expect(normaliseStation(raw, { lat: 14, lon: 79 }, now)).toBeNull();
+    expect(normaliseStation(raw, { lat: 16.506, lon: 80.648 }, new Date("2026-12-12T20:00:00Z"))).toBeNull();
   });
   it("keeps current nearby or national events and drops the rest", () => {
     const f = (eventtype: string, lon: number, iscurrent = "true") => ({ geometry: { coordinates: [lon, 16.5] }, properties: { eventtype, eventid: lon, alertlevel: "Orange", name: "x", iscurrent, fromdate: "2026-12-01T00:00:00", todate: "2026-12-14T00:00:00", url: { report: "javascript:1" } } });

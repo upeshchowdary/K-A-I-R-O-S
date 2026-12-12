@@ -135,16 +135,20 @@ function Explorer({ sat, modeSwitch }: { sat: Satellite; modeSwitch: React.React
   useEffect(() => { click.current = (p) => { if (drawing) setRing((r) => [...r, p]); else { setHeight(null); setPoint(p); } }; }, [drawing]);
   useEffect(() => { localStorage.setItem(FIELD_KEY, JSON.stringify(ring)); }, [ring]);
 
-  // index data for every pass: drives point values, field history and overlays
+  // index data is large: load only what is on screen (all passes only for a finished field)
+  const requested = useRef(new Set<string>());
+  const needsAll = ring.length >= 3 && !drawing;
+  const needsCurrent = layer === "ndvi" || layer === "ndmi" || point !== null;
   useEffect(() => {
-    const controller = new AbortController();
     for (const s of sat.scenes) {
-      pixels(regional(s.data), controller.signal)
+      const key = `${sat.fetchedAt}/${s.date}`;
+      if (!(needsAll || (needsCurrent && s.date === scene.date)) || requested.current.has(key)) continue;
+      requested.current.add(key);
+      pixels(regional(s.data), new AbortController().signal)
         .then((img) => setRasters((r) => ({ ...r, [s.date]: { data: img.data, width: img.width, height: img.height, bbox: sat.bbox } })))
-        .catch(() => {});
+        .catch(() => requested.current.delete(key));
     }
-    return () => controller.abort();
-  }, [sat]);
+  }, [sat, scene.date, needsAll, needsCurrent]);
 
   useEffect(() => {
     if (!point) return;
@@ -267,6 +271,7 @@ function Explorer({ sat, modeSwitch }: { sat: Satellite; modeSwitch: React.React
   const history: { date: string; stats: Stats }[] = ring.length >= 3 && !drawing ? sat.scenes.flatMap((s) => (rasters[s.date] ? [{ date: s.date, stats: zonal(rasters[s.date]!, ring) }] : [])) : [];
   const area = acres(ring);
   const w = weather.data;
+  const reading = (v: number | null, unit: string) => (v === null ? d.farm.weather.missingObs : `${formatNumber(v, "en", 1)} ${unit}`);
   const two = (v: number | undefined) => (v === undefined ? "—" : v.toFixed(2));
   const ctl = (label: string, icon: React.ReactNode, run: (m: MLMap) => void) => (
     <button type="button" className="map-btn" aria-label={label} title={label} onClick={() => map.current && run(map.current)}>{icon}</button>
@@ -281,9 +286,9 @@ function Explorer({ sat, modeSwitch }: { sat: Satellite; modeSwitch: React.React
             <button key={l} type="button" role="radio" className="chip" aria-checked={layer === l} onClick={() => setState({ layer: l })}>{t.layer[l]}</button>
           ))}
         </div>
-        <label className="fld" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <label className="fld" style={{ flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0, maxWidth: "100%" }}>
           <span className="label">{t.pass}</span>
-          <select className="select" style={{ width: "auto", minHeight: 40 }} value={scene.date} disabled={layer === "terrain"} onChange={(e) => setState({ date: e.target.value })}>
+          <select className="select" style={{ width: "auto", minWidth: 0, maxWidth: "100%", minHeight: 40 }} value={scene.date} disabled={layer === "terrain"} onChange={(e) => setState({ date: e.target.value })}>
             {sat.scenes.map((s) => <option key={s.date} value={s.date}>{fmt(t.passOption, { date: formatDate(s.date, "en"), cloud: formatNumber(s.cloudPct, "en", 1) })}</option>)}
           </select>
         </label>
@@ -308,7 +313,7 @@ function Explorer({ sat, modeSwitch }: { sat: Satellite; modeSwitch: React.React
           {webgl && !failed ? (
             <div className="map-frame">
               <div ref={el} className="map-canvas" role="region" aria-label={t.label} style={{ position: "absolute", inset: 0, cursor: drawing ? "crosshair" : undefined }} />
-              <div className="map-ctrls" role="group" aria-label={d.maps.layers}>
+              <div className="map-ctrls" role="group" aria-label={d.maps.layers} style={{ flexDirection: "column", flexWrap: "wrap-reverse", maxHeight: "calc(100% - 16px)" }}>
                 {ctl(d.maps.zoomIn, <Plus aria-hidden />, (m) => m.zoomIn({ duration }))}
                 {ctl(d.maps.zoomOut, <Minus aria-hidden />, (m) => m.zoomOut({ duration }))}
                 {ctl(t.tiltUp, <ChevronUp aria-hidden />, (m) => m.easeTo({ pitch: Math.min(75, m.getPitch() + 15), duration }))}
@@ -348,10 +353,10 @@ function Explorer({ sat, modeSwitch }: { sat: Satellite; modeSwitch: React.React
             <SectionHead id="m-wx" title={d.farm.weather.now} sub={w ? `${formatDateTime(w.current.time, "en")} IST · ${formatNumber(weatherAt[1], "en", 3)}° N, ${formatNumber(weatherAt[0], "en", 3)}° E` : undefined} />
             {w ? (
               <dl className="kv">
-                <dt>{d.farm.weather.temp}</dt><dd className="num">{w.current.tempC ?? "—"} °C</dd>
-                <dt>{d.farm.weather.humidity}</dt><dd className="num">{w.current.humidity ?? "—"}%</dd>
-                <dt>{d.farm.weather.wind}</dt><dd className="num">{w.current.windKmh ?? "—"} km/h</dd>
-                <dt>{d.maps.rainNext}</dt><dd className="num">{formatNumber(w.days.filter((x) => x.date >= w.today).slice(0, 7).reduce((s, x) => s + (x.rainMm ?? 0), 0), "en", 1)} {d.units.mm}</dd>
+                <dt>{d.farm.weather.temp}</dt><dd className="num">{reading(w.current.tempC, "°C")}</dd>
+                <dt>{d.farm.weather.humidity}</dt><dd className="num">{reading(w.current.humidity, "%")}</dd>
+                <dt>{d.farm.weather.wind}</dt><dd className="num">{reading(w.current.windKmh, "km/h")}</dd>
+                <dt>{d.maps.rainNext}</dt><dd className="num">{reading(weekRain(w.days.filter((x) => x.date >= w.today).slice(0, 7)), d.units.mm)}</dd>
               </dl>
             ) : <p className="meta">{weather.status === "error" ? d.farm.weather.unavailable : d.common.loading}</p>}
             <TactileButton variant="secondary" size="sm" href={`/app/farm/weather?lat=${weatherAt[1].toFixed(3)}&lon=${weatherAt[0].toFixed(3)}`}>{t.weatherHere}</TactileButton>
@@ -359,6 +364,7 @@ function Explorer({ sat, modeSwitch }: { sat: Satellite; modeSwitch: React.React
 
           <section className="surface surface-pad" aria-live="polite">
             <SectionHead id="m-pt" title={t.point} />
+            <TactileButton variant="quiet" size="sm" onClick={() => { const c = map.current?.getCenter(); if (c) { setHeight(null); setPoint([c.lng, c.lat]); } }}>{t.readCentre}</TactileButton>
             {!point ? <p className="meta">{t.hint}</p> : (
               <>
                 <dl className="kv">
@@ -408,6 +414,9 @@ function Explorer({ sat, modeSwitch }: { sat: Satellite; modeSwitch: React.React
     </>
   );
 }
+
+/** A total is only a total when every day is known. */
+const weekRain = (days: { rainMm: number | null }[]) => (days.length && days.every((x) => x.rainMm !== null) ? days.reduce((s, x) => s + x.rainMm!, 0) : null);
 
 function named(reference: Reference | null, needle: string): { name: string; at: LonLat }[] {
   const out = new Map<string, LonLat>();

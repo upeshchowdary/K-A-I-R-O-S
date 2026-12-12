@@ -8,15 +8,17 @@ import { liveWeatherSchema } from "@/lib/weather";
 export type LiveState<T> = { status: "loading" | "ready" | "error"; data: T | null; reload: () => void };
 
 function useJson<T>(path: string, schema: z.ZodType<T>, everyMs: number): LiveState<T> {
-  const [state, setState] = useState<{ path: string; status: LiveState<T>["status"]; data: T | null }>({ path, status: "loading", data: null });
+  const [state, setState] = useState<{ path: string; status: LiveState<T>["status"]; data: T | null; text?: string }>({ path, status: "loading", data: null });
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision((v) => v + 1), []);
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
       try {
-        const data = schema.parse(await (await getLocal(path, controller.signal)).json());
-        if (!controller.signal.aborted) setState({ path, status: "ready", data });
+        const text = await (await getLocal(path, controller.signal)).text();
+        const data = schema.parse(JSON.parse(text));
+        // an unchanged file keeps the same object, so the map is not rebuilt on every poll
+        if (!controller.signal.aborted) setState((s) => (s.path === path && s.text === text ? { ...s, status: "ready" } : { path, status: "ready", data, text }));
       } catch {
         // keep the last good reading for this path on screen, marked as failed
         if (!controller.signal.aborted) setState((s) => ({ path, status: "error", data: s.path === path ? s.data : null }));

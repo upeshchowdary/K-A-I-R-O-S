@@ -57,6 +57,12 @@ function Weather() {
               <SectionHead id="w-now" title={t.now}
                 sub={`${fmt(t.place, { lat: formatNumber(lat, "en", 3), lon: formatNumber(lon, "en", 3) })} · ${t.asOf} ${formatDateTime(data.current.time, "en")} IST`}
                 action={<TactileButton variant="secondary" size="sm" onClick={reload}><RefreshCw aria-hidden />{t.refresh}</TactileButton>} />
+              {data.station && (
+                <Notice tone="info" title={`${fmt(t.station, { km: data.station.distanceKm })}: ${n(data.station.tempC, "°C")}`}>
+                  <p className="meta" style={{ margin: 0 }}>{t.humidity} {n(data.station.humidity, "%", 0)} · {t.wind} {n(data.station.windKmh, "km/h", 0)} · {formatDateTime(data.station.time, "en")}</p>
+                </Notice>
+              )}
+              <p className="label">{t.estimate}</p>
               <p className="kpi num">{n(data.current.tempC, "°C")}</p>
               <dl className="kv">
                 <dt>{t.humidity}</dt><dd className="num">{n(data.current.humidity, "%", 0)}</dd>
