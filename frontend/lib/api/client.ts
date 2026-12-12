@@ -107,3 +107,18 @@ export const farmApi = {
   getEvidence: (id: string) => apiFetch<Record<string, unknown>>(`/api/v1/evidence/${encodeURIComponent(id)}`),
   jobEventsUrl: (jobId: string) => `${API_BASE}/api/v1/jobs/${encodeURIComponent(jobId)}/events`,
 };
+
+export type RegionalSource = "roads" | "noaa_gfs_0p25" | "cdse_sentinel_2_l2a" | "cdse_sentinel_1_grd";
+
+export async function regionalSnapshot(source: RegionalSource, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(`/regional/${source}.json`, { cache: "no-store", signal });
+  if (!response.ok) throw new Error("Regional snapshot unavailable");
+  return response.json();
+}
+
+/** Same-origin reads of the live weather route and the local map layers. */
+export async function getLocal(path: string, signal?: AbortSignal): Promise<Response> {
+  const response = await fetch(path, { cache: "no-store", signal });
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return response;
+}

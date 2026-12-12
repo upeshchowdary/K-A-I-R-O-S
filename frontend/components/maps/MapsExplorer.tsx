@@ -14,6 +14,7 @@ import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { ObservationDialog, FieldDraftDialog, mappedAcres } from "@/components/features/farm";
 import { useMotion } from "@/components/layout/Prefs";
 import { FieldElevation3D, type FieldPolygon } from "@/components/three/TerrainCanvas";
+import { LiveMap } from "./LiveMap";
 import { MapCanvas, hasWebGL, type MapCanvasHandle, type MapFeature, type MapMode } from "./MapCanvas";
 
 type Layer = "stage" | "ndvi" | "ndmi" | "soil" | "weather" | "prices" | "forecast" | "pressure";
@@ -37,6 +38,26 @@ function customFieldRing(idx: number, acres: number): [number, number][] {
 }
 
 export function MapsExplorer() {
+  const params = useSearchParams();
+  const path = usePathname();
+  const nav = useRouter();
+  const { d: copy } = useI18n();
+  const asked = params.get("mode");
+  const live = asked === "live" || (!asked && !params.get("selected"));
+  const modeSwitch = (
+    <div role="radiogroup" aria-label={copy.maps.mode} className="seg" style={{ marginTop: 0 }}>
+      {(["live", "field", "markets", "regional"] as const).map((m) => (
+        <label key={m} className="seg-opt">
+          <input type="radio" name="mm" checked={live ? m === "live" : m === (asked ?? "field")} onChange={() => nav.replace(`${path}?mode=${m}`, { scroll: false })} />
+          <span>{copy.maps.modes[m]}</span>
+        </label>
+      ))}
+    </div>
+  );
+  return live ? <LiveMap modeSwitch={modeSwitch} /> : <SampleExplorer modeSwitch={modeSwitch} />;
+}
+
+function SampleExplorer({ modeSwitch }: { modeSwitch: React.ReactNode }) {
   const { INDICES, SOIL, WEATHER, SRC, MARKETS, SUPPLY_REGIONS, priceSeries, lastReported, forecast, BIDS, FIELD_GEOMETRY, CONTEXT_PLOTS, CANAL_POLYGON } = useCatalog();
   const farmFieldsRes = useFields().data;
   const allFieldsRes = useAllFields().data;
@@ -365,14 +386,7 @@ export function MapsExplorer() {
   return (
     <div className="wrap maps-wrap">
       <div className="map-toolbar" role="toolbar" aria-label={d.maps.layers}>
-        <div role="radiogroup" aria-label={d.maps.mode} className="seg" style={{ marginTop: 0 }}>
-          {(["field", "markets", "regional"] as const).map((m) => (
-            <label key={m} className="seg-opt">
-              <input type="radio" name="mm" checked={mode === m} onChange={() => setState({ mode: m, layer: null, date: null, selected: null })} />
-              <span>{d.maps.modes[m]}</span>
-            </label>
-          ))}
-        </div>
+        {modeSwitch}
         <Popover.Root>
           <Popover.Trigger asChild>
             <button type="button" className="btn btn-secondary btn-sm"><Layers aria-hidden />{d.maps.layers}: {d.maps.layer[layer]}</button>
@@ -432,13 +446,13 @@ export function MapsExplorer() {
             <MapIcon aria-hidden width={16} />{d.common.map}
           </button>
           <button type="button" className="chip" aria-pressed={view === "3d"} onClick={() => setState({ view: "3d" })}>
-            <Box aria-hidden width={16} />3D Terrain
+            <Box aria-hidden width={16} />3D plots
           </button>
           <button type="button" className="chip" aria-pressed={view === "list"} onClick={() => setState({ view: "list" })}>
             <List aria-hidden width={16} />{d.common.list}
           </button>
         </div>
-        <TactileButton variant="quiet" size="sm" onClick={() => router.replace(pathname, { scroll: false })}>
+        <TactileButton variant="quiet" size="sm" onClick={() => router.replace(`${pathname}?mode=field`, { scroll: false })}>
           <RotateCcw aria-hidden />{d.common.reset}
         </TactileButton>
       </div>
@@ -471,7 +485,7 @@ export function MapsExplorer() {
                   </button>
                 ))}
               </div>
-              <span className="map-badge">3D Terrain · Click any plot to inspect ({d.maps.layer[terrainColorLayer]})</span>
+              <span className="map-badge">3D plots (sample; raised for viewing, not measured height) · Click any plot to inspect ({d.maps.layer[terrainColorLayer]})</span>
             </div>
           ) : useCanvas ? (
             <div className="map-frame">

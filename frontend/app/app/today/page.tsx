@@ -1,29 +1,27 @@
 "use client";
 import Link from "next/link";
 import { sampleSelection, useCatalog, useFields, useReportingSeason } from "@/lib/data";
-import { useState } from "react";
 import { CalendarClock, Camera, LineChart, Map as MapIcon, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { LiveWeatherNow } from "@/components/features/LiveWeatherNow";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
 import { lt } from "@/lib/demo/types";
 import { formatDate, formatDay, formatShort, DEMO_NOW, daysBetween, formatNumber } from "@/lib/format";
-import { Money, Evidence, Status, Notice, EmptyState, SectionHead } from "@/components/ui/primitives";
+import { Money, Evidence, Status, EmptyState, SectionHead } from "@/components/ui/primitives";
 import { TactileButton, Reveal } from "@/components/ui/MotionPrimitives";
 import { FieldMap, STAGE_FILL } from "@/components/data/FieldMap";
 
 export default function TodayPage() {
-  const { FARMS, TASKS, INDICES, WARNINGS, SEASONS, margin, MARKETS, priceSeries, lastReported, forecast, BIDS, MARKET_DEFAULTS, FIELD_GEOMETRY } = useCatalog();
+  const { FARMS, TASKS, INDICES, SEASONS, margin, MARKETS, priceSeries, lastReported, forecast, BIDS, MARKET_DEFAULTS, FIELD_GEOMETRY } = useCatalog();
   const fields = useFields().data ?? [];
   const { d } = useI18n();
   const hydrated = useHydrated();
   const farmId = useDemo((s) => s.farmId);
+  const set = useDemo((s) => s.set);
   const taskStatus = useDemo((s) => s.taskStatus);
   const ledger = useDemo((s) => s.ledger);
   const reportSeason = useReportingSeason();
-  const dismissed = useDemo((s) => s.dismissed);
-  const set = useDemo((s) => s.set);
-  const [dismissMsg, setDismissMsg] = useState(false);
   const farm = FARMS.find((f) => f.id === farmId) ?? FARMS[0]!;
 
   if (hydrated && farm.kind === "empty" && fields.length === 0) {
@@ -74,7 +72,6 @@ export default function TodayPage() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .at(-1);
   const idxField = fields.find((f) => f.id === canalIdx?.fieldId);
-  const warn = WARNINGS.find((w) => new Date(w.validTo) > DEMO_NOW && !dismissed.includes(w.id));
   const mappedIds = fields.filter((f) => f.id in FIELD_GEOMETRY).map((f) => f.id);
   const fills = Object.fromEntries(mappedIds.map((id) => {
     const f = fields.find((x) => x.id === id)!;
@@ -94,30 +91,7 @@ export default function TodayPage() {
       <PageHeader intro={`${fmt(d.today.greeting, { name: lt(farm.farmerName, "en") })} · ${formatDay(DEMO_NOW, "en")} · ${lt(farm.name, "en")}`} />
       <div className="wrap grid-today">
         <div className="stack">
-          {warn && (
-            <div className="o1">
-              <Notice
-                tone="warn"
-                title={lt(warn.title, "en")}
-                action={
-                  <TactileButton
-                    variant="quiet"
-                    size="sm"
-                    onClick={() => {
-                      set("dismissed", [...dismissed, warn.id]);
-                      setDismissMsg(true);
-                    }}
-                  >
-                    {d.today.dismiss}
-                  </TactileButton>
-                }
-              >
-                <span>{lt(warn.body, "en")} </span>
-                <Link className="link" href="/app/farm/weather">{d.routes.weather.title}</Link>
-              </Notice>
-            </div>
-          )}
-          {dismissMsg && <p role="status" className="meta">{d.today.dismissed}</p>}
+          <div className="o1"><LiveWeatherNow /></div>
 
           {next && nextField ? (
             <Reveal className="o2">

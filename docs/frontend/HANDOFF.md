@@ -135,3 +135,11 @@ FE-03, in this order:
     2. Blotchy, posterised noise in the dark storm clouds (grade precision; needs linear grading plus dither).
     3. Rain reads as a few thick white overlay lines; it needs fine, dense, low-contrast streaks plus distant veils.
     4. The yellow field is too saturated for storm light.
+
+## 2026-12-12 Live weather and real 3D map (owner request)
+- Owner decision: weather and maps must be live and accurate, with 3D views. This overrides the spec's demo-only rule for these two surfaces.
+- Weather page and Today: live via `/api/weather`. Maps default view "Live area": 3D terrain, Sentinel-2 true colour / NDVI / NDMI by pass date, point values, drawn field history, place search.
+- Sample fields / markets / supply modes are unchanged and labelled as samples (market coordinates and F08 mapping still await owner approval).
+- Not built: real soil layer, official IMD warnings, scheduled refresh (run `pnpm maps:refresh`, or `--watch`).
+- Licences: Copernicus DEM GLO-30 has no entry in `data/reference/licences.yaml` yet (backend branch); add before any public use. Open-Meteo hosted API is non-commercial only.
+- Unused leftovers from an earlier attempt: `components/maps/RegionalData.tsx`, `public/regional/{noaa_gfs_0p25,cdse_*}.json`, backend `scripts/refresh_regional_map_weather.py`.
