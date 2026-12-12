@@ -1,4 +1,3 @@
-import "@fontsource-variable/fraunces/full.css";
 import fs from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";

@@ -45,8 +45,11 @@ export function ScrubWords({ children, className = "" }: { children: string; cla
     const el = ref.current;
     if (!el || pref !== "full") return;
     const split = SplitText.create(el, { type: "words", wordsClass: "sw-word", aria: "none" });
-    const tw = gsap.fromTo(split.words, { opacity: 0.2 }, {
-      opacity: 1, ease: "none", stagger: 0.08,
+    const css = getComputedStyle(el);
+    const soft = css.getPropertyValue("--ink-soft").trim() || "#7a7f71";
+    const ink = css.color;
+    const tw = gsap.fromTo(split.words, { color: soft }, {
+      color: ink, ease: "none", stagger: 0.08,
       scrollTrigger: { trigger: el, start: "top 80%", end: "bottom 42%", scrub: 0.6 },
     });
     return () => { tw.scrollTrigger?.kill(); tw.kill(); split.revert(); };

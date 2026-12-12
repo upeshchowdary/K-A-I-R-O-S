@@ -17,9 +17,7 @@ const scenes = join(ROOT, "public/overview/scenes");
 
 const photos = [
   { name: "terraces", src: join(scenes, "ch01-sky/bg_3840.avif"), widths: [960, 1600, 2560] },
-  { name: "storm", src: join(scenes, "ch01-sky/sky_storm_3840.avif"), widths: [1600, 2560] },
   { name: "seedlings", src: join(scenes, "ch03-furrow/bg_3840.avif"), widths: [960, 1600, 2560] },
-  { name: "leaf", src: join(scenes, "ch02-drop/bg_3840.avif"), widths: [1600] },
 ];
 
 async function photo({ name, src, widths }) {
@@ -30,8 +28,16 @@ async function photo({ name, src, widths }) {
   }
 }
 
-/** The drop-on-leaf foreground keeps its alpha: it floats over the page as a specimen. */
+/** The drop-on-leaf foreground keeps its alpha: it floats over the page as a specimen. The full frame (drop over
+ *  its own background plate) is also built for the "Verify" panel. */
 async function specimen() {
+  const fgSrc = join(scenes, "ch02-drop/fg_3840.avif");
+  const full = await sharp(join(scenes, "ch02-drop/bg_3840.avif")).composite([{ input: await sharp(fgSrc).toBuffer() }]).toBuffer();
+  for (const w of [960, 1600, 2560]) {
+    const img = sharp(full).resize({ width: w });
+    await img.clone().avif({ quality: 58, effort: 6 }).toFile(join(OUT, `dropleaf-${w}.avif`));
+    await img.clone().webp({ quality: 82 }).toFile(join(OUT, `dropleaf-${w}.webp`));
+  }
   const src = join(scenes, "ch02-drop/fg_3840.avif");
   for (const w of [900, 1600]) {
     await sharp(src).resize({ width: w }).trim().webp({ quality: 86, alphaQuality: 90 }).toFile(join(OUT, `drop-${w}.webp`));
@@ -42,7 +48,7 @@ async function sentinel() {
   const rgb = join(ROOT, "public/regional/s2/2026-12-10-rgb.jpg");
   const idx = join(ROOT, "public/regional/s2/2026-12-10-idx.png");
   if (!(await access(rgb).then(() => true, () => false))) return console.warn("sentinel: run pnpm maps:refresh first; skipped");
-  await sharp(rgb).resize({ width: 1600 }).modulate({ saturation: 1.08 }).webp({ quality: 82 }).toFile(join(OUT, "sentinel-rgb.webp"));
+  await sharp(rgb).modulate({ saturation: 1.08 }).webp({ quality: 82 }).toFile(join(OUT, "sentinel-rgb.webp"));
   // NDVI rendered with the app's own ramp; cloud/no-data pixels shown in neutral bone.
   const { data, info } = await sharp(idx).raw().toBuffer({ resolveWithObject: true });
   const stops = [[0.1, [233, 227, 201]], [0.3, [197, 217, 154]], [0.5, [134, 182, 92]], [0.7, [63, 127, 58]], [0.9, [31, 90, 44]]];
@@ -54,7 +60,7 @@ async function sentinel() {
     if (data[i + 2] < 128) c = [222, 218, 206];
     out.set(c, p * 3);
   }
-  await sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } }).resize({ width: 1600 }).webp({ quality: 82 }).toFile(join(OUT, "sentinel-ndvi.webp"));
+  await sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } }).webp({ quality: 82 }).toFile(join(OUT, "sentinel-ndvi.webp"));
 }
 
 

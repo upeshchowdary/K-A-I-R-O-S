@@ -1,4 +1,3 @@
-import "@fontsource-variable/fraunces/full.css";
 import type { Metadata } from "next";
 
 // Story preview (ch01–ch03 assembled for scroll testing): not linked from any navigation, never indexed.

@@ -1,6 +1,6 @@
 /**
  * Imperative in-depth headline (story mode): rasterised once by the browser's text engine (the
- * self-hosted Fraunces loaded by the root layout) into a mipmapped texture on a plane placed at the
+ * self-hosted Bodoni Moda loaded by the root layout) into a mipmapped texture on a plane placed at the
  * analysed title depth, so it is depth-tested, defocused and hazed like the scene around it.
  */
 import * as THREE from "three";
@@ -35,7 +35,7 @@ export class TitlePlane {
     const winTanH = win.tan.yMax - win.tan.yMin, winTanW = win.tan.xMax - win.tan.xMin;
     const emTan = Math.min(0.085 * winTanH, 0.11 * winTanW), maxWTan = 0.86 * winTanW;
     const emPx = Math.min(320, Math.max(96, Math.round((emTan / winTanH) * Math.max(rtH, 1080) * 1.4)));
-    const font = `440 ${emPx}px "Fraunces Variable", "Fraunces", Georgia, serif`;
+    const font = `500 ${emPx}px "Bodoni Moda Variable", "Bodoni Moda", Didot, Georgia, serif`;
     const uC = (win.x + win.w / 2) / win.fullW;
     const vC = (win.y + win.h * 0.16) / win.fullH;
     const draw = () => {

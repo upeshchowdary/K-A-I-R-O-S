@@ -124,6 +124,7 @@ function Land({ progress, live }: { progress: MutableRefObject<number>; live: bo
 }
 
 function hasWebGL(): boolean {
+  if (new URLSearchParams(location.search).get("nowebgl") === "1") return false;
   try {
     const c = document.createElement("canvas");
     return !!c.getContext("webgl2");

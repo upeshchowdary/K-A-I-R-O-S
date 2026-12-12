@@ -7,9 +7,15 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { LiveWeatherNow } from "@/components/features/LiveWeatherNow";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
+import { useSyncExternalStore } from "react";
 import { lt } from "@/lib/demo/types";
-import { formatDate, formatShort, DEMO_NOW, daysBetween, formatNumber } from "@/lib/format";
+import { formatDate, formatShort, DEMO_NOW, formatNumber } from "@/lib/format";
 
+let cachedNow: Date | null = null;
+/** client clock (refreshed each minute); null on the server so the first paint never mismatches */
+const subscribeMinute = (cb: () => void) => { const t = setInterval(() => { cachedNow = new Date(); cb(); }, 60_000); return () => clearInterval(t); };
+const clientNow = () => (cachedNow ??= new Date());
+const serverNow = () => null;
 const formatDayLong = (d: Date) => d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 import { Money, Evidence, Status, EmptyState, SectionHead } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
@@ -27,6 +33,7 @@ export default function TodayPage() {
   const reportSeason = useReportingSeason();
   const farm = FARMS.find((f) => f.id === farmId) ?? FARMS[0]!;
   const seasonId = useDemo((s) => s.seasonId);
+  const now = useSyncExternalStore(subscribeMinute, clientNow, serverNow);
   const activeSeason = SEASONS.find((x) => x.id === seasonId);
   useEffect(() => { document.title = `${d.routes.today.title} · KAIROS demo`; }, [d]);
 
@@ -65,7 +72,6 @@ export default function TodayPage() {
     .sort((a, b) => (a.priority === "high" ? -1 : 0) - (b.priority === "high" ? -1 : 0) || a.due.localeCompare(b.due));
   const next = tasks[0];
   const nextField = next && fields.find((f) => f.id === next.fieldId);
-  const daysToDue = next ? daysBetween(DEMO_NOW, next.due) : 0;
 
   const m = margin(ledger, reportSeason, "actual");
   const mk = MARKETS.find((x) => x.id === MARKET_DEFAULTS.marketId) ?? MARKETS[0]!;
@@ -92,7 +98,8 @@ export default function TodayPage() {
     { href: "/app/inputs/check", icon: ShieldCheck, label: d.today.checkPurchase },
   ];
 
-  const [greetA, greetB] = d.today.greeting.split("{name}");
+  const greetingFor = (h: number) => (h < 12 ? d.today.greetings.morning : h < 17 ? d.today.greetings.afternoon : d.today.greetings.evening);
+  const [greetA, greetB] = greetingFor(now ? Number(now.toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" })) : 9).split("{name}");
   /** keeps "2–3 cm" together: a line never breaks at the dash */
   const nobreak = (text: string) => text.replace(/(\d)–(\d)/g, "$1\u2060–\u2060$2");
 
@@ -100,18 +107,19 @@ export default function TodayPage() {
     <>
       <div className="wrap"><header className="td-mast">
         <div className="td-mast-l">
-          <p className="stamp">{formatDayLong(DEMO_NOW)} <span className="ds-sep" aria-hidden /> {lt(farm.name, "en")}{activeSeason && <> <span className="ds-sep" aria-hidden /> {lt(activeSeason.name, "en")}</>}</p>
+          <p className="stamp">{now ? <>{formatDayLong(now)} <span className="ds-sep" aria-hidden /> </> : null}{lt(farm.name, "en")}{activeSeason && <> <span className="ds-sep" aria-hidden /> {lt(activeSeason.name, "en")}</>}</p>
           <h1 className="td-greet">{greetA}<em>{lt(farm.farmerName, "en")}</em>{greetB}.</h1>
           <p className="ph-intro">{d.routes.today.intro}</p>
         </div>
         <LiveWeatherNow />
       </header></div>
 
+      <p className="wrap stamp td-sample">{fmt(d.today.sampleAsOf, { date: formatDate(DEMO_NOW, "en") })}</p>
       <div className="wrap td-grid">
         {next && nextField ? (
           <section aria-labelledby="next-task" className="focal td-focal">
             <p className="focal-eyebrow">
-              {d.today.nextTask} · {daysToDue === 1 ? d.today.dueTomorrow : fmt(d.today.dueOn, { date: formatDate(next.due, "en") })}
+              {d.today.nextTask} · {fmt(d.today.dueOn, { date: formatDate(next.due, "en") })}
             </p>
             <h2 id="next-task" className="focal-title">{nobreak(lt(next.title, "en"))}</h2>
             <p className="focal-reason">{lt(next.reason, "en")}</p>

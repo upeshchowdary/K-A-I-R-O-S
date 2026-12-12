@@ -26,7 +26,7 @@ const PHOTO: Record<Group, { src: string; srcSet: string }> = {
   observe: { src: "/story/v2/sentinel-rgb.webp", srcSet: "/story/v2/sentinel-rgb.webp 1600w" },
   decide: { src: "/story/v2/terraces-1600.webp", srcSet: "/story/v2/terraces-960.webp 960w, /story/v2/terraces-1600.webp 1600w, /story/v2/terraces-2560.webp 2560w" },
   act: { src: "/story/v2/seedlings-1600.webp", srcSet: "/story/v2/seedlings-960.webp 960w, /story/v2/seedlings-1600.webp 1600w, /story/v2/seedlings-2560.webp 2560w" },
-  verify: { src: "/story/v2/leaf-1600.webp", srcSet: "/story/v2/leaf-1600.webp 1600w" },
+  verify: { src: "/story/v2/dropleaf-1600.webp", srcSet: "/story/v2/dropleaf-960.webp 960w, /story/v2/dropleaf-1600.webp 1600w, /story/v2/dropleaf-2560.webp 2560w" },
 };
 
 export function FeaturesPage() {

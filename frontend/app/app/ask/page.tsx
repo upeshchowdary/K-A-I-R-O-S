@@ -156,7 +156,7 @@ function Chat() {
           </div>
           {!localVoice && <p id="ra-r" className="sr-only">{d.ask.readAloudOff}</p>}
           <form className="ask-composer" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => handlePhotoFile(e.target.files?.[0])} />
+            <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" aria-label="Attach photo" tabIndex={-1} onChange={(e) => handlePhotoFile(e.target.files?.[0])} />
             <label className="sr-only" htmlFor="ask-input">{d.ask.placeholder}</label>
             <textarea id="ask-input" className="textarea" rows={2} value={text} placeholder={d.ask.placeholder} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} />

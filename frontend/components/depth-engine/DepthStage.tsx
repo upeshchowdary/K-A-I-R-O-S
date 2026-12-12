@@ -228,7 +228,7 @@ function Engine({ sceneId, store, settings, crop = { cx: 0.5, cy: 0.5 }, fNumber
 
 /**
  * The ch01 headline as an object in the world, between the foreground and the far field. It is
- * rasterised once by the browser's own text engine (the self-hosted Fraunces already loaded by the root
+ * rasterised once by the browser's own text engine (the self-hosted Bodoni Moda already loaded by the root
  * layout) into a mipmapped texture on a plane, so it is depth-tested (occluded by the rock), defocused by
  * the DOF and hazed like everything at its depth. No troika worker: the production CSP blocks its blob
  * importScripts.
@@ -250,7 +250,7 @@ function Title({ assets, win, store, text }: { assets: SceneAssets; win: ViewWin
   useEffect(() => {
     let dead = false;
     const emPx = Math.min(320, Math.max(96, Math.round((emTan / winTanH) * Math.max(rtH, 1080) * 1.4)));
-    const font = `440 ${emPx}px "Fraunces Variable", "Fraunces", Georgia, serif`;
+    const font = `500 ${emPx}px "Bodoni Moda Variable", "Bodoni Moda", Didot, Georgia, serif`;
     const draw = () => {
       if (dead) return;
       const c = document.createElement("canvas"), ctx = c.getContext("2d")!;

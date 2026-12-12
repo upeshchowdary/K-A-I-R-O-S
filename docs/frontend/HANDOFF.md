@@ -143,3 +143,10 @@ FE-03, in this order:
 - Not built: real soil layer, official IMD warnings, scheduled refresh (run `pnpm maps:refresh`, or `--watch`).
 - Licences: Copernicus DEM GLO-30 has no entry in `data/reference/licences.yaml` yet (backend branch); add before any public use. Open-Meteo hosted API is non-commercial only.
 - Unused leftovers from an earlier attempt: `components/maps/RegionalData.tsx`, `public/regional/{noaa_gfs_0p25,cdse_*}.json`, backend `scripts/refresh_regional_map_weather.py`.
+
+## 2026-12-12 Redesign "The Almanac" (owner request)
+- The canonical design is now `REDESIGN.md`; `DESIGN.md` is superseded. Commits are on `feat/kairos-frontend`.
+- The overview `/` keeps the depth film (its title is now rendered in Bodoni Moda). After the film come the Almanac sections and the real 3D delta.
+- Assets are rebuilt with `node scripts/build-redesign-assets.mjs`, which needs `pnpm maps:refresh` first to provide the Sentinel image and DEM.
+- The sample farmer is now Upesh Chowdary (owner request).
+

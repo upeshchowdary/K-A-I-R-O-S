@@ -173,7 +173,7 @@ export function AppHeader() {
               <Bell aria-hidden />{unread > 0 && <span className="kh-badge" aria-hidden>{unread}</span>}
             </Link>
             <Link href="/app/more/settings" className="kh-profile" aria-label={`${d.nav.profile}: ${d.nav.profileName}`}>
-              <span aria-hidden>DF</span>
+              <span aria-hidden>UC</span>
             </Link>
           </div>
         </div>

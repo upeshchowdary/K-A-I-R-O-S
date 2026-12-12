@@ -79,3 +79,22 @@ Accepted:
 - axe flags the not-yet-reached words of the scroll-fill statements (opacity 0.2) for contrast. They reach full ink mid-screen; the effect is full-motion only.
 
 Not redesigned (old components kept): `StoryPage.tsx`, `Chapters.tsx`, `styles/story.css` and `TopographicFieldCanvas` are no longer used by the public routes. Delete after owner review.
+
+### Pass 2 (2026-12-12)
+Fixed after an independent review:
+- **Today:** the greeting and date come from the live IST clock; due dates are absolute; a line marks the sample-data date; the avatar now reads UC.
+- **Money figures:** set in Schibsted, because Bodoni's small display comma could make ₹35,000 read as ₹35.000.
+- **`/features`:** the "Eleven / Twelve" mismatch is resolved. The Verify panel now uses a real drop-on-leaf frame instead of the defocused background plate. Sentinel textures are at native 2048 px.
+- **Overview film:** the WebGL title renders in Bodoni, the film chrome is restyled, and the old Fraunces imports are removed.
+- **`/demo/start`:** rebuilt as one calm screen with farmer-facing copy, all of it in `en.ts`.
+- **Accessibility:** scroll-fill words tween colour (ink-soft to ink, large text) instead of opacity. Brass text on light panels uses gold-ink. The Ask file input has a label. Axe reports no serious or critical issues on `/`, `/features`, `/about`, `/demo/start`, `/app/today`, `/app/ask`, `/app/money`, `/app/markets`, `/app/maps` and `/app/farm/weather`.
+- **`?nowebgl=1`:** now also switches off the delta terrain.
+
+Checked:
+- widths 390, 768, 1440 and 1920
+- Reduced motion and no-WebGL (every heading and statement visible)
+- Chrome on a real GPU for `/`, `/features`, `/today` and `/demo/start`
+
+Score (1–5): Brand 4.5, Hierarchy 4.5, Navigation 5, Motion 4.5, Responsive 4.5, Data truth 5, Accessibility 5, Gates 5.
+
+Not done: a Lighthouse or performance trace (`/` runs two WebGL contexts, so profile before any public launch), 3840-wide 100% crops, and deleting the unused old story components.

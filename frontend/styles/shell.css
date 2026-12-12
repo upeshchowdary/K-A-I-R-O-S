@@ -68,7 +68,7 @@
 @media (max-width: 767px) { .focal { padding: 20px 18px; } .focal-actions .btn { flex: 1 1 160px; } }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 767px) { .two-col { grid-template-columns: 1fr; } }
-.kpi { font: 500 44px/1.05 var(--font-display); font-variation-settings: "opsz" 60; letter-spacing: -0.02em; margin: 8px 0 8px; color: var(--ink); font-variant-numeric: lining-nums; }
+.kpi { font: 500 40px/1.05 var(--font-ui); letter-spacing: -0.035em; margin: 8px 0 8px; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
 .kpi-unit { font: 480 15px var(--font-ui); color: var(--ink-muted); letter-spacing: 0; }
 .mini-dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 8px 0; font-size: 14.5px; }
 .mini-dl dt { color: var(--ink-muted); }
@@ -377,3 +377,5 @@ html:lang(te) .td-greet, html:lang(hi) .td-greet { font-family: var(--font-ui); 
   .td-ledger > section { padding: 24px 0; }
   .td-ledger > section + section { border-left: 0; border-top: 1px solid var(--border); }
 }
+
+.td-sample { margin-top: 24px; margin-bottom: 0; }

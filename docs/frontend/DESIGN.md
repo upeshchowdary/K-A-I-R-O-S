@@ -1,5 +1,7 @@
 # KAIROS Design System — "Living Earth, Precise Intelligence"
 
+> **SUPERSEDED 2026-12-12** by the owner-requested redesign **"The Almanac"**: see `REDESIGN.md` (Bodoni Moda, Schibsted Grotesk and IBM Plex Mono; moss, cream and brass tokens in `frontend/styles/tokens.css`; controls in `styles/controls.css`; public pages in `styles/v2.css`). The rest of this file is history. Do not restore Fraunces or Manrope, or the old tokens.
+
 This is the canonical visual system. The decision rationale is in `DESIGN_DECISIONS.md`. Tokens live in `frontend/styles/tokens.css`, with typed aliases in `frontend/lib/tokens.ts`. Do not use ad-hoc hex values in components.
 
 ## Art direction: selected candidate A, "Field Notebook" (FE-01, 2026-12-07)
