@@ -517,3 +517,72 @@ def test_scope_and_tag_shape_are_enforced_by_the_table(env: Env) -> None:
     with pytest.raises(DBAPIError) as e:
         env.insert_doc("d-shape2", 1, _one("c", "x"), crops=[])
     assert _state(e) == "23514"
+
+
+def test_admin_flow_load_review_publish_end_to_end(env: Env) -> None:
+    from farmmargin.domain.knowledge.manifest import VersionIn
+    from farmmargin.infrastructure import knowledge_admin as ka
+
+    v = VersionIn.model_validate(
+        {
+            "doc_id": "d-admin",
+            "version": 1,
+            "rights": "OFFICIAL_PUBLIC",
+            "authority": AUTH,
+            "source": "SYNTHETIC source",
+            "source_date": "2026-01-01",
+            "effective_from": "2026-01-01",
+            "crops": ["paddy"],
+            "stages": ["*"],
+            "states": ["*"],
+            "chunks": [
+                {
+                    "chunk_id": "c-admin-1",
+                    "language": "en",
+                    "text": "mongoose label text one",
+                    "applicability": "SYNTHETIC",
+                    "condition_group": "g",
+                    "condition_group_size": 2,
+                    "numeric_facts": [{"name": "dose", "value": "1.50", "unit": "kg"}],
+                },
+                {
+                    "chunk_id": "c-admin-2",
+                    "language": "en",
+                    "text": "condition text two",
+                    "applicability": "SYNTHETIC",
+                    "condition_group": "g",
+                    "condition_group_size": 2,
+                },
+            ],
+        }
+    )
+    with env.ingest.begin() as c:
+        seal = ka.load_version(c, v)
+    assert (seal.stored_chunks, seal.decision) == (2, None)
+    assert seal.content_sha256 == v.content_sha256  # Python and database agree on the seal
+    ctx = env.ctx(env.a)
+    assert env.store(env.a).lexical("mongoose", ctx) == ()  # loaded, not yet retrievable
+
+    with env.ingest.begin() as c, pytest.raises(ka.KnowledgeAdminError) as e:
+        ka.publish(c, "d-admin", 1)
+    assert e.value.code == "FORBIDDEN"
+    with env.admin.begin() as c, pytest.raises(ka.KnowledgeAdminError) as e:
+        ka.record_review(c, "d-admin", 1, decision="REVIEWED", reviewer="r1", seen_sha256="0" * 64)
+    assert e.value.code == "SEAL_MISMATCH"  # not the text the reviewer saw
+    with env.admin.begin() as c, pytest.raises(ka.KnowledgeAdminError) as e:
+        ka.publish(c, "d-admin", 1)
+    assert e.value.code == "NOT_PUBLISHABLE"  # unreviewed
+
+    with env.admin.begin() as c:
+        done = ka.record_review(
+            c, "d-admin", 1, decision="REVIEWED", reviewer="r1", seen_sha256=seal.content_sha256
+        )
+        ka.publish(c, "d-admin", 1)
+    assert done.decision == "REVIEWED"
+    found = env.store(env.a).lexical("mongoose", ctx)
+    assert _ids(found) == ["c-admin-1"]
+    assert str(found[0].numeric_facts[0].value) == "1.50"
+    assert _ids(env.store(env.a).companions(found)) == ["c-admin-2"]
+    with env.ingest.begin() as c, pytest.raises(ka.KnowledgeAdminError) as e:
+        ka.load_version(c, v)  # the same version cannot be loaded twice
+    assert e.value.code == "ALREADY_EXISTS"
