@@ -112,6 +112,14 @@ def _seed(env: Env, tenant: UUID, farm: UUID) -> None:
                 AS x) q"""),
                 {"t": tenant, "s": i},
             )
+        for k, age in (("final:old", "3 days"), ("final:new", "0 seconds")):
+            c.execute(
+                text(f"""INSERT INTO fm.turn_journal(tenant_id,key,saved_at,expires_at,key_id,
+                nonce,ciphertext) SELECT :t,:k,x,x + interval '24 hours','k1',
+                decode(repeat('00',12),'hex'),decode(repeat('00',20),'hex')
+                FROM (SELECT clock_timestamp() - interval '{age}' AS x) q"""),
+                {"t": tenant, "k": k},
+            )
         # the insert trigger forbids backdating past retention; a restored old row is what this is
         c.exec_driver_sql("SET LOCAL session_replication_role = replica")
         for h, age in ((uuid4().hex * 2, "3 days"), (uuid4().hex * 2, "-1 hour")):
@@ -175,10 +183,12 @@ def test_one_pass_removes_expired_state_of_every_tenant_and_nothing_live(env: En
     assert (report.tenants, report.farms) == (2, 2)
     assert report.checkpoints_deleted == 2
     assert report.approval_keys_deleted == 2
+    assert report.journal_rows_deleted == 2
     assert report.preference_events_deleted == 2
     for t in (env.a, env.b):  # one expired and one live of each kind remains
         assert env.count("agent_checkpoints", t) == 1
         assert env.count("approval_consumed", t) == 1
+        assert env.count("turn_journal", t) == 1
         assert env.count("farm_preference_events", t) == 1
     with env.admin.connect() as c:
         left = c.exec_driver_sql("SELECT event_id FROM fm.farm_preference_events").all()

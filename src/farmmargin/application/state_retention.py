@@ -7,6 +7,7 @@ what is expired by its own clock, and nothing here can reach a live row.
 
 - checkpoints: `checkpoint_store.purge_expired` (rows past `expires_at`, replay heads past 24 h);
 - approval keys: `fm.purge_approval_consumed`, batch-limited, only keys past their retention;
+- turn journal: rows past their 24 h life (the table's trigger refuses any other delete);
 - preferences: `preference_store.purge_expired` per farm, tombstone first, fold unchanged.
 
 One tenant or farm failing is counted by code and the pass goes on; the exit status of the caller
@@ -37,17 +38,22 @@ class RetentionPassReport(BaseModel):
     tenants: int
     farms: int
     checkpoints_deleted: int
+    journal_rows_deleted: int
     approval_keys_deleted: int
     preference_events_deleted: int
     failures: dict[str, int]
 
 
-async def _tenant_state(db: AsyncSession, tenant: UUID, now: datetime) -> tuple[int, int]:
+async def _tenant_state(db: AsyncSession, tenant: UUID, now: datetime) -> tuple[int, int, int]:
     checkpoints = await checkpoint_store.purge_expired(db, tenant, now)
     keys = await db.scalar(text("SELECT fm.purge_approval_consumed(:n)"), {"n": NONCE_BATCH})
     if not isinstance(keys, int) or isinstance(keys, bool):
         raise ValueError("BAD_ANSWER")
-    return checkpoints, keys
+    journal = await db.execute(
+        text("DELETE FROM fm.turn_journal WHERE tenant_id=:t AND expires_at <= clock_timestamp()"),
+        {"t": tenant},
+    )
+    return checkpoints, keys, int(journal.rowcount)  # type: ignore[attr-defined]
 
 
 async def run_pass(
@@ -57,13 +63,14 @@ async def run_pass(
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     failures: Counter[str] = Counter()
-    farms = checkpoints = keys = prefs = 0
+    farms = checkpoints = keys = prefs = journal = 0
     for tenant in dict.fromkeys(tenants):
         try:
             async with tenant_transaction(app_sessions, tenant) as db:
-                c, k = await _tenant_state(db, tenant, now)
+                c, k, j = await _tenant_state(db, tenant, now)
             checkpoints += c
             keys += k
+            journal += j
         except Exception as e:  # one tenant never stops the pass; only a code is kept
             failures[_code(e, "TENANT_PURGE_FAILED")] += 1
         try:
@@ -83,6 +90,7 @@ async def run_pass(
         tenants=len(set(tenants)),
         farms=farms,
         checkpoints_deleted=checkpoints,
+        journal_rows_deleted=journal,
         approval_keys_deleted=keys,
         preference_events_deleted=prefs,
         failures=dict(failures),
