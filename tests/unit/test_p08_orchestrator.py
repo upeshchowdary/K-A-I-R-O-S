@@ -78,6 +78,7 @@ from farmmargin.intelligence.providers.policy import (
     Location,
     ModelEntry,
 )
+from farmmargin.intelligence.skill_runtime import SkillGate
 from farmmargin.intelligence.skills import PRODUCTION_SKILLS
 
 pytestmark = pytest.mark.unit
@@ -273,6 +274,7 @@ class Rig:
             handlers=self.handlers,
             safety=safety if safety is not None else AllPass(),
             config=config or Config(),
+            skills=SkillGate.for_tests(PRODUCTION_SKILLS, {"localize-response": ("te", "hi")}),
             **kw,
         )
 

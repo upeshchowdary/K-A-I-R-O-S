@@ -98,6 +98,7 @@ from farmmargin.intelligence.mcp.facade import Actor, Envelope
 from farmmargin.intelligence.mcp.registry import ID_RE, SPECS, Kind
 from farmmargin.intelligence.providers.gateway import Outcome
 from farmmargin.intelligence.providers.policy import Capability, DataClass, Request
+from farmmargin.intelligence.skill_runtime import SkillGate
 
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
@@ -187,6 +188,7 @@ class Reason(StrEnum):
     BAD_NODE_RESULT = "BAD_NODE_RESULT"
     BAD_INPUT = "BAD_INPUT"
     SCOPE_MISMATCH = "SCOPE_MISMATCH"
+    SKILL_NOT_ACTIVE = "SKILL_NOT_ACTIVE"  # procedure not approved, enabled and ready: fallback
 
 
 class Gate(StrEnum):
@@ -425,6 +427,9 @@ class Env:
     safety: SafetyPort = field(default_factory=NoSafetyInputs)
     localizer: Localizer = field(default_factory=NoLocalizer)
     config: Config = field(default_factory=Config)
+    # Approved-skill gate, verified once at start-up. Deny by default: an unapproved, modified or
+    # held skill means the deterministic fallback, never a model-guided step.
+    skills: SkillGate = field(default_factory=SkillGate.deny_all)
 
 
 # ---- tool runner (handed to handlers) -------------------------------------------------------
@@ -588,6 +593,9 @@ SPECIALISTS: Mapping[str, tuple[Node, str]] = {
 }
 
 
+SPECIALIST_SKILLS = frozenset(skill for _, skill in SPECIALISTS.values())
+
+
 def classifier_menu() -> tuple[str, ...]:
     fast = tuple(i for i in FAST_INTENTS if not route_intent(i)[1])
     return tuple(sorted({*fast, *SPECIALISTS}))
@@ -669,6 +677,8 @@ def _localize(
         base = c.env.localizer.render(template, "en", values)
         if loc == "en":
             return base, ()
+        if not c.env.skills.active("localize-response", locale.lower()):
+            return base, ("LOCALIZATION_HELD",)  # verified English, never an unreviewed language
         translated = c.env.localizer.render(template, locale, values)
     except Exception:
         return None, ("LOCALIZER_ERROR",)
@@ -832,6 +842,8 @@ async def a00_route(c: Ctx, run: TurnRun) -> TurnRun:
     if route is None:
         if not c.turn.user_text.strip():
             return _finish(c, run, OutcomeKind.CLARIFY, Reason.INTENT_UNKNOWN)
+        if not c.env.skills.active("route-intent"):  # no model routing without the procedure
+            return _finish(c, run, OutcomeKind.CLARIFY, Reason.SKILL_NOT_ACTIVE)
         menu = classifier_menu()
         payload: dict[str, object] = {
             "task": "classify_intent",
@@ -873,6 +885,8 @@ async def specialist(c: Ctx, run: TurnRun) -> TurnRun:
     """A02-A10, A12, A13 and the service fast path: a typed handler behind a port."""
     if run.route is None or run.intent is None:
         return _finish(c, run, OutcomeKind.ESCALATE, Reason.NODE_ERROR)
+    if run.route.key in SPECIALIST_SKILLS and not c.env.skills.active(run.route.key):
+        return _finish(c, run, OutcomeKind.ABSTAIN, Reason.SKILL_NOT_ACTIVE)
     handler = c.env.handlers.get(run.route.key)
     if handler is None:
         return _finish(c, run, OutcomeKind.ABSTAIN, Reason.SERVICE_UNAVAILABLE)
@@ -921,6 +935,8 @@ async def a11_execution(c: Ctx, run: TurnRun) -> TurnRun:
     p = run.result.proposal
     if p is None:
         return _finish(c, run, OutcomeKind.ESCALATE, Reason.NODE_ERROR)
+    if not c.env.skills.active("approve-action"):
+        return _finish(c, run, OutcomeKind.ABSTAIN, Reason.SKILL_NOT_ACTIVE)
     st = run.state
     ref = ActionRef(p.action_id, p.preview_hash, p.expires_at)
     if p.expires_at <= c.now:
@@ -1059,6 +1075,8 @@ async def explain(c: Ctx, run: TurnRun) -> TurnRun:
     st = run.state
     if r is None or r.synthesis is None:
         return _finish(c, run, OutcomeKind.ESCALATE, Reason.NODE_ERROR)
+    if not c.env.skills.active("evidence-validation"):
+        return _finish(c, run, OutcomeKind.ABSTAIN, Reason.SKILL_NOT_ACTIVE)
     spec = r.synthesis
     selected: tuple[Chunk, ...] = spec.retrieval.selected
     if spec.retrieval.status is not RetrievalStatus.OK or not selected:
