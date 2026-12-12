@@ -31,8 +31,9 @@ Invariants (each has a test):
 - Caps end in a typed ESCALATE/ABSTAIN: steps, tool calls (also repeated calls), model calls.
 - Outcomes carry enums, ids and codes. Answer text and state are excluded from `repr`.
 
-Limits, stated plainly: the in-memory journal is per process (a durable unique-key journal and a
-lease for two workers on one turn are a separate step); model prose is checked for digit numbers,
+Limits, stated plainly: the default journal and lease are per process (`infrastructure.turn_journal`
+and `turn_lease` are the durable, shared ones); a worker that outlives its lease can still repeat a
+model or tool call, but the first final outcome is the turn's and is the one returned; model prose is checked for digit numbers,
 not number words; A02-A10, A12 and A13 are typed handler ports with a refusing default (no handler
 registered means ABSTAIN SERVICE_UNAVAILABLE); localized templates are a port (Telugu/Hindi text
 needs native review, MASTER_SPEC 13) and the default refuses.
@@ -40,9 +41,11 @@ needs native review, MASTER_SPEC 13) and the default refuses.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import re
+import time
 import unicodedata
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -50,6 +53,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 from typing import Protocol
+from uuid import uuid4
 
 from farmmargin.intelligence.context.builder import (
     Budget,
@@ -188,6 +192,7 @@ class Reason(StrEnum):
     BAD_NODE_RESULT = "BAD_NODE_RESULT"
     BAD_INPUT = "BAD_INPUT"
     SCOPE_MISMATCH = "SCOPE_MISMATCH"
+    TURN_IN_PROGRESS = "TURN_IN_PROGRESS"  # another worker holds this turn's lease: retry later
     SKILL_NOT_ACTIVE = "SKILL_NOT_ACTIVE"  # procedure not approved, enabled and ready: fallback
 
 
@@ -228,8 +233,13 @@ class Config:
     classify_max_output: int = 16
     answer_max_output: int = 600
     deadline_s: float = 30.0
+    lease_s: float = 120.0  # must outlast the longest possible turn (checked below)
 
     def __post_init__(self) -> None:
+        if not isinstance(self.lease_s, int | float) or isinstance(self.lease_s, bool):
+            raise ValueError("lease_s must be a number")
+        if self.lease_s < self.deadline_s * (self.max_model_calls + 1):
+            raise ValueError("the turn lease must outlast every model call plus the tools")
         for v in (self.max_steps, self.max_tool_calls, self.max_model_calls,
                   self.classify_max_output, self.answer_max_output):  # fmt: skip
             if not isinstance(v, int) or isinstance(v, bool) or v <= 0:
@@ -365,6 +375,36 @@ class TurnJournal(Protocol):
     async def put(self, key: str, value: object) -> None: ...
 
 
+class TurnLease(Protocol):
+    """One worker per turn. `acquire` returns a holder token or None when another worker holds an
+    unexpired lease; `release` is best effort (a lease also ends by its own expiry)."""
+
+    async def acquire(self, key: str, ttl_s: float) -> str | None: ...
+
+    async def release(self, key: str, token: str) -> None: ...
+
+
+class InMemoryTurnLease:
+    """Process-local lease for tests and single-process use. Not shared between workers."""
+
+    def __init__(self) -> None:
+        self._held: dict[str, tuple[str, float]] = {}
+
+    async def acquire(self, key: str, ttl_s: float) -> str | None:
+        now = time.monotonic()
+        held = self._held.get(key)
+        if held is not None and held[1] > now:
+            return None
+        token = uuid4().hex
+        self._held[key] = (token, now + ttl_s)
+        return token
+
+    async def release(self, key: str, token: str) -> None:
+        held = self._held.get(key)
+        if held is not None and held[0] == token:
+            del self._held[key]
+
+
 @dataclass(frozen=True)
 class SafetyContext:
     gate: Gate
@@ -427,6 +467,7 @@ class Env:
     safety: SafetyPort = field(default_factory=NoSafetyInputs)
     localizer: Localizer = field(default_factory=NoLocalizer)
     config: Config = field(default_factory=Config)
+    lease: TurnLease = field(default_factory=InMemoryTurnLease)
     # Approved-skill gate, verified once at start-up. Deny by default: an unapproved, modified or
     # held skill means the deterministic fallback, never a model-guided step.
     skills: SkillGate = field(default_factory=SkillGate.deny_all)
@@ -1222,16 +1263,40 @@ async def run_turn(
             if prior.fingerprint != fp:
                 return _bare(state, OutcomeKind.ESCALATE, Reason.TURN_ID_REUSED)
             return replace(prior.outcome, replayed=True)
-        tools = ToolRunner(
-            env.tools, turn.actor, state.trace_id, env.journal, key, env.config.max_tool_calls
-        )
-        c = Ctx(env, turn, key, now, tools)
-        out = await _loop(c, state, table)
         try:
-            await env.journal.put(f"final:{key}", _Final(fp, out))
+            token = await env.lease.acquire(f"lease:{key}", env.config.lease_s)
         except Exception:
-            out = replace(out, notices=(*out.notices, "JOURNAL_NOT_SAVED"))
-        return out
+            return _bare(state, OutcomeKind.ESCALATE, Reason.JOURNAL_ERROR)
+        if token is None:  # another worker runs this turn: its final outcome may have just landed
+            try:
+                done = await env.journal.get(f"final:{key}")
+            except Exception:
+                return _bare(state, OutcomeKind.ESCALATE, Reason.JOURNAL_ERROR)
+            if isinstance(done, _Final) and done.fingerprint == fp:
+                return replace(done.outcome, replayed=True)
+            return _bare(state, OutcomeKind.ABSTAIN, Reason.TURN_IN_PROGRESS)
+        try:
+            tools = ToolRunner(
+                env.tools, turn.actor, state.trace_id, env.journal, key, env.config.max_tool_calls
+            )
+            c = Ctx(env, turn, key, now, tools)
+            out = await _loop(c, state, table)
+            try:
+                await env.journal.put(f"final:{key}", _Final(fp, out))
+                stored = await env.journal.get(f"final:{key}")
+                if (
+                    isinstance(stored, _Final)
+                    and stored.fingerprint == fp
+                    and stored.outcome != out
+                ):
+                    # a worker that outlived its lease lost the race: the first outcome is the turn's
+                    return replace(stored.outcome, replayed=True)
+            except Exception:
+                out = replace(out, notices=(*out.notices, "JOURNAL_NOT_SAVED"))
+            return out
+        finally:
+            with contextlib.suppress(Exception):  # the lease ends by its own expiry
+                await env.lease.release(f"lease:{key}", token)
     except Exception:  # last resort: a typed outcome, never an exception, never its text
         return _bare(state, OutcomeKind.ESCALATE, Reason.NODE_ERROR)
 

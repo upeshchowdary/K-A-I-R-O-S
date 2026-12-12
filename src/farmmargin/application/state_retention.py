@@ -7,7 +7,8 @@ what is expired by its own clock, and nothing here can reach a live row.
 
 - checkpoints: `checkpoint_store.purge_expired` (rows past `expires_at`, replay heads past 24 h);
 - approval keys: `fm.purge_approval_consumed`, batch-limited, only keys past their retention;
-- turn journal: rows past their 24 h life (the table's trigger refuses any other delete);
+- turn journal: rows past their 24 h life (the table's trigger refuses any other delete), and
+  expired turn leases;
 - preferences: `preference_store.purge_expired` per farm, tombstone first, fold unchanged.
 
 One tenant or farm failing is counted by code and the pass goes on; the exit status of the caller
@@ -51,6 +52,10 @@ async def _tenant_state(db: AsyncSession, tenant: UUID, now: datetime) -> tuple[
         raise ValueError("BAD_ANSWER")
     journal = await db.execute(
         text("DELETE FROM fm.turn_journal WHERE tenant_id=:t AND expires_at <= clock_timestamp()"),
+        {"t": tenant},
+    )
+    await db.execute(
+        text("DELETE FROM fm.turn_leases WHERE tenant_id=:t AND expires_at <= clock_timestamp()"),
         {"t": tenant},
     )
     return checkpoints, keys, int(journal.rowcount)  # type: ignore[attr-defined]
