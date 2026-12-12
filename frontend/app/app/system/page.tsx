@@ -1,0 +1,280 @@
+"use client";
+/**
+ * Backend System, Consent Governance, Background Jobs & Evidence Vault Hub.
+ * Connects directly to `src/farmmargin/api/v1/` endpoints (`health`, `capabilities`, `me`,
+ * `consents`, `jobs` + SSE, `evidence`) when running, with honest offline Demo fallback.
+ */
+import { useEffect, useState } from "react";
+import { Activity, Database, FileLock2, Play, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { SectionHead, Status, Notice } from "@/components/ui/primitives";
+import { TactileButton } from "@/components/ui/MotionPrimitives";
+import { farmApi, API_BASE, type Capabilities, type HealthReady, type MemberProfile } from "@/lib/api/client";
+import { useDemo } from "@/lib/store";
+
+const PILOT_MATRIX = [
+  { id: "F01", label: "Living Farm Digital Twin", route: "/app/farm" },
+  { id: "F02", label: "Alternative Future Simulator", route: "/app/farm/scenarios" },
+  { id: "F03", label: "Purchase Firewall & Receipts", route: "/app/inputs/check" },
+  { id: "F04", label: "Markets & Harvest Timing", route: "/app/markets/harvest" },
+  { id: "F05", label: "Collective Group Buying", route: "/app/inputs/groups" },
+  { id: "F06", label: "Causal Farmer Knowledge", route: "/app/knowledge" },
+  { id: "F07", label: "Profit Attribution & Ledger", route: "/app/money" },
+  { id: "F08", label: "Regional Supply Outlook", route: "/app/markets/supply" },
+  { id: "F09", label: "Voice-First Farm Manager", route: "/app/ask" },
+  { id: "F10", label: "Human-Approved Execution", route: "/app/actions" },
+  { id: "F11", label: "Government Scheme Eligibility", route: "/app/schemes" },
+];
+
+export default function SystemPage() {
+  const jobs = useDemo((s) => s.jobs);
+  const addJob = useDemo((s) => s.addJob);
+  const updateJob = useDemo((s) => s.updateJob);
+  const consents = useDemo((s) => s.customConsents);
+  const grantConsent = useDemo((s) => s.grantBackendConsent);
+  const revokeConsent = useDemo((s) => s.revokeBackendConsent);
+
+  const [probing, setProbing] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [ready, setReady] = useState<HealthReady | null>(null);
+  const [caps, setCaps] = useState<Capabilities | null>(null);
+  const [member, setMember] = useState<MemberProfile | null>(null);
+  const [scopeInput, setScopeInput] = useState("market:price-alerts");
+  const [purposeInput, setPurposeInput] = useState("Receive verified mandi threshold alerts");
+  const [evidenceId, setEvidenceId] = useState("ev-calendar-kharif-01");
+  const [evidenceOut, setEvidenceOut] = useState<string | null>(null);
+
+  const probe = async () => {
+    setProbing(true);
+    const [rReady, rCaps, rMe] = await Promise.all([farmApi.healthReady(), farmApi.capabilities(), farmApi.me()]);
+    setConnected(rReady.connected || rCaps.connected);
+    setReady(rReady.data);
+    setCaps(rCaps.data);
+    setMember(rMe.data);
+    setProbing(false);
+  };
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([farmApi.healthReady(), farmApi.capabilities(), farmApi.me()]).then(([rReady, rCaps, rMe]) => {
+      if (!alive) return;
+      setConnected(rReady.connected || rCaps.connected);
+      setReady(rReady.data);
+      setCaps(rCaps.data);
+      setMember(rMe.data);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const handleGrantConsent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await farmApi.grantConsent({ scope: scopeInput, purpose: purposeInput });
+    grantConsent({
+      id: res.data?.consent_id ?? `cns-${Date.now().toString(36)}`,
+      scope: scopeInput,
+      purpose: purposeInput,
+      grantedAt: new Date().toISOString().slice(0, 10),
+      active: true,
+    });
+  };
+
+  const handleRevoke = async (id: string) => {
+    await farmApi.revokeConsent(id);
+    revokeConsent(id);
+  };
+
+  const handleStartJob = async () => {
+    const activeConsent = consents.find((c) => c.active)?.id ?? "cns-outcome-agg";
+    const key = `rev-${Date.now()}`;
+    const res = await farmApi.requestConsentReview({ consent_id: activeConsent, note: "Manual verification pass" }, key);
+    const jobId = res.data?.job_id ?? `job-${Date.now().toString(36)}`;
+    addJob({
+      id: jobId,
+      kind: "consent-review",
+      status: res.ok ? "queued" : "running",
+      note: res.connected ? "Submitted to FastAPI job queue" : "Running locally in illustrative demo mode (backend offline)",
+      createdAt: new Date().toISOString().slice(11, 19),
+      source: res.connected ? "backend" : "demo",
+    });
+    if (!res.connected) {
+      setTimeout(() => updateJob(jobId, "succeeded"), 1400);
+    }
+  };
+
+  const handleCancelJob = async (id: string) => {
+    await farmApi.cancelJob(id);
+    updateJob(id, "cancelled");
+  };
+
+  const handleLookupEvidence = async () => {
+    const res = await farmApi.getEvidence(evidenceId.trim());
+    if (res.connected && res.data) {
+      setEvidenceOut(JSON.stringify(res.data, null, 2));
+    } else {
+      setEvidenceOut(
+        JSON.stringify(
+          {
+            evidence_id: evidenceId.trim(),
+            source_mode: "demo-fixture",
+            backend_url: API_BASE,
+            sha256_preview: "e3b0c44298fc1c149afbf4c8996fb924",
+            note: "Backend FastAPI is not running on port 8000; showing deterministic local evidence descriptor.",
+          },
+          null,
+          2,
+        ),
+      );
+    }
+  };
+
+  return (
+    <div className="wrap stack">
+      <PageHeader
+        actions={
+          <TactileButton variant="secondary" busy={probing} onClick={probe}>
+            <RefreshCw aria-hidden width={16} /> Re-probe API
+          </TactileButton>
+        }
+      />
+
+      <Notice
+        tone={connected ? "ok" : "info"}
+        title={connected ? "FastAPI backend reachable" : "FastAPI backend offline — Workspace running on verified local fixtures"}
+      >
+        {connected
+          ? `Connected to ${API_BASE} (${caps?.mode ?? "demo"} mode). Tenant & consent calls hit live endpoints.`
+          : "Start FastAPI via uv run uvicorn farmmargin.main:create_app --factory to connect live /api/v1/health/ready, /consents, /jobs, and /evidence endpoints."}
+      </Notice>
+
+      <div className="grid-3">
+        <div className="surface surface-pad">
+          <p className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Activity aria-hidden width={14} /> Runtime Health</p>
+          <p className="kpi">{connected ? (ready?.status ?? "Healthy") : "Demo Mode"}</p>
+          <p className="meta">
+            {ready?.checks
+              ? Object.entries(ready.checks).map(([k, v]) => `${k}: ${v.ok ? "ok" : "down"}`).join(" · ")
+              : "Postgres / PostGIS / pgvector & Valkey probed when backend online."}
+          </p>
+        </div>
+        <div className="surface surface-pad">
+          <p className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><ShieldCheck aria-hidden width={14} /> Identity Scope</p>
+          <p className="kpi" style={{ fontSize: 22 }}>{member ? member.role : "Demo Farmer"}</p>
+          <p className="meta mono">{member ? `tenant: ${member.tenant_id}` : "scope: single-tenant demo workspace"}</p>
+        </div>
+        <div className="surface surface-pad">
+          <p className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Database aria-hidden width={14} /> Product Readiness</p>
+          <p className="kpi" style={{ fontSize: 22 }}>{caps?.product_ready ? "Ready" : "Stage 01 Demo"}</p>
+          <p className="meta">{caps?.mode ? `FARMMARGIN_MODE=${caps.mode}` : "FARMMARGIN_MODE=demo · Provisional scope"}</p>
+        </div>
+      </div>
+
+      <div className="grid-2">
+        <section className="surface surface-pad stack">
+          <SectionHead
+            title="Purpose-scoped consents"
+            sub="Explicit opt-in / revocation ledger (/api/v1/consents)"
+          />
+          <form onSubmit={handleGrantConsent} className="stack" style={{ gap: 12 }}>
+            <div className="form-grid">
+              <label className="fld">
+                <span className="label">Scope</span>
+                <input className="input" value={scopeInput} onChange={(e) => setScopeInput(e.target.value)} required />
+              </label>
+              <label className="fld">
+                <span className="label">Purpose</span>
+                <input className="input" value={purposeInput} onChange={(e) => setPurposeInput(e.target.value)} required />
+              </label>
+            </div>
+            <div>
+              <TactileButton type="submit" variant="primary" size="sm" tactical>Grant scoped consent</TactileButton>
+            </div>
+          </form>
+          <ul className="row-list">
+            {consents.map((c) => (
+              <li key={c.id} className="row-item" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+                <div>
+                  <span style={{ fontWeight: 700 }}>{c.scope}</span>{" "}
+                  <Status tone={c.active ? "ok" : "none"}>{c.active ? "Active" : "Revoked"}</Status>
+                  <div className="meta">{c.purpose} · Granted {c.grantedAt}</div>
+                </div>
+                {c.active && (
+                  <TactileButton variant="danger" size="sm" onClick={() => handleRevoke(c.id)}>Revoke</TactileButton>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="surface surface-pad stack">
+          <SectionHead
+            title="Background jobs & SSE stream"
+            sub="Idempotent consent-review queue (/api/v1/jobs)"
+            action={
+              <TactileButton variant="primary" size="sm" onClick={handleStartJob}>
+                <Play aria-hidden width={14} /> Run consent review
+              </TactileButton>
+            }
+          />
+          {jobs.length === 0 ? (
+            <p className="meta">No jobs queued in this session yet. Click &ldquo;Run consent review&rdquo; to dispatch a review job.</p>
+          ) : (
+            <ul className="row-list">
+              {jobs.map((j) => (
+                <li key={j.id} className="row-item" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+                  <div>
+                    <span className="mono" style={{ fontWeight: 700 }}>{j.id}</span>{" "}
+                    <Status tone={j.status === "succeeded" ? "ok" : j.status === "cancelled" ? "bad" : "info"}>{j.status}</Status>
+                    <div className="meta">{j.note} · {j.createdAt}</div>
+                  </div>
+                  {(j.status === "queued" || j.status === "running") && (
+                    <TactileButton variant="quiet" size="sm" onClick={() => handleCancelJob(j.id)}>
+                      <XCircle aria-hidden width={14} /> Cancel
+                    </TactileButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <hr className="rule-gold" style={{ border: 0 }} />
+          <SectionHead title="Encrypted evidence vault" sub="Inspect SHA-256 artifact / evidence metadata (/api/v1/evidence)" />
+          <div className="form-actions">
+            <input className="input" style={{ flex: 1 }} value={evidenceId} onChange={(e) => setEvidenceId(e.target.value)} aria-label="Evidence ID" />
+            <TactileButton variant="secondary" size="sm" onClick={handleLookupEvidence}>
+              <FileLock2 aria-hidden width={15} /> Lookup evidence
+            </TactileButton>
+          </div>
+          {evidenceOut && (
+            <pre className="mono" style={{ padding: 14, borderRadius: 12, background: "var(--paper-recessed)", overflowX: "auto", fontSize: 12.5 }}>
+              {evidenceOut}
+            </pre>
+          )}
+        </section>
+      </div>
+
+      <section className="surface surface-pad">
+        <SectionHead title="Domain capability matrix (F01–F11)" sub="Live FastAPI readiness vs interactive frontend modules" />
+        <div style={{ overflowX: "auto" }}>
+          <table className="table">
+            <thead>
+              <tr><th>Code</th><th>Capability</th><th>Backend API</th><th>Frontend Workspace</th></tr>
+            </thead>
+            <tbody>
+              {PILOT_MATRIX.map((row) => {
+                const st = caps?.features?.[row.id]?.status ?? "UNAVAILABLE";
+                return (
+                  <tr key={row.id}>
+                    <td className="mono">{row.id}</td>
+                    <td style={{ fontWeight: 650 }}>{row.label}</td>
+                    <td><Status tone={st === "AVAILABLE" ? "ok" : "none"}>{st}</Status></td>
+                    <td><TactileButton href={row.route} variant="quiet" size="sm">Open module →</TactileButton></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import Lenis from "lenis";
-import { ArrowDown, Pause, Play } from "lucide-react";
+import { ArrowDown, Pause, Play, Sparkles } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { useI18n } from "@/lib/i18n";
 import { useStoryText } from "@/lib/i18n/story";
@@ -177,6 +177,7 @@ export function StoryPage() {
               <p className="hero-sub">{t.c1.sub}</p>
               <div className="hero-ctas">
                 <Link className="btn btn-primary btn-lg" href="/demo/start">{d.nav.openDemo}</Link>
+                <Link className="btn btn-secondary btn-lg" href="/preview/story"><Sparkles aria-hidden width={16} height={16} /> 4K Monsoon Cinema</Link>
                 <Link className="btn btn-secondary btn-lg" href="/features">{t.c1.explore}</Link>
               </div>
               <a className="skip-story" href="#ch9">{t.c1.skip}</a>

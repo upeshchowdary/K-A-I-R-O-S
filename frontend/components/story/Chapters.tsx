@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, Check, Languages, Map as MapIcon, Mic } from "lucide-react";
+import { ArrowRight, Check, Map as MapIcon, Mic } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { StoryText } from "@/lib/i18n/story";
 import { useCatalog, useMargin, useReportingSeason } from "@/lib/data";
@@ -140,20 +140,16 @@ export function SpendPreview({ t }: { t: StoryText }) {
   );
 }
 
-/* ------------------------------------------------------------------ ch6 knowledge (multilingual + confirmation + scheme) */
+/* ------------------------------------------------------------------ ch6 knowledge (English prompt + confirmation + scheme) */
 export function KnowPreview({ t }: { t: StoryText }) {
   const { locale } = useI18n();
   const season = useReportingSeason();
   const m = useMargin(season).data!;
-  const [lang, setLang] = useState<"te" | "hi" | "en">(locale === "en" ? "te" : locale);
-  const names = { te: "తెలుగు", hi: "हिन्दी", en: "English" } as const;
   return (
     <div className="know">
       <div className="chat reveal">
-        <div role="radiogroup" aria-label={t.c6.sample} className="chat-langs"><Languages aria-hidden width={18} />
-          {(["te", "hi", "en"] as const).map((l) => <label key={l} className="chip" aria-checked={lang === l}><input className="sr-only" type="radio" name="kl" checked={lang === l} onChange={() => setLang(l)} />{names[l]}</label>)}
-        </div>
-        <p className="bubble bubble-q" lang={lang}><Mic aria-hidden width={16} /> {t.c6.q[lang]}</p>
+        <p className="label" style={{ marginBottom: 10 }}>{t.c6.sample}</p>
+        <p className="bubble bubble-q" lang="en"><Mic aria-hidden width={16} /> {t.c6.q.en}</p>
         <svg className="wave" viewBox="0 0 240 36" aria-hidden>{Array.from({ length: 30 }, (_, i) => <rect key={i} x={i * 8} y={18 - (6 + ((i * 37) % 13))} width="4" height={2 * (6 + ((i * 37) % 13))} rx="2" />)}</svg>
         <div className="bubble bubble-a">
           <p className="num big">{formatMoney(m.net, locale)}</p>

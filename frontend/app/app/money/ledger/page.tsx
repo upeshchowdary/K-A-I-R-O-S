@@ -9,6 +9,7 @@ import { lt, type LedgerEntry } from "@/lib/demo/types";
 import { formatDate, formatMoney, csvCell, DEMO_NOW } from "@/lib/format";
 import { Dialog } from "@/components/ui/Dialog";
 import { Money, Status, EmptyState } from "@/components/ui/primitives";
+import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
 
 export default function LedgerPage() {
   const { d, locale } = useI18n();
@@ -42,8 +43,12 @@ export default function LedgerPage() {
   return (
     <>
       <PageHeader actions={<>
-        <Link className="btn btn-primary" href="/app/money/entries/new"><Plus aria-hidden />{d.routes.entryNew.title}</Link>
-        <button type="button" className="btn btn-secondary" onClick={exportCsv}><Download aria-hidden />{d.common.downloadCsv}</button>
+        <TactileButton href="/app/money/entries/new" variant="primary" tactical>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Plus aria-hidden />{d.routes.entryNew.title}</span>
+        </TactileButton>
+        <TactileButton variant="secondary" onClick={exportCsv}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Download aria-hidden />{d.common.downloadCsv}</span>
+        </TactileButton>
       </>} />
       <div className="wrap">
         <div className="toolbar" role="search">
@@ -59,38 +64,40 @@ export default function LedgerPage() {
         <p className="meta">{d.money.ledger.exportNote} · <span role="status">{rows.length}</span></p>
         {msg && <p role="status" className="notice notice-ok" style={{ margin: "0 0 12px" }}>{msg}</p>}
         {!hydrated ? <p className="meta">{d.common.loading}</p> : rows.length === 0 ? <EmptyState title={d.money.ledger.none} /> : (
-          <div className="ct-table surface">
-            <table className="table">
-              <thead><tr><th scope="col">{d.money.ledger.date}</th><th scope="col">{d.money.ledger.description}</th><th scope="col">{d.money.ledger.category}</th><th scope="col" className="r">{d.money.ledger.amount}</th><th scope="col">{d.money.ledger.proofCol}</th><th scope="col">{d.money.ledger.status}</th><th scope="col"><span className="sr-only">{d.common.open}</span></th></tr></thead>
-              <tbody>
-                {rows.map((x) => {
-                  const canReverse = x.status === "posted" && x.basis === "actual";
-                  const signed = (x.kind === "expense" || x.kind === "loan-repayment" ? -x.amount : x.amount) as typeof x.amount;
-                  return (
-                    <tr key={x.id}>
-                      <td className="num" style={{ whiteSpace: "nowrap" }}>{formatDate(x.date, locale)}</td>
-                      <td><button type="button" className="link-btn" onClick={() => setDetail(x)}>{lt(x.description, locale)}</button><span className="meta" style={{ display: "block" }}>{d.money.kinds[x.kind]} · {d.money[x.basis]}</span></td>
-                      <td>{d.money.categories[x.category as keyof typeof d.money.categories] ?? x.category}</td>
-                      <td className="r"><Money value={signed} signed /></td>
-                      <td><Status tone={x.proof === "verified-receipt" ? "ok" : x.proof === "reported" ? "warn" : "none"}>{d.money.proof[x.proof]}</Status></td>
-                      <td><Status tone={statusTone[x.status]}>{d.status[x.status]}</Status></td>
-                      <td>{canReverse ? <button type="button" className="btn btn-quiet btn-sm" onClick={() => setTarget(x)}>{d.money.ledger.reverse}</button> : null}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Reveal>
+            <div className="ct-table surface">
+              <table className="table">
+                <thead><tr><th scope="col">{d.money.ledger.date}</th><th scope="col">{d.money.ledger.description}</th><th scope="col">{d.money.ledger.category}</th><th scope="col" className="r">{d.money.ledger.amount}</th><th scope="col">{d.money.ledger.proofCol}</th><th scope="col">{d.money.ledger.status}</th><th scope="col"><span className="sr-only">{d.common.open}</span></th></tr></thead>
+                <tbody>
+                  {rows.map((x) => {
+                    const canReverse = x.status === "posted" && x.basis === "actual";
+                    const signed = (x.kind === "expense" || x.kind === "loan-repayment" ? -x.amount : x.amount) as typeof x.amount;
+                    return (
+                      <tr key={x.id}>
+                        <td className="num" style={{ whiteSpace: "nowrap" }}>{formatDate(x.date, locale)}</td>
+                        <td><button type="button" className="link-btn" onClick={() => setDetail(x)}>{lt(x.description, locale)}</button><span className="meta" style={{ display: "block" }}>{d.money.kinds[x.kind]} · {d.money[x.basis]}</span></td>
+                        <td>{d.money.categories[x.category as keyof typeof d.money.categories] ?? x.category}</td>
+                        <td className="r num"><Money value={signed} signed /></td>
+                        <td><Status tone={x.proof === "verified-receipt" ? "ok" : x.proof === "reported" ? "warn" : "none"}>{d.money.proof[x.proof]}</Status></td>
+                        <td><Status tone={statusTone[x.status]}>{d.status[x.status]}</Status></td>
+                        <td>{canReverse ? <TactileButton variant="quiet" size="sm" onClick={() => setTarget(x)}>{d.money.ledger.reverse}</TactileButton> : null}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Reveal>
         )}
       </div>
       <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)} size="sm" title={d.money.ledger.reverseTitle}
         description={target ? `${lt(target.description, locale)} · ${formatDate(target.date, locale)}` : ""}
-        footer={<><button type="button" className="btn btn-secondary" onClick={() => setTarget(null)}>{d.common.cancel}</button>
-          <button type="button" className="btn btn-danger" onClick={() => {
+        footer={<><TactileButton variant="secondary" onClick={() => setTarget(null)}>{d.common.cancel}</TactileButton>
+          <TactileButton variant="danger" tactical onClick={() => {
             if (!target) return;
             const r = reverse(target.id, DEMO_NOW.toISOString().slice(0, 10));
             setMsg(r.ok ? d.money.ledger.reversed : d.money.ledger.cannotReverse); setTarget(null);
-          }}>{d.money.ledger.reverseConfirm}</button></>}>
+          }}>{d.money.ledger.reverseConfirm}</TactileButton></>}>
         {target && <p style={{ margin: 0 }}>{fmt(d.money.ledger.reverseBody, { amount: formatMoney(-target.amount as typeof target.amount, locale) })}</p>}
       </Dialog>
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)} variant="sheet" title={d.money.ledger.details} description={detail ? lt(detail.description, locale) : ""}>

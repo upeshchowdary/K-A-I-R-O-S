@@ -1,0 +1,25 @@
+/* Story preview (test route). Design tokens only (styles/tokens.css). */
+.page { background: #0b0f0c; color: var(--paper); }
+.track { position: relative; }
+.stage { position: sticky; top: var(--header-total, 76px); height: calc(100vh - var(--header-total, 76px)); height: calc(100svh - var(--header-total, 76px)); overflow: hidden; contain: strict; background: #0b0f0c; }
+.stage::after { content: ""; position: absolute; inset: auto 0 0 0; height: 42%; background: linear-gradient(to top, rgba(7, 12, 9, 0.56) 0%, rgba(7, 12, 9, 0.2) 55%, transparent 100%); pointer-events: none; z-index: 1; }
+.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); user-select: none; pointer-events: none; }
+.canvas { position: absolute; inset: 0; opacity: 0; transition: opacity var(--t-story) var(--ease-out); touch-action: pan-y; pointer-events: none; }
+.canvas[data-ready="true"] { opacity: 1; pointer-events: auto; }
+.copy { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) + 72px); max-width: 46rem; pointer-events: none; z-index: 2; transition: opacity var(--t-normal) linear; }
+.kicker { margin: 0 0 10px; font: 600 13px/1.3 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.86); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.headline { margin: 0; font: 500 clamp(32px, 5vw, 72px)/1.04 var(--font-display); letter-spacing: -0.015em; color: #f4f1ea; text-shadow: 0 1px 24px rgba(0, 0, 0, 0.3); }
+.support { margin: 14px 0 0; max-width: 38rem; font: 500 clamp(15px, 1.3vw, 18px)/1.5 var(--font-ui); color: rgba(255, 255, 255, 0.88); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.controls { position: absolute; right: var(--pad); bottom: var(--pad); display: flex; gap: 8px; z-index: 3; }
+.btn {
+  min-height: 40px; padding: 0 14px; border-radius: var(--r-control); border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(10, 16, 12, 0.42); color: #fff; font: 600 13px/1 var(--font-ui); cursor: pointer;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: background-color var(--t-quick) var(--ease-out), border-color var(--t-quick) var(--ease-out);
+}
+.btn:hover { background: rgba(10, 16, 12, 0.6); border-color: rgba(255, 255, 255, 0.6); }
+.btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.btn[aria-pressed="true"] { background: rgba(255, 255, 255, 0.9); color: var(--ink); border-color: transparent; }
+@media (max-width: 640px) { .copy { bottom: calc(var(--pad) + 64px); } }
+@media (prefers-reduced-motion: reduce) { .canvas, .copy { transition: none; } }

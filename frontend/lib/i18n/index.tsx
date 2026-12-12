@@ -26,11 +26,12 @@ interface I18n { locale: Locale; d: Dict; setLocale: (l: Locale) => void }
 const Ctx = createContext<I18n | null>(null);
 
 export function I18nProvider({ initial, children }: { initial: Locale; children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(initial);
+  const [locale, setLocaleState] = useState<Locale>(initial === "en" ? "en" : "en");
   const setLocale = useCallback((l: Locale) => {
-    setLocaleState(l);
-    document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
-    try { localStorage.setItem(LOCALE_COOKIE, l); } catch { /* storage unavailable: cookie still set */ }
+    const next: Locale = l === "en" ? "en" : "en";
+    setLocaleState(next);
+    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    try { localStorage.setItem(LOCALE_COOKIE, next); } catch { /* storage unavailable: cookie still set */ }
   }, []);
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   const value = useMemo(() => ({ locale, d: DICTS[locale], setLocale }), [locale, setLocale]);

@@ -1,0 +1,65 @@
+{
+  "contract": 1,
+  "shotId": "ch03-furrow",
+  "source": {
+    "file": "unsplash-aQ7pxUrm2HM.jpg",
+    "url": "https://unsplash.com/photos/aQ7pxUrm2HM",
+    "author": "Tuan Nguyen Minh (@tuannguyenminh)",
+    "licence": "Unsplash",
+    "attribution": "Photo by Tuan Nguyen Minh on Unsplash",
+    "sha256": "346efb8e25f9405d40e17fc75d7c352d6e5836a09d24c6e8afc4f772d007d743"
+  },
+  "width": 6144,
+  "height": 4098,
+  "fovYDeg": 52.89,
+  "depth": {
+    "encoding": "log-u16",
+    "nearM": 0.7586,
+    "farM": 38.55
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "color": {
+        "3840": "bg_3840.avif",
+        "2560": "bg_2560.avif",
+        "1600": "bg_1600.avif"
+      },
+      "depth": "bg_depth.png",
+      "normals": "bg_normals.webp",
+      "lite": {
+        "depth": "bg_depth_lite.png",
+        "normals": "bg_normals_lite.webp"
+      }
+    }
+  ],
+  "masks": "masks.webp",
+  "poster": "poster.avif",
+  "focusHints": [
+    {
+      "id": "lane-vp",
+      "u": 0.5,
+      "v": 0.52
+    },
+    {
+      "id": "mid-clumps",
+      "u": 0.46,
+      "v": 0.62
+    }
+  ],
+  "skyPlates": {
+    "calm": {
+      "color": {
+        "3840": "sky_calm_3840.avif",
+        "2560": "sky_calm_2560.avif",
+        "1600": "sky_calm_2560.avif"
+      },
+      "source": "self"
+    }
+  },
+  "stats": {
+    "moge": "moge-2-vitl-normal",
+    "inpaint": "none",
+    "seconds": 214.7
+  }
+}

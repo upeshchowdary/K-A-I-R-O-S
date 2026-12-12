@@ -183,7 +183,7 @@ def main() -> int:
     n_tgt = [n_xy[0] + 12.7 * u(200)[0], n_xy[1] + 12.7 * u(200)[1], gz(n_xy)]
     hn, pn = look(n, n_tgt)
     d_xy = np.array([-6.0, 16.0]); dpos = at(d_xy, 64)
-    hd, pd = 270.0, -88.0
+    hd, pd = 200.0, -88.0                                  # no yaw at near-nadir (it reads as image rotation)
     chapter("ch05", "Evidence comes into focus", 720, 888, "P3_cleared", [
         shot("05A", [720, 792], 35, [8, 8], [key(720, cs, hs, ps, 90), key(792, n, hn, pn, 72)], "rising",
              "Rise toward near-nadir; fields resolve into a graphic pattern", "90 m -> 72 m"),

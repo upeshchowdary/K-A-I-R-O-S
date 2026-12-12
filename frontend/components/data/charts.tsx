@@ -1,13 +1,12 @@
 "use client";
 /**
- * Lightweight SVG charts (no chart library). Stable axes, labelled units, no animated magnitudes.
- * Every chart pairs with a data table via <ChartTable> and carries a text summary for screen readers.
+ * Lightweight SVG charts with interactive crosshair tooltips.
+ * Stable axes, labelled units, paired with accessible data table via <ChartTable>.
  */
 import { useId, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { formatMoney, formatShort, formatNumber, type Paise } from "@/lib/format";
 
-/* ------------------------------------------------------------------ shared */
 function niceTicks(min: number, max: number, count = 4): number[] {
   const span = max - min || 1;
   const step0 = span / count;
@@ -19,7 +18,7 @@ function niceTicks(min: number, max: number, count = 4): number[] {
   return out;
 }
 
-/** Chart ⇄ table toggle wrapper (chart first; table always available, not hidden behind hover). */
+/** Chart ⇄ table toggle wrapper. */
 export function ChartTable({ chart, table, summary, title }: { chart: ReactNode; table: ReactNode; summary: string; title: string }) {
   const { d } = useI18n();
   const [view, setView] = useState<"chart" | "table">("chart");
@@ -38,7 +37,7 @@ export function ChartTable({ chart, table, summary, title }: { chart: ReactNode;
   );
 }
 
-/* ------------------------------------------------------------------ time series with forecast band */
+/* ------------------------------------------------------------------ time series with interactive scrub crosshair */
 export interface TSPoint { date: string; min?: number; mid?: number; max?: number; status?: "reported" | "closed" | "not-reported" }
 export interface TSForecast { date: string; p10: number; p50: number; p90: number }
 
@@ -47,7 +46,8 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
 }) {
   const { locale, d } = useI18n();
   const id = useId();
-  const W = 720, H = height, L = 64, R = 16, T = 30, B = 34;
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const W = 720, H = height, L = 68, R = 18, T = 34, B = 34;
   const all = [...obs.map((o) => o.date), ...(fc ?? []).map((f) => f.date)];
   const xs = (i: number) => L + (i / Math.max(1, all.length - 1)) * (W - L - R);
   const vals = [...obs.flatMap((o) => [o.min, o.max, o.mid]), ...(fc ?? []).flatMap((f) => [f.p10, f.p90])].filter((v): v is number => v !== undefined);
@@ -57,7 +57,6 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
   const ys = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
   const fmtV = (v: number) => (money ? formatMoney(Math.round(v) as Paise, locale) : formatNumber(v, locale));
 
-  // observed segments break at closures / missing days (never drawn as zero)
   const segs: { i: number; p: TSPoint }[][] = [];
   let cur: { i: number; p: TSPoint }[] = [];
   obs.forEach((p, i) => { if (p.mid !== undefined) cur.push({ i, p }); else if (cur.length) { segs.push(cur); cur = []; } });
@@ -67,32 +66,64 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
   const fcIdx = (k: number) => fcStart + k;
   const labelEvery = Math.ceil(all.length / 7);
 
+  const hoverPoint = hoverIdx !== null
+    ? (hoverIdx < obs.length
+      ? { date: obs[hoverIdx]!.date, val: obs[hoverIdx]!.mid, kind: obs[hoverIdx]!.status ?? "reported" }
+      : { date: fc?.[hoverIdx - obs.length]?.date ?? "", val: fc?.[hoverIdx - obs.length]?.p50, kind: "forecast" })
+    : null;
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="presentation">
-      <defs>
-        <pattern id={`${id}-fc`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--viz-band)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(33,107,131,.28)" strokeWidth="1.5" /></pattern>
-      </defs>
-      {ticks.map((t) => (
-        <g key={t}><line x1={L} x2={W - R} y1={ys(t)} y2={ys(t)} stroke="var(--viz-grid)" /><text x={L - 8} y={ys(t)} textAnchor="end" dominantBaseline="middle" className="ax">{fmtV(t)}</text></g>
-      ))}
-      {all.map((dt, i) => i % labelEvery === 0 && <text key={`${dt}-${i}`} x={xs(i)} y={H - 12} textAnchor="middle" className="ax">{formatShort(dt, locale)}</text>)}
-      {/* observed min–max band */}
-      {showRange && segs.map((s, k) => (
-        <polygon key={`b${k}`} fill="rgba(20,83,45,.10)" points={[...s.map(({ i, p }) => `${xs(i)},${ys(p.max!)}`), ...[...s].reverse().map(({ i, p }) => `${xs(i)},${ys(p.min!)}`)].join(" ")} />
-      ))}
-      {segs.map((s, k) => <polyline key={`l${k}`} fill="none" stroke="var(--viz-actual)" strokeWidth={2.4} strokeLinejoin="round" points={s.map(({ i, p }) => `${xs(i)},${ys(p.mid!)}`).join(" ")} />)}
-      {obs.map((p, i) => p.status === "closed" ? <g key={`c${i}`}><line x1={xs(i)} x2={xs(i)} y1={T} y2={H - B} stroke="#B9C3BB" strokeDasharray="2 3" /></g>
-        : p.status === "not-reported" ? <circle key={`n${i}`} cx={xs(i)} cy={H - B - 6} r={3} fill="none" stroke="var(--nodata-ink)" /> : null)}
-      {fc && fc.length > 0 && (
-        <g>
-          <line x1={cutX} x2={cutX} y1={T} y2={H - B} stroke="var(--ink-muted)" strokeDasharray="4 4" />
-          <text x={cutX + 6} y={T + 10} className="ax" style={{ fontWeight: 700 }}>{d.status.forecast} →</text>
-          <polygon fill={`url(#${id}-fc)`} points={[...fc.map((f, k) => `${xs(fcIdx(k))},${ys(f.p90)}`), ...[...fc].reverse().map((f, k) => `${xs(fcIdx(fc.length - 1 - k))},${ys(f.p10)}`)].join(" ")} />
-          <polyline fill="none" stroke="var(--viz-forecast)" strokeWidth={2} strokeDasharray="6 4" points={fc.map((f, k) => `${xs(fcIdx(k))},${ys(f.p50)}`).join(" ")} />
-        </g>
+    <div style={{ position: "relative" }}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="chart"
+        role="presentation"
+        onMouseLeave={() => setHoverIdx(null)}
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const sx = ((e.clientX - rect.left) / rect.width) * W;
+          const idx = Math.round(((sx - L) / Math.max(1, W - L - R)) * (all.length - 1));
+          setHoverIdx(Math.max(0, Math.min(all.length - 1, idx)));
+        }}
+      >
+        <defs>
+          <pattern id={`${id}-fc`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--viz-band)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(25,100,126,.28)" strokeWidth="1.5" /></pattern>
+        </defs>
+        {ticks.map((t) => (
+          <g key={t}><line x1={L} x2={W - R} y1={ys(t)} y2={ys(t)} stroke="var(--viz-grid)" /><text x={L - 8} y={ys(t)} textAnchor="end" dominantBaseline="middle" className="ax">{fmtV(t)}</text></g>
+        ))}
+        {all.map((dt, i) => i % labelEvery === 0 && <text key={`${dt}-${i}`} x={xs(i)} y={H - 12} textAnchor="middle" className="ax">{formatShort(dt, locale)}</text>)}
+        {showRange && segs.map((s, k) => (
+          <polygon key={`b${k}`} fill="rgba(17,75,43,.10)" points={[...s.map(({ i, p }) => `${xs(i)},${ys(p.max!)}`), ...[...s].reverse().map(({ i, p }) => `${xs(i)},${ys(p.min!)}`)].join(" ")} />
+        ))}
+        {segs.map((s, k) => <polyline key={`l${k}`} fill="none" stroke="var(--viz-actual)" strokeWidth={2.5} strokeLinejoin="round" points={s.map(({ i, p }) => `${xs(i)},${ys(p.mid!)}`).join(" ")} />)}
+        {obs.map((p, i) => p.status === "closed" ? <g key={`c${i}`}><line x1={xs(i)} x2={xs(i)} y1={T} y2={H - B} stroke="#b9c3bb" strokeDasharray="2 3" /></g>
+          : p.status === "not-reported" ? <circle key={`n${i}`} cx={xs(i)} cy={H - B - 6} r={3} fill="none" stroke="var(--nodata-ink)" /> : null)}
+        {fc && fc.length > 0 && (
+          <g>
+            <line x1={cutX} x2={cutX} y1={T} y2={H - B} stroke="var(--ink-muted)" strokeDasharray="4 4" />
+            <text x={cutX + 6} y={T + 10} className="ax" style={{ fontWeight: 700 }}>{d.status.forecast} →</text>
+            <polygon fill={`url(#${id}-fc)`} points={[...fc.map((f, k) => `${xs(fcIdx(k))},${ys(f.p90)}`), ...[...fc].reverse().map((f, k) => `${xs(fcIdx(fc.length - 1 - k))},${ys(f.p10)}`)].join(" ")} />
+            <polyline fill="none" stroke="var(--viz-forecast)" strokeWidth={2} strokeDasharray="6 4" points={fc.map((f, k) => `${xs(fcIdx(k))},${ys(f.p50)}`).join(" ")} />
+          </g>
+        )}
+        {hoverIdx !== null && (
+          <g pointerEvents="none">
+            <line x1={xs(hoverIdx)} x2={xs(hoverIdx)} y1={T} y2={H - B} stroke="var(--brand-800)" strokeOpacity={0.35} strokeWidth={1.5} />
+            {hoverPoint?.val !== undefined && (
+              <circle cx={xs(hoverIdx)} cy={ys(hoverPoint.val)} r={5.5} fill="#fff" stroke={hoverPoint.kind === "forecast" ? "var(--viz-forecast)" : "var(--brand-800)"} strokeWidth={3} />
+            )}
+          </g>
+        )}
+        <text x={L - 60} y={12} className="ax" style={{ fontWeight: 700 }}>{unit}</text>
+      </svg>
+      {hoverPoint && (
+        <div className="ct-tip" aria-hidden>
+          <span className="mono">{formatShort(hoverPoint.date, locale)}</span>
+          <strong>{hoverPoint.val !== undefined ? fmtV(hoverPoint.val) : hoverPoint.kind}</strong>
+        </div>
       )}
-      <text x={L - 56} y={12} className="ax" style={{ fontWeight: 700 }}>{unit}</text>
-    </svg>
+    </div>
   );
 }
 
@@ -129,11 +160,12 @@ export function IntervalChart({ rows, money = true, unit }: { rows: Interval[]; 
   );
 }
 
-/* ------------------------------------------------------------------ waterfall */
+/* ------------------------------------------------------------------ waterfall with hover emphasis */
 export interface WStep { label: string; value: number; kind: "start" | "add" | "sub" | "total" }
 export function Waterfall({ steps, height = 300 }: { steps: WStep[]; height?: number }) {
   const { locale } = useI18n();
-  const W = 720, H = height, L = 70, R = 12, T = 18, B = 56;
+  const [activeBar, setActiveBar] = useState<number | null>(null);
+  const W = 720, H = height, L = 70, R = 12, T = 22, B = 56;
   const bars: { s: WStep; from: number; to: number }[] = [];
   for (const s of steps) {
     const prev = bars.length ? bars[bars.length - 1]!.to : 0;
@@ -146,18 +178,19 @@ export function Waterfall({ steps, height = 300 }: { steps: WStep[]; height?: nu
   const yv = (v: number) => T + (1 - (v - ticks[0]!) / (ticks.at(-1)! - ticks[0]!)) * (H - T - B);
   const bw = (W - L - R) / steps.length;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="presentation">
+    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="presentation" onMouseLeave={() => setActiveBar(null)}>
       {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={yv(t)} y2={yv(t)} stroke="var(--viz-grid)" /><text x={L - 8} y={yv(t)} textAnchor="end" dominantBaseline="middle" className="ax">{formatMoney(Math.round(t) as Paise, locale)}</text></g>)}
       {bars.map(({ s, from, to }, i) => {
         const x = L + i * bw + bw * 0.16, w = bw * 0.68;
         const top = yv(Math.max(from, to)), h = Math.max(2, Math.abs(yv(from) - yv(to)));
-        const fill = s.kind === "sub" ? "#C9866B" : s.kind === "total" ? "var(--brand-800)" : s.kind === "start" ? "var(--brand-700)" : "var(--leaf-500)";
+        const fill = s.kind === "sub" ? "#b85a3a" : s.kind === "total" ? "var(--brand-800)" : s.kind === "start" ? "var(--brand-700)" : "var(--leaf-500)";
+        const hi = activeBar === i;
         return (
-          <g key={s.label}>
-            <rect x={x} y={top} width={w} height={h} rx={3} fill={fill} />
+          <g key={s.label} onMouseEnter={() => setActiveBar(i)} style={{ cursor: "default" }}>
+            <rect x={x} y={top} width={w} height={h} rx={5} fill={fill} opacity={activeBar === null || hi ? 1 : 0.68} />
             <text x={x + w / 2} y={top - 6} textAnchor="middle" className="ax" style={{ fontWeight: 700, fill: "var(--ink)" }}>{s.kind === "sub" ? "−" : ""}{formatMoney(Math.round(s.value) as Paise, locale)}</text>
             <text x={x + w / 2} y={H - B + 18} textAnchor="middle" className="ax">{s.label.length > 13 ? s.label.slice(0, 12) + "…" : s.label}</text>
-            {i < bars.length - 1 && <line x1={x + w} x2={x + bw} y1={yv(to)} y2={yv(to)} stroke="#9AA69D" strokeDasharray="2 2" />}
+            {i < bars.length - 1 && <line x1={x + w} x2={x + bw} y1={yv(to)} y2={yv(to)} stroke="#9aa69d" strokeDasharray="2 2" />}
           </g>
         );
       })}

@@ -1,0 +1,8 @@
+{
+  "fg": { "enabled": false },
+  "sky": { "calm": "auto" },
+  "focusHints": [
+    { "id": "paddy-near", "u": 0.5, "v": 0.78 },
+    { "id": "crop", "u": 0.5, "v": 0.5 }
+  ]
+}

@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -8,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
 import { Dialog } from "@/components/ui/Dialog";
 import { Status, SectionHead } from "@/components/ui/primitives";
+import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
 
 export default function OutcomesPage() {
   const { OUTCOMES } = useCatalog();
@@ -23,33 +23,39 @@ export default function OutcomesPage() {
 
   return (
     <>
-      <PageHeader actions={<button type="button" className="btn btn-primary" onClick={() => setOpen(true)}><Plus aria-hidden />{d.money.outcome.record}</button>} />
+      <PageHeader actions={
+        <TactileButton variant="primary" tactical onClick={() => setOpen(true)}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Plus aria-hidden />{d.money.outcome.record}</span>
+        </TactileButton>
+      } />
       <div className="wrap stack">
         {msg && <p role="status" className="notice notice-ok" style={{ margin: 0 }}>{msg}</p>}
-        <ul className="row-list surface" style={{ padding: "0 16px" }}>
-          {OUTCOMES.map((o) => (
-            <li key={o.id} className="task-row">
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontWeight: 760 }}>{lt(o.title, locale)} — <span className="num">{o.value}</span></p>
-                <p className="meta" style={{ margin: "2px 0" }}>{d.money.outcome.evidence}: {lt(o.evidence, locale)}</p>
-              </div>
-              <div className="task-acts">
-                <Status tone={tone[o.state]}>{d.money.outcome.states[o.state]}</Status>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => setCmp(o.id)}>{d.money.outcome.compare}</button>
-                {o.ledgerId && <Link className="btn btn-quiet btn-sm" href="/app/money/ledger">{d.money.outcome.openLedger}</Link>}
-                {o.actionId && <Link className="btn btn-quiet btn-sm" href={`/app/actions/${o.actionId}`}>{d.money.outcome.openAction}</Link>}
-              </div>
-            </li>
-          ))}
-          {drafts.map((x, i) => (
-            <li key={`dr${i}`} className="task-row"><div style={{ flex: 1 }}><p style={{ margin: 0, fontWeight: 760 }}>{x.title} — {x.value}</p></div>
-              <div className="task-acts"><Status tone="info">{d.status.draft}</Status><button type="button" className="btn btn-quiet btn-sm" onClick={() => { setTitle(x.title); setValue(x.value); setDrafts(drafts.filter((_, k) => k !== i)); setOpen(true); }}>{d.money.outcome.correct}</button></div></li>
-          ))}
-        </ul>
+        <Reveal>
+          <ul className="row-list surface" style={{ padding: "0 16px" }}>
+            {OUTCOMES.map((o) => (
+              <li key={o.id} className="task-row">
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ margin: 0, fontWeight: 760 }}>{lt(o.title, locale)} — <span className="num">{o.value}</span></p>
+                  <p className="meta" style={{ margin: "2px 0" }}>{d.money.outcome.evidence}: {lt(o.evidence, locale)}</p>
+                </div>
+                <div className="task-acts">
+                  <Status tone={tone[o.state]}>{d.money.outcome.states[o.state]}</Status>
+                  <TactileButton variant="quiet" size="sm" onClick={() => setCmp(o.id)}>{d.money.outcome.compare}</TactileButton>
+                  {o.ledgerId && <TactileButton variant="quiet" size="sm" href="/app/money/ledger">{d.money.outcome.openLedger}</TactileButton>}
+                  {o.actionId && <TactileButton variant="quiet" size="sm" href={`/app/actions/${o.actionId}`}>{d.money.outcome.openAction}</TactileButton>}
+                </div>
+              </li>
+            ))}
+            {drafts.map((x, i) => (
+              <li key={`dr${i}`} className="task-row"><div style={{ flex: 1 }}><p style={{ margin: 0, fontWeight: 760 }}>{x.title} — <span className="num">{x.value}</span></p></div>
+                <div className="task-acts"><Status tone="info">{d.status.draft}</Status><TactileButton variant="quiet" size="sm" onClick={() => { setTitle(x.title); setValue(x.value); setDrafts(drafts.filter((_, k) => k !== i)); setOpen(true); }}>{d.money.outcome.correct}</TactileButton></div></li>
+            ))}
+          </ul>
+        </Reveal>
       </div>
       <Dialog open={open} onOpenChange={setOpen} variant="sheet" title={d.money.outcome.record} description={d.common.demoBadge}
-        footer={<><button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>{d.common.cancel}</button>
-          <button type="button" className="btn btn-primary" disabled={!title.trim() || !value.trim()} onClick={() => { setDrafts([...drafts, { title: title.trim().slice(0, 80), value: value.trim().slice(0, 40) }]); setTitle(""); setValue(""); setOpen(false); setMsg(d.money.outcome.recorded); }}>{d.common.saveDraft}</button></>}>
+        footer={<><TactileButton variant="secondary" onClick={() => setOpen(false)}>{d.common.cancel}</TactileButton>
+          <TactileButton variant="primary" tactical disabled={!title.trim() || !value.trim()} onClick={() => { setDrafts([...drafts, { title: title.trim().slice(0, 80), value: value.trim().slice(0, 40) }]); setTitle(""); setValue(""); setOpen(false); setMsg(d.money.outcome.recorded); }}>{d.common.saveDraft}</TactileButton></>}>
         <div className="stack">
           <label className="fld"><span className="label">{d.money.ledger.description}</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
           <label className="fld"><span className="label">{d.farm.obs.value}</span><input className="input" value={value} onChange={(e) => setValue(e.target.value)} /></label>

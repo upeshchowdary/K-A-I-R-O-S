@@ -1,6 +1,8 @@
 # Frontend Handoff — live status
 
 ## Overview v3 (active, 2026-12-07)
+> **2026-12-08 PIVOT (D-OV-022):** Blender/GPU film pipeline is PARKED. The new route is 2.5D living photographs (real photos + depth, shader camera) + live browser maps/charts. See `docs/frontend/overview/PIVOT_NO_RENDER.md`. The first step is the ch01 2.5D proof, which waits on owner approval for photo + MoGe-2/LaMa downloads; first step is a 1-scene proof. The OV-02…OV-04 Blender rows below are history. Interaction/motion plan: `docs/frontend/overview/INTERACTION_PLAN.md` (D-OV-023).
+
 The authority is `KAIROS_Overview_Cinematic_Master_Prompt_v3 (1).md` (Overview route only). The docs are in `docs/frontend/overview/`.
 | Phase | Status | Evidence |
 |---|---|---|
@@ -32,6 +34,17 @@ The authority is `KAIROS_Overview_Cinematic_Master_Prompt_v3 (1).md` (Overview r
   - ch01 is now a 3.7 m walk with a 60° turn left into its crown.
 - 8269e22: SHOT_MANIFEST v0.2 (37 shots), **generated** by `cinema/scripts/block_shots.py`. Copy is in `frontend/lib/i18n/overview.en.json`. STORYBOARD is regenerated. `shot-manifest.test.ts` has 67 checks. Plan deviations are in D-OV-021.
 - Commands: `$PY -I .../check_world.py`, then `$PY -I .../block_shots.py`, then `node asset-pipeline/cinema/scripts/make_storyboard.mjs` (from frontend/).
+
+**Step 4 status (uncommitted, in the working tree):**
+- Written:
+  - `lib/kw_shots.py`: shared camera evaluation (PCHIP runs).
+  - `scripts/build_blocking.py`: clay proxies. It ran OK, giving `world03_P1_blocking.blend`.
+  - `scripts/build_shots.py`: ran OK, giving `world03_shots.blend` (10 s).
+  - `scripts/export_camera_metadata.py`: ran OK, giving `frontend/public/_animatic/camera.json` (295 KB, git-ignored).
+  - `scripts/render_animatic.py`
+- 05C yaw was removed in block_shots.
+- **Blocker:** the first Workbench test render (3 frames) wrote nothing in 11 min. The profiling run (open, frame_set, render timings) was killed by Claude Code because system memory was critically low. Next: re-run the scratch profile when memory is free, find the slow phase (suspects: the frame_set matrix cross-check on 25k GN instances, or Workbench without a GPU context in bpy), fix it, render the animatic, then commit.
+- `render_still.py` still uses the v0.1 schema (camStart/camEnd). Port it to `kw_shots.pose()`.
 
 **Next (precise): step 4, G0 animatic**
 1. `scripts/build_blocking.py`: clay proxies in the world `.blend`. These are the shed (west door, east opening, bench, jar), tomato stakes near Pose R and F-B3, a gate post, road crates, palmyras and a leaf-tip marker.
@@ -86,3 +99,39 @@ FE-03, in this order:
 ## Known limitations / notes
 - The te/hi dictionaries currently cover the nav and fixture narratives only. The full translation pass is planned after FE-04, once all strings exist; native-speaker review is pending.
 - Render batch gotcha: background bash loops are not stopped by `taskkill` on blender.exe. Stop them by task ID or `Stop-Process` on `render_masters.sh` bash PIDs.
+
+## PAUSED 2026-12-08 (owner usage limit). Resume here.
+- **Contract:** `docs/frontend/overview/SCENE_ASSET_CONTRACT.md`. **Plans:** `PIVOT_NO_RENDER.md` (2.5D) and `INTERACTION_PLAN.md` (effects).
+- **Photo scout (stopped mid-run):** candidates for ch01–ch03 are in `artifacts/frontend/photos/candidates/`, with `licences.json`, `contact/` sheets and a partial `docs/frontend/overview/PHOTO_SHORTLIST.md`. Resume from ch03 onward (ch06, 07, 08, 09, 10, feature heroes) and re-check the ch01 ranking.
+- **Depth pipeline (stopped mid-run):** partial code in `frontend/asset-pipeline/depth/` (`process.py`, `kdepth/`, `requirements.txt`). The venv and weights are in `~/kairos-tools/depth/` (`src-ref`, `weights`). The test photo is in `artifacts/frontend/depth-test/`. No test scene has been produced yet. Re-verify the code against the contract, then finish: masks (permissive licence), AVIF export, `verify_scene.py`, `preview.py`, README.
+- **Next after both:** the director picks the ch01 photo → runs the pipeline → spawns the ENGINE agent (owns `frontend/components/depth-engine/**` + a test route; old StoryPage untouched) → evaluate and iterate.
+- **Owner rules:** best quality, 4K ultra-real, smooth; never a cheap-cartoon or AI/vibe-coded look; effects must read as real optics and weather. Downloads are approved (photos and MoGe-2/LaMa weights).
+
+## RESUMED 2026-12-09 (status as of this entry)
+- Photo scout: DONE. See `PHOTO_SHORTLIST.md` + the director decisions at its end. ch01 = Hampi pexels-28656057 + the storm sky plate from pexels-39202415 (sky only). Contract is v1.1 (sky plates).
+- Depth pipeline agent and ENGINE agent (brief: `docs/frontend/overview/ENGINE_BRIEF.md`) were both RUNNING in the background after a rate-limit resume. The depth agent ended once before its safety review: review its code and outputs before use. Expected outputs: `frontend/public/overview/scenes/ch01-sky/` and the lab route `frontend/app/lab/depth`.
+- Next: director review of the depth debug sheet + lab captures at 4K and 100% crops → iterate → show the owner the ch01 proof.
+
+## PAUSED 2026-12-09 (afternoon, usage limit)
+- Round 1 done:
+  - Engine: `/lab/depth`, 204/204 tests, typecheck + lint clean.
+  - Depth pipeline: ch01-sky v1.1 on the Depth Anything V2 Small fallback.
+  - Depth code reviewed and safe (restricted unpickler, local weights only, subprocess = avifenc only).
+- Owner approved MoGe-2. Director installed `utils3d@3fab839` and `moge==2.0.0@0744441` into `~/kairos-tools/depth/.venv`; the import was checked.
+- Contract is now v1.2: `lite` quarter-resolution geometry, lossy normals and masks, per-tier byte budget (2560 tier ≤ 3 MB).
+- `frontend/.gitignore` now ignores `public/overview/scenes/test-*/`.
+- Round 2 was in progress when paused (agents told to stop at a safe point and hand back status):
+  - Engine (aa958e79171c0bb6c):
+    - Prod build + captures (4K / 1080p / 390×844) + fps.
+    - Fixes: depth-based atmosphere instead of the milky haze, cloud shadows, rain as distant curtains, sky seam check, v1.2 `lite` support.
+  - Depth (a81c2a63683b3c12c): implement v1.2, re-run ch01-sky on MoGe-2 (only with ≥ 4 GB free RAM), try an fg layer of the near bushes/palms, 100% crops.
+- Owner quality bar (standing): max, ultra-sharp, native 4K, 100%-crop review before showing; one continuous scroll film, never a slideshow.
+- Resume: read both agents' hand-backs, resume each via SendMessage, then director review of the captures.
+- OWNER REQUEST (2026-12-09): after ch01–ch03 pass the 100% review, assemble them in the real site as the final overview will be (site header/nav, continuous scroll, transitions, live effects) on a preview route, leaving `/` untouched until the owner approves, so the owner can scroll-test motion/effects early. Unbuilt chapters simply end; no placeholder filler.
+- Director review of engine it3 (1080p):
+  - Calm (p03) is good, but drop the near-field DOF blur (miniature/tilt-shift look; wide shot = sharp).
+  - Storm (p48):
+    1. A hard grey band with a straight edge at the horizon seam (worst defect).
+    2. Blotchy, posterised noise in the dark storm clouds (grade precision; needs linear grading plus dither).
+    3. Rain reads as a few thick white overlay lines; it needs fine, dense, low-contrast streaks plus distant veils.
+    4. The yellow field is too saturated for storm light.

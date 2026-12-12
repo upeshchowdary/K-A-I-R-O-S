@@ -3,10 +3,9 @@ import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
-import { Bell, CheckCheck } from "lucide-react";
+import { ArrowRight, Bell, CheckCheck, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n } from "@/lib/i18n";
-import { LOCALES } from "@/lib/i18n/types";
 import { useDemo, useHydrated, type MotionPref, type QualityPref } from "@/lib/store";
 import { FEATURE_GROUPS, FEATURE_ENTRY, ROUTE_BY_ID } from "@/lib/route-map";
 import { lt } from "@/lib/demo/types";
@@ -14,6 +13,7 @@ import { formatDateTime } from "@/lib/format";
 import { Dialog } from "@/components/ui/Dialog";
 import { Notice, SectionHead } from "@/components/ui/primitives";
 import { useOsReducedMotion } from "@/components/layout/Prefs";
+import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
 
 const SECTIONS = ["home", "notifications", "settings", "help"] as const;
 type Section = (typeof SECTIONS)[number];
@@ -61,6 +61,7 @@ function Directory() {
       <section aria-labelledby="g-acc">
         <h2 id="g-acc" className="eyebrow" style={{ marginBottom: 12 }}>{d.nav.menuAccount}</h2>
         <ul className="dir-list">
+          <li><Link href="/app/system" className="dir-item"><span className="dir-name">System, Consents &amp; Vault</span><span className="meta">{d.routes.system.intro}</span></Link></li>
           {(["notifications", "settings", "help"] as const).map((k) => (
             <li key={k}><Link href={`/app/more/${k}`} className="dir-item"><span className="dir-name">{d.more[k].title}</span><span className="meta">{d.more[k].intro}</span></Link></li>
           ))}
@@ -88,24 +89,28 @@ function Notifications() {
             </button>
           ))}
         </div>
-        <button type="button" className="btn btn-quiet btn-sm" onClick={() => set("readNotifications", NOTIFICATIONS.map((n) => n.id))}><CheckCheck aria-hidden />{d.notifications.markAllRead}</button>
+        <TactileButton variant="quiet" size="sm" onClick={() => set("readNotifications", NOTIFICATIONS.map((n) => n.id))}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><CheckCheck aria-hidden />{d.notifications.markAllRead}</span>
+        </TactileButton>
       </div>
       {list.length === 0 ? <Notice tone="ok" title={d.notifications.allRead} /> : (
-        <ul className="task-list">
-          {list.map((n) => {
-            const unread = !read.includes(n.id);
-            return (
-              <li key={n.id} style={{ alignItems: "center" }}>
-                <Bell aria-hidden width={18} style={{ color: unread ? "var(--brand-800)" : "var(--ink-muted)", flex: "none" }} />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <Link className="task-link" href={n.href} onClick={() => set("readNotifications", [...new Set([...read, n.id])])}>{lt(n.title, locale)}</Link>
-                  <span className="meta"> · {formatDateTime(n.date, locale)}{unread ? ` · ${d.notifications.unread}` : ""}</span>
-                </span>
-                {unread && <button type="button" className="btn btn-quiet btn-sm" onClick={() => set("readNotifications", [...read, n.id])}>{d.notifications.markRead}</button>}
-              </li>
-            );
-          })}
-        </ul>
+        <Reveal>
+          <ul className="task-list">
+            {list.map((n) => {
+              const unread = !read.includes(n.id);
+              return (
+                <li key={n.id} style={{ alignItems: "center" }}>
+                  <Bell aria-hidden width={18} style={{ color: unread ? "var(--brand-800)" : "var(--ink-muted)", flex: "none" }} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <Link className="task-link" href={n.href} onClick={() => set("readNotifications", [...new Set([...read, n.id])])}>{lt(n.title, locale)}</Link>
+                    <span className="meta num"> · {formatDateTime(n.date, locale)}{unread ? ` · ${d.notifications.unread}` : ""}</span>
+                  </span>
+                  {unread && <TactileButton variant="quiet" size="sm" onClick={() => set("readNotifications", [...read, n.id])}>{d.notifications.markRead}</TactileButton>}
+                </li>
+              );
+            })}
+          </ul>
+        </Reveal>
       )}
     </div>
   );
@@ -113,7 +118,7 @@ function Notifications() {
 
 function Settings() {
   const { FARMS, SEASONS } = useCatalog();
-  const { d, locale, setLocale } = useI18n();
+  const { d, locale } = useI18n();
   const hydrated = useHydrated();
   const st = useDemo();
   const os = useOsReducedMotion();
@@ -131,71 +136,92 @@ function Settings() {
   );
   return (
     <form className="settings" onSubmit={(e) => { e.preventDefault(); setSaved(true); }}>
-      <section id="farm" className="surface surface-pad">
-        <SectionHead title={d.settings.farmSeason} />
-        <div className="form-grid">
-          <label className="fld"><span className="label">{d.settings.farm}</span>
-            <select className="select" value={st.farmId} onChange={(e) => { const f = e.target.value; st.set("farmId", f); st.set("seasonId", SEASONS.find((x) => x.farmId === f)?.id ?? ""); }}>
-              {FARMS.map((f) => <option key={f.id} value={f.id}>{lt(f.name, locale)}</option>)}
-            </select>
-          </label>
-          <label className="fld"><span className="label">{d.settings.season}</span>
-            <select className="select" value={st.seasonId} onChange={(e) => st.set("seasonId", e.target.value)} disabled={!seasons.length}>
-              {seasons.length ? seasons.map((x) => <option key={x.id} value={x.id}>{lt(x.name, locale)}</option>) : <option>{d.common.notRecorded}</option>}
-            </select>
-          </label>
-        </div>
-        <p className="meta" style={{ marginBottom: 0 }}>{d.settings.statesBody}</p>
-      </section>
-
-      <section className="surface surface-pad">
-        <SectionHead title={d.settings.display} />
-        <div className="stack">
-          <label className="fld"><span className="label">{d.common.language}</span>
-            <select className="select" value={locale} onChange={(e) => setLocale(e.target.value as typeof locale)} style={{ maxWidth: 320 }}>
-              {LOCALES.map((l) => <option key={l} value={l}>{d.locales[l]}</option>)}
-            </select>
-          </label>
-          <div><p id="font-l" className="label">{d.prefs.textSize}</p>{radio("font", st.fontSize, [["normal", d.prefs.textNormal], ["large", d.prefs.textLarge]], (v) => st.set("fontSize", v))}</div>
-          <div>
-            <p id="motion-l" className="label">{d.prefs.motion}</p>
-            {radio<MotionPref>("motion", st.motion ?? (os ? "reduced" : "full"), [["full", d.prefs.motionFull], ["reduced", d.prefs.motionReduced], ["off", d.prefs.motionOff]], (v) => st.set("motion", v))}
-            <p className="meta">{d.settings.motionHelp}{os ? ` ${d.prefs.osReducedNote}` : ""}</p>
+      <Reveal>
+        <section id="farm" className="surface surface-pad">
+          <SectionHead title={d.settings.farmSeason} />
+          <div className="form-grid">
+            <label className="fld"><span className="label">{d.settings.farm}</span>
+              <select className="select" value={st.farmId} onChange={(e) => { const f = e.target.value; st.set("farmId", f); st.set("seasonId", SEASONS.find((x) => x.farmId === f)?.id ?? ""); }}>
+                {FARMS.map((f) => <option key={f.id} value={f.id}>{lt(f.name, locale)}</option>)}
+              </select>
+            </label>
+            <label className="fld"><span className="label">{d.settings.season}</span>
+              <select className="select" value={st.seasonId} onChange={(e) => st.set("seasonId", e.target.value)} disabled={!seasons.length}>
+                {seasons.length ? seasons.map((x) => <option key={x.id} value={x.id}>{lt(x.name, locale)}</option>) : <option>{d.common.notRecorded}</option>}
+              </select>
+            </label>
           </div>
-          <div>
-            <p id="quality-l" className="label">{d.prefs.quality}</p>
-            {radio<QualityPref>("quality", st.quality, [["auto", d.prefs.qualityAuto], ["light", d.prefs.qualityLight], ["high", d.prefs.qualityHigh]], (v) => st.set("quality", v))}
-            <p className="meta">{d.settings.qualityHelp}</p>
-          </div>
-        </div>
-      </section>
+          <p className="meta" style={{ marginBottom: 0 }}>{d.settings.statesBody}</p>
+        </section>
+      </Reveal>
 
-      <section className="surface surface-pad">
-        <SectionHead title={d.settings.privacy} />
-        <label className="check"><input type="checkbox" checked={st.consent.anonymisedOutcomes} onChange={(e) => st.set("consent", { ...st.consent, anonymisedOutcomes: e.target.checked })} /><span>{d.settings.consentOutcomes}</span></label>
-        <label className="check"><input type="checkbox" checked={st.consent.groupBuying} onChange={(e) => st.set("consent", { ...st.consent, groupBuying: e.target.checked })} /><span>{d.settings.consentGroups}</span></label>
-        <p className="meta">{d.settings.consentNote}</p>
-      </section>
+      <Reveal delay={0.04}>
+        <section className="surface surface-pad">
+          <SectionHead title="Display & motion" />
+          <div className="stack">
+            <div><p id="font-l" className="label">{d.prefs.textSize}</p>{radio("font", st.fontSize, [["normal", d.prefs.textNormal], ["large", d.prefs.textLarge]], (v) => st.set("fontSize", v))}</div>
+            <div>
+              <p id="motion-l" className="label">{d.prefs.motion}</p>
+              {radio<MotionPref>("motion", st.motion ?? (os ? "reduced" : "full"), [["full", d.prefs.motionFull], ["reduced", d.prefs.motionReduced], ["off", d.prefs.motionOff]], (v) => st.set("motion", v))}
+              <p className="meta">{d.settings.motionHelp}{os ? ` ${d.prefs.osReducedNote}` : ""}</p>
+            </div>
+            <div>
+              <p id="quality-l" className="label">{d.prefs.quality}</p>
+              {radio<QualityPref>("quality", st.quality, [["auto", d.prefs.qualityAuto], ["light", d.prefs.qualityLight], ["high", d.prefs.qualityHigh]], (v) => st.set("quality", v))}
+              <p className="meta">{d.settings.qualityHelp}</p>
+            </div>
+          </div>
+        </section>
+      </Reveal>
+
+      <Reveal delay={0.07}>
+        <section className="surface surface-pad">
+          <SectionHead title={d.settings.privacy} />
+          <label className="check"><input type="checkbox" checked={st.consent.anonymisedOutcomes} onChange={(e) => st.set("consent", { ...st.consent, anonymisedOutcomes: e.target.checked })} /><span>{d.settings.consentOutcomes}</span></label>
+          <label className="check"><input type="checkbox" checked={st.consent.groupBuying} onChange={(e) => st.set("consent", { ...st.consent, groupBuying: e.target.checked })} /><span>{d.settings.consentGroups}</span></label>
+          <p className="meta">{d.settings.consentNote}</p>
+        </section>
+      </Reveal>
 
       <div className="form-actions">
-        <button type="submit" className="btn btn-primary">{d.settings.savePrefs}</button>
+        <TactileButton type="submit" variant="primary" tactical>{d.settings.savePrefs}</TactileButton>
         {saved && <p role="status" className="meta" style={{ margin: 0 }}>{d.settings.saved}</p>}
       </div>
 
-      <section className="surface surface-pad">
-        <SectionHead title={d.settings.demoData} />
-        <p className="meta">{d.settings.resetBody}</p>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-          <button type="button" className="btn btn-secondary" onClick={() => setResetOpen(true)}>{d.settings.resetDemo}</button>
-          <Link className="link" href="/about">{d.settings.aboutLink}</Link>
-        </div>
-        {resetDone && <p role="status" className="meta">{d.settings.resetDone}</p>}
-      </section>
+      <Reveal delay={0.09}>
+        <section className="surface surface-pad focal-soft stack" style={{ gap: 12 }}>
+          <SectionHead
+            title="System, Consents & Vault"
+            sub={d.routes.system.intro}
+          />
+          <div>
+            <TactileButton href="/app/system" variant="secondary" tactical>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <ShieldCheck aria-hidden width={17} />
+                Open System, Consents &amp; Vault
+                <ArrowRight aria-hidden width={16} />
+              </span>
+            </TactileButton>
+          </div>
+        </section>
+      </Reveal>
+
+      <Reveal delay={0.11}>
+        <section className="surface surface-pad">
+          <SectionHead title={d.settings.demoData} />
+          <p className="meta">{d.settings.resetBody}</p>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <TactileButton variant="secondary" onClick={() => setResetOpen(true)}>{d.settings.resetDemo}</TactileButton>
+            <Link className="link" href="/about">{d.settings.aboutLink}</Link>
+          </div>
+          {resetDone && <p role="status" className="meta">{d.settings.resetDone}</p>}
+        </section>
+      </Reveal>
 
       <Dialog open={resetOpen} onOpenChange={setResetOpen} size="sm" title={d.settings.resetTitle} description={d.settings.resetBody}
         footer={<>
-          <button type="button" className="btn btn-secondary" onClick={() => setResetOpen(false)}>{d.common.cancel}</button>
-          <button type="button" className="btn btn-danger" onClick={() => { st.reset(); setResetOpen(false); setResetDone(true); }}>{d.settings.resetConfirm}</button>
+          <TactileButton variant="secondary" onClick={() => setResetOpen(false)}>{d.common.cancel}</TactileButton>
+          <TactileButton variant="danger" tactical onClick={() => { st.reset(); setResetOpen(false); setResetDone(true); }}>{d.settings.resetConfirm}</TactileButton>
         </>} />
     </form>
   );

@@ -7,9 +7,16 @@ const config = [
   { ignores: [".next/**", "node_modules/**", "playwright-report/**", "test-results/**", "next-env.d.ts", "public/vendor/**", "design/**"] },
   {
     rules: {
-      // Frontend-only contract: no network calls from app code.
-      "no-restricted-globals": ["error", { name: "fetch", message: "Frontend-only demo: use DemoRepository, never fetch." }],
-      "no-restricted-syntax": ["error", { selector: "CallExpression[callee.property.name='fetch']", message: "No network calls (frontend-only demo)." }],
+      // Frontend-only contract: no network calls outside the sanctioned backend bridge.
+      "no-restricted-globals": ["error", { name: "fetch", message: "Frontend-only demo: use DemoRepository or lib/api/client.ts, never fetch directly." }],
+      "no-restricted-syntax": ["error", { selector: "CallExpression[callee.property.name='fetch']", message: "No network calls outside lib/api/client.ts." }],
+    },
+  },
+  {
+    files: ["lib/api/client.ts", "app/api/**"],
+    rules: {
+      "no-restricted-globals": "off",
+      "no-restricted-syntax": "off",
     },
   },
 ];

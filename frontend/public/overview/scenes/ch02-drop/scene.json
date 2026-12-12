@@ -1,0 +1,76 @@
+{
+  "contract": 1,
+  "shotId": "ch02-drop",
+  "source": {
+    "file": "unsplash-RA1Qbpr4Hnk.jpg",
+    "url": "https://unsplash.com/photos/RA1Qbpr4Hnk",
+    "author": "Josie Weiss (@scarlettweiss)",
+    "licence": "Unsplash",
+    "attribution": "Photo by Josie Weiss on Unsplash",
+    "sha256": "383f5acdeca576fbe3614905edc4e3adf46138218528c8215395158f6fba08b1"
+  },
+  "width": 4608,
+  "height": 3456,
+  "fovYDeg": 48.78,
+  "depth": {
+    "encoding": "log-u16",
+    "nearM": 0.3451,
+    "farM": 0.9144
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "color": {
+        "3840": "bg_3840.avif",
+        "2560": "bg_2560.avif",
+        "1600": "bg_1600.avif"
+      },
+      "depth": "bg_depth.png",
+      "normals": "bg_normals.webp",
+      "lite": {
+        "depth": "bg_depth_lite.png",
+        "normals": "bg_normals_lite.webp"
+      }
+    },
+    {
+      "id": "fg",
+      "color": {
+        "3840": "fg_3840.avif",
+        "2560": "fg_2560.avif",
+        "1600": "fg_1600.avif"
+      },
+      "depth": "fg_depth.png",
+      "normals": "fg_normals.webp",
+      "alpha": "in-color",
+      "lite": {
+        "depth": "fg_depth_lite.png",
+        "normals": "fg_normals_lite.webp"
+      }
+    }
+  ],
+  "masks": "masks.webp",
+  "poster": "poster.avif",
+  "focusHints": [
+    {
+      "id": "drop",
+      "u": 0.3993,
+      "v": 0.5489,
+      "r": 0.0642
+    },
+    {
+      "id": "tip",
+      "u": 0.4063,
+      "v": 0.6105
+    },
+    {
+      "id": "far-bokeh",
+      "u": 0.15,
+      "v": 0.2
+    }
+  ],
+  "stats": {
+    "moge": "moge-2-vitl-normal",
+    "inpaint": "big-lama",
+    "seconds": 99.5
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "fg": { "maxDepthM": 0.62, "groundDot": 1.01, "maxFoliageShare": 1.01, "growFactor": 1.0, "openPx": 2,
+          "diffMatte": { "enabled": true } },
+  "sky": { "calm": false },
+  "focusHints": [
+    { "id": "drop", "u": 0.3993, "v": 0.5489, "r": 0.0642 },
+    { "id": "tip", "u": 0.4063, "v": 0.6105 },
+    { "id": "far-bokeh", "u": 0.15, "v": 0.2 }
+  ]
+}

@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useCatalog, useReportingSeason } from "@/lib/data";
 import { useState } from "react";
 import { Download } from "lucide-react";
@@ -10,6 +9,7 @@ import { lt } from "@/lib/demo/types";
 import { csvCell, type Paise } from "@/lib/format";
 import { Money, Notice, SectionHead, Status } from "@/components/ui/primitives";
 import { ChartTable, Waterfall } from "@/components/data/charts";
+import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
 
 export default function AttributionPage() {
   const { ATTRIBUTION, margin, COST_CATEGORIES } = useCatalog();
@@ -34,40 +34,46 @@ export default function AttributionPage() {
   return (
     <>
       <PageHeader actions={<>
-        <Link className="btn btn-primary" href="/app/money/outcomes">{d.money.attr.review}</Link>
-        <button type="button" className="btn btn-secondary" onClick={exportSummary}><Download aria-hidden />{d.money.attr.export}</button>
+        <TactileButton variant="primary" href="/app/money/outcomes">{d.money.attr.review}</TactileButton>
+        <TactileButton variant="secondary" onClick={exportSummary}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Download aria-hidden />{d.money.attr.export}</span>
+        </TactileButton>
       </>} />
       <div className="wrap stack">
         {msg && <p role="status" className="meta">{msg}</p>}
         <Notice tone="info" title={d.money.attr.noAi} />
-        <section className="surface surface-pad">
-          <SectionHead title={`${d.money.netMargin} · ${d.money.actual}`} />
-          <ChartTable title={d.money.netMargin} summary={steps.map((s) => `${s.label} ${s.value / 100}`).join(", ")} chart={<Waterfall steps={steps} height={260} />}
-            table={<table className="table"><tbody>{steps.map((s) => <tr key={s.label}><th scope="row">{s.label}</th><td className="r"><Money value={(s.kind === "sub" ? -s.value : s.value) as Paise} /></td></tr>)}</tbody></table>} />
-        </section>
-        <div className="grid-2">
+        <Reveal>
           <section className="surface surface-pad">
-            <SectionHead title={d.money.attr.verified} action={<label className="fld" style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><span className="label">{d.money.attr.chosenBaseline}</span>
-              <select className="select" style={{ width: "auto", minHeight: 40 }} value={baseline} onChange={(e) => setBaseline(e.target.value as "quote" | "prior")}><option value="quote">{d.money.attr.baselineQuote}</option><option value="prior">{d.money.attr.baselinePrior}</option></select></label>} />
-            {baseline === "prior" ? <Notice tone="warn" title={d.money.attr.priorNote} /> : (<>
-              <table className="table">
-                <thead><tr><th scope="col">{d.money.ledger.description}</th><th scope="col" className="r">{d.money.attr.baseline}</th><th scope="col" className="r">{d.money.actual}</th><th scope="col" className="r">{d.money.attr.saving}</th></tr></thead>
-                <tbody>{verified.map((a) => { const s = (a.baseline - a.actual) as Paise; return (
-                  <tr key={a.id}><th scope="row">{lt(a.label, locale)}<span className="meta" style={{ display: "block", fontWeight: 400 }}>{lt(a.note, locale)}</span></th><td className="r"><Money value={a.baseline} /></td><td className="r"><Money value={a.actual} /></td>
-                    <td className="r" style={{ color: s < 0 ? "var(--danger-ink)" : "var(--success-ink)", fontWeight: 750 }}><Money value={s} signed /></td></tr>); })}</tbody>
-                <tfoot><tr><th scope="row">{d.money.attr.verifiedTotal}</th><td /><td /><td className="r" style={{ fontWeight: 800 }}><Money value={total} signed /></td></tr></tfoot>
-              </table>
-              <p className="meta">{d.money.attr.negative} · {d.money.attr.frozen}</p>
-            </>)}
+            <SectionHead title={`${d.money.netMargin} · ${d.money.actual}`} />
+            <ChartTable title={d.money.netMargin} summary={steps.map((s) => `${s.label} ${s.value / 100}`).join(", ")} chart={<Waterfall steps={steps} height={260} />}
+              table={<table className="table"><tbody>{steps.map((s) => <tr key={s.label}><th scope="row">{s.label}</th><td className="r num"><Money value={(s.kind === "sub" ? -s.value : s.value) as Paise} /></td></tr>)}</tbody></table>} />
           </section>
-          <section className="surface surface-pad">
-            <SectionHead title={d.money.attr.estimated} />
-            <p className="kpi"><Money value={est.range![0]} /> – <Money value={est.range![1]} /></p>
-            <p style={{ margin: "0 0 6px", fontWeight: 650 }}>{lt(est.label, locale)}</p>
-            <p className="meta">{lt(est.note, locale)}</p>
-            <Status tone="warn">{d.status.estimate}</Status>
-          </section>
-        </div>
+        </Reveal>
+        <Reveal delay={0.05}>
+          <div className="grid-2">
+            <section className="surface surface-pad">
+              <SectionHead title={d.money.attr.verified} action={<label className="fld" style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><span className="label">{d.money.attr.chosenBaseline}</span>
+                <select className="select" style={{ width: "auto", minHeight: 40 }} value={baseline} onChange={(e) => setBaseline(e.target.value as "quote" | "prior")}><option value="quote">{d.money.attr.baselineQuote}</option><option value="prior">{d.money.attr.baselinePrior}</option></select></label>} />
+              {baseline === "prior" ? <Notice tone="warn" title={d.money.attr.priorNote} /> : (<>
+                <table className="table">
+                  <thead><tr><th scope="col">{d.money.ledger.description}</th><th scope="col" className="r">{d.money.attr.baseline}</th><th scope="col" className="r">{d.money.actual}</th><th scope="col" className="r">{d.money.attr.saving}</th></tr></thead>
+                  <tbody>{verified.map((a) => { const s = (a.baseline - a.actual) as Paise; return (
+                    <tr key={a.id}><th scope="row">{lt(a.label, locale)}<span className="meta" style={{ display: "block", fontWeight: 400 }}>{lt(a.note, locale)}</span></th><td className="r num"><Money value={a.baseline} /></td><td className="r num"><Money value={a.actual} /></td>
+                      <td className="r num" style={{ color: s < 0 ? "var(--danger-ink)" : "var(--success-ink)", fontWeight: 750 }}><Money value={s} signed /></td></tr>); })}</tbody>
+                  <tfoot><tr><th scope="row">{d.money.attr.verifiedTotal}</th><td /><td /><td className="r num" style={{ fontWeight: 800 }}><Money value={total} signed /></td></tr></tfoot>
+                </table>
+                <p className="meta">{d.money.attr.negative} · {d.money.attr.frozen}</p>
+              </>)}
+            </section>
+            <section className="surface surface-pad">
+              <SectionHead title={d.money.attr.estimated} />
+              <p className="kpi num"><Money value={est.range![0]} /> – <Money value={est.range![1]} /></p>
+              <p style={{ margin: "0 0 6px", fontWeight: 650 }}>{lt(est.label, locale)}</p>
+              <p className="meta">{lt(est.note, locale)}</p>
+              <Status tone="warn">{d.status.estimate}</Status>
+            </section>
+          </div>
+        </Reveal>
       </div>
     </>
   );

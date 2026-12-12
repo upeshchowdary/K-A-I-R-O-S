@@ -94,7 +94,7 @@
   - f792 (0.00, 5.00, 189.52) hdg 200° pitch -80° focus 72 m → f852 (0.00, 5.00, 189.52) hdg 200° pitch -80° focus 72 m
 - **05C** frames 852–887, 35 mm f/8→f/8, rising, 9.88 m/s
   - Drift and descend along the main channel; its sky-reflection line settles on the frame diagonal for the graphic match. Focus: 64 m.
-  - f852 (0.00, 5.00, 189.52) hdg 200° pitch -80° focus 72 m → f888 (-6.00, 16.00, 181.60) hdg 270° pitch -88° focus 64 m
+  - f852 (0.00, 5.00, 189.52) hdg 200° pitch -80° focus 72 m → f888 (-6.00, 16.00, 181.60) hdg 200° pitch -88° focus 64 m
 - Out: graphic-match, channel sky-reflection line, same screen diagonal and drift direction
 - Physics: cloud-shadow texture period = hold length (seamless loop)
 - Overlays: index-layer [792–852] toggle-svg ("Separate demo map: film geography is illustrative")

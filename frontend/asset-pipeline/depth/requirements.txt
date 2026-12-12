@@ -1,0 +1,16 @@
+# KAIROS depth pipeline — Python 3.12, NVIDIA CUDA 12.8 wheels. All from PyPI / the PyTorch index.
+# 1) uv pip install --python <venv python> torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+# 2) uv pip install --python <venv python> -r requirements.txt
+torch==2.11.0
+torchvision==0.26.0
+numpy==2.5.4
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+scipy==1.18.1
+transformers==4.57.6
+tokenizers==0.22.2
+safetensors==0.8.0
+huggingface_hub==0.36.2
+# Optional, preferred geometry backend (needs owner approval: installs from GitHub, not PyPI):
+#   moge @ git+https://github.com/microsoft/MoGe.git@07444410f1e33f402353b99d6ccd26bd31e469e8   (--no-deps)
+#   utils3d @ git+https://github.com/EasternJournalist/utils3d.git@3fab839f0be9931dac7c8488eb0e1600c236e183

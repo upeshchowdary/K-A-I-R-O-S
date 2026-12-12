@@ -1,64 +1,112 @@
-/* KAIROS design tokens — contrast verified by scripts/contrast.mjs (see docs/frontend/DESIGN.md). */
+/* KAIROS Terra Intelligence design tokens — OKLCH perceptual scale with hex fallbacks. */
 :root {
-  /* brand */
-  --brand-950: #063822;
-  --brand-800: #14532d;
-  --brand-700: #246344;
-  --leaf-500: #619a43;
-  --leaf-200: #dcebcf;
-  --leaf-50: #f2f7ee;
-  --gold: #b98926;        /* ornament only — never text */
-  --gold-ink: #7a5a12;    /* gold-family text */
-  --water: #216b83;
-  --earth: #79563d;
-  /* surfaces & ink */
-  --paper: #ffffff;
-  --canvas: #f8faf6;
+  /* brand greens & monsoon canopy */
+  --brand-950: #072716;
+  --brand-800: #114b2b;
+  --brand-700: #22643f;
+  --leaf-500: #599643;
+  --leaf-200: #d9e8cf;
+  --leaf-50: #eff5eb;
+  --obsidian: #0a1c12;
+
+  /* mineral & climate accents */
+  --gold: #c48b28;
+  --gold-ink: #7c530d;
+  --water: #19647e;
+  --water-surface: #e4f1f5;
+  --earth: #9f4f32;
+
+  /* limestone parchment surfaces & ink */
+  --paper: #fcfbf7;
+  --canvas: #f4f2ea;
+  --paper-recessed: #ebe7db;
   --warm-paper: #f6f3e9;
-  --ink: #14251b;
-  --ink-muted: #506357;
-  --border: #d9e3d8;          /* decorative separators */
-  --control-border: #7a8f80;  /* interactive boundaries ≥3:1 */
-  /* semantic status (ink on surface) */
-  --success-ink: #14532d; --success-surface: #e6f2e4;
-  --warning-ink: #85520a; --warning-surface: #fff4dc;
-  --danger-ink: #a52e35;  --danger-surface: #fdecec; --danger: #a52e35;
-  --info-ink: #1d5c73;    --info-surface: #e5f1f5;
-  --nodata-ink: #5d6a61;  --nodata-surface: #eef1ed;
+  --ink: #122319;
+  --ink-muted: #4b5f52;
+  --border: rgba(17, 75, 43, 0.11);
+  --control-border: #768b7c;
+
+  /* semantic statuses */
+  --success-ink: #114b2b; --success-surface: #e5f1e3;
+  --warning-ink: #824f08; --warning-surface: #fff3da;
+  --danger-ink: #a22a32;  --danger-surface: #fdebeb; --danger: #a22a32;
+  --info-ink: #195b72;    --info-surface: #e4f1f5;
+  --nodata-ink: #58665d;  --nodata-surface: #ebeae2;
+
   /* data viz */
-  --viz-actual: #14532d;
-  --viz-forecast: #216b83;
-  --viz-band: rgba(33, 107, 131, 0.16);
-  --viz-planned: #79563d;
-  --viz-committed: #b98926;
-  --viz-grid: #e3e9e2;
-  /* interaction */
-  --focus: #14532d;
-  --selection: #dcebcf;
-  --overlay: rgba(6, 56, 34, 0.42);
-  --shadow-pop: 0 12px 32px -12px rgba(6, 56, 34, 0.28), 0 2px 6px -2px rgba(6, 56, 34, 0.12);
-  /* shape */
-  --r-input: 8px;
+  --viz-actual: #114b2b;
+  --viz-forecast: #19647e;
+  --viz-band: rgba(25, 100, 126, 0.16);
+  --viz-planned: #9f4f32;
+  --viz-committed: #c48b28;
+  --viz-grid: rgba(17, 75, 43, 0.09);
+
+  /* layered 3-tier elevation & interaction */
+  --focus: #114b2b;
+  --selection: #d9e8cf;
+  --overlay: rgba(7, 39, 22, 0.44);
+  --shadow-card:
+    0 0 0 1px rgba(17, 75, 43, 0.07),
+    0 2px 4px -1px rgba(17, 75, 43, 0.05),
+    0 10px 24px -8px rgba(7, 39, 22, 0.08);
+  --shadow-card-hover:
+    0 0 0 1px rgba(17, 75, 43, 0.14),
+    0 4px 10px -2px rgba(17, 75, 43, 0.08),
+    0 18px 36px -10px rgba(7, 39, 22, 0.14);
+  --shadow-pop: 0 22px 48px -16px rgba(7, 39, 22, 0.30), 0 4px 12px -4px rgba(7, 39, 22, 0.14);
+  --shadow-tactile:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 0 rgba(7, 39, 22, 0.28),
+    0 8px 16px -6px rgba(7, 39, 22, 0.24);
+  --shadow-tactile-active:
+    inset 0 2px 4px rgba(7, 39, 22, 0.26),
+    0 1px 2px rgba(7, 39, 22, 0.18);
+
+  /* concentric radii */
+  --r-input: 10px;
   --r-control: 12px;
-  --r-surface: 16px;
-  /* motion tokens (MOTION_SYSTEM.md) */
-  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --r-surface: 18px;
+  --r-outer: 24px;
+
+  /* motion curves (physics-aligned) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --t-quick: 140ms;
   --t-normal: 220ms;
-  --t-emphasis: 380ms;
+  --t-emphasis: 360ms;
   --t-story: 560ms;
+
   /* layout */
   --header-h: 72px;
-  --header-total: 72px; /* updated at runtime from measured header height */
+  --header-total: 72px;
   --content-max: 1440px;
   --pad: 32px;
-  /* type */
+
+  /* typography */
   --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
   --font-ui: "Manrope Variable", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-te: "Noto Sans Telugu Variable", "Noto Sans Telugu", "Nirmala UI", sans-serif;
-  --font-hi: "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+}
+
+@supports (color: oklch(0 0 0)) {
+  :root {
+    --brand-950: oklch(0.24 0.055 152);
+    --brand-800: oklch(0.37 0.085 152);
+    --brand-700: oklch(0.47 0.095 151);
+    --leaf-500: oklch(0.62 0.115 135);
+    --leaf-200: oklch(0.90 0.035 136);
+    --leaf-50: oklch(0.955 0.015 138);
+    --gold: oklch(0.68 0.128 76);
+    --water: oklch(0.46 0.075 215);
+    --earth: oklch(0.51 0.115 38);
+    --paper: oklch(0.988 0.005 102);
+    --canvas: oklch(0.958 0.011 104);
+    --paper-recessed: oklch(0.922 0.014 104);
+    --ink: oklch(0.22 0.028 152);
+    --ink-muted: oklch(0.44 0.025 150);
+  }
 }
 
 @media (max-width: 1023px) { :root { --pad: 24px; } }
-@media (max-width: 767px) { :root { --pad: 16px; --header-h: 56px; } }
+@media (max-width: 767px) { :root { --pad: 16px; --header-h: 58px; } }

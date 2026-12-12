@@ -17,11 +17,11 @@ export function SyntheticDoc({ doc, highlight }: { doc: SampleDoc; highlight?: s
       {doc.kind === "receipt" ? (<>
         <p className="sdoc-shop">{doc.seller}</p>
         <p className="sdoc-meta">Invoice {doc.invoice ?? "—"} · {doc.date}</p>
-        <table className="sdoc-t"><tbody>
+        <table className="table sdoc-t"><tbody>
           <tr><td data-low={low("product")}>{p ? lt(p.name, "en").split(" (")[0] : "—"}</td><td /></tr>
-          <tr><td data-low={low("pack")} className={low("pack") ? "smudge" : undefined}>{doc.packG >= 1000 ? `${doc.packG / 1000} kg` : `${doc.packG} g`} × <span data-low={low("qty")}>{doc.packs}</span></td><td className="r" data-low={low("price")}>{formatMoney(doc.price, "en", { exact: true })}</td></tr>
-          <tr><td>Delivery</td><td className="r" data-low={low("delivery")}>{formatMoney(doc.delivery, "en", { exact: true })}</td></tr>
-          <tr className="sdoc-total"><td>TOTAL</td><td className="r">{formatMoney((doc.price + doc.delivery) as typeof doc.price, "en", { exact: true })}</td></tr>
+          <tr><td data-low={low("pack")} className={low("pack") ? "smudge" : undefined}>{doc.packG >= 1000 ? `${doc.packG / 1000} kg` : `${doc.packG} g`} × <span className="num" data-low={low("qty")}>{doc.packs}</span></td><td className="r num" data-low={low("price")}>{formatMoney(doc.price, "en", { exact: true })}</td></tr>
+          <tr><td>Delivery</td><td className="r num" data-low={low("delivery")}>{formatMoney(doc.delivery, "en", { exact: true })}</td></tr>
+          <tr className="sdoc-total"><td>TOTAL</td><td className="r num">{formatMoney((doc.price + doc.delivery) as typeof doc.price, "en", { exact: true })}</td></tr>
         </tbody></table>
         <p className="sdoc-foot">Thank you · Illustrative document</p>
       </>) : (<>

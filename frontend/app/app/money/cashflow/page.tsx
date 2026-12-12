@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
@@ -9,6 +8,7 @@ import { formatDate, type Paise } from "@/lib/format";
 import { useCatalog } from "@/lib/data";
 import { Money, Notice, SectionHead, Status } from "@/components/ui/primitives";
 import { ChartTable, TimeSeriesChart } from "@/components/data/charts";
+import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
 
 export default function CashflowPage() {
   const { d, locale } = useI18n();
@@ -31,7 +31,7 @@ export default function CashflowPage() {
 
   return (
     <>
-      <PageHeader actions={<Link className="btn btn-primary" href="/app/farm/scenarios">{d.farm.season.comparePlans}</Link>} />
+      <PageHeader actions={<TactileButton variant="primary" href="/app/farm/scenarios">{d.farm.season.comparePlans}</TactileButton>} />
       <div className="wrap stack">
         <div className="toolbar" role="group" aria-label={d.money.cash.period}>
           <button type="button" className="chip" aria-pressed={!delayed} onClick={() => setDelayed(false)}>{d.money.planned}</button>
@@ -39,17 +39,19 @@ export default function CashflowPage() {
           <button type="button" className="btn btn-quiet btn-sm" aria-expanded={showAssume} onClick={() => setShowAssume((s) => !s)}>{d.money.cash.viewAssumptions}</button>
         </div>
         {showAssume && <Notice tone="info" title={d.money.cash.viewAssumptions}>{delayed ? d.money.cash.assumptionsDelayed : d.money.cash.assumptions}</Notice>}
-        {breach ? <Notice tone="bad" title={d.money.cash.breach} action={<Link className="btn btn-secondary btn-sm" href="/app/markets/harvest">{d.routes.harvest.title}</Link>}>{fmt(d.money.cash.breachBody, { date: formatDate(breach.x.date, locale) })}</Notice>
+        {breach ? <Notice tone="bad" title={d.money.cash.breach} action={<TactileButton variant="secondary" size="sm" href="/app/markets/harvest">{d.routes.harvest.title}</TactileButton>}>{fmt(d.money.cash.breachBody, { date: formatDate(breach.x.date, locale) })}</Notice>
           : <Notice tone="ok" title={d.money.cash.noBreach} />}
-        <section className="surface surface-pad">
-          <SectionHead title={d.money.cash.balance} sub={`${d.money.cash.opening}: ${formatDate(OPENING.date, locale)}`} />
-          <ChartTable title={d.money.cash.balance} summary={rows.map((r) => `${r.x.date} ${r.bal / 100}`).join(", ")}
-            chart={<TimeSeriesChart obs={obs} unit="₹" showRange={false} height={240} />}
-            table={<table className="table"><thead><tr><th scope="col">{d.money.ledger.date}</th><th scope="col">{d.money.ledger.description}</th><th scope="col">{d.money.ledger.basis}</th><th scope="col" className="r">{d.money.cash.inflow} / {d.money.cash.outflow}</th><th scope="col" className="r">{d.money.cash.balance}</th></tr></thead>
-              <tbody><tr><td>{formatDate(OPENING.date, locale)}</td><td>{d.money.cash.opening}</td><td>{d.money.actual}</td><td className="r">—</td><td className="r"><Money value={OPENING.amount} /></td></tr>
-                {rows.map((r) => <tr key={r.x.id}><td>{formatDate(r.x.date, locale)}</td><td>{lt(r.x.description, locale)}</td><td><Status tone={r.x.basis === "committed" ? "warn" : "info"}>{d.money[r.x.basis]}</Status></td><td className="r"><Money value={r.flow} signed /></td><td className="r" style={{ color: r.bal < 0 ? "var(--danger-ink)" : undefined, fontWeight: 700 }}><Money value={r.bal} /></td></tr>)}</tbody></table>} />
-          <p className="meta">{d.money.cash.financingNote}</p>
-        </section>
+        <Reveal>
+          <section className="surface surface-pad">
+            <SectionHead title={d.money.cash.balance} sub={`${d.money.cash.opening}: ${formatDate(OPENING.date, locale)}`} />
+            <ChartTable title={d.money.cash.balance} summary={rows.map((r) => `${r.x.date} ${r.bal / 100}`).join(", ")}
+              chart={<TimeSeriesChart obs={obs} unit="₹" showRange={false} height={240} />}
+              table={<table className="table"><thead><tr><th scope="col">{d.money.ledger.date}</th><th scope="col">{d.money.ledger.description}</th><th scope="col">{d.money.ledger.basis}</th><th scope="col" className="r">{d.money.cash.inflow} / {d.money.cash.outflow}</th><th scope="col" className="r">{d.money.cash.balance}</th></tr></thead>
+                <tbody><tr><td className="num">{formatDate(OPENING.date, locale)}</td><td>{d.money.cash.opening}</td><td>{d.money.actual}</td><td className="r num">—</td><td className="r num"><Money value={OPENING.amount} /></td></tr>
+                  {rows.map((r) => <tr key={r.x.id}><td className="num">{formatDate(r.x.date, locale)}</td><td>{lt(r.x.description, locale)}</td><td><Status tone={r.x.basis === "committed" ? "warn" : "info"}>{d.money[r.x.basis]}</Status></td><td className="r num"><Money value={r.flow} signed /></td><td className="r num" style={{ color: r.bal < 0 ? "var(--danger-ink)" : undefined, fontWeight: 700 }}><Money value={r.bal} /></td></tr>)}</tbody></table>} />
+            <p className="meta">{d.money.cash.financingNote}</p>
+          </section>
+        </Reveal>
       </div>
     </>
   );

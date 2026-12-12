@@ -4,22 +4,24 @@ import { useCatalog } from "@/lib/data";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Bell, BookOpen, ChevronDown, ClipboardCheck, GitCompareArrows, Landmark, Layers, LifeBuoy, LineChart, Map as MapIcon,
-  MessageCircle, Search, Settings, ShieldCheck, ShoppingBasket, Sprout, Sun, Undo2, Users, Wallet, LayoutGrid, Languages, type LucideIcon,
+  Activity, Bell, BookOpen, ChevronDown, ClipboardCheck, GitCompareArrows, Landmark, Layers, LifeBuoy, LineChart, Map as MapIcon,
+  MessageCircle, Search, Settings, ShieldCheck, ShoppingBasket, Sprout, Sun, Undo2, Users, Wallet, LayoutGrid, type LucideIcon,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { useI18n } from "@/lib/i18n";
-import { LOCALES } from "@/lib/i18n/types";
 import { matchRoute, PRIMARY_NAV, COMPACT_NAV_GROUPS, MORE_MENU, hrefFor, type NavGroup } from "@/lib/route-map";
 import { Logo } from "@/components/brand/Logo";
 import { SearchDialog } from "./SearchDialog";
+import { useMotion } from "./Prefs";
 import { useDemo } from "@/lib/store";
+import { farmApi } from "@/lib/api/client";
 
 const ICONS: Record<string, LucideIcon> = {
   Sun, Sprout, Map: MapIcon, LineChart, Wallet, ShoppingBasket, MessageCircle, GitCompareArrows, ShieldCheck, Users, Layers,
-  BookOpen, Landmark, ClipboardCheck, Bell, Settings, LifeBuoy, Undo2,
+  BookOpen, Landmark, ClipboardCheck, Bell, Settings, LifeBuoy, Undo2, Activity,
 };
 
-/** Keeps --header-total in sync with the real header height (scroll-padding, sticky offsets). */
+/** Keeps --header-total in sync with real rendered header height. */
 function useHeaderHeight(ref: React.RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current;
@@ -33,13 +35,11 @@ function useHeaderHeight(ref: React.RefObject<HTMLElement | null>) {
 }
 
 type NavMode = "inline" | "tworow" | "compact";
-/** Content-aware nav: inline (one row) → two rows with all destinations → compact 4-link model. Never clips labels. */
 function useNavFits(probe: React.RefObject<HTMLElement | null>, deps: unknown[]): NavMode {
   const [mode, setMode] = useState<NavMode>("inline");
   useLayoutEffect(() => {
     const el = probe.current;
     if (!el) return;
-    // measure the probe's nav: it flexes to the space left by logo + utilities; overflow = labels don't fit
     const nav = el.querySelector<HTMLElement>(".kn-inline");
     const ul = nav?.querySelector("ul");
     const check = () => {
@@ -53,7 +53,7 @@ function useNavFits(probe: React.RefObject<HTMLElement | null>, deps: unknown[])
     const ro = new ResizeObserver(check);
     ro.observe(el);
     if (nav) ro.observe(nav);
-    document.fonts?.ready.then(check); // re-check once webfonts (Telugu/Devanagari) have loaded
+    document.fonts?.ready.then(check);
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
@@ -62,32 +62,34 @@ function useNavFits(probe: React.RefObject<HTMLElement | null>, deps: unknown[])
 
 export function AppHeader() {
   const { NOTIFICATIONS } = useCatalog();
-  const { d, locale, setLocale } = useI18n();
+  const { d } = useI18n();
   const pathname = usePathname() ?? "/app/today";
   const match = matchRoute(pathname);
   const group: NavGroup = match?.def.group ?? "today";
   const headerRef = useRef<HTMLElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
-  const mode = useNavFits(probeRef, [locale]);
+  const mode = useNavFits(probeRef, []);
   const fits = mode === "inline";
+  const pref = useMotion();
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [apiLive, setApiLive] = useState<boolean | null>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
   const read = useDemo((s) => s.readNotifications);
   const unread = NOTIFICATIONS.filter((n) => !read.includes(n.id)).length;
   useHeaderHeight(headerRef);
 
-  // close More on route change (render-phase reset; no effect cascade)
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) { setLastPath(pathname); setMoreOpen(false); }
 
-  // Ctrl/Cmd+K opens search (optional shortcut; visible trigger always present)
   useEffect(() => {
+    let alive = true;
+    farmApi.healthLive().then((r) => { if (alive) setApiLive(r.connected && r.ok); });
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearchOpen(true); }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { alive = false; window.removeEventListener("keydown", onKey); };
   }, []);
 
   const label = (g: NavGroup, compact = false) => (g === "farm" && compact ? d.nav.farmShort : d.nav[g as keyof typeof d.nav] as string);
@@ -102,6 +104,14 @@ export function AppHeader() {
         <Link href={item.href} aria-current={active ? "page" : undefined} className="kn-link" data-active={active || undefined}>
           {compact && <Icon aria-hidden className="kn-ico" />}
           <span>{label(item.group, compact)}</span>
+          {active && !compact && pref === "full" && (
+            <motion.span
+              layoutId="kn-active-pill"
+              className="kn-pill-bar"
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+              aria-hidden
+            />
+          )}
         </Link>
       </li>
     );
@@ -109,8 +119,16 @@ export function AppHeader() {
 
   const moreButton = (
     <li>
-      <button ref={moreBtn} type="button" className="kn-link" aria-expanded={moreOpen} aria-controls="more-panel"
-        data-active={moreCurrent || undefined} aria-current={moreCurrent ? "page" : undefined} onClick={() => setMoreOpen((o) => !o)}>
+      <button
+        ref={moreBtn}
+        type="button"
+        className="kn-link"
+        aria-expanded={moreOpen}
+        aria-controls="more-panel"
+        data-active={moreCurrent || undefined}
+        aria-current={moreCurrent ? "page" : undefined}
+        onClick={() => setMoreOpen((o) => !o)}
+      >
         {mode === "compact" && <LayoutGrid aria-hidden className="kn-ico" />}
         <span>{d.nav.more}</span>
         <ChevronDown aria-hidden className="kn-chev" data-open={moreOpen || undefined} />
@@ -130,16 +148,20 @@ export function AppHeader() {
             </nav>
           )}
           <div className="kh-utils">
-            <button type="button" className="kh-search" onClick={() => setSearchOpen(true)} aria-haspopup="dialog">
-              <Search aria-hidden /><span className="kh-search-label">{d.nav.search}</span>
+            <button type="button" className="kh-search" onClick={() => setSearchOpen(true)} aria-haspopup="dialog" aria-label={d.nav.search}>
+              <Search aria-hidden />
+              <span className="kh-search-label">{d.nav.search}</span>
+              <kbd className="kh-kbd" aria-hidden>⌘K</kbd>
             </button>
-            <label className="kh-lang">
-              <Languages aria-hidden />
-              <span className="sr-only">{d.common.language}</span>
-              <select value={locale} onChange={(e) => setLocale(e.target.value as typeof locale)} aria-label={d.common.language}>
-                {LOCALES.map((l) => <option key={l} value={l}>{d.locales[l]}</option>)}
-              </select>
-            </label>
+            <Link
+              href="/app/system"
+              className="kh-sys-pill"
+              data-live={apiLive === true || undefined}
+              title={apiLive ? "Backend connected — inspect health, jobs & consents" : "Demo runtime — inspect system & backend bridge"}
+            >
+              <span className="kh-dot" aria-hidden />
+              <span className="kh-sys-txt">{apiLive ? "API" : "Demo"}</span>
+            </Link>
             <Link href="/app/more/notifications" className="icon-btn kh-bell" aria-label={`${d.nav.notifications}${unread ? ` (${unread})` : ""}`}>
               <Bell aria-hidden />{unread > 0 && <span className="kh-badge" aria-hidden>{unread}</span>}
             </Link>
@@ -160,9 +182,8 @@ export function AppHeader() {
         )}
         {moreOpen && <MorePanel compact={mode === "compact"} onClose={(focusBack) => { setMoreOpen(false); if (focusBack) moreBtn.current?.focus(); }} />}
       </header>
-      {/* invisible probe measuring whether the full nav fits (content-aware breakpoint) */}
       <div ref={probeRef} className="kn-probe" aria-hidden inert>
-        <div className="kh-row1"><Logo /><nav className="kn kn-inline"><ul>{PRIMARY_NAV.map((n) => <li key={n.group}><span className="kn-link"><span>{label(n.group)}</span></span></li>)}<li><span className="kn-link"><span>{d.nav.more}</span><ChevronDown className="kn-chev" /></span></li></ul></nav><div className="kh-utils"><span className="kh-search"><Search /><span className="kh-search-label">{d.nav.search}</span></span><span className="kh-lang"><Languages /><select tabIndex={-1} defaultValue={locale}><option>{d.locales[locale]}</option></select></span><span className="icon-btn" /><span className="kh-profile" /></div></div>
+        <div className="kh-row1"><Logo /><nav className="kn kn-inline"><ul>{PRIMARY_NAV.map((n) => <li key={n.group}><span className="kn-link"><span>{label(n.group)}</span></span></li>)}<li><span className="kn-link"><span>{d.nav.more}</span><ChevronDown className="kn-chev" /></span></li></ul></nav><div className="kh-utils"><span className="kh-search"><Search /><span className="kh-search-label">{d.nav.search}</span></span><span className="kh-sys-pill" /><span className="icon-btn" /><span className="kh-profile" /></div></div>
       </div>
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
     </>
@@ -221,8 +242,15 @@ function MorePanel({ compact, onClose }: { compact: boolean; onClose: (focusBack
         <section>
           <h2 className="mp-h">{d.nav.menuAccount}</h2>
           <ul className="mp-grid mp-grid-small">
-            {MORE_MENU.account.map((q) => item(q.route, q.icon,
-              q.route === "overview" ? d.nav.backToOverview : d.more[q.route.slice(5) as "settings"].title))}
+            {MORE_MENU.account.map((q) => {
+              const title = q.route === "overview"
+                ? d.nav.backToOverview
+                : q.route === "system"
+                  ? d.routes.system.title
+                  : d.more[q.route.slice(5) as "settings"].title;
+              const desc = q.route === "system" ? "API health, consents & encrypted vault" : undefined;
+              return item(q.route, q.icon, title, desc);
+            })}
           </ul>
           <Link href="/app/more/home" className="link mp-all">{d.nav.allFeatures} →</Link>
         </section>

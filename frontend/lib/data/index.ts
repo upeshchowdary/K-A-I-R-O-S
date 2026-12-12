@@ -29,11 +29,26 @@ export function useFarm() {
 export const useFarms = () => ok(farm.FARMS);
 export function useFields() {
   const f = useFarm().data!;
-  const data = useMemo(() => farm.FIELDS.filter((x) => f.fieldIds.includes(x.id)), [f]);
+  const custom = useDemo((s) => s.customFields);
+  const data = useMemo(
+    () => [...farm.FIELDS.filter((x) => f.fieldIds.includes(x.id)), ...custom.filter((x) => x.farmId === f.id)],
+    [f, custom],
+  );
   return ok(data, { status: data.length ? "ok" : "empty", asOf: DEMO_ASOF });
 }
-export const useField = (id: string) => { const x = farm.FIELDS.find((f) => f.id === id); return x ? ok(x) : ({ status: "empty", data: null, demoOnly: true } as Result<typeof x>); };
-export const useAllFields = () => ok(farm.FIELDS);
+export function useField(id: string) {
+  const custom = useDemo((s) => s.customFields);
+  const x = farm.FIELDS.find((f) => f.id === id) ?? custom.find((f) => f.id === id);
+  return x ? ok(x) : ({ status: "empty", data: null, demoOnly: true } as Result<typeof x>);
+}
+export function useAllFields() {
+  const custom = useDemo((s) => s.customFields);
+  return ok(useMemo(() => [...farm.FIELDS, ...custom], [custom]));
+}
+export function useScenariosList() {
+  const custom = useDemo((s) => s.customScenarios);
+  return ok(useMemo(() => [...custom, ...dc.SCENARIOS], [custom]));
+}
 export function useSeasons() { const f = useFarm().data!; return ok(farm.SEASONS.filter((s) => s.farmId === f.id)); }
 export const useSeason = (id: string) => ok(farm.SEASONS.find((s) => s.id === id) ?? null);
 export const useIndices = (fieldId?: string) => ok(fieldId ? farm.INDICES.filter((i) => i.fieldId === fieldId) : farm.INDICES, { source: farm.SRC.s2 });
