@@ -1,112 +1,93 @@
-/* KAIROS Terra Intelligence design tokens — OKLCH perceptual scale with hex fallbacks. */
+/* KAIROS "Almanac" design tokens (redesign 2026-12-12). Monsoon-estate palette: moss night, cream paper,
+   brass ornament. Names are kept from the previous system so every route inherits the new values.
+   Contrast pairs are verified by scripts/contrast.mjs. */
 :root {
-  /* brand greens & monsoon canopy */
-  --brand-950: #072716;
-  --brand-800: #114b2b;
-  --brand-700: #22643f;
-  --leaf-500: #599643;
-  --leaf-200: #d9e8cf;
-  --leaf-50: #eff5eb;
-  --obsidian: #0a1c12;
+  /* moss */
+  --brand-950: #0e1a11;
+  --brand-800: #1f3a27;
+  --brand-700: #33573a;
+  --leaf-500: #6c8c3c;
+  --leaf-200: #dce1c6;
+  --leaf-50: #edeee0;
+  --obsidian: #0a130c;
+  --moss-900: #142318;
 
-  /* mineral & climate accents */
-  --gold: #c48b28;
-  --gold-ink: #7c530d;
-  --water: #19647e;
-  --water-surface: #e4f1f5;
-  --earth: #9f4f32;
+  /* brass, water, earth */
+  --gold: #b08a3e;
+  --gold-ink: #6e5418;
+  --brass-soft: #d9c49a;
+  --water: #1f5f75;
+  --water-surface: #e2ecec;
+  --earth: #8e4a2e;
 
-  /* limestone parchment surfaces & ink */
-  --paper: #fcfbf7;
-  --canvas: #f4f2ea;
-  --paper-recessed: #ebe7db;
-  --warm-paper: #f6f3e9;
-  --ink: #122319;
-  --ink-muted: #4b5f52;
-  --border: rgba(17, 75, 43, 0.11);
-  --control-border: #768b7c;
+  /* paper & ink */
+  --paper: #fbf8f1;
+  --canvas: #f3eee3;
+  --paper-recessed: #e8e1d0;
+  --warm-paper: #efe8da;
+  --bone: #e7e0cf;
+  --ink: #161b14;
+  --ink-muted: #565b4f;
+  --ink-soft: #7a7f71;
+  --border: rgba(22, 27, 20, 0.12);
+  --border-strong: rgba(22, 27, 20, 0.22);
+  --control-border: #7f8476;
+  --on-dark: #f3eee3;
+  --on-dark-muted: rgba(243, 238, 227, 0.68);
+  --line-dark: rgba(243, 238, 227, 0.14);
 
-  /* semantic statuses */
-  --success-ink: #114b2b; --success-surface: #e5f1e3;
-  --warning-ink: #824f08; --warning-surface: #fff3da;
-  --danger-ink: #a22a32;  --danger-surface: #fdebeb; --danger: #a22a32;
-  --info-ink: #195b72;    --info-surface: #e4f1f5;
-  --nodata-ink: #58665d;  --nodata-surface: #ebeae2;
+  /* status (always icon + label) */
+  --success-ink: #1f4a2a; --success-surface: #e3eada;
+  --warning-ink: #7a4b0a; --warning-surface: #f6ead0;
+  --danger-ink: #962a30;  --danger-surface: #f5e2df; --danger: #962a30;
+  --info-ink: #1d5568;    --info-surface: #e1ebec;
+  --nodata-ink: #565b4f;  --nodata-surface: #e9e5da;
 
   /* data viz */
-  --viz-actual: #114b2b;
-  --viz-forecast: #19647e;
-  --viz-band: rgba(25, 100, 126, 0.16);
-  --viz-planned: #9f4f32;
-  --viz-committed: #c48b28;
-  --viz-grid: rgba(17, 75, 43, 0.09);
+  --viz-actual: #1f3a27;
+  --viz-forecast: #1f5f75;
+  --viz-band: rgba(31, 95, 117, 0.15);
+  --viz-planned: #8e4a2e;
+  --viz-committed: #b08a3e;
+  --viz-grid: rgba(22, 27, 20, 0.08);
 
-  /* layered 3-tier elevation & interaction */
-  --focus: #114b2b;
-  --selection: #d9e8cf;
-  --overlay: rgba(7, 39, 22, 0.44);
-  --shadow-card:
-    0 0 0 1px rgba(17, 75, 43, 0.07),
-    0 2px 4px -1px rgba(17, 75, 43, 0.05),
-    0 10px 24px -8px rgba(7, 39, 22, 0.08);
-  --shadow-card-hover:
-    0 0 0 1px rgba(17, 75, 43, 0.14),
-    0 4px 10px -2px rgba(17, 75, 43, 0.08),
-    0 18px 36px -10px rgba(7, 39, 22, 0.14);
-  --shadow-pop: 0 22px 48px -16px rgba(7, 39, 22, 0.30), 0 4px 12px -4px rgba(7, 39, 22, 0.14);
-  --shadow-tactile:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 2px 0 rgba(7, 39, 22, 0.28),
-    0 8px 16px -6px rgba(7, 39, 22, 0.24);
-  --shadow-tactile-active:
-    inset 0 2px 4px rgba(7, 39, 22, 0.26),
-    0 1px 2px rgba(7, 39, 22, 0.18);
+  /* elevation: hairlines first, shadow only for things that float */
+  --focus: #1f3a27;
+  --selection: #dce1c6;
+  --overlay: rgba(10, 19, 12, 0.5);
+  --shadow-card: 0 1px 0 rgba(22, 27, 20, 0.03);
+  --shadow-card-hover: 0 18px 40px -24px rgba(14, 26, 17, 0.32);
+  --shadow-pop: 0 0 0 1px rgba(22, 27, 20, 0.08), 0 28px 64px -24px rgba(14, 26, 17, 0.38);
+  --shadow-tactile: none;
+  --shadow-tactile-active: none;
 
-  /* concentric radii */
-  --r-input: 10px;
-  --r-control: 12px;
-  --r-surface: 18px;
-  --r-outer: 24px;
+  /* shape: sharp editorial surfaces, round controls */
+  --r-input: 6px;
+  --r-control: 999px;
+  --r-surface: 6px;
+  --r-outer: 8px;
 
-  /* motion curves (physics-aligned) */
+  /* motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --t-quick: 140ms;
-  --t-normal: 220ms;
-  --t-emphasis: 360ms;
-  --t-story: 560ms;
+  --t-normal: 240ms;
+  --t-emphasis: 420ms;
+  --t-story: 900ms;
 
   /* layout */
-  --header-h: 72px;
-  --header-total: 72px;
-  --content-max: 1440px;
-  --pad: 32px;
+  --header-h: 64px;
+  --header-total: 64px;
+  --content-max: 1360px;
+  --pad: 40px;
 
-  /* typography */
-  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
-  --font-ui: "Manrope Variable", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  /* type */
+  --font-display: "Bodoni Moda Variable", "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --font-ui: "Schibsted Grotesk Variable", "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
-@supports (color: oklch(0 0 0)) {
-  :root {
-    --brand-950: oklch(0.24 0.055 152);
-    --brand-800: oklch(0.37 0.085 152);
-    --brand-700: oklch(0.47 0.095 151);
-    --leaf-500: oklch(0.62 0.115 135);
-    --leaf-200: oklch(0.90 0.035 136);
-    --leaf-50: oklch(0.955 0.015 138);
-    --gold: oklch(0.68 0.128 76);
-    --water: oklch(0.46 0.075 215);
-    --earth: oklch(0.51 0.115 38);
-    --paper: oklch(0.988 0.005 102);
-    --canvas: oklch(0.958 0.011 104);
-    --paper-recessed: oklch(0.922 0.014 104);
-    --ink: oklch(0.22 0.028 152);
-    --ink-muted: oklch(0.44 0.025 150);
-  }
-}
-
-@media (max-width: 1023px) { :root { --pad: 24px; } }
-@media (max-width: 767px) { :root { --pad: 16px; --header-h: 58px; } }
+@media (max-width: 1023px) { :root { --pad: 28px; } }
+@media (max-width: 767px) { :root { --pad: 18px; --header-h: 58px; } }

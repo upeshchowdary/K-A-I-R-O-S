@@ -40,7 +40,7 @@ function webgl2(): boolean {
   try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
 }
 
-export default function StoryPreview({ copy }: { copy: ChapterCopy[] }) {
+export default function StoryPreview({ copy, after, footer }: { copy: ChapterCopy[]; after?: React.ReactNode; footer?: React.ReactNode }) {
   const { d } = useI18n();
   const motion = useMotion();
   const setPref = useDemo((s) => s.set);
@@ -188,8 +188,9 @@ export default function StoryPreview({ copy }: { copy: ChapterCopy[] }) {
             </div>
           </section>
         </div>
+        {after}
       </main>
-      <StoryFooter />
+      {footer ?? <StoryFooter />}
     </div>
   );
 }

@@ -53,7 +53,7 @@ function attachTactileEvents<T extends HTMLElement>(
 
 export interface TactileButtonProps {
   children: ReactNode;
-  variant?: "primary" | "secondary" | "quiet" | "danger";
+  variant?: "primary" | "secondary" | "quiet" | "danger" | "light" | "ghost-light";
   size?: "md" | "sm" | "lg";
   href?: string;
   onClick?: (e: MouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void;
@@ -62,6 +62,7 @@ export interface TactileButtonProps {
   busy?: boolean;
   done?: boolean;
   magnetic?: boolean;
+  /** @deprecated kept for call-site compatibility; the corner-bracket style was removed in the redesign. */
   tactical?: boolean;
   className?: string;
   ariaLabel?: string;
@@ -80,7 +81,6 @@ export function TactileButton({
   busy,
   done,
   magnetic = false,
-  tactical = false,
   className = "",
   ariaLabel,
   ariaDescribedBy,
@@ -104,7 +104,6 @@ export function TactileButton({
     "btn",
     `btn-${variant}`,
     size === "sm" ? "btn-sm" : size === "lg" ? "btn-lg" : "",
-    tactical ? "btn-tactical" : "",
     className,
   ]
     .filter(Boolean)
@@ -112,14 +111,6 @@ export function TactileButton({
 
   const inner = (
     <>
-      {tactical && (
-        <>
-          <span className="tc tc-tl" aria-hidden />
-          <span className="tc tc-tr" aria-hidden />
-          <span className="tc tc-bl" aria-hidden />
-          <span className="tc tc-br" aria-hidden />
-        </>
-      )}
       {busy ? <Loader2 className="animate-spin" aria-hidden width={17} height={17} /> : done ? <Check aria-hidden width={17} height={17} /> : null}
       <span className="btn-content">{children}</span>
     </>

@@ -1,3 +1,4 @@
+import "@fontsource-variable/fraunces/full.css";
 import fs from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
@@ -5,6 +6,8 @@ import StoryPreview, { type ChapterCopy } from "@/components/depth-engine/StoryP
 import { STORY_CHAPTERS } from "@/components/depth-engine/story";
 import { parseScene, sceneBaseUrl } from "@/components/depth-engine/contract";
 import overview from "@/lib/i18n/overview.en.json";
+import { OverviewAfter } from "@/components/story/OverviewAfter";
+import { SiteFooter } from "@/components/story/v2/SiteFooter";
 
 export const metadata: Metadata = {
   title: "KAIROS — Every season. Every decision. A better-informed harvest.",
@@ -45,5 +48,5 @@ export default function Home() {
       poster: poster(c.sceneId),
     };
   });
-  return <StoryPreview copy={copy} />;
+  return <StoryPreview copy={copy} after={<OverviewAfter />} footer={<SiteFooter />} />;
 }

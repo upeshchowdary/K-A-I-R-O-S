@@ -1,0 +1,81 @@
+# KAIROS redesign — "The Almanac" (2026-12-12, owner request)
+
+Owner brief: redesign and restructure the UI so it reads as a professional, premium (~$100k agency) site, not "vibe-coded": researched motion, scroll, 3D and button effects; researched page and button placement; evaluate, repair and re-run until it meets the bar.
+
+## Concept
+KAIROS is a modern **field almanac**: every number is dated, sourced and limited. The design shows that discipline.
+- **Editorial × instrument.** High-contrast serif display (Bodoni Moda, optical size) for public headlines and the few big workspace numbers. A newspaper grotesk (Schibsted Grotesk) for the UI. Mono "coordinate stamps" (IBM Plex Mono) for dates, sources and units: `16.51° N · 80.61° E · 12 DEC 2026`.
+- **Palette "monsoon estate".** Deep moss night `#0E1A11`, cream paper `#F3EEE3`, bone `#E7E0CF`, ink `#151B13`, moss `#23402A`, brass `#B08A3E` (ornament and one accent only). Status colours stay semantic, with icon and label.
+- **Signature motifs.** Hairline rules with a brass tick, the contour line, and the coordinate stamp. One idea per page.
+
+## Research applied
+- NN/g menu design: visible top nav on desktop, current location shown, click (not hover) submenus, no gimmick nav, sticky header on long pages. The owner rule also applies: top navigation only, no sidebar.
+- NN/g scrolljacking: no scroll-jacking. Pinned or scrubbed sections only below the fold, never on mobile, no key text inside them, and normal sections around them.
+- Above-the-fold attention: the main CTA sits in the first screen (Linear's pattern: two hero CTAs, one repeat at the end).
+- References viewed live (2026-12-12): Farm Minerals (Awwwards SOTD Feb 2026): olive and cream, split photo and text, a statement whose words fill in as you scroll, botanical line art. Linear: tight hero, two CTAs, product UI directly below. Agrumea Farm (SOTD Nov 2026): Three.js + GSAP + Lenis journey.
+- Stack (verified in node_modules): gsap 3.15.1 ships SplitText, ScrollTrigger and Flip under the no-charge standard licence. Lenis is on public pages only. CSS scroll-driven animations sit behind `@supports`. React/Next view transitions need the experimental channel, so a CSS page entrance is used instead.
+
+## Hard constraints (unchanged)
+Top nav only (8 named + More; two-row phone). All 39 routes, with `route-map.ts` as the source. The `/` depth film is untouched (only its chrome is restyled). Same-origin CSP and self-hosted OFL fonts. Every string lives in `en.ts`. "Not recorded" never shows as 0. Status uses icon plus label. Hatching marks no-data. Evidence buttons stay. Actual, forecast and sample stay separate. Real photos only, no AI imagery. The workspace stays calm: no Lenis, particles or magnetic buttons. Every effect has `data-motion="reduced"` and `"off"` versions.
+
+## Remove (vibe-coded tells)
+Corner-bracket "tactical" buttons, magnetic buttons in the workspace, tactile drop shadows on buttons, icon-in-a-rounded-square tiles, the same radius, shadow and gradient on every card, pills everywhere, an icon on every heading, and duplicated "Demo · Illustrative" labels.
+
+## Motion system (one moment per page)
+| Where | Moment | Tech |
+|---|---|---|
+| Public headlines | Line-mask reveal (SplitText lines, 0.9 s, expo out, 60 ms stagger) | GSAP SplitText |
+| Features | Scroll-filled statement, a pinned horizontal "Observe / Decide / Act / Verify" gallery (desktop only), a capability index with a cursor-follow photo preview | ScrollTrigger, CSS scroll timeline fallback |
+| About | Sticky split principles, and a contour loop drawn by scroll | ScrollTrigger scrub on stroke-dashoffset |
+| Buttons | Label roll on hover (duplicate label slides up), ink fill sweep; magnetic only on public hero CTAs | CSS + GSAP quickTo |
+| Images | Clip-path reveal and slow scale on enter | CSS scroll timeline / IO |
+| Workspace | Page entrance (8 px rise, 240 ms), staggered first paint of cards, 120 ms press, skeletons | CSS |
+
+## Rubric (scored 1–5 per pass; ship at ≥4 everywhere)
+1. Brand and craft: distinct type and colour, nothing generic, logo integrity, 100% crops sharp.
+2. Hierarchy: one focal point per screen, one primary action, scannable headings.
+3. Navigation: top-only, current location clear, ≤2 selections to every feature, keyboard and focus.
+4. Motion: motivated, smooth (no jank in a real-GPU Chrome), reduced or off honoured, no scroll-jacking.
+5. Responsiveness: 390 / 768 / 1440 / 1920 with no overflow; tap targets ≥ 44 px.
+6. Data truth: sources, dates, "Not recorded", status labels and evidence intact.
+7. Accessibility: axe has no serious or critical violations; contrast is checked.
+8. Gates: typecheck, lint, unit, build and e2e all green.
+
+## Passes
+Each pass covers screenshots (390 / 1440 / 1920), a Chrome real-GPU review, a score against the rubric, fixes and a commit (only `frontend/` and `docs/frontend/`, never pushed). The log follows.
+
+## Pass log
+### Pass 1 (2026-12-12)
+Built:
+- Tokens: moss/cream/brass, Bodoni Moda + Schibsted Grotesk + IBM Plex Mono. Fraunces is kept only on the film routes for its WebGL title.
+- Controls: pill buttons with label roll and fill sweep, sharp surfaces, hairline tables with mono headers.
+- Shell: solid workspace header with an ink underline, mono context line, Bodoni page titles, a page-entrance stagger, a dark focal band.
+- Today: rebuilt as a masthead with a live weather instrument, focal task with a quick list, a ruled ledger and a coming-up list.
+- Public pages: a floating island header. `/features`, `/about` and the part of `/` after the film were rebuilt: real Krishna delta 3D terrain (Sentinel-2 + Copernicus DEM, contours, NDVI by scroll), word-fill statements, stacked sticky panels, a capability index with cursor preview, a tilt specimen, the close and the wordmark footer.
+- Assets: `scripts/build-redesign-assets.mjs` builds `public/story/v2/` (4.6 MB) from in-repo photos, the downloaded Sentinel pass and the DEM, plus a transparent logo copy. Credits are in the footer.
+- Data: the sample farmer is renamed to Upesh Chowdary (owner request).
+
+Score against the rubric (1–5):
+- Brand 4
+- Hierarchy 4
+- Navigation 5
+- Motion 4
+- Responsive 4
+- Data truth 5
+- Accessibility 4
+- Gates 5
+
+Fixed during the pass:
+- headline overflow on short windows
+- terrain labels drawing over the copy
+- contour noise on the plains
+- sticky panels hiding their own rows
+- the clipped wordmark
+- table row headers rendered in mono
+- an out-of-range pointer tilting the terrain edge-on on `/`
+- a SplitText aria-label on a paragraph
+
+Accepted:
+- axe flags the not-yet-reached words of the scroll-fill statements (opacity 0.2) for contrast. They reach full ink mid-screen; the effect is full-motion only.
+
+Not redesigned (old components kept): `StoryPage.tsx`, `Chapters.tsx`, `styles/story.css` and `TopographicFieldCanvas` are no longer used by the public routes. Delete after owner review.

@@ -40,7 +40,7 @@ function Weather() {
     <>
       <PageHeader
         actions={
-          <TactileButton variant="primary" magnetic href={fields[0] ? `/app/farm/fields/${fields[0].id}` : "/app/farm/fields"}>
+          <TactileButton variant="primary" href={fields[0] ? `/app/farm/fields/${fields[0].id}` : "/app/farm/fields"}>
             {t.fieldContext}
           </TactileButton>
         }

@@ -53,7 +53,7 @@ export default function MarketsPage() {
       <PageHeader
         actions={
           <>
-            <TactileButton variant="primary" magnetic href="/app/markets/harvest">
+            <TactileButton variant="primary" href="/app/markets/harvest">
               {d.markets.compareOptions}
             </TactileButton>
             <TactileButton variant="secondary" href="/app/markets/supply">

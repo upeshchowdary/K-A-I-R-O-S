@@ -73,7 +73,7 @@ export default function HarvestPage() {
       <PageHeader
         actions={
           <>
-            <TactileButton variant="primary" magnetic onClick={() => setChosen(best.o.id)}>
+            <TactileButton variant="primary" onClick={() => setChosen(best.o.id)}>
               {d.markets.compareOptions}
             </TactileButton>
             <TactileButton variant="secondary" onClick={openEdit}>

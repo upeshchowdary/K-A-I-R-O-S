@@ -40,7 +40,7 @@ export default function ScenariosPage() {
     <>
       <PageHeader
         actions={
-          <TactileButton variant="primary" magnetic href="/app/farm/scenarios/new">
+          <TactileButton variant="primary" href="/app/farm/scenarios/new">
             <Plus aria-hidden />{d.scen.compare}
           </TactileButton>
         }

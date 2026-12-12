@@ -73,7 +73,7 @@ function View({ scenario: s }: { scenario: Scenario }) {
         intro={`${s.fieldIds.map((f) => lt(allFields.find((x) => x.id === f)?.name, "en") || f).join(", ")} · ${d.scen.created} ${formatDate(s.created, "en")} · ${d.scen.expires} ${formatDate(s.expires, "en")}`}
         actions={
           canAct ? (
-            <TactileButton variant="primary" magnetic href="/app/actions">
+            <TactileButton variant="primary" href="/app/actions">
               {d.scen.createAction}
             </TactileButton>
           ) : (

@@ -9,8 +9,12 @@ import { useI18n } from "@/lib/i18n";
 import { useDemo, type MotionPref, type QualityPref } from "@/lib/store";
 import { useMotion } from "./Prefs";
 
-/** Public header: logo -> overview; Overview / Features / About / 4K Cinema; Open workspace. English-only. */
-export function PublicHeader({ onDark = false }: { onDark?: boolean }) {
+/**
+ * Public header: a floating cream "island" (logo, Overview / Features / About, display settings, Open demo).
+ * It hides while reading downwards and returns on any upward scroll (NN/g: sticky nav as an escape hatch).
+ * `overlay` floats it over a full-bleed hero; `onDark` gives the in-flow band a dark ground (overview film).
+ */
+export function PublicHeader({ onDark = false, overlay = false }: { onDark?: boolean; overlay?: boolean }) {
   const { d } = useI18n();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
@@ -28,6 +32,19 @@ export function PublicHeader({ onDark = false }: { onDark?: boolean }) {
     const ro = new ResizeObserver(apply);
     ro.observe(el);
     return () => ro.disconnect();
+  }, []);
+
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      if (Math.abs(y - last) > 6) { setHidden(y > last && y > 240); last = y; }
+    };
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
   }, []);
 
   const [lastPath, setLastPath] = useState(path);
@@ -49,7 +66,7 @@ export function PublicHeader({ onDark = false }: { onDark?: boolean }) {
   return (
     <>
       <a href="#main" className="skip-link">{d.common.skipToContent}</a>
-      <header ref={ref} className="ph-head" data-dark={onDark || undefined}>
+      <header ref={ref} className="ph-head" data-dark={onDark || undefined} data-overlay={overlay || undefined} data-hidden={(hidden && !menu && !prefs) || undefined} data-scrolled={scrolled || undefined}>
         <div className="ph-head-row">
           <Logo href="/" priority />
           <nav aria-label={d.common.mainNavigation} className="ph-nav">
@@ -75,7 +92,7 @@ export function PublicHeader({ onDark = false }: { onDark?: boolean }) {
             >
               <SlidersHorizontal aria-hidden />
             </button>
-            <TactileButton href="/demo/start" variant="primary" size="md" magnetic tactical className="ph-cta">
+            <TactileButton href="/demo/start" variant="primary" size="sm" className="ph-cta">
               {d.nav.openDemo}
             </TactileButton>
             <button

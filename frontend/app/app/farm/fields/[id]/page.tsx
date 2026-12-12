@@ -291,7 +291,7 @@ function FieldView({ field: f }: { field: Field }) {
         title={lt(f.name, "en")}
         intro={d.routes.fieldDetail.intro}
         actions={
-          <TactileButton variant="primary" magnetic onClick={() => setObsOpen(true)}>
+          <TactileButton variant="primary" onClick={() => setObsOpen(true)}>
             <Plus aria-hidden />{d.farm.addObservation}
           </TactileButton>
         }

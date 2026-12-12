@@ -36,7 +36,7 @@ export default function FarmPage() {
       <PageHeader
         actions={
           <>
-            <TactileButton variant="primary" magnetic href="/app/farm/fields">
+            <TactileButton variant="primary" href="/app/farm/fields">
               {d.farm.viewFields}
             </TactileButton>
             <TactileButton variant="secondary" onClick={() => setAddOpen(true)}>

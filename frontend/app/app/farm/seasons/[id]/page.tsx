@@ -160,7 +160,7 @@ function SeasonView({ id }: { id: string }) {
             </TactileButton>
           ) : (
             <>
-              <TactileButton variant="primary" magnetic onClick={() => setOpen(true)}>
+              <TactileButton variant="primary" onClick={() => setOpen(true)}>
                 <Plus aria-hidden />{d.farm.season.addEvent}
               </TactileButton>
               <TactileButton variant="secondary" onClick={openEditor}>

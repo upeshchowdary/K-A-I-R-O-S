@@ -1,15 +1,18 @@
 "use client";
 import Link from "next/link";
 import { sampleSelection, useCatalog, useFields, useReportingSeason } from "@/lib/data";
-import { CalendarClock, Camera, LineChart, Map as MapIcon, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
+import { useEffect } from "react";
+import { ArrowUpRight, Camera, LineChart, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { LiveWeatherNow } from "@/components/features/LiveWeatherNow";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
 import { lt } from "@/lib/demo/types";
-import { formatDate, formatDay, formatShort, DEMO_NOW, daysBetween, formatNumber } from "@/lib/format";
+import { formatDate, formatShort, DEMO_NOW, daysBetween, formatNumber } from "@/lib/format";
+
+const formatDayLong = (d: Date) => d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 import { Money, Evidence, Status, EmptyState, SectionHead } from "@/components/ui/primitives";
-import { TactileButton, Reveal } from "@/components/ui/MotionPrimitives";
+import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { FieldMap, STAGE_FILL } from "@/components/data/FieldMap";
 
 export default function TodayPage() {
@@ -23,6 +26,9 @@ export default function TodayPage() {
   const ledger = useDemo((s) => s.ledger);
   const reportSeason = useReportingSeason();
   const farm = FARMS.find((f) => f.id === farmId) ?? FARMS[0]!;
+  const seasonId = useDemo((s) => s.seasonId);
+  const activeSeason = SEASONS.find((x) => x.id === seasonId);
+  useEffect(() => { document.title = `${d.routes.today.title} · KAIROS demo`; }, [d]);
 
   if (hydrated && farm.kind === "empty" && fields.length === 0) {
     return (
@@ -34,7 +40,7 @@ export default function TodayPage() {
             body={d.today.emptyFarmBody}
             action={
               <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-                <TactileButton variant="primary" magnetic href="/app/farm/fields?add=1">{d.today.addField}</TactileButton>
+                <TactileButton variant="primary" href="/app/farm/fields?add=1">{d.today.addField}</TactileButton>
                 <TactileButton
                   variant="secondary"
                   onClick={() => {
@@ -86,130 +92,119 @@ export default function TodayPage() {
     { href: "/app/inputs/check", icon: ShieldCheck, label: d.today.checkPurchase },
   ];
 
+  const [greetA, greetB] = d.today.greeting.split("{name}");
+  /** keeps "2–3 cm" together: a line never breaks at the dash */
+  const nobreak = (text: string) => text.replace(/(\d)–(\d)/g, "$1\u2060–\u2060$2");
+
   return (
     <>
-      <PageHeader intro={`${fmt(d.today.greeting, { name: lt(farm.farmerName, "en") })} · ${formatDay(DEMO_NOW, "en")} · ${lt(farm.name, "en")}`} />
-      <div className="wrap grid-today">
-        <div className="stack">
-          <div className="o1"><LiveWeatherNow /></div>
-
-          {next && nextField ? (
-            <Reveal className="o2">
-              <section aria-labelledby="next-task" className="focal">
-                <p className="focal-eyebrow">
-                  <CalendarClock aria-hidden width={16} /> {d.today.nextTask} ·{" "}
-                  {daysToDue === 1 ? d.today.dueTomorrow : fmt(d.today.dueOn, { date: formatDate(next.due, "en") })}
-                </p>
-                <h2 id="next-task" className="focal-title">{lt(next.title, "en")}</h2>
-                <p className="focal-reason"><b>{d.today.reason}:</b> {lt(next.reason, "en")}</p>
-                <div className="focal-meta">
-                  <span className="num">{lt(nextField.name, "en")} · {formatNumber(nextField.areaAcres, "en")} {d.units.acre}</span>
-                  <Evidence source={next.source} />
-                </div>
-                <div className="focal-actions">
-                  <TactileButton variant="primary" magnetic href={`/app/farm/tasks#${next.id}`}>
-                    {d.today.reviewNextTask}
-                  </TactileButton>
-                  <TactileButton variant="secondary" href={`/app/farm/fields/${nextField.id}`}>
-                    {d.today.viewField}
-                  </TactileButton>
-                </div>
-              </section>
-            </Reveal>
-          ) : (
-            <div className="o2"><EmptyState title={d.today.noTasks} /></div>
-          )}
-
-          <div className="two-col o5">
-            <section className="surface surface-pad" aria-labelledby="money-h">
-              <SectionHead id="money-h" title={d.today.yourMoney} sub={lt(kharif.name, "en")} />
-              <p className="meta" style={{ margin: 0 }}>{d.today.actualNet}</p>
-              <p className="kpi num"><Money value={m.net} /></p>
-              <p className="meta num">{fmt(d.today.coverage, { verified: m.verifiedShare.verified, total: m.verifiedShare.total })}</p>
-              <Link className="link" href="/app/money">{d.today.viewMoney}</Link>
-            </section>
-            <section className="surface surface-pad" aria-labelledby="market-h">
-              <SectionHead id="market-h" title={d.today.marketWatch} sub={`${lt(mk.name, "en")} · ${MARKET_DEFAULTS.variety} · ${MARKET_DEFAULTS.grade}`} />
-              <p className="meta" style={{ margin: 0 }}>{d.today.lastObserved} · {last ? formatDate(last.date, "en") : "—"}</p>
-              <p className="kpi num"><Money value={last?.modal} /><span className="kpi-unit"> / {d.units.quintal}</span></p>
-              <dl className="mini-dl">
-                <dt>{d.today.forecastRange}</dt><dd className="num"><Money value={lo} /> – <Money value={hi} /></dd>
-                {bid && <><dt>{d.today.sampleBid}</dt><dd className="num"><Money value={bid.price} /> · {d.common.expires} {formatShort(bid.validTo, "en")}</dd></>}
-              </dl>
-              <p className="meta">{d.today.notAnOffer}</p>
-              <Link className="link" href={`/app/markets/${mk.id}`}>{d.today.viewMarkets}</Link>
-            </section>
-          </div>
-
-          <section aria-labelledby="up-h" className="surface surface-pad o6">
-            <SectionHead id="up-h" title={d.today.upcoming} action={<Link className="link" href="/app/farm/tasks">{d.today.seeAllTasks}</Link>} />
-            <ul className="task-list">
-              {tasks.slice(1, 4).map((t) => {
-                const f = fields.find((x) => x.id === t.fieldId)!;
-                return (
-                  <li key={t.id}>
-                    <span className="task-date num">{formatShort(t.due, "en")}</span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <Link href={`/app/farm/tasks#${t.id}`} className="task-link">{lt(t.title, "en")}</Link>
-                      <span className="meta"> · {lt(f.name, "en")}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+      <div className="wrap"><header className="td-mast">
+        <div className="td-mast-l">
+          <p className="stamp">{formatDayLong(DEMO_NOW)} <span className="ds-sep" aria-hidden /> {lt(farm.name, "en")}{activeSeason && <> <span className="ds-sep" aria-hidden /> {lt(activeSeason.name, "en")}</>}</p>
+          <h1 className="td-greet">{greetA}<em>{lt(farm.farmerName, "en")}</em>{greetB}.</h1>
+          <p className="ph-intro">{d.routes.today.intro}</p>
         </div>
+        <LiveWeatherNow />
+      </header></div>
 
-        <aside className="stack" aria-label={d.today.quickActions}>
-          <section className="surface surface-pad o3">
-            <SectionHead title={d.today.quickActions} />
-            <ul className="qa-grid">
-              {quick.map((q) => (
-                <li key={q.href}>
-                  <Link href={q.href} className="qa">
-                    <span className="qa-ico"><q.icon aria-hidden /></span>
-                    {q.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Link href="/app/inputs/documents" className="link" style={{ display: "inline-flex", gap: 6, alignItems: "center", marginTop: 12 }}>
-              <Camera aria-hidden width={16} />{d.today.scanReceipt}
-            </Link>
+      <div className="wrap td-grid">
+        {next && nextField ? (
+          <section aria-labelledby="next-task" className="focal td-focal">
+            <p className="focal-eyebrow">
+              {d.today.nextTask} · {daysToDue === 1 ? d.today.dueTomorrow : fmt(d.today.dueOn, { date: formatDate(next.due, "en") })}
+            </p>
+            <h2 id="next-task" className="focal-title">{nobreak(lt(next.title, "en"))}</h2>
+            <p className="focal-reason">{lt(next.reason, "en")}</p>
+            <div className="focal-meta">
+              <span className="num">{lt(nextField.name, "en")} · {formatNumber(nextField.areaAcres, "en")} {d.units.acre}</span>
+              <Evidence source={next.source} />
+            </div>
+            <div className="focal-actions">
+              <TactileButton variant="primary" href={`/app/farm/tasks#${next.id}`}>{d.today.reviewNextTask}</TactileButton>
+              <TactileButton variant="secondary" href={`/app/farm/fields/${nextField.id}`}>{d.today.viewField}</TactileButton>
+            </div>
           </section>
+        ) : (
+          <EmptyState title={d.today.noTasks} />
+        )}
 
-          <section className="surface surface-pad o4" aria-labelledby="fc-h">
-            <SectionHead
-              id="fc-h"
-              title={d.today.fieldCondition}
-              action={
-                <TactileButton variant="secondary" size="sm" href="/app/maps?mode=field">
-                  <MapIcon aria-hidden />{d.today.openMaps}
-                </TactileButton>
-              }
-            />
-            {mappedIds.length > 0 && (
-              <FieldMap
-                fills={fills}
-                height={190}
-                showLabels={false}
-                fitFields={mappedIds}
-                ariaLabel={`${lt(farm.name, "en")}: ${fields.length} ${d.today.fields}`}
-              />
-            )}
-            {canalIdx && (
-              <div style={{ marginTop: 12 }}>
-                <p style={{ margin: 0 }}><b>{d.today.vegetationProxy}: <span className="num">{canalIdx.value?.toFixed(2)}</span></b> · {lt(idxField?.name, "en")}</p>
-                <p className="meta num" style={{ margin: "2px 0 6px" }}>
-                  {formatDate(canalIdx.date, "en")} · {canalIdx.sensor} · {canalIdx.resolutionM} m · {canalIdx.coveragePct}% {d.status.current.toLowerCase()}
-                </p>
-                <Status tone="info">{d.today.notDiagnosis}</Status>
-              </div>
-            )}
-          </section>
-          <p className="meta o7">{fmt(d.today.dataNote, { date: formatDate(DEMO_NOW, "en") })}</p>
-        </aside>
+        <nav className="td-quick" aria-labelledby="qa-h">
+          <h2 id="qa-h" className="stamp">{d.today.quickActions}</h2>
+          <ul className="qa-grid">
+            {quick.map((q) => (
+              <li key={q.href}>
+                <Link href={q.href} className="qa">
+                  <span className="qa-ico"><q.icon aria-hidden /></span>
+                  <span style={{ flex: 1 }}>{q.label}</span>
+                  <ArrowUpRight aria-hidden className="qa-go" />
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link href="/app/inputs/documents" className="qa">
+                <span className="qa-ico"><Camera aria-hidden /></span>
+                <span style={{ flex: 1 }}>{d.today.scanReceipt}</span>
+                <ArrowUpRight aria-hidden className="qa-go" />
+              </Link>
+            </li>
+          </ul>
+        </nav>
       </div>
+
+      <div className="wrap"><div className="td-ledger">
+        <section aria-labelledby="money-h">
+          <p className="stamp">{lt(kharif.name, "en")}</p>
+          <h2 id="money-h" className="sh-t">{d.today.yourMoney}</h2>
+          <p className="kpi num"><Money value={m.net} /></p>
+          <p className="meta">{d.today.actualNet}</p>
+          <p className="meta num">{fmt(d.today.coverage, { verified: m.verifiedShare.verified, total: m.verifiedShare.total })}</p>
+          <Link className="link td-more" href="/app/money">{d.today.viewMoney}</Link>
+        </section>
+        <section aria-labelledby="market-h">
+          <p className="stamp">{lt(mk.name, "en")} · {MARKET_DEFAULTS.variety} · {MARKET_DEFAULTS.grade}</p>
+          <h2 id="market-h" className="sh-t">{d.today.marketWatch}</h2>
+          <p className="kpi num"><Money value={last?.modal} /><span className="kpi-unit"> / {d.units.quintal}</span></p>
+          <p className="meta">{d.today.lastObserved} · {last ? formatDate(last.date, "en") : d.common.notRecorded}</p>
+          <dl className="mini-dl">
+            <dt>{d.today.forecastRange}</dt><dd className="num"><Money value={lo} /> – <Money value={hi} /></dd>
+            {bid && <><dt>{d.today.sampleBid}</dt><dd className="num"><Money value={bid.price} /> · {d.common.expires} {formatShort(bid.validTo, "en")}</dd></>}
+          </dl>
+          <p className="meta">{d.today.notAnOffer}</p>
+          <Link className="link td-more" href={`/app/markets/${mk.id}`}>{d.today.viewMarkets}</Link>
+        </section>
+        <section aria-labelledby="fc-h">
+          <p className="stamp">{canalIdx ? `${formatDate(canalIdx.date, "en")} · ${canalIdx.sensor}` : d.common.notRecorded}</p>
+          <h2 id="fc-h" className="sh-t">{d.today.fieldCondition}</h2>
+          {mappedIds.length > 0 && (
+            <FieldMap fills={fills} height={150} showLabels={false} fitFields={mappedIds} ariaLabel={`${lt(farm.name, "en")}: ${fields.length} ${d.today.fields}`} />
+          )}
+          {canalIdx && (
+            <p style={{ margin: "12px 0 4px" }}>{d.today.vegetationProxy}: <b className="num">{canalIdx.value?.toFixed(2)}</b> · {lt(idxField?.name, "en")}</p>
+          )}
+          {canalIdx && <p className="meta num" style={{ margin: "0 0 8px" }}>{canalIdx.resolutionM} m · {canalIdx.coveragePct}% {d.status.current.toLowerCase()} · {d.today.notDiagnosis}</p>}
+          <Link className="link td-more" href="/app/maps?mode=field">{d.today.openMaps}</Link>
+        </section>
+      </div></div>
+
+      <section className="wrap td-up" aria-labelledby="up-h">
+        <SectionHead id="up-h" title={d.today.upcoming} action={<Link className="link" href="/app/farm/tasks">{d.today.seeAllTasks}</Link>} />
+        <ul className="task-list">
+          {tasks.slice(1, 5).map((t) => {
+            const f = fields.find((x) => x.id === t.fieldId)!;
+            return (
+              <li key={t.id}>
+                <span className="task-date num">{formatShort(t.due, "en")}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <Link href={`/app/farm/tasks#${t.id}`} className="task-link">{nobreak(lt(t.title, "en"))}</Link>
+                  <span className="meta"> · {lt(f.name, "en")}</span>
+                </span>
+                {t.priority === "high" && <Status tone="warn">{d.common.priorityHigh}</Status>}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="meta" style={{ marginTop: 18 }}>{fmt(d.today.dataNote, { date: formatDate(DEMO_NOW, "en") })}</p>
+      </section>
     </>
   );
 }

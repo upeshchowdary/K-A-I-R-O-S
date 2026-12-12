@@ -78,6 +78,13 @@ export function AppHeader() {
   const read = useDemo((s) => s.readNotifications);
   const unread = NOTIFICATIONS.filter((n) => !read.includes(n.id)).length;
   useHeaderHeight(headerRef);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) { setLastPath(pathname); setMoreOpen(false); }
@@ -139,7 +146,7 @@ export function AppHeader() {
   return (
     <>
       <a href="#main" className="skip-link">{d.common.skipToContent}</a>
-      <header ref={headerRef} className="kh" data-compact={!fits || undefined} data-mode={mode}>
+      <header ref={headerRef} className="kh" data-compact={!fits || undefined} data-mode={mode} data-scrolled={scrolled || undefined}>
         <div className="kh-row1">
           <Logo href="/app/today" />
           {fits && (

@@ -5,15 +5,15 @@ const L = (h) => { const [r, g, b] = hex(h).map(lin); return 0.2126 * r + 0.7152
 const ratio = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 // [fg, bg, min, label]
 const pairs = [
-  ["#14251B", "#FFFFFF", 4.5, "ink/paper"], ["#14251B", "#F8FAF6", 4.5, "ink/canvas"], ["#14251B", "#F6F3E9", 4.5, "ink/warm-paper"],
-  ["#506357", "#FFFFFF", 4.5, "ink-muted/paper"], ["#506357", "#F8FAF6", 4.5, "ink-muted/canvas"], ["#506357", "#F6F3E9", 4.5, "ink-muted/warm-paper"], ["#506357", "#F2F7EE", 4.5, "ink-muted/leaf-50"],
-  ["#FFFFFF", "#14532D", 4.5, "on-primary/brand-800"], ["#14532D", "#FFFFFF", 4.5, "brand-800 link/paper"], ["#14532D", "#F2F7EE", 4.5, "brand-800/leaf-50"],
-  ["#063822", "#F6F3E9", 4.5, "brand-950/warm-paper"], ["#246344", "#FFFFFF", 4.5, "brand-700/paper"],
-  ["#B98926", "#F6F3E9", 4.5, "gold TEXT/warm (expected fail → use gold-ink)"], ["#7A5A12", "#F6F3E9", 4.5, "gold-ink/warm-paper"], ["#7A5A12", "#FFFFFF", 4.5, "gold-ink/paper"],
-  ["#216B83", "#FFFFFF", 4.5, "water/paper"], ["#79563D", "#FFFFFF", 4.5, "earth/paper"],
-  ["#85520A", "#FFF4DC", 4.5, "warning-ink/warning-surface"], ["#A52E35", "#FDECEC", 4.5, "danger-ink/danger-surface"], ["#14532D", "#E6F2E4", 4.5, "success-ink/success-surface"], ["#1D5C73", "#E5F1F5", 4.5, "info-ink/info-surface"],
-  ["#619A43", "#FFFFFF", 3.0, "leaf-500 non-text/paper"], ["#7A8F80", "#FFFFFF", 3.0, "control border/paper"], ["#7A8F80", "#F8FAF6", 3.0, "control border/canvas"], ["#14532D", "#F8FAF6", 3.0, "focus ring/canvas"],
-  ["#B98926", "#FFFFFF", 3.0, "gold ornament non-text/paper"], ["#FFFFFF", "#A52E35", 4.5, "on-danger/danger"],
+  ["#161B14", "#FBF8F1", 4.5, "ink/paper"], ["#161B14", "#F3EEE3", 4.5, "ink/canvas"], ["#161B14", "#E8E1D0", 4.5, "ink/recessed"],
+  ["#565B4F", "#FBF8F1", 4.5, "ink-muted/paper"], ["#565B4F", "#F3EEE3", 4.5, "ink-muted/canvas"], ["#565B4F", "#EDEEE0", 4.5, "ink-muted/leaf-50"], ["#565B4F", "#E8E1D0", 4.5, "ink-muted/recessed"],
+  ["#FBF8F1", "#1F3A27", 4.5, "on-primary/brand-800"], ["#1F3A27", "#FBF8F1", 4.5, "brand-800 link/paper"], ["#1F3A27", "#EDEEE0", 4.5, "brand-800/leaf-50"],
+  ["#F3EEE3", "#0E1A11", 4.5, "on-dark/night"], ["#ADABA0", "#0E1A11", 4.5, "on-dark-muted (68%)/night"], ["#D9C49A", "#0E1A11", 4.5, "brass-soft text/night"],
+  ["#B08A3E", "#F3EEE3", 4.5, "gold TEXT/canvas (expected fail → use gold-ink)"], ["#6E5418", "#F3EEE3", 4.5, "gold-ink/canvas"], ["#6E5418", "#FBF8F1", 4.5, "gold-ink/paper"],
+  ["#1F5F75", "#FBF8F1", 4.5, "water/paper"], ["#8E4A2E", "#FBF8F1", 4.5, "earth/paper"],
+  ["#7A4B0A", "#F6EAD0", 4.5, "warning"], ["#962A30", "#F5E2DF", 4.5, "danger"], ["#1F4A2A", "#E3EADA", 4.5, "success"], ["#1D5568", "#E1EBEC", 4.5, "info"], ["#565B4F", "#E9E5DA", 4.5, "nodata"],
+  ["#6C8C3C", "#FBF8F1", 3.0, "leaf-500 non-text/paper"], ["#7F8476", "#FBF8F1", 3.0, "control border/paper"], ["#7F8476", "#F3EEE3", 3.0, "control border/canvas"], ["#1F3A27", "#F3EEE3", 3.0, "focus ring/canvas"],
+  ["#B08A3E", "#0E1A11", 3.0, "gold ornament/night"], ["#FBF8F1", "#962A30", 4.5, "on-danger/danger"],
 ];
 let fail = 0;
 for (const [f, b, min, label] of pairs) {

@@ -102,7 +102,7 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
         {fc && fc.length > 0 && (
           <g>
             <line x1={cutX} x2={cutX} y1={T} y2={H - B} stroke="var(--ink-muted)" strokeDasharray="4 4" />
-            <text x={cutX + 6} y={T + 10} className="ax" style={{ fontWeight: 700 }}>{d.status.forecast} →</text>
+            <text x={cutX + 6} y={T + 10} className="ax" style={{ fontWeight: 500 }}>{d.status.forecast} →</text>
             <polygon fill={`url(#${id}-fc)`} points={[...fc.map((f, k) => `${xs(fcIdx(k))},${ys(f.p90)}`), ...[...fc].reverse().map((f, k) => `${xs(fcIdx(fc.length - 1 - k))},${ys(f.p10)}`)].join(" ")} />
             <polyline fill="none" stroke="var(--viz-forecast)" strokeWidth={2} strokeDasharray="6 4" points={fc.map((f, k) => `${xs(fcIdx(k))},${ys(f.p50)}`).join(" ")} />
           </g>
@@ -115,7 +115,7 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
             )}
           </g>
         )}
-        <text x={L - 60} y={12} className="ax" style={{ fontWeight: 700 }}>{unit}</text>
+        <text x={L - 60} y={12} className="ax" style={{ fontWeight: 500 }}>{unit}</text>
       </svg>
       {hoverPoint && (
         <div className="ct-tip" aria-hidden>
@@ -147,7 +147,7 @@ export function IntervalChart({ rows, money = true, unit }: { rows: Interval[]; 
         const c = r.blocked ? "var(--nodata-ink)" : "var(--brand-800)";
         return (
           <g key={r.label}>
-            <text x={0} y={y - 6} className="ax" style={{ fontWeight: 700, fill: "var(--ink)", fontSize: 13 }}>{r.label}</text>
+            <text x={0} y={y - 6} className="ax ax-v" style={{ fontSize: 13 }}>{r.label}</text>
             {r.tag && <text x={0} y={y + 12} className="ax">{r.tag}</text>}
             <line x1={xs(r.p10)} x2={xs(r.p90)} y1={y} y2={y} stroke={c} strokeWidth={10} strokeLinecap="round" opacity={r.blocked ? 0.35 : 0.28} />
             <line x1={xs(r.p10)} x2={xs(r.p10)} y1={y - 9} y2={y + 9} stroke={c} strokeWidth={2} />
@@ -188,7 +188,7 @@ export function Waterfall({ steps, height = 300 }: { steps: WStep[]; height?: nu
         return (
           <g key={s.label} onMouseEnter={() => setActiveBar(i)} style={{ cursor: "default" }}>
             <rect x={x} y={top} width={w} height={h} rx={5} fill={fill} opacity={activeBar === null || hi ? 1 : 0.68} />
-            <text x={x + w / 2} y={top - 6} textAnchor="middle" className="ax" style={{ fontWeight: 700, fill: "var(--ink)" }}>{s.kind === "sub" ? "−" : ""}{formatMoney(Math.round(s.value) as Paise, locale)}</text>
+            <text x={x + w / 2} y={top - 6} textAnchor="middle" className="ax ax-v">{s.kind === "sub" ? "−" : ""}{formatMoney(Math.round(s.value) as Paise, locale)}</text>
             <text x={x + w / 2} y={H - B + 18} textAnchor="middle" className="ax">{s.label.length > 13 ? s.label.slice(0, 12) + "…" : s.label}</text>
             {i < bars.length - 1 && <line x1={x + w} x2={x + bw} y1={yv(to)} y2={yv(to)} stroke="#9aa69d" strokeDasharray="2 2" />}
           </g>

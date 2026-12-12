@@ -1,13 +1,13 @@
 import Link from "next/link";
 
-/** The supplied KAIROS emblem (unaltered artwork, white-backed). Aspect 2.56:1 (trimmed). */
+/** The supplied KAIROS emblem: artwork unchanged, white backing removed (scripts/build-redesign-assets.mjs). Aspect 2.56:1. */
 export function Logo({ href, priority }: { href?: string; priority?: boolean }) {
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/brand/kairos-logo-320.webp"
-      srcSet="/brand/kairos-logo-320.webp 320w, /brand/kairos-logo-480.webp 480w, /brand/kairos-logo-720.webp 720w"
-      sizes="140px" width={118} height={46} alt="KAIROS"
+      src="/story/v2/logo-240.webp"
+      srcSet="/story/v2/logo-240.webp 240w, /story/v2/logo-480.webp 480w, /story/v2/logo-720.webp 720w"
+      sizes="104px" width={97} height={38} alt="KAIROS"
       fetchPriority={priority ? "high" : undefined} decoding="async"
     />
   );

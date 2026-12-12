@@ -1,3 +1,4 @@
+import "@fontsource-variable/fraunces/full.css";
 import type { Metadata } from "next";
 
 // Engine test route: not linked from any navigation and never indexed.

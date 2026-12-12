@@ -51,7 +51,7 @@ export default function SupplyPage() {
       <PageHeader
         actions={
           <>
-            <TactileButton variant="primary" magnetic href="/app/markets">
+            <TactileButton variant="primary" href="/app/markets">
               {d.markets.supply.viewMarkets}
             </TactileButton>
             <TactileButton variant="secondary" href={`/app/maps?mode=regional&selected=${sel}`}>

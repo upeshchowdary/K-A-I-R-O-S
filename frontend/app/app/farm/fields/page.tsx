@@ -36,7 +36,7 @@ function FieldsInner() {
     <>
       <PageHeader
         actions={
-          <TactileButton variant="primary" magnetic onClick={() => setAddOpen(true)}>
+          <TactileButton variant="primary" onClick={() => setAddOpen(true)}>
             <Plus aria-hidden />{d.farm.addField}
           </TactileButton>
         }
