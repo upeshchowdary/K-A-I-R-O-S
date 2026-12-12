@@ -1,5 +1,6 @@
 """F08 oversupply evaluation. ALL fixtures here are SYNTHETIC (invented numbers, invented ids)."""
 
+from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -246,3 +247,30 @@ def test_thresholds_validate_and_region_needs_version() -> None:
                          D(1), "Tonnes")  # fmt: skip
     with pytest.raises(ValueError):
         PriceObservation(SYNTHETIC_REGION, SYNTHETIC_CROP_ID, "m", date(2019, 1, 1), D(0))
+
+
+def test_report_declares_that_it_shows_association_not_foresight() -> None:
+    prod, prices = _full_history()
+    out = _run(prod, prices).as_dict()
+    assert out["timing"].startswith("ASSOCIATION_ONLY")
+
+
+def test_a_prior_price_window_still_open_at_the_target_is_never_used() -> None:
+    prices = _prices(2015, "20") + _prices(2016, "20") + _prices(2017, "20") + _prices(2018, "15")
+    daily = {p.day: p.modal_inr_per_kg for p in prices}
+    # a long tail makes the 2017-18 window run past the opening of the 2018-19 window: it is skipped
+    anomaly, _ = price_anomaly(daily, WINDOW, "2018-19", replace(THRESHOLDS, post_harvest_days=400))
+    assert "2017-18" not in anomaly.prior_seasons
+    assert all(y < "2017-18" for y in anomaly.prior_seasons)
+
+
+def test_a_baseline_uses_only_its_own_region_version_never_a_later_boundary() -> None:
+    old, new = "XX-SYN.district-a@2014", "XX-SYN.district-a@2022"
+    # the 2022 version has huge values; they must not enter the 2014 baseline or its anomaly
+    prod = [_prod(y, v, region=old) for y, v in
+            (("2015-16", "100"), ("2016-17", "100"), ("2017-18", "100"), ("2018-19", "100"))]  # fmt: skip
+    prod += [_prod(y, "100000", region=new) for y in ("2015-16", "2016-17", "2017-18")]
+    prices = _prices(2015, "20") + _prices(2016, "20") + _prices(2017, "20") + _prices(2018, "20")
+    report = _run(prod, prices)
+    case = next(c for c in report.cases if c.crop_year == "2018-19" and c.region_id == old)
+    assert case.production is not None and case.production.ratio == D("1")

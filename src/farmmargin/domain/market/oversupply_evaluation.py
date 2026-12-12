@@ -420,6 +420,9 @@ class BacktestReport:
         evaluated = self.counts.evaluated
         return {
             "thresholds": self.thresholds.as_dict(),
+            "timing": "ASSOCIATION_ONLY: official production figures for a season are published "
+            "after its harvest, so this backtest shows whether high production and low prices "
+            "went together, not that the figure was known when the prices were set",
             "arrivals": "UNAVAILABLE: price source has no arrival quantities; "
             "every result carries ARRIVALS_UNAVAILABLE and confidence is capped at LOW",
             "coverage": {
