@@ -7,7 +7,7 @@ The SQL below narrows the search so the twenty candidate slots are not spent on 
 would drop anyway (an unreviewed, expired, superseded or wrong-crop chunk); it never widens it.
 
 - `lexical`: websearch full-text over the stored `simple` vector, ranked by `ts_rank_cd`, ties on
-  chunk id so the order is stable. Only a REVIEWED version that is the catalog's current one, whose
+  chunk id so the order is stable. Only a version with a REVIEWED record that is the catalog's current one, whose
   rights are not UNKNOWN and whose effective window holds the IST as-of date, can be returned.
   Row-level security (the caller's `tenant_connection`) limits it to PUBLIC rows and the caller's
   own tenant; the tenant is never an argument. An empty or operator-only query returns nothing.
@@ -22,6 +22,7 @@ Errors carry a short code only. Chunk text is never logged here.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from decimal import Decimal, InvalidOperation
@@ -46,11 +47,13 @@ MAX_QUERY_CHARS = 500
 _COLUMNS = """c.chunk_id, c.doc_id, c.version, c.body, c.language, c.page, c.section,
     c.applicability, c.condition_group_id, c.condition_group_size, c.numeric_facts,
     d.visibility, d.tenant_id, d.crops, d.stages, d.states, d.effective_from, d.expires_on,
-    d.rights, d.authority, d.review_status, d.source, d.source_date"""
+    d.rights, d.authority, r.decision AS review_status, d.source, d.source_date"""
 _FROM = """FROM fm.knowledge_chunks c
     JOIN fm.knowledge_documents d ON d.doc_id = c.doc_id AND d.version = c.version
-    JOIN fm.knowledge_current cur ON cur.doc_id = c.doc_id AND cur.version = c.version"""
-_USABLE = """d.review_status = 'REVIEWED' AND d.rights <> 'UNKNOWN'
+    JOIN fm.knowledge_current cur ON cur.doc_id = c.doc_id AND cur.version = c.version
+    JOIN fm.knowledge_reviews r ON r.doc_id = c.doc_id AND r.version = c.version
+        AND r.decision = 'REVIEWED'"""
+_USABLE = """d.rights <> 'UNKNOWN'
     AND d.effective_from <= :on AND (d.expires_on IS NULL OR d.expires_on > :on)"""
 
 LEXICAL_SQL = text(f"""SELECT {_COLUMNS}
@@ -79,14 +82,20 @@ class KnowledgeStoreError(RuntimeError):
         self.code = code
 
 
+def _tag(value: str | None) -> str | None:
+    return None if value is None else unicodedata.normalize("NFC", value).casefold()
+
+
 def _facts(raw: Any) -> tuple[NumericFact, ...]:
     if not isinstance(raw, list):
         raise KnowledgeStoreError("CORRUPT_ROW")
     out: list[NumericFact] = []
     for item in raw:
         try:
-            value = Decimal(str(item["value"]))  # a JSON number is never read as a float
-            out.append(NumericFact(str(item["name"]), value, item.get("unit")))
+            raw_value = item["value"]
+            if not isinstance(raw_value, str):  # a driver reads a JSON number as a float
+                raise KnowledgeStoreError("CORRUPT_ROW")
+            out.append(NumericFact(str(item["name"]), Decimal(raw_value), item.get("unit")))
         except (KeyError, TypeError, InvalidOperation, RetrievalError) as exc:
             raise KnowledgeStoreError("CORRUPT_ROW") from exc
     return tuple(out)
@@ -135,9 +144,9 @@ class KnowledgeStore:
             "q": q,
             "on": ctx.as_of_ist,
             "langs": sorted({x.casefold() for x in ctx.allowed_languages}),
-            "crop": ctx.crop,
-            "stage": ctx.stage,
-            "state": ctx.state,
+            "crop": _tag(ctx.crop),
+            "stage": _tag(ctx.stage),
+            "state": _tag(ctx.state),
             "n": MAX_PER_LIST,
         }
         with self._scope() as conn:
