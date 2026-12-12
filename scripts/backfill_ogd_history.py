@@ -400,7 +400,11 @@ def main() -> None:
     days = (args.start + timedelta(days=n) for n in range((args.end - args.start).days + 1))
     if not args.full_backfill:
         days = (day for day in days if day == args.start or (day.month, day.day) == (11, 15))
-    with httpx.Client(timeout=12, follow_redirects=False) as client:
+    # data.gov.in stalls requests carrying httpx's default User-Agent (ReadTimeout), so name our
+    # client the same way the shared ingest pool does (providers/http.build_client).
+    with httpx.Client(
+        timeout=12, follow_redirects=False, headers={"User-Agent": "farmmargin-ingest/0.1"}
+    ) as client:
         source = OgdPages(client, key)
         for day in days:
             result = review_day(
