@@ -1,5 +1,15 @@
 # Agent State
 
+## 2026-12-10 Production skills: signed-approval system, remediation, runtime gate (NOTHING APPROVED)
+
+- Owner decisions applied (A: tool-budget, field-weather; B: 13; C hold: aggregate-rfq, regional-balance, localize-response). No approval record, reviewer key or activation exists; agents must never run `keygen`/`sign` or write `.agents/skill-approvals/`.
+- `intelligence/skill_trust.py` + `scripts/skill_approval.py`: Ed25519 human-signed records bound to normalised content, tool specs, mapped test sources (decorators included), map entry, listed data files, required skills and passing evidence. `skill_runtime.py`: deny-all gate, verified once; approval / activation / readiness separate. Residual risk: `.agents/skill-reviewers.yaml` is a trust anchor needing owner review.
+- `.agents/skill-invariants.yaml`: 171 invariants, 160 mapped to tests (all pass), 11 blocked (10 safety-critical: RI-11, CM-11, VI-10, AR-07/08/09, RB-06/07, LR-05, CSC-08). consent-scope is required by every specialist, so nothing can activate until a privacy contact exists.
+- Domain: `procurement/regulated_price.py` (no prices committed), `outcomes/cost_coverage.py`, F04 MSP procurement + deductions + payment delay (fixed reason-overwrite bug), tenancy facts in fact catalog (en labels only), `domain/referrals.py` (no contacts), `localization_parity.py` (te/hi blocked), `harvest_pressure.input_readiness`.
+- Orchestrator: `Env.skills` deny-all; gates on A00 classification, specialists, EXPLAIN, A11 proposals, non-en A14. Behaviour change: ambiguous turns CLARIFY with SKILL_NOT_ACTIVE.
+- Reports: `docs/reviews/production-skills-review-v2-2026-12-10.md` (fingerprints, sheet), `docs/reviews/skill-traceability-2026-12-10.md`. Gates: lint+mypy clean (420 files), 1850 unit passed; DB suite not re-run (no DB change). `sign` re-runs mapped tests itself; shipped-data tests assert invariants, not today's emptiness. Sign order: tool-budget, final consent-scope, evidence-validation, then the rest.
+- **Next:** wire cost coverage into get_margin (CM-11) and price checks into check_purchase/compare_quotes (VI-10); emergency message (RI-11); production start-up calls `load_skill_gate`; owner: privacy contact, keygen, signing.
+
 ## 2026-12-10 F08 source: DES web APY report (`CD-F08-SRC-02` IN_PROGRESS, nothing approved)
 
 - New source `des_apy_web` (data.desagri.gov.in): AP district APY 2015-16..2022-23, all crops; 2023-24+ not on the public site (UPAg API needs an owner account). Rights UNKNOWN ("All rights reserved" footer): raw data only in git-ignored `artifacts/des_apy_web/`.
@@ -8,6 +18,16 @@
 - Mapping candidate (`scripts/build_des_web_mappings.py`, PENDING): AdminHistory eras 2014 / 2022 (26 districts) / 2025-12-31 (28 districts); 2021-22 and 2025-26 straddle and are quarantined; Annamayya 2021-22 = pre-existence. No crosswalk exists, so nothing is split or summed. Current-era districts have 0 clean seasons (need 3); no arrival-quantity source; price history starts 2025-12-06. Report: `docs/reviews/F08-source-and-mapping-approval.md`.
 - F08 evaluator `domain/market/oversupply_evaluation.py` + `scripts/evaluate_f08_backtest.py` (`CD-F08-EVAL-01`): baselines, backtest, abstaining classifier capped LOW by ARRIVALS_UNAVAILABLE. Real run 0/4394 cells until the 2015-07..2022-06 OGD price backfill (artifacts/ogd_history, ~4 h, data.gov.in flaky) and crop alias approval land. OGD prices carry no arrival quantity; Agmarknet arrivals report is CAPTCHA-gated (never bypass); UPAg `/agmarknet/trade` may have arrivals (needs owner account).
 - Open: `build_des_web_mappings.py` should reuse `des_apy_web.parse_report`; `certifi` is imported directly but only a transitive dependency (add to pyproject on the next dependency review).
+
+## 2026-12-10 F08 first real DES pull (`CD-P09-02` data step); table PENDING owner approval
+
+- Pulled `des_crop_statistics` (data.gov.in resource 35be999b-..., "District-wise, season-wise crop production statistics from 1997", last updated 2021-07-13) with the real adapter: 9,628 AP rows, sha256 d2016447..., in git-ignored `artifacts/des/2026-12-10/` (raw.json, rows.jsonl, quality.json, rejections.jsonl, quarantine.jsonl, crop_aliases.pending.yaml). New `scripts/pull_des_crop_stats.py` (5000-row pages = 2 requests, within 10 rpm; key read from `.env` only).
+- **Network note:** data.gov.in stalls requests with httpx's default User-Agent (read timeout); `build_client` sets `farmmargin-ingest/0.1`, which works. Earlier 502/timeouts were therefore probably real outages, not this.
+- Batch gate PUBLISHABLE (0 rejections/duplicates/conflicts) but **not written to the DB**: Coconut is in nuts (median "yield" ~10,000 t/ha), Cotton(lint)/Mesta in bales, and Cucumber/Bottle Gourd/Other Vegetables (all rows) + Cabbage (19/80) report production 0 with positive area (missing coded as zero). 67 rows have no production; 56 low-yield outliers are mostly drought years.
+- API sends bare `crop_year` (1997). Decided `crop_year_convention: start_year` in the DES config (evidence: statewide Kharif yield crashes at "2002" and "2009" = 2002/2009 monsoon failures). New `source_crop_year()` rewrites only under that reviewed convention (None = fail-closed). Fixed `crop_year_window` century bug ("1999-00" was rejected). `build_des_mappings.py` now applies MIXED_GRANULARITY (was never called) and writes per-row quarantine with `--quarantine`.
+- Result: 8,927 BEFORE_FIRST_ERA (1997-2013), 39 MIXED_GRANULARITY (Rice 2014-15, all 13 districts: Kharif+Rabi+Whole Year), **662 usable rows, all 2014-15**, 243 of them on MAPPED crops. Candidate table: 15 MAPPED, 54 REVIEW (47 no exact catalog name, 7 basis hazards). All 13 DES district labels resolve to `@2014` versions.
+- **F08 conclusion:** this resource ends at 2014-15, so it cannot drive current-season oversupply; at best a historical district baseline. Need a current area/production source before the endpoint is worth building.
+- Gates: lint+mypy clean, 1718 unit passed.
 
 ## 2026-12-10 P08 batch 2: durable approval ledger, preference API, turn orchestrator
 
