@@ -1,6 +1,6 @@
 # IN-AP historical alias candidate v3 (`PENDING`; not approved, not active)
 
-**Entries SHA-256 (the project's own `AliasTable.entries_sha256`): `dd7e2523bd934d33d4574ab061d1f6d31d93bcd31f63e4202de9b231fee28855`**
+**Entries SHA-256 (the project's own `AliasTable.entries_sha256`): `410cb3e6418b3d63b4e733a4f5a193adaff5529b0c45c9df210f23455843829a`**
 File: `data/reference/market_aliases/IN-AP.candidate-v3-2014-2025.yaml` (1,295 rows). Regenerate with
 `uv run python -m scripts.build_historical_alias_candidate`; audit with
 `uv run python -m scripts.audit_historical_mapping --table approved=… --table candidate_v3=…`.
@@ -19,33 +19,43 @@ rows per year 78k (2015), 156k, 137k, 23k (2018), 23k, 7k, 9k, 10k (2022); marke
 190 → 189 → 188 → 140 → 59 → 26 → 26 → 35. For F08 this means usable price history after 2018 is sparse.
 
 ## 1. What the dry run read
-442,172 raw rows, all stored pages (sha256 of the sorted row stream is in `audit.json`). Four
-reported State/District/Market/Commodity/Variety/Grade combinations repeat with different prices
-(4 conflicting keys, 8 rows, all Guntur / Duggirala / Turmeric) and five repeat identically
-(9 excess rows in total): these are quarantined by the batch rules, never averaged.
+**Lead finding: row coverage is not the gate; the day is.** The ingestion gate rejects a whole day when
+more than 20 % of its rows are rejected (`max_rejected_fraction` 0.2). So I ran every stored day through the
+production path read-only (`evaluate_batch` with `MarketNormalizer.bind(day, "IN-AP")`: partition, price and
+canonical-key checks included; no fetch, no write):
 
-| Table | Rows mapped | Unmapped | Ambiguous | Coverage |
+| Table | Days REPORTED | Days UNMAPPED (day rejected, 100 % alias failures) | Days QUARANTINED | Accepted canonical records |
 | --- | ---: | ---: | ---: | ---: |
-| approved production | 0 | 442,172 | 0 | 0.0 % |
-| candidate v2 (4 added rows) | 0 | 442,172 | 0 | 0.0 % |
-| **candidate v3** | **383,231** | **58,941** | **0** | **86.67 %** |
+| approved production | 0 | 2,444 | 113 | 0 |
+| **candidate v3** | **2,270** | **172** | **115** | **377,438** |
 
-Why 0 %: the old feed writes bare market names ("Ichapuram") where the approved table has "Ichapuram APMC",
-and the district scope of 2015-22 rows is the old district. So v2 could never have worked on this data.
-v3 failures: 44,949 rows at market (26 label pairs below) and 13,992 rows at crop (63 commodity codes
-not in the crop catalog). Variety and grade fail on **0** rows.
+(2,557 days. The 113 QUARANTINED days in the approved row are the empty-page days; v3 adds 2 more days whose rejects
+also include a price or duplicate problem.) By year (v3 days REPORTED / UNMAPPED / QUARANTINED): 2015 181/3/0,
+2016 366/0/0, 2017 364/1/0, 2018 225/26/114, 2019 319/45/1, 2020 366/0/0, 2021 363/2/0, 2022 86/95/0. Rejection reasons
+on v3: `UNMAPPED_ALIAS` 58,362 rows, `INVALID_VALUE` 13 (a price order or value the normalizer refuses),
+`CONFLICTING_DUPLICATE` 8. On canonical keys: 4 duplicates folded and 4 conflicts, all Guntur / Duggirala /
+Turmeric: **no two different raw labels collapsed onto one canonical key** beyond the raw repeats.
+So approving v3 would let 2,270 of 2,557 days through the gate for ingestion into review partitions; it does **not**
+by itself unblock the F08 endpoint (section 6).
 
-Coverage by year (v3): 2015 84.85 %, 2016 86.46 %, 2017 88.29 %, 2018 87.23 %, 2019 86.11 %,
-2020 92.38 %, 2021 91.88 %, 2022 72.58 % (the last because rows dated after 2022-04-03 under an old
-district name stay unmapped for markets whose district changed: see rule B).
-By district (v3, old names as reported): Nellore 99.99, Anantapur 98.03, Visakhapatnam 96.50,
-Vijayanagaram 94.59, Guntur 94.48, Kurnool 92.79, Cuddapah 87.36, West Godavari 87.52,
-Srikakulam 86.57, Prakasam 85.62, East Godavari 80.27, Krishna 80.21, Chittor 64.30.
-By market: 191 reported labels; 78 are below 100 %, 26 are at 0 %. By crop: 119 labels; 21 at 100 %,
-63 at 0 % (codes missing from the catalog). Full tables: `audit.json`.
+Row-level view (442,172 stored rows; sha256 of the sorted row stream is in `audit.json`): approved 0 %, v2 0 %,
+**v3 383,810 mapped = 86.80 %**, 58,362 unmapped, 0 ambiguous. Why 0 % before: the old feed writes bare market
+names ("Ichapuram") where the approved table has "Ichapuram APMC", under the old district. v3 failures: 44,035 rows
+at market (25 labels, section 5), 13,992 at crop (63 commodity codes not in the catalog), 335 at one variety label
+"(Red Nanital)" (section 2). Repeated raw keys: 9 excess rows, of which 4 keys / 8 rows have different prices
+(quarantined, never averaged).
 
-## 2. What v3 adds to v2 (1,295 rows = 744 − 4 restated + 165 + 9 + 249 + 128 + 4)
-* **165 market-label rows** (exact label identity, see rules). Evidence tiers: A 53, B 85, C 27.
+Coverage by year (rows, v3): 2015 85.09 %, 2016 86.68, 2017 88.50, 2018 87.36, 2019 85.21, 2020 92.38, 2021 91.88,
+2022 72.08 (rows dated after 2022-04-03 under an old district name stay unmapped for markets whose district
+changed). By district (old names as reported): Nellore 99.99, Anantapur 98.03, Visakhapatnam 96.50, Vijayanagaram
+94.59, Guntur 94.48, Kurnool 92.79, West Godavari 87.52, Cuddapah 87.36, Srikakulam 86.57, Prakasam 85.62,
+East Godavari 80.27, Krishna 80.21, Chittor 65.58. By market: 191 labels; 77 below 100 %, 25 at 0 %. By crop:
+119 labels; 63 at 0 % (codes missing from the catalog). Full tables in `audit.json`.
+
+## 2. What v3 adds to v2 (1,295 rows = 744 − 4 restated + 166 + 9 + 248 + 128 + 4)
+* **166 market-label rows** (exact label identity, see rules). Evidence tiers: A 54, B 85, C 27. Rompicherla
+  (914 rows) is resolved by the approved table's own scope: two markets share the name, one is scoped to Chittoor,
+  the raw district is Chittoor.
 * **9 crop rows** through the official Agmarknet commodity code (codes are 1:1 with labels in the data):
   | Raw label | Code | Catalog crop | Rows |
   | --- | ---: | --- | ---: |
@@ -59,14 +69,18 @@ By market: 191 reported labels; 78 are below 100 %, 26 are at 0 %. By crop: 119 
   | Arhar Dal(Tur Dal) | 260 | Red gram split/Arhar dal/Tur dal | 8 |
   | Black Gram Dal (Urd Dal) | 264 | Black Gram Dal(Urd Dal) | 3 |
   Owner check: "Jack Fruit" maps to the catalog's "Jack Fruit(Ripe)" only because both carry code 182.
-* **249 variety rows and 128 grade rows** by the approved table's own convention (id = slug of the label,
-  scoped to the crop). No two different labels share an id (none were merged); "Medium" and "FAQ" stay two grades.
+* **248 variety rows and 128 grade rows**, generated mechanically from every label observed, by the approved
+  table's own convention (id = slug of the label, scoped to the crop). They are **unreviewed label-identity rows**;
+  "0 variety/grade failures" is true by construction and says nothing about quality. Two checks: no two new labels
+  share an id, and no new id equals an id already in use under a differently spelled label. That second check caught
+  one: "(Red Nanital)" (335 rows) would have been joined silently to the approved "Red Nanital" (`potato.red-nanital`);
+  it is left out for your decision. "Medium" and "FAQ" stay two grades.
 * **The four Markapuram-era rows restated** (item 1).
 
 ## 3. Rules (each checkable in `v3_evidence.json`)
 1. Market: the label (a trailing "(AP)" tag dropped) + " APMC" must name exactly one canonical market. No fuzzy or
    transliteration match. The district scope is the one the source reported.
-2. Tier A (53): the LGD sub-district cache lists a same-named mandal in the market's current district and that is
+2. Tier A (54): the LGD sub-district cache lists a same-named mandal in the market's current district and that is
    the raw district: nothing moved. Tier B (85): the raw district differs from the current one; the row has a window
    2014-06-02 .. 2022-04-03 (2025-12-30 for the documented Markapuram move, G.O.Ms.No.524), so later rows under the
    old name stay unmapped. Tier C (27): unchanged district, but no same-named LGD mandal to corroborate.
@@ -95,25 +109,31 @@ By market: 191 reported labels; 78 are below 100 %, 26 are at 0 %. By crop: 119 
    admin history has no 2014→2022 predecessor link for NTR, Palnadu or Bapatla. v3 maps them by exact label under the
    reported old district (Krishna, Guntur, Guntur, Prakasam) with the 2022-04-03 window, tier B. Their rows end in
    2017-11 .. 2018-03, so the window loses nothing in the stored data. No new district alias was added.
-4. **Dry run**: section 1.
-5. **Totals**: section 1 (raw 442,172; mapped 383,231; unmapped 58,941; ambiguous 0; duplicates 9; conflicts 4 keys /
-   8 rows); by year/district/market/crop in `audit.json`.
+4. **Dry run**: section 1 (row level and the day-level production gate).
+5. **Totals**: raw 442,172; mapped 383,810; unmapped 58,362; ambiguous 0; raw repeats 9 excess rows; conflicting keys 4
+   (8 rows); by year/district/market/crop in `audit.json`.
 6. **Day count**: section 0.
 7. **Commodity/variety/grade**: 119 commodity labels (9 mapped by code, 63 not in the catalog, the rest already in
-   the table), 249 variety and 128 grade rows by label identity, none merged. Rythu Bazar markets stay separate
+   the table), 248 variety and 128 grade rows by label identity (unreviewed), none merged, one withheld. Rythu Bazar markets stay separate
    from APMC markets (unresolved).
-8. **Temporal leakage**: baselines use strictly earlier seasons of the same region version; a prior price window
-   still open when the target opens is skipped; production of another region version never enters a baseline;
-   new tests cover each (two mutations of the code fail them). Limit stated in every report now (`timing`):
+8. **Temporal leakage and historical district features**: baselines use strictly earlier seasons of the same region
+   version; a prior price window still open when the target opens is skipped; production of another region version
+   never enters a baseline (tests, two mutations caught). The price side was checked in the script itself:
+   `evaluate_f08_backtest.load_prices` takes each price's region from the REPORTED district label resolved through
+   `AdminHistory` on the price's own date, never from the registry's current district, so a 2016 Narasaraopet price
+   is Guntur@2014, not Palnadu@2022 (new test, `tests/unit/test_f08_backtest_prices.py`). That check found a real
+   gap: `AdminHistory` did not know the feed's spellings "Chittor" and "Vijayanagaram", so the backtest would have
+   silently dropped about 66,000 rows (15 %) of the stored prices (Chittor 45,350 + Vijayanagaram 21,071). Both
+   aliases are now in the generator `scripts/build_admin_history.py` and the generated file (nothing else changed). Limit stated in every report now (`timing`):
    official production figures are published after the harvest, so the backtest shows association, not foresight.
    Backfilled price rows carry an ingestion time as `available_at`, so a live as-of query never sees them early.
 9. **Approved table**: unmodified (hash pinned in `tests/unit/test_historical_alias_candidate.py`).
 10. **Hash**: at the top.
 
 ## 5. Unresolved (left out, not guessed)
-* **26 market label pairs, 44,949 rows** (first 25 have no exact canonical name; Rompicherla matches two markets):
+* **25 market label pairs, 44,035 rows** (none has an exact canonical name):
   Chittor: Bangarupalem 2,086, Chittor(Rythu Bazar) 1,975, Thottambedu 912, Tirupati 1,989, Vayalapadu 2,154,
-  Vepanjari 981, Rompicherla 914; Cuddapah: Koduru 2,034; East Godavari: Allavaram 875, Kakinada 938, Kothapeta 2,611,
+  Vepanjari 981; Cuddapah: Koduru 2,034; East Godavari: Allavaram 875, Kakinada 938, Kothapeta 2,611,
   Sampara 1,816, Tellarevu 934; Guntur: Pidugurala(Palnadu) 1,706; Krishna: Malleswaram 2,971, Movva Hqs 2,358,
   Penamaluru 1,108; Kurnool: A.A.Nagar,Kurnool,RBZ 5, Atmakur 3,738, Kurnool(Rythu Bazar) 49; Prakasam: Martur 2,856,
   Ongole(Rythu Bazar) 2,673; Srikakulam: Sompeta 1,887; West Godavari: Eluru(P.Sri.Mkt),RBZ 992, Eluru-II,RBZ 944,
@@ -123,16 +143,30 @@ By market: 191 reported labels; 78 are below 100 %, 26 are at 0 %. By crop: 119 
   Bitter gourd 1,155, Groundnut pods (raw) 1,002, Groundnut (Split) 994, Copra 921, Beetroot 777, Coriander(Leaves)
   763, Raddish 719; the catalog was built from 2025-26 data. Livestock labels (Ox, Bull, Goat, Sheep, Cow, Hide) are
   not crops. Full list in `v3_evidence.json`.
+* The variety label "(Red Nanital)" (335 rows) and every day it pushes over the 20 % line.
 * The 113-day empty-page gap (2018-03-20..2018-07-10) and the post-2018 thinning of the feed.
 * Rows dated 2022-04-04..2022-06-30 under an old district name for a market whose district changed (window end).
 
 ## 6. Validation
-Table validates (`AliasTable`), PENDING, every approved row retained, no REVIEW rows, hash recomputed twice with the
-same result. Ruff, mypy and the unit tests listed in `docs/requirements.csv` (CD-P03-02b) pass.
+* The project's own gate `scripts/validate_candidate_aliases.py` (exit 1, as expected while the historical examples
+  stay open): `approved_baseline` pass, `candidate_pending` pass, `preserves_baseline` pass (0 removed or changed),
+  `normalized_collision_whitespace_case_scope` pass (0 fold collisions), `authoritative_district_evidence` pass,
+  `era_2014_district_names` pass, `current_scoped_coverage` pass (28 districts, 220 markets), **`ingestion_2025_2026_canonical_parity`
+  pass (50,062 cached 2025-26 rows normalize to identical content hashes)**, `historical_examples_resolve` FAIL and
+  `historical_scopes_unobstructed` FAIL. The five failing examples use the label forms "Atmakur (Nandyal District) APMC",
+  "Araku Valley APMC", "Tirupati APMC", "Amalapuram APMC" and "Narasaraopet APMC" under the old district in 2019; the
+  stored feed never wrote "APMC" names before 2022 (it writes bare names) and has no Araku or Amalapuram rows, so these
+  five are not evidence-backed here. Markapur passes. Added by kind vs the approved table: 11 district, 170 market,
+  9 crop, 128 grade, 248 variety.
+* Table validates (`AliasTable`), PENDING, every approved row retained, no REVIEW rows, hash reproduced on repeated builds.
+* Unit tests (`CD-P03-02b`) and lint pass. **F08 is still blocked** even if you approve v3: the backtest takes only the
+  APPROVED alias table, only REPORTED days, a reviewed harvest window per crop (only paddy Kharif has one, and paddy is
+  held back by a missing milling factor), and no arrival quantities exist.
 
 ## Approval request
-I am **not** asking you to approve activation. Two decisions are yours before anything is active:
-(a) accept tiers B and C (historical district = what the source reported, market identity = exact name), or tell
-me to hold those 112 rows back; (b) accept the Markapuram-era window start 2014-06-02. The F08 backtest needs
-the crop catalog extended before it can use most vegetables, and still has too little price history after 2018.
-Approval, if you give it, is by the hash at the top: `dd7e2523…8855`.
+I am **not** asking you to approve activation. Decisions are yours:
+(a) accept tiers B and C (historical district = what the source reported, market identity = exact name), or hold those
+112 rows back; (b) accept the Markapuram-era window start 2014-06-02; (c) the tier-B window end 2022-04-03 is the safe
+choice: extending it to 2022-06-30 would add 87 REPORTED days but the backtest would then file those rows under the new
+district version (e.g. Vijayawada under Krishna@2022), which is wrong, so do not extend it without changing the attribution;
+(d) "(Red Nanital)" yes or no. If you approve, approve by the hash at the top: `410cb3e6…829a`.

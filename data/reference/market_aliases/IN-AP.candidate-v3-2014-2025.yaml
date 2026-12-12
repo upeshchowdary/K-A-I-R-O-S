@@ -4641,6 +4641,12 @@ entries:
     start: '2014-06-02'
     end: '2022-04-03'
 - kind: market
+  alias: Rompicherla
+  canonical_id: IN-AP.mkt.rompicherla-apmc-chittoor
+  scope: IN-AP.chittoor
+  status: MAPPED
+  note: historical label; A_UNCHANGED_LGD_CORROBORATED; 914 stored rows 2015-07-01..2019-12-21; see docs/reviews/IN-AP-historical-v3.md
+- kind: market
   alias: Somala
   canonical_id: IN-AP.mkt.somala-apmc
   scope: IN-AP.chittoor
@@ -7541,12 +7547,6 @@ entries:
   scope: potato
   status: MAPPED
   note: label identity (approved-table convention); 18 stored rows
-- kind: variety
-  alias: (Red Nanital)
-  canonical_id: potato.red-nanital
-  scope: potato
-  status: MAPPED
-  note: label identity (approved-table convention); 335 stored rows
 - kind: variety
   alias: Hybrid
   canonical_id: ragi-finger-millet.hybrid

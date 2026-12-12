@@ -31,7 +31,9 @@ from pathlib import Path
 from typing import Any
 
 from farmmargin.domain.sources.aliases import load_alias_table
-from farmmargin.domain.sources.batch import AliasMap, RowError
+from farmmargin.domain.sources.batch import AliasMap, ParsedTable, RowError, evaluate_batch
+from farmmargin.domain.sources.manifest import load_manifest
+from farmmargin.domain.sources.market import MarketNormalizer
 from farmmargin.infrastructure.providers.ogd_history import HISTORICAL_HEADER_ALIASES
 from farmmargin.infrastructure.providers.raw_store import RawStore
 
@@ -239,6 +241,84 @@ def calendar_accounting(state: dict[str, str], start: date, end: date) -> dict[s
     }
 
 
+def _day_rows(
+    store: RawStore, review: dict[str, Any], columns: tuple[str, ...], fields: dict[str, str]
+) -> tuple[list[tuple[str, ...]], str | None]:
+    """The pages of one stored day, parsed exactly as `review_day` parses them."""
+    rows: list[tuple[str, ...]] = []
+    schema: list[str] | None = None
+    for page in review.get("pages", []):
+        body = store.read(page["object"], page["sha256"])
+        try:
+            reader = csv.reader(io.StringIO(body.decode("utf-8-sig"), newline=""), strict=True)
+            header = [fields[c.strip().casefold()] for c in next(reader)]
+        except (UnicodeError, KeyError, StopIteration, csv.Error):
+            return rows, "INVALID_SCHEMA_OR_PAGINATION"
+        if schema is not None and schema != header:
+            return rows, "INVALID_SCHEMA_OR_PAGINATION"
+        schema = header
+        for cells in reader:
+            item = dict(zip(header, cells, strict=True))
+            rows.append(tuple(item.get(c, "") for c in columns))
+    return rows, None
+
+
+def day_level(aliases: AliasMap, root: Path = HIST) -> dict[str, Any]:
+    """The real gate: `evaluate_batch` per stored day with the production normalizer (partition,
+    price and natural-key checks included). Read-only; nothing is fetched or written."""
+    manifest = load_manifest(ROOT / "data/manifests/ogd_market_prices.yaml")
+    columns = tuple(f.name for f in manifest.fields)
+    fields = {c.casefold(): c for c in columns}
+    fields.update({k: v for k, v in HISTORICAL_HEADER_ALIASES.items() if v in columns})
+    store = RawStore(root / "objects")
+    states: Counter[str] = Counter()
+    by_year: dict[str, Counter[str]] = defaultdict(Counter)
+    reasons: Counter[str] = Counter()
+    accepted = rejected = duplicates = conflicts = 0
+    worst: list[tuple[float, str]] = []
+    for path in sorted((root / "reviews").glob("*/*/*.json")):
+        review = json.loads(path.read_bytes())
+        day = date.fromisoformat(review["date"])
+        rows, problem = _day_rows(store, review, columns, fields)
+        if not rows and problem is None:
+            states["NO_ROWS"] += 1
+            by_year[str(day.year)]["NO_ROWS"] += 1
+            continue
+        plan = evaluate_batch(
+            manifest,
+            ParsedTable(columns=columns, rows=tuple(rows)),
+            MarketNormalizer(manifest, aliases, ()).bind(day, "IN-AP"),
+            datetime.fromisoformat(review["available_at"]),
+        )
+        counts = Counter(r.reason for r in plan.rejections)
+        state = "REPORTED"
+        if problem or plan.status == "QUARANTINED":
+            state = (
+                "UNMAPPED" if not problem and set(counts) == {"UNMAPPED_ALIAS"} else "QUARANTINED"
+            )
+        states[state] += 1
+        by_year[str(day.year)][state] += 1
+        reasons.update(counts)
+        accepted += len(plan.records)
+        rejected += len(plan.rejections)
+        duplicates += plan.duplicates
+        conflicts += plan.conflicts
+        if rows:
+            worst.append((len(plan.rejections) / len(rows), str(day)))
+    worst.sort(reverse=True)
+    return {
+        "days_by_state": dict(states),
+        "days_by_year_and_state": {y: dict(c) for y, c in sorted(by_year.items())},
+        "rejection_reasons": dict(reasons),
+        "accepted_canonical_records": accepted,
+        "rejected_rows": rejected,
+        "canonical_duplicates_folded": duplicates,
+        "canonical_conflicts": conflicts,
+        "max_rejected_fraction": str(manifest.max_rejected_fraction),
+        "highest_reject_fraction_days": [[round(f, 3), d] for f, d in worst[:5]],
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--table", action="append", required=True, metavar="NAME=PATH")
@@ -268,10 +348,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         aliases = load_alias_table(Path(path), require_approved=False)
         report["tables"][name] = audit_table(rows, aliases)
         report["failing_labels"][name] = failing_labels(rows, aliases)
+        report.setdefault("day_level", {})[name] = day_level(aliases)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=1, sort_keys=True, ensure_ascii=False), "utf-8")
     brief = {k: report[k] for k in ("raw_rows", "duplicates")}
     brief["calendar"] = {k: v for k, v in report["calendar"].items() if k != "days_without_review"}
+    brief["day_level"] = report["day_level"]
     brief["tables"] = {
         n: {
             k: t[k]

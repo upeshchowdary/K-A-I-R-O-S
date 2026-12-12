@@ -29,6 +29,8 @@ ALIASES = {
     "Nellore": "sri-potti-sriramulu-nellore", "SPSR Nellore": "sri-potti-sriramulu-nellore",
     "Visakhapatanam": "visakhapatnam", "Konaseema": "dr-b-r-ambedkar-konaseema",
     "Dr. B.R. Ambedkar Konaseema": "dr-b-r-ambedkar-konaseema", "Ntr": "ntr",
+    # AGMARKNET/OGD spellings of the 2014-era names, seen in every stored 2015-22 price row.
+    "Chittor": "chittoor", "Vijayanagaram": "vizianagaram",
 }  # fmt: skip
 
 

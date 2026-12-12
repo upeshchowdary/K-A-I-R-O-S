@@ -125,3 +125,27 @@ def test_duplicates_separate_identical_repeats_from_conflicting_prices() -> None
     out = duplicates([*same, *conflict, _row(Market="M3")])
     assert out["repeated_keys"] == 2 and out["excess_rows"] == 2
     assert (out["conflicting_keys"], out["conflicting_rows"]) == (1, 2)
+
+
+def test_a_new_label_is_never_joined_to_an_existing_id_under_a_different_spelling() -> None:
+    approved, v3 = _table("IN-AP.yaml"), _table("IN-AP.candidate-v3-2014-2025.yaml")
+    old: dict[tuple[str, str | None], set[tuple[str, str]]] = {
+        (r.kind, r.scope): set() for r in approved.entries if r.kind in {"variety", "grade"}
+    }
+    for r in approved.entries:
+        if r.kind in {"variety", "grade"}:
+            old[(r.kind, r.scope)].add((r.canonical_id, r.alias.casefold()))
+    added = _dump(v3) - _dump(approved)
+    for r in v3.entries:
+        if r.kind in {"variety", "grade"} and r.model_dump_json() in added:
+            ids = {cid for cid, _ in old.get((r.kind, r.scope), set())}
+            assert r.canonical_id not in ids, r  # the id is already someone else's
+    assert not any(r.alias == "(Red Nanital)" for r in v3.entries)
+
+
+def test_rompicherla_is_chosen_by_the_approved_scope_not_by_the_name_alone() -> None:
+    v3 = _table("IN-AP.candidate-v3-2014-2025.yaml")
+    rows = [r for r in v3.entries if r.kind == "market" and r.alias == "Rompicherla"]
+    assert [(r.scope, r.canonical_id) for r in rows] == [
+        ("IN-AP.chittoor", "IN-AP.mkt.rompicherla-apmc-chittoor")
+    ]

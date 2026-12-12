@@ -102,10 +102,12 @@ def build() -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
     # ---- markets ----
     market_ids_by_fold: dict[str, set[str]] = defaultdict(set)
+    scopes_of: dict[tuple[str, str], set[str]] = defaultdict(set)  # (fold alias, id) -> scopes
     market_alias_of: dict[str, str] = {}
     for r in base:
         if r["kind"] == "market":
             market_ids_by_fold[fold(r["alias"])].add(r["canonical_id"])
+            scopes_of[(fold(r["alias"]), r["canonical_id"])].add(r["scope"])
             market_alias_of.setdefault(r["canonical_id"], r["alias"])
     pairs: dict[tuple[str, str], list[Any]] = defaultdict(lambda: [None, None, 0])
     for r in rows:
@@ -133,10 +135,17 @@ def build() -> tuple[list[dict[str, Any]], dict[str, Any]]:
             item["decision"] = "UNRESOLVED:DISTRICT_NOT_IN_2014_ERA"
         elif not ids:
             item["decision"] = "UNRESOLVED:NO_EXACT_CANONICAL_NAME"
-        elif len(ids) > 1:
-            item["decision"] = "UNRESOLVED:NAME_MATCHES_SEVERAL_MARKETS"
-            item["candidates"] = sorted(ids)
         else:
+            norm = fold(re.sub(r"\s*\(AP\)\s*$", "", label)) + " apmc"
+            if len(ids) > 1:
+                # several markets share the name: only the one the APPROVED table scopes to the
+                # reported district is meant; otherwise nothing is chosen
+                ids = {i for i in ids if d_id in scopes_of[(norm, i)]}
+                item["narrowed_by_scope"] = sorted(ids)
+        if len(ids) != 1 and "decision" not in item:
+            item["decision"] = "UNRESOLVED:NAME_MATCHES_SEVERAL_MARKETS"
+            item["candidates"] = sorted(market_ids_by_fold.get(norm, ids))
+        elif "decision" not in item:
             (mid,) = ids
             current = registry[mid]["current_district"]
             item["market_id"], item["current_district"] = mid, current
@@ -230,6 +239,10 @@ def build() -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
     # ---- varieties and grades (approved-table convention: id = slug(label), scoped to crop) ----
     have = {(r["kind"], r["scope"], fold(r["alias"])) for r in [*base, *kept]}
+    taken: dict[tuple[str, str], set[str]] = defaultdict(set)  # ids already in use per crop
+    for r in [*base, *kept]:
+        if r["kind"] in {"variety", "grade"}:
+            taken[(r["kind"], r["scope"])].add(r["canonical_id"])
     wanted: dict[tuple[str, str], dict[str, tuple[str, int]]] = defaultdict(dict)
     for r in rows:
         crop = crop_of.get(fold(r[HEADERS["commodity"]]))
@@ -256,6 +269,12 @@ def build() -> tuple[list[dict[str, Any]], dict[str, Any]]:
                 })  # fmt: skip
                 continue
             label, n = labels[fvs[0]]
+            if cid in taken[(kind, crop)]:  # that id already belongs to a differently spelled label
+                evidence["unresolved"].append({
+                    "kind": kind, "crop": crop, "labels": [label], "canonical_id": cid,
+                    "decision": "UNRESOLVED:SLUG_EQUALS_AN_EXISTING_ID",
+                })  # fmt: skip
+                continue
             new.append({
                 "kind": kind, "alias": label, "canonical_id": cid, "scope": crop, "status": "MAPPED",
                 "note": f"label identity (approved-table convention); {n} stored rows",
