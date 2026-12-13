@@ -1,6 +1,10 @@
 # Render Blueprint: STAGING / DEMO ONLY, FREE PLANS ONLY. The app refuses APP_ENV=production and FARMMARGIN_MODE=pilot|production
 # until OIDC, consent and tenant-RLS release gates exist (core/config/settings.py).
 services:
+  - type: keyvalue
+    name: farmmargin-cache
+    plan: free
+    ipAllowList: [] # internal connections only
   - type: web
     name: farmmargin-api
     runtime: docker
@@ -19,14 +23,12 @@ services:
         fromDatabase:
           name: farmmargin-db
           property: connectionString
-      # Render Key Value gives redis://; the app only accepts valkey:// or valkeys://. Paste the internal URL
-      # with the scheme changed (redis:// -> valkey://) in the dashboard.
       - key: VALKEY_URL
-        sync: false
-      - key: FARMMARGIN_INGEST_DATABASE_URL
-        sync: false
-      - key: OGD_API_KEY
-        sync: false
+        fromService:
+          type: keyvalue
+          name: farmmargin-cache
+          property: connectionString
+      # Ingestion (OGD_API_KEY, FARMMARGIN_INGEST_DATABASE_URL) is not needed to serve the API and is not set here.
       # Exact public origin of the frontend service, e.g. https://kairos-frontend.onrender.com (no path, no *).
       - key: CORS_ALLOWED_ORIGINS
         sync: false
@@ -54,7 +56,3 @@ databases:
   - name: farmmargin-db
     plan: free
     postgresMajorVersion: "16"
-keyValue:
-  - name: farmmargin-cache
-    plan: free
-    ipAllowList: []

@@ -14,7 +14,8 @@ FarmMarginMode = Literal["demo", "pilot", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 _ALLOWED_PG_SCHEMES = frozenset({"postgresql", "postgresql+psycopg", "postgresql+psycopg_async"})
-_ALLOWED_VALKEY_SCHEMES = frozenset({"valkey", "valkeys"})
+# redis:// and rediss:// are the same wire protocol (Render hands out redis:// for its Valkey-compatible store).
+_ALLOWED_VALKEY_SCHEMES = frozenset({"valkey", "valkeys", "redis", "rediss"})
 _ALLOWED_LOCAL_HOSTS = frozenset(
     {"127.0.0.1", "localhost", "::1", "db", "db-test", "cache", "cache-test"}
 )
@@ -151,8 +152,10 @@ class Settings(BaseSettings):
                 origin == "*"
                 or parsed.scheme not in {"http", "https"}
                 or not parsed.hostname
-                or (parsed.path not in {"", "/"}
-                and origin.rstrip("/") != f"{parsed.scheme}://{parsed.netloc}")
+                or (
+                    parsed.path not in {"", "/"}
+                    and origin.rstrip("/") != f"{parsed.scheme}://{parsed.netloc}"
+                )
                 or parsed.query
                 or parsed.fragment
                 or (parsed.scheme == "http" and not loopback)
@@ -178,7 +181,7 @@ class Settings(BaseSettings):
             raise ValueError("VALKEY_URL must not be empty")
         parsed = urlparse(raw)
         if parsed.scheme not in _ALLOWED_VALKEY_SCHEMES:
-            raise ValueError("VALKEY_URL must use valkey:// or valkeys://")
+            raise ValueError("VALKEY_URL must use valkey://, valkeys://, redis:// or rediss://")
         if not parsed.hostname:
             raise ValueError("VALKEY_URL must include hostname")
         return SecretStr(raw)

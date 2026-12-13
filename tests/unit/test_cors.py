@@ -69,3 +69,26 @@ def test_unsafe_origins_are_refused_at_startup(bad: str) -> None:
 
 def test_loopback_http_is_allowed_for_local_work() -> None:
     assert _settings("http://localhost:3100").cors_origins == ("http://localhost:3100",)
+
+
+@pytest.mark.parametrize("scheme", ["valkey", "valkeys", "redis", "rediss"])
+def test_the_cache_address_accepts_the_valkey_and_redis_schemes(scheme: str) -> None:
+    settings = load_settings(
+        _env_file=None,
+        app_env="test",
+        mode="demo",
+        database_url="postgresql+psycopg://tester:pw@127.0.0.1:15433/t",
+        valkey_url=f"{scheme}://:pw@127.0.0.1:6380/0",
+    )
+    assert settings.valkey_url.get_secret_value().startswith(f"{scheme}://")
+
+
+def test_the_cache_address_still_rejects_other_schemes() -> None:
+    with pytest.raises(ValueError, match="VALKEY_URL"):
+        load_settings(
+            _env_file=None,
+            app_env="test",
+            mode="demo",
+            database_url="postgresql+psycopg://tester:pw@127.0.0.1:15433/t",
+            valkey_url="http://127.0.0.1:6380/0",
+        )
