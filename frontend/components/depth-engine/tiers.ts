@@ -17,6 +17,7 @@ export interface TierSettings {
   lensTrails: boolean;  // trails + micro beads
   lensSimScale: number; // clear-field resolution relative to the drawing buffer
   renderScale: number;  // internal resolution factor (×DPR); < 1 on weaker GPUs
+  sceneMaxPx?: number;  // widest scene plate to download (phones)
 }
 
 const TABLE: Record<Tier, Omit<TierSettings, "tier">> = {
@@ -28,12 +29,13 @@ const TABLE: Record<Tier, Omit<TierSettings, "tier">> = {
 
 export function tierSettings(tier: Tier, opts: { mobile?: boolean; devicePixelRatio?: number } = {}): TierSettings {
   const t = clampTier(tier);
-  const base = { tier: t, ...TABLE[t] };
+  const base: TierSettings = { tier: t, ...TABLE[t] };
   if (opts.mobile && t > 0) {
     base.dprMax = Math.min(base.dprMax, 1.5);
     base.rainCount = Math.round(base.rainCount * 0.6);
     base.splashCount = Math.round(base.splashCount * 0.6);
     base.meshSegments = Math.min(base.meshSegments, 384);
+    base.sceneMaxPx = 2560;
   }
   if (opts.devicePixelRatio) base.dprMax = Math.min(base.dprMax, Math.max(1, opts.devicePixelRatio));
   return base;

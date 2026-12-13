@@ -16,7 +16,7 @@ import { useMargin, useReportingSeason } from "@/lib/data";
 import { formatMoney } from "@/lib/format";
 import { FEATURE_GROUPS, FEATURE_ENTRY, ROUTE_BY_ID, type FeatureId } from "@/lib/route-map";
 import { DeltaStage } from "./v2/DeltaStage";
-import { RevealImage, ScrubWords, SplitReveal, Tilt, useCursorPreview, useRefreshOnFonts } from "./v2/motion";
+import { RevealImage, ScrubWords, SplitReveal, Tilt, useCursorPreview, useRefreshOnFonts, useTouchMotion } from "./v2/motion";
 import { SiteFooter } from "./v2/SiteFooter";
 import "@/styles/v2.css";
 
@@ -37,6 +37,7 @@ export function FeaturesPage() {
   const m = useMargin(season).data!;
   const { box: previewBox, img: previewImg, show: showPreview } = useCursorPreview();
   useRefreshOnFonts();
+  useTouchMotion();
 
   const meta = (f: FeatureId) => (f === "MAPS" ? d.features.MAPS : d.features[f]);
   const tryText = (f: FeatureId) => (f === "F07" ? fmt(d.pub.try.F07, { rev: formatMoney(m.revenue, locale), net: formatMoney(m.net, locale) }) : d.pub.try[f]);

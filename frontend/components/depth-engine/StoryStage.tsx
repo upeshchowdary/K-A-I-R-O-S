@@ -89,7 +89,8 @@ function StoryEngine({ chapters, store, settings }: StoryStageProps) {
   useEffect(() => {
     let dead = false;
     const dpr = Math.max(viewportDpr, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.65);
-    const needed = Math.max(size.width, size.height * 1.5) * dpr * OVERSCAN;
+    // phones are capped: 4K plates for three chapters stall mobile data and can exhaust GPU memory
+    const needed = Math.min(settings.sceneMaxPx ?? Infinity, Math.max(size.width, size.height * 1.5) * dpr * OVERSCAN);
     const loadOne = async (i: number) => {
       if (res.current[i] || dead) return;
       const c = chapters[i]!;
@@ -147,6 +148,8 @@ function StoryEngine({ chapters, store, settings }: StoryStageProps) {
     const onMove = (e: PointerEvent) => {
       const [u, v] = uvOf(e), now = performance.now();
       if (e.pointerType === "mouse") { store.state.pointer.x = u * 2 - 1; store.state.pointer.y = 1 - v * 2; store.state.pointer.inside = true; }
+      // touch: a sideways swipe looks around (vertical swipes stay the page's scroll: touch-action pan-y)
+      else if (down) { store.state.pointer.x = Math.max(-1, Math.min(1, (e.clientX - down.x) / (el.clientWidth * 0.35))); store.state.pointer.y = 0; store.state.pointer.inside = true; }
       if (last) {
         const sp = Math.hypot(u - last.u, v - last.v) / Math.max(1, now - last.t) * 1000; // uv / s
         if (sp > 0.15) ripplePointer.current.push([u, 1 - v, Math.min(1, sp / 2)]);
@@ -155,7 +158,7 @@ function StoryEngine({ chapters, store, settings }: StoryStageProps) {
       invalidate();
     };
     const onUp = (e: PointerEvent) => {
-      const d = down; down = null; if (!d) return;
+      const d = down; down = null; if (e.pointerType !== "mouse") store.state.pointer.inside = false; if (!d) return;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && performance.now() - d.t < 450) {
         const [u, v] = uvOf(e);
         store.state.tap = { u, v };
@@ -163,12 +166,14 @@ function StoryEngine({ chapters, store, settings }: StoryStageProps) {
       }
       invalidate();
     };
+    // the browser took the gesture for scrolling: not a tap
+    const onCancel = () => { down = null; last = null; store.state.pointer.inside = false; invalidate(); };
     const onLeave = () => { store.state.pointer.inside = false; last = null; invalidate(); };
     el.addEventListener("pointerdown", onDown); el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onUp); el.addEventListener("pointercancel", onUp); el.addEventListener("pointerleave", onLeave);
+    el.addEventListener("pointerup", onUp); el.addEventListener("pointercancel", onCancel); el.addEventListener("pointerleave", onLeave);
     return () => {
       el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerup", onUp); el.removeEventListener("pointercancel", onUp); el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("pointerup", onUp); el.removeEventListener("pointercancel", onCancel); el.removeEventListener("pointerleave", onLeave);
     };
   }, [gl, store, invalidate]);
 

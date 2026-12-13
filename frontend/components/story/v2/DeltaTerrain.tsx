@@ -150,7 +150,7 @@ export function DeltaTerrain({ progress, className = "", fallbackAlt }: { progre
   return (
     <div ref={host} className={`dt ${className}`}>
       {gl ? (
-        <Canvas dpr={[1, 1.75]} camera={{ position: [0, 0, 5.4], fov: 34 }} frameloop={live ? "always" : "demand"} gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}>
+        <Canvas dpr={[1, window.matchMedia("(pointer: coarse)").matches ? 1.5 : 1.75]} camera={{ position: [0, 0, 5.4], fov: 34 }} frameloop={live ? "always" : "demand"} gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}>
           <Land progress={progress} live={live} />
         </Canvas>
       ) : (

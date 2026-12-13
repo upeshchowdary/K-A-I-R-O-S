@@ -22,9 +22,19 @@ export function DeltaStage({ heading, stamp, lede, actions, level = "h1", id, ne
     if (!el || pref !== "full") return;
     const st = ScrollTrigger.create({
       trigger: el, start: hero ? "top top" : "top 30%", end: "bottom bottom",
-      onUpdate: (s) => { progress.current = s.progress; stage.current?.style.setProperty("--p", s.progress.toFixed(4)); },
+      onUpdate: (s) => {
+        progress.current = s.progress;
+        const node = stage.current;
+        if (!node) return;
+        node.style.setProperty("--p", s.progress.toFixed(4));
+        // faded calls to action must not take taps (only where the stage is sticky and the copy does fade)
+        node.querySelector(".v2-ctas")?.toggleAttribute("inert", s.progress > 0.34 && getComputedStyle(node).position === "sticky");
+      },
     });
-    return () => st.kill();
+    // the sticky ranges depend on <html data-motion>, which is applied after the first paint
+    const raf = requestAnimationFrame(() => ScrollTrigger.refresh());
+    const node = stage.current;
+    return () => { cancelAnimationFrame(raf); st.kill(); node?.style.removeProperty("--p"); node?.querySelector(".v2-ctas")?.removeAttribute("inert"); };
   }, [pref, hero]);
   return (
     <section ref={section} className="v2-hero" data-hero={hero || undefined} aria-labelledby={id}>

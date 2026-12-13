@@ -96,6 +96,23 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
 
   useEffect(() => { store.state.motion = motion; store.state.snap = true; store.emit(); }, [motion, store]);
 
+  // ---- phones: tilting the device looks around. Only where no permission prompt is needed (not iOS), and
+  //      browsers deliver these events on https only; the swipe look in StoryStage works everywhere
+  useEffect(() => {
+    if (motion !== "full" || !matchMedia("(pointer: coarse)").matches || typeof DeviceOrientationEvent === "undefined") return;
+    if ((DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission) return;
+    let base: { b: number; g: number } | null = null;
+    const unit = (v: number) => Math.max(-1, Math.min(1, v));
+    const onTilt = (e: DeviceOrientationEvent) => {
+      if (e.beta === null || e.gamma === null) return;
+      base ??= { b: e.beta, g: e.gamma };
+      store.state.gyro = { x: unit((e.gamma - base.g) / 15), y: unit((base.b - e.beta) / 15) };
+      store.emit();
+    };
+    window.addEventListener("deviceorientation", onTilt);
+    return () => { window.removeEventListener("deviceorientation", onTilt); store.state.gyro = null; };
+  }, [motion, store]);
+
   // ---- Lenis: one smooth-scroll owner (full motion, fine pointer)
   useEffect(() => {
     if (motion !== "full" || !matchMedia("(pointer: fine)").matches) return;

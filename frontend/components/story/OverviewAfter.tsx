@@ -15,7 +15,7 @@ import { lt } from "@/lib/demo/types";
 import { Money, Status } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { LiveWeatherNow } from "@/components/features/LiveWeatherNow";
-import { SplitReveal, useRefreshOnFonts } from "./v2/motion";
+import { SplitReveal, useRefreshOnFonts, useTouchMotion } from "./v2/motion";
 import "@/styles/v2.css";
 
 /** the season after the film: copy-deck chapter → the workspace page its call to action opens */
@@ -42,6 +42,7 @@ export function OverviewAfter() {
   const last = lastReported(priceSeries(mk.id));
   const seasonName = SEASONS.find((x) => x.id === season);
   useRefreshOnFonts();
+  useTouchMotion();
 
   return (
     <div className="v2 ov-after">

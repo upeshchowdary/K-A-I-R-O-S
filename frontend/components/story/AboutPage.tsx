@@ -11,7 +11,7 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { useMotion } from "@/components/layout/Prefs";
 import { SmoothScroll, TactileButton } from "@/components/ui/MotionPrimitives";
 import { useI18n } from "@/lib/i18n";
-import { RevealImage, ScrubWords, SplitReveal, useRefreshOnFonts } from "./v2/motion";
+import { RevealImage, ScrubWords, SplitReveal, useRefreshOnFonts, useTouchMotion } from "./v2/motion";
 import { SiteFooter } from "./v2/SiteFooter";
 import "@/styles/v2.css";
 
@@ -24,6 +24,7 @@ export function AboutPage() {
   const loop = useRef<HTMLElement>(null);
   const path = useRef<SVGPathElement>(null);
   useRefreshOnFonts();
+  useTouchMotion();
 
   // contour line drawn by scroll alongside the ten steps
   useEffect(() => {

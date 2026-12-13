@@ -285,3 +285,53 @@ html[data-motion="reduced"] .v2-cap-b, html[data-motion="off"] .v2-cap-b { displ
 .film-live { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: clamp(14px, 2.2vh, 20px) 0 0; font: 500 11px/1.5 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.82); }
 .film-live b { font: 600 15px/1 var(--font-ui); letter-spacing: 0; color: #fff; }
 .film-live .wx-live { flex: none; }
+
+/* ---- phones and small tablets, full motion: the desktop scenes, re-staged for portrait and touch ---- */
+@media (max-width: 899px) and (min-height: 560px) {
+  /* hero: a real sticky range, so scroll drives the terrain (tilt → contours → vegetation) */
+  html[data-motion="full"] .v2-hero { height: 230svh; }
+  html[data-motion="full"] .v2-hero-stage { position: sticky; top: 0; display: block; height: 100svh; min-height: 0; padding: 0; }
+  html[data-motion="full"] .v2-hero-land { height: 66svh; translate: 0 calc(var(--p) * 12svh); }
+  html[data-motion="full"] .v2-hero-stage::before { opacity: calc(1 - var(--p) * 0.55); }
+  html[data-motion="full"] .v2-hero-copy { position: absolute; left: 0; right: 0; bottom: 28px; transform: translateY(calc(var(--p) * -110px)); opacity: calc(1 - var(--p) * 2.6); }
+  html[data-motion="full"] .v2-hero-caps { position: absolute; left: var(--pad); right: var(--pad); bottom: 48px; margin: 0; }
+  html[data-motion="full"] .v2-cap { position: absolute; left: 0; bottom: 0; }
+  html[data-motion="full"] .v2-cap-a { opacity: clamp(0, min(calc((var(--p) - 0.36) * 7), calc((0.66 - var(--p)) * 9)), 1); }
+  html[data-motion="full"] .v2-cap-b { display: block; }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .v2-hero .v2-display { font-size: 38px; }
+  .v2-hero .v2-lede { font-size: 15px; line-height: 1.45; }
+  .v2-hero .v2-stamp { margin-bottom: 12px; }
+}
+@media (max-width: 899px) and (min-height: 620px) {
+  /* the four moves stack over each other, as on desktop */
+  html[data-motion="full"] .v2-panel { position: sticky; top: 8px; padding-bottom: 3svh; }
+  html[data-motion="full"] .v2-panel-img { height: 24svh; }
+  html[data-motion="full"] .v2-panel-copy { padding: 18px 20px 12px; }
+  html[data-motion="full"] .v2-num { margin: 0; }
+  html[data-motion="full"] .v2-panel-h { font-size: 44px; margin: 10px 0 8px; }
+  html[data-motion="full"] .v2-panel-lede { font-size: 15px; margin-bottom: 12px; }
+  html[data-motion="full"] .v2-panel-list a { min-height: 44px; font-size: 16px; }
+}
+
+/* ---- touch: no sticky hover, press feedback instead ---- */
+.v2-ix-row, .v2-panel-list a, .st-opt, .ov-row { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  .v2-ix-row:hover { padding-left: 0; padding-right: 0; background: none; }
+  .v2-ix-row:hover .v2-ix-name { font-style: normal; }
+  .v2-panel-list a:hover { padding-left: 0; }
+  .st-opt:hover { padding-left: 4px; }
+  .v2-ix-row:hover .v2-go, .v2-panel-list a:hover .v2-go { transform: none; }
+  .v2-ix-row:active { padding-left: 10px; background: linear-gradient(90deg, rgba(220, 225, 198, 0.7), transparent 80%); }
+  .v2-panel-list a:active { padding-left: 10px; }
+  .v2-ix-row:active .v2-go, .v2-panel-list a:active .v2-go { transform: translate(4px, -4px); }
+  .st-opt:active { padding-left: 10px; }
+  .ov-row:active::before { opacity: 1; }
+  .ov-row:active .ov-row-h { translate: 8px 0; }
+}
+@media (max-width: 899px) { .v2-panel-in { transform-origin: 50% 0; } }
+/* hero shade on phones: deep enough behind the headline that map labels never read through it */
+@media (max-width: 899px) and (min-height: 560px) {
+  html[data-motion="full"] .v2-hero-stage::before { background: linear-gradient(0deg, rgb(14, 26, 17) 46%, rgba(14, 26, 17, 0.88) 64%, rgba(14, 26, 17, 0.12) 82%, rgba(14, 26, 17, 0.4) 100%); opacity: calc(1 - var(--p) * 1.3); }
+}

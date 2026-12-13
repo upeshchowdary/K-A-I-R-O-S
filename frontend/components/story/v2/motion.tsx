@@ -93,18 +93,22 @@ export function RevealImage({ src, srcSet, alt, className = "", sizes = "100vw",
   );
 }
 
-/** Pointer tilt in 3D for a floating specimen; gentle idle float. Fine pointers and full motion only. */
+/** A floating specimen in 3D: idle float everywhere; tilt follows the pointer, or the scroll on touch. Full motion only. */
 export function Tilt({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const pref = useMotion();
   useEffect(() => {
     const el = ref.current;
-    if (!el || pref !== "full" || !window.matchMedia("(pointer: fine)").matches) return;
+    if (!el || pref !== "full") return;
     const inner = el.firstElementChild as HTMLElement | null;
     if (!inner) return;
+    const float = gsap.to(inner, { y: -14, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: -1 });
+    if (!window.matchMedia("(pointer: fine)").matches) {
+      const turn = gsap.fromTo(inner, { rotationY: -14, rotationX: 8 }, { rotationY: 14, rotationX: -8, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.5 } });
+      return () => { turn.scrollTrigger?.kill(); turn.kill(); float.kill(); gsap.set(inner, { clearProps: "transform" }); };
+    }
     const rx = gsap.quickTo(inner, "rotationX", { duration: 0.9, ease: "power3.out" });
     const ry = gsap.quickTo(inner, "rotationY", { duration: 0.9, ease: "power3.out" });
-    const float = gsap.to(inner, { y: -14, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: -1 });
     const move = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       ry(((e.clientX - r.left) / r.width - 0.5) * 22);
@@ -145,4 +149,40 @@ export function useRefreshOnFonts() {
     const t = window.setTimeout(() => ScrollTrigger.refresh(), 1200);
     return () => clearTimeout(t);
   }, []);
+}
+
+const RISE = ".v2-ix > li, .ov-season-list > li, .ov-tri-col, .ab-steps > li, .ab-card, .v2-rules > li, .v2-facts > div";
+
+/**
+ * Narrow screens, full motion: what a wide screen gives through hover and columns comes from scrolling.
+ * Ruled rows and cards rise in as they arrive; a stacked panel sinks back as the next one covers it.
+ */
+export function useTouchMotion() {
+  const pref = useMotion();
+  useEffect(() => {
+    if (pref !== "full" || !window.matchMedia("(max-width: 899px)").matches) return;
+    const ctx = gsap.context(() => {
+      const rows = gsap.utils.toArray<HTMLElement>(RISE);
+      if (rows.length) {
+        gsap.set(rows, { opacity: 0, y: 36 });
+        ScrollTrigger.batch(rows, {
+          start: "top 92%", once: true,
+          onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, duration: 0.9, ease: "expo.out", stagger: 0.08, overwrite: true, clearProps: "opacity,transform" }),
+        });
+      }
+      const stack = document.querySelector<HTMLElement>(".v2-stack");
+      if (!stack) return;
+      const panels = Array.from(stack.children) as HTMLElement[];
+      // measured live: a sticky panel's position cannot be cached
+      const sink = () => panels.forEach((p, i) => {
+        const inner = p.firstElementChild as HTMLElement | null, next = panels[i + 1];
+        if (!inner || !next || getComputedStyle(p).position !== "sticky") return;
+        const h = inner.offsetHeight;
+        const covered = gsap.utils.clamp(0, 1, (h - (next.getBoundingClientRect().top - p.getBoundingClientRect().top)) / h);
+        gsap.set(inner, { scale: 1 - covered * 0.08 });
+      });
+      ScrollTrigger.create({ trigger: stack, start: "top bottom", end: "bottom top", onUpdate: sink, onRefresh: sink });
+    });
+    return () => ctx.revert();
+  }, [pref]);
 }

@@ -379,3 +379,7 @@ html:lang(te) .td-greet, html:lang(hi) .td-greet { font-family: var(--font-ui); 
 }
 
 .td-sample { margin-top: 24px; margin-bottom: 0; }
+
+/* narrow screens: hidden column labels stay inside their scrolling table; header actions wrap, never clip */
+.table th { position: relative; }
+@media (max-width: 767px) { .ph-actions { flex-wrap: wrap; } .ph-actions .btn-primary { flex: 1 0 auto; } }
