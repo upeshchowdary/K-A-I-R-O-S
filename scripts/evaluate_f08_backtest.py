@@ -124,10 +124,10 @@ def load_windows(state: str) -> dict[tuple[str, SeasonKind], SeasonWindow]:
 
 
 def load_prices(
-    ogd_root: Path, state: str, history: AdminHistory
+    ogd_root: Path, state: str, history: AdminHistory, alias_path: Path | None = None
 ) -> tuple[list[PriceObservation], dict[str, Any]]:
     manifest = load_manifest(ROOT / "data/manifests/ogd_market_prices.yaml")
-    alias_path = REF / f"market_aliases/{state}.yaml"
+    alias_path = alias_path or REF / f"market_aliases/{state}.yaml"
     alias_hash = AliasTable.model_validate(
         yaml.safe_load(alias_path.read_bytes()), strict=False
     ).entries_sha256
@@ -196,13 +196,17 @@ def main() -> None:
     parser.add_argument("--ogd-root", type=Path, default=ROOT / "artifacts/ogd_history")
     parser.add_argument("--out-root", type=Path, default=ROOT / "artifacts/f08_backtest")
     parser.add_argument("--include-pending-aliases", action="store_true")
+    parser.add_argument("--market-aliases", type=Path,
+                        help="RESEARCH ONLY: a PENDING market alias table whose replayed reviews sit under --ogd-root")  # fmt: skip
     args = parser.parse_args()
     state: str = args.state
     rows_path: Path = args.des_rows or _newest_rows(state)
     history = load_admin_history(REF / f"admin/{state}-admin-history.yaml")
     production, unresolved, skipped = load_production(rows_path, history)
     windows = load_windows(state)
-    prices, price_summary = load_prices(args.ogd_root, state, history)
+    prices, price_summary = load_prices(args.ogd_root, state, history, args.market_aliases)
+    if args.market_aliases:
+        price_summary["RESEARCH_ONLY"] = "market aliases are PENDING; not a production result"
     crop_map, alias_status = load_crop_map(args.crop_aliases, allow_pending=False)
 
     def section(mapping: dict[str, str]) -> dict[str, Any]:
@@ -232,7 +236,8 @@ def main() -> None:
         dry = section(pending)
         dry["label"] = "DRY RUN with PENDING (unreviewed) crop aliases; not a headline result"
         report["pending_alias_dry_run"] = dry
-    out = args.out_root / datetime.now(UTC).date().isoformat() / "report.json"
+    out = args.out_root / datetime.now(UTC).date().isoformat()
+    out = out / ("report.research.json" if args.market_aliases else "report.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
 
