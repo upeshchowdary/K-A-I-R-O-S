@@ -1,10 +1,10 @@
-# Render Blueprint: STAGING / DEMO ONLY. The app refuses APP_ENV=production and FARMMARGIN_MODE=pilot|production
+# Render Blueprint: STAGING / DEMO ONLY, FREE PLANS ONLY. The app refuses APP_ENV=production and FARMMARGIN_MODE=pilot|production
 # until OIDC, consent and tenant-RLS release gates exist (core/config/settings.py).
 services:
   - type: web
     name: farmmargin-api
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/v1/health/live
     envVars:
       - key: APP_ENV
@@ -33,7 +33,7 @@ services:
   - type: web
     name: kairos-frontend
     runtime: node
-    plan: starter
+    plan: free
     branch: feat/kairos-frontend
     rootDir: frontend
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
@@ -48,11 +48,13 @@ services:
         sync: false
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
+# Free limits: web services sleep after ~15 min idle (slow first request); the free Postgres expires 30 days after creation
+# and is limited to one per workspace; free Key Value is small and non-persistent. No paid resource is declared here.
 databases:
   - name: farmmargin-db
-    plan: basic-256mb
+    plan: free
     postgresMajorVersion: "16"
 keyValue:
   - name: farmmargin-cache
-    plan: starter
+    plan: free
     ipAllowList: []
