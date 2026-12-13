@@ -27,6 +27,22 @@ services:
         sync: false
       - key: OGD_API_KEY
         sync: false
+  - type: web
+    name: kairos-frontend
+    runtime: node
+    plan: starter
+    branch: feat/kairos-frontend
+    rootDir: frontend
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm exec next start --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The production CSP in frontend/next.config.ts allows same-origin requests only (connect-src 'self'),
+      # so this stays a standalone demo on local data until that policy and backend CORS are changed together.
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
 databases:
   - name: farmmargin-db
     plan: basic-256mb
