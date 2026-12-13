@@ -1,0 +1,14 @@
+.git
+.venv
+artifacts
+graphify-out
+.env
+.env.*
+!.env.example
+**/__pycache__
+tests
+docs
+.agent
+.agents
+.claude
+.codex
