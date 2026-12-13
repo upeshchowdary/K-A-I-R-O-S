@@ -34,6 +34,7 @@ export default function SystemPage() {
   const grantConsent = useDemo((s) => s.grantBackendConsent);
   const revokeConsent = useDemo((s) => s.revokeBackendConsent);
 
+  const [actionError, setActionError] = useState<string | null>(null);
   const [probing, setProbing] = useState(false);
   const [connected, setConnected] = useState(false);
   const [ready, setReady] = useState<HealthReady | null>(null);
@@ -66,9 +67,17 @@ export default function SystemPage() {
     return () => { alive = false; };
   }, []);
 
+  /** In Connected mode a failed call changes nothing locally and says why. Demo mode (no API address) keeps its labelled local behaviour. */
+  const refused = (res: { ok: boolean; state: string; error?: string }): boolean => {
+    if (!API_BASE || res.ok) { setActionError(null); return false; }
+    setActionError(res.state === "unauthorized" ? "Sign-in is required for this action. Nothing was recorded." : `The API did not accept this (${res.error ?? res.state}). Nothing was recorded.`);
+    return true;
+  };
+
   const handleGrantConsent = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await farmApi.grantConsent({ scope: scopeInput, purpose: purposeInput });
+    if (refused(res)) return;
     grantConsent({
       id: res.data?.consent_id ?? `cns-${Date.now().toString(36)}`,
       scope: scopeInput,
@@ -79,7 +88,8 @@ export default function SystemPage() {
   };
 
   const handleRevoke = async (id: string) => {
-    await farmApi.revokeConsent(id);
+    const res = await farmApi.revokeConsent(id);
+    if (refused(res)) return;
     revokeConsent(id);
   };
 
@@ -87,6 +97,7 @@ export default function SystemPage() {
     const activeConsent = consents.find((c) => c.active)?.id ?? "cns-outcome-agg";
     const key = `rev-${Date.now()}`;
     const res = await farmApi.requestConsentReview({ consent_id: activeConsent, note: "Manual verification pass" }, key);
+    if (refused(res)) return;
     const jobId = res.data?.job_id ?? `job-${Date.now().toString(36)}`;
     addJob({
       id: jobId,
@@ -108,23 +119,16 @@ export default function SystemPage() {
 
   const handleLookupEvidence = async () => {
     const res = await farmApi.getEvidence(evidenceId.trim());
-    if (res.connected && res.data) {
-      setEvidenceOut(JSON.stringify(res.data, null, 2));
-    } else {
-      setEvidenceOut(
-        JSON.stringify(
-          {
-            evidence_id: evidenceId.trim(),
-            source_mode: "demo-fixture",
-            backend_url: API_BASE,
-            sha256_preview: "e3b0c44298fc1c149afbf4c8996fb924",
-            note: "Backend FastAPI is not running on port 8000; showing deterministic local evidence descriptor.",
-          },
-          null,
-          2,
-        ),
-      );
-    }
+    // Never fabricate an evidence descriptor: show exactly what the API answered.
+    setEvidenceOut(
+      JSON.stringify(
+        res.ok && res.data
+          ? res.data
+          : { state: res.state, status: res.status ?? null, error: res.error ?? null, request_id: res.requestId ?? null },
+        null,
+        2,
+      ),
+    );
   };
 
   return (
@@ -139,12 +143,16 @@ export default function SystemPage() {
 
       <Notice
         tone={connected ? "ok" : "info"}
-        title={connected ? "FastAPI backend reachable" : "FastAPI backend offline — Workspace running on verified local fixtures"}
+        title={connected ? "FastAPI backend reachable" : API_BASE ? "FastAPI backend unavailable" : "No API address configured: workspace is in Demo mode"}
       >
         {connected
-          ? `Connected to ${API_BASE} (${caps?.mode ?? "demo"} mode). Tenant & consent calls hit live endpoints.`
-          : "Start FastAPI via uv run uvicorn farmmargin.main:create_app --factory to connect live /api/v1/health/ready, /consents, /jobs, and /evidence endpoints."}
+          ? `Connected to ${API_BASE} (${caps?.mode ?? "demo"} mode). Identity-protected calls need a signed-in user; until one exists they report "unauthorized" instead of showing sample values.`
+          : API_BASE
+            ? "The API did not answer in time. Nothing on this page is substituted with sample values."
+            : "Set NEXT_PUBLIC_API_BASE_URL at build time to use Connected mode. Demo pages keep using clearly labelled illustrative fixtures."}
       </Notice>
+
+      {actionError ? <Notice tone="info" title="Action not completed">{actionError}</Notice> : null}
 
       <div className="grid-3">
         <div className="surface surface-pad">

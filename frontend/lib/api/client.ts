@@ -1,11 +1,15 @@
 /**
  * Typed FarmMargin API client (`src/farmmargin/api/v1/`).
- * Connects gracefully when the FastAPI backend is running (`NEXT_PUBLIC_API_BASE_URL` or localhost:8000);
- * returns a deterministic structured offline/demo envelope otherwise so UI never throws unhandled network errors.
+ * Connects gracefully when the FastAPI backend is running (`NEXT_PUBLIC_API_BASE_URL`; localhost:8000 only in development);
+ * otherwise returns an explicit not_configured / unavailable / unauthorized state with NO data, so Connected mode never shows illustrative values.
  */
 
-export const API_BASE =
-  (typeof process !== "undefined" && process.env.NEXT_PUBLIC_API_BASE_URL) || "http://127.0.0.1:8000";
+import { resolveApiOrigin, type ApiOrigin } from "./origin";
+
+const PRODUCTION = process.env.NODE_ENV === "production";
+/** Validated at build time (next.config.ts) and again here. Empty string = not configured (never a guessed host). */
+const ORIGIN: ApiOrigin = resolveApiOrigin(process.env.NEXT_PUBLIC_API_BASE_URL, PRODUCTION);
+export const API_BASE = ORIGIN.status === "ok" ? ORIGIN.origin : "";
 
 export interface HealthLive {
   status: string;
@@ -54,39 +58,110 @@ export interface ArtifactInfo {
   size_bytes?: number;
 }
 
+/**
+ * `state` is explicit so a page can tell apart the cases it must render differently:
+ * ok | not_configured | unavailable (network, timeout, 5xx) | unauthorized (401/403) | error (other 4xx).
+ * A failed call never carries data: Connected mode must not fall back to illustrative values.
+ */
+export type ApiState = "ok" | "not_configured" | "unavailable" | "unauthorized" | "error";
+
 export interface ApiCallResult<T> {
   ok: boolean;
   connected: boolean;
+  state: ApiState;
   data: T | null;
   status?: number;
   error?: string;
+  code?: string;
+  retryable?: boolean;
+  requestId?: string;
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<ApiCallResult<T>> {
-  const ctrl = new AbortController();
-  const to = setTimeout(() => ctrl.abort(), init?.timeoutMs ?? 2200);
-  try {
-    const cleanPath = path.replace(/^\/api\/v1\//, "");
-    const res = await fetch(`/api/backend/${cleanPath}`, {
-      ...init,
-      signal: ctrl.signal,
-      headers: { Accept: "application/json", ...(init?.headers ?? {}) },
-    });
-    const envelope = (await res.json()) as ApiCallResult<T>;
-    return envelope;
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Backend offline";
-    return { ok: false, connected: false, data: null, error: msg };
-  } finally {
-    clearTimeout(to);
+type TokenProvider = () => string | null | undefined;
+let tokenProvider: TokenProvider | null = null;
+/** The identity layer registers a getter; the token stays in memory and is never stored or logged here. */
+export function setAccessTokenProvider(provider: TokenProvider | null): void {
+  tokenProvider = provider;
+}
+
+export interface ApiRequest extends Omit<RequestInit, "signal"> {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  /** GET/HEAD retry by default; other methods retry only when an Idempotency-Key is sent. */
+  retries?: number;
+}
+
+const RETRY_STATUS = new Set([502, 503, 504]);
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
+  });
+
+function requestId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 14)}`;
+}
+
+function classify(status: number): ApiState {
+  if (status >= 200 && status < 300) return "ok";
+  if (status === 401 || status === 403) return "unauthorized";
+  return status >= 500 ? "unavailable" : "error";
+}
+
+export async function apiFetch<T>(path: string, init: ApiRequest = {}): Promise<ApiCallResult<T>> {
+  if (!API_BASE) {
+    return { ok: false, connected: false, state: "not_configured", data: null, error: "API address is not configured" };
   }
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  const reqId = requestId();
+  headers.set("X-Request-ID", reqId);
+  const token = tokenProvider?.();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const safe = method === "GET" || method === "HEAD";
+  const attempts = 1 + Math.max(0, init.retries ?? (safe || headers.has("Idempotency-Key") ? 2 : 0));
+  let last: ApiCallResult<T> = { ok: false, connected: false, state: "unavailable", data: null, error: "Backend offline", requestId: reqId };
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (init.signal?.aborted) return { ...last, error: "Request cancelled", retryable: false };
+    const ctrl = new AbortController();
+    const onAbort = () => ctrl.abort();
+    init.signal?.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => ctrl.abort(), init.timeoutMs ?? 10_000);
+    try {
+      const res = await fetch(`${API_BASE}${path}`, { ...init, method, headers, signal: ctrl.signal, credentials: "omit", cache: "no-store" });
+      const text = await res.text();
+      let body: unknown = null;
+      try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+      const state = classify(res.status);
+      const err = (body as { error?: { code?: string; message?: string; retryable?: boolean } } | null)?.error;
+      last = {
+        ok: res.ok, connected: true, state, status: res.status, requestId: res.headers.get("X-Request-ID") ?? reqId,
+        data: res.ok ? (body as T) : null,
+        ...(res.ok ? {} : { error: err?.message ?? `HTTP ${res.status}`, code: err?.code, retryable: err?.retryable ?? RETRY_STATUS.has(res.status) }),
+      };
+      if (res.ok || !RETRY_STATUS.has(res.status)) return last;
+    } catch (cause) {
+      const cancelled = init.signal?.aborted === true;
+      last = { ok: false, connected: false, state: "unavailable", data: null, requestId: reqId, retryable: !cancelled,
+        error: cancelled ? "Request cancelled" : ctrl.signal.aborted ? "Request timed out" : cause instanceof Error ? cause.message : "Backend offline" };
+      if (cancelled) return last;
+    } finally {
+      clearTimeout(timer);
+      init.signal?.removeEventListener("abort", onAbort);
+    }
+    if (attempt < attempts - 1) await sleep(250 * 2 ** attempt, init.signal);
+  }
+  return last;
 }
 
 export const farmApi = {
-  healthLive: () => apiFetch<HealthLive>("/api/v1/health/live"),
+  healthLive: () => apiFetch<HealthLive>("/api/v1/health/live", { timeoutMs: 6000 }),
   healthReady: () => apiFetch<HealthReady>("/api/v1/health/ready"),
   capabilities: () => apiFetch<Capabilities>("/api/v1/capabilities"),
   me: () => apiFetch<MemberProfile>("/api/v1/me"),
+  sourceCoverage: () => apiFetch<unknown>("/api/v1/sources/coverage"),
+  sourceManifests: () => apiFetch<unknown>("/api/v1/sources/manifests"),
   grantConsent: (payload: { scope: string; purpose: string }) =>
     apiFetch<ConsentRecord>("/api/v1/consents", {
       method: "POST",
