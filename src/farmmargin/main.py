@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from valkey.asyncio import Valkey
@@ -152,6 +153,25 @@ def create_app(
         openapi_url=openapi_url,
     )
     register_middleware(app)
+    if resolved_settings.cors_origins:
+        # Added last, so it is outermost and answers preflights before anything else. Exact origins only,
+        # no cookies (bearer tokens travel in the Authorization header).
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(resolved_settings.cors_origins),
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=[
+                "Authorization",
+                "Content-Type",
+                "Accept-Language",
+                "Idempotency-Key",
+                "X-Request-ID",
+                "X-Correlation-ID",
+            ],
+            expose_headers=["X-Request-ID"],
+            max_age=600,
+        )
     register_exception_handlers(app)
     app.include_router(api_v1_router)
     app.include_router(identity_router)

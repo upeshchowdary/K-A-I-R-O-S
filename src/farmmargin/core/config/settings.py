@@ -113,6 +113,7 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = Field(
         default=None, validation_alias="OPENROUTER_API_KEY"
     )
+    cors_allowed_origins: str = Field(default="", validation_alias="CORS_ALLOWED_ORIGINS")
     ogd_api_key: SecretStr | None = Field(default=None, validation_alias="OGD_API_KEY")
     ogd_resource_id: str | None = Field(default=None, validation_alias="OGD_RESOURCE_ID")
 
@@ -138,6 +139,36 @@ class Settings(BaseSettings):
         if not parsed.hostname or not parsed.path.lstrip("/"):
             raise ValueError("Database URLs must include hostname and database name")
         return SecretStr(raw)
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def _validate_cors_origins(cls, value: str) -> str:
+        """Comma-separated exact origins; no wildcard, no path, https unless loopback."""
+        for origin in (o.strip() for o in value.split(",") if o.strip()):
+            parsed = urlparse(origin)
+            loopback = (parsed.hostname or "") in {"localhost", "127.0.0.1"}
+            if (
+                origin == "*"
+                or parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or (parsed.path not in {"", "/"}
+                and origin.rstrip("/") != f"{parsed.scheme}://{parsed.netloc}")
+                or parsed.query
+                or parsed.fragment
+                or (parsed.scheme == "http" and not loopback)
+            ):
+                raise ValueError(
+                    "CORS_ALLOWED_ORIGINS needs exact https origins, no wildcard or path"
+                )
+        return value
+
+    @property
+    def cors_origins(self) -> tuple[str, ...]:
+        return tuple(
+            dict.fromkeys(
+                o.strip().rstrip("/") for o in self.cors_allowed_origins.split(",") if o.strip()
+            )
+        )
 
     @field_validator("valkey_url")
     @classmethod
