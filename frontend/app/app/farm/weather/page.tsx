@@ -10,6 +10,7 @@ import { Notice, Status, SectionHead } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { useLiveWeather } from "@/lib/data/live";
 import { AP_BOUNDS, DEFAULT_POINT, advisories } from "@/lib/weather";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function WeatherPage() {
   return <Suspense><Weather /></Suspense>;
@@ -28,6 +29,11 @@ function Weather() {
   const lon = at("lon", AP_BOUNDS.minLon, AP_BOUNDS.maxLon);
   const { data, status, reload } = useLiveWeather(lat, lon);
   const [picked, setPicked] = useState("");
+
+  usePageControl("weather", (patch) => {
+    if (typeof patch.pickedDate === "string") setPicked(patch.pickedDate);
+    if (patch.refresh === true) reload();
+  });
 
   const n = (v: number | null, u: string, digits = 1) => (v === null ? t.missingObs : `${formatNumber(v, "en", digits)} ${u}`);
   const ahead = data?.days.filter((x) => x.date >= data.today) ?? [];

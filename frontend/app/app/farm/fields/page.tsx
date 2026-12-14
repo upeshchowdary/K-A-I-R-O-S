@@ -12,6 +12,7 @@ import { FieldMap, STAGE_FILL } from "@/components/data/FieldMap";
 import { Status, EmptyState } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { useFarmFields, FieldDraftDialog, mappedAcres } from "@/components/features/farm";
+import { usePageControl } from "@/lib/assistant/store";
 
 function FieldsInner() {
   const { INDICES, FIELD_GEOMETRY } = useCatalog();
@@ -26,6 +27,14 @@ function FieldsInner() {
   const [sel, setSel] = useState<string | null>(null);
   const shown = fields.filter((f) => (stage === "all" || f.stage === stage) && lt(f.name, "en").toLowerCase().includes(q.trim().toLowerCase()));
   const stages = [...new Set(fields.map((f) => f.stage))];
+
+  usePageControl("fields", (patch) => {
+    if (typeof patch.q === "string") setQ(patch.q);
+    if (typeof patch.stage === "string") setStage(patch.stage as CropStage | "all");
+    if (patch.view === "list" || patch.view === "map") setView(patch.view);
+    if (typeof patch.selected === "string") setSel(patch.selected);
+    if (patch.openAdd === true) setAddOpen(true);
+  });
   const qTone = { good: "ok", fair: "warn", poor: "bad" } as const;
   const ixQ = (id: string) => INDICES.filter((i) => i.fieldId === id && i.index === "NDVI").at(-1);
   const qualTone = { valid: "ok", stale: "warn", cloudy: "warn", insufficient: "none" } as const;
@@ -59,7 +68,7 @@ function FieldsInner() {
             <button type="button" className="chip" aria-pressed={view === "list"} onClick={() => setView("list")}>{d.farm.listView}</button>
             <button type="button" className="chip" aria-pressed={view === "map"} onClick={() => setView("map")}>{d.farm.mapView}</button>
           </div>
-          <TactileButton variant="quiet" size="sm" href="/app/maps?mode=field">
+          <TactileButton variant="quiet" size="sm" href="/app/maps">
             <MapIcon aria-hidden />{d.farm.openMaps}
           </TactileButton>
         </div>

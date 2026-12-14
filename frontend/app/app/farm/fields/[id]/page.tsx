@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCatalog, useField } from "@/lib/data";
 import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
-import { GitCompareArrows, Map as MapIcon, PenLine, Plus } from "lucide-react";
+import { GitCompareArrows, PenLine, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
@@ -15,6 +15,7 @@ import { Sparkline } from "@/components/data/charts";
 import { Evidence, Notice, Status, SectionHead, EmptyState } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { ObservationDialog, FieldDraftDialog, mappedAcres } from "@/components/features/farm";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function FieldDetail() {
   const { id } = useParams<{ id: string }>();
@@ -43,6 +44,15 @@ function FieldView({ field: f }: { field: Field }) {
   const [layer, setLayer] = useState<"NDVI" | "NDMI">("NDVI");
   const dates = idx.filter((i) => i.index === layer).map((i) => i.date);
   const [date, setDate] = useState(dates.at(-1) ?? "");
+
+  usePageControl("field_detail", (patch) => {
+    if (typeof patch.tab === "string" && ["overview", "satellite", "soilWater", "observations"].includes(patch.tab)) {
+      setTab(patch.tab);
+    }
+    if (patch.layer === "NDVI" || patch.layer === "NDMI") setLayer(patch.layer);
+    if (typeof patch.date === "string") setDate(patch.date);
+    if (patch.openObs === true) setObsOpen(true);
+  });
   const cur = idx.find((i) => i.index === layer && i.date === date) ?? idx.filter((i) => i.index === layer).at(-1);
   const lastValid = idx.filter((i) => i.index === layer && i.value !== null).at(-1);
   const season = SEASONS.find((s) => s.id === f.seasonId);
@@ -122,9 +132,6 @@ function FieldView({ field: f }: { field: Field }) {
           </div>
         )}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-          <TactileButton variant="secondary" size="sm" href={`/app/maps?mode=field&selected=${f.id}`}>
-            <MapIcon aria-hidden />{d.farm.openMaps}
-          </TactileButton>
           <TactileButton variant="quiet" size="sm" onClick={() => setEditOpen(true)}>
             <PenLine aria-hidden />{d.farm.editDraft}
           </TactileButton>

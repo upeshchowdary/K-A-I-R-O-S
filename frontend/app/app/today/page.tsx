@@ -190,7 +190,7 @@ export default function TodayPage() {
             <p style={{ margin: "12px 0 4px" }}>{d.today.vegetationProxy}: <b className="num">{canalIdx.value?.toFixed(2)}</b> · {lt(idxField?.name, "en")}</p>
           )}
           {canalIdx && <p className="meta num" style={{ margin: "0 0 8px" }}>{canalIdx.resolutionM} m · {canalIdx.coveragePct}% {d.status.current.toLowerCase()} · {d.today.notDiagnosis}</p>}
-          <Link className="link td-more" href="/app/maps?mode=field">{d.today.openMaps}</Link>
+          <Link className="link td-more" href="/app/maps">{d.today.openMaps}</Link>
         </section>
       </div></div>
 

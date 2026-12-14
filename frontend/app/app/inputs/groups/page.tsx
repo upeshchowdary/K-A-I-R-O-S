@@ -11,6 +11,7 @@ import { formatShort } from "@/lib/format";
 import { Dialog } from "@/components/ui/Dialog";
 import { Notice, Status } from "@/components/ui/primitives";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function GroupsPage() {
   const { GROUPS } = useCatalog();
@@ -21,6 +22,13 @@ export default function GroupsPage() {
   const [selectedGroupId, setSelectedGroupId] = useState(GROUPS[0]!.id);
   const [qty, setQty] = useState("2");
   const selectedGroup = GROUPS.find((g) => g.id === selectedGroupId) ?? GROUPS[0]!;
+
+  usePageControl("inputs_groups", (patch) => {
+    if (typeof patch.selectedGroupId === "string" && GROUPS.some((g) => g.id === patch.selectedGroupId)) {
+      setSelectedGroupId(patch.selectedGroupId);
+    }
+    if (patch.openIntent === true && st.consent.groupBuying) setOpen(true);
+  });
 
   const handleSaveIntent = () => {
     const parsedQty = Number(qty);

@@ -11,6 +11,7 @@ import { SectionHead, Status, Notice } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { farmApi, API_BASE, type Capabilities, type HealthReady, type MemberProfile } from "@/lib/api/client";
 import { useDemo } from "@/lib/store";
+import { usePageControl } from "@/lib/assistant/store";
 
 const PILOT_MATRIX = [
   { id: "F01", label: "Living Farm Digital Twin", route: "/app/farm" },
@@ -54,6 +55,10 @@ export default function SystemPage() {
     setMember(rMe.data);
     setProbing(false);
   };
+
+  usePageControl("system", (patch) => {
+    if (patch.probe === true) void probe();
+  });
 
   useEffect(() => {
     let alive = true;

@@ -10,6 +10,7 @@ import { formatMoney, formatShort, formatNumber, DEMO_NOW, type Paise } from "@/
 import { Dialog } from "@/components/ui/Dialog";
 import { Money, Notice, Status, SectionHead, DisabledReason } from "@/components/ui/primitives";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function QuotesPage() {
   const { QUOTES, PRODUCTS, deliveredPerKg } = useCatalog();
@@ -29,6 +30,12 @@ export default function QuotesPage() {
   const [rfqWindow, setRfqWindow] = useState("Within 5 days");
   const [rfqNote, setRfqNote] = useState("");
   const [msg, setMsg] = useState("");
+
+  usePageControl("inputs_quotes", (patch) => {
+    if (typeof patch.onlyComparable === "boolean") setOnlyComparable(patch.onlyComparable);
+    if (typeof patch.needKg === "string" || typeof patch.needKg === "number") setNeedKg(String(patch.needKg));
+    if (typeof patch.selectedQuoteId === "string" && QUOTES.some((q) => q.id === patch.selectedQuoteId)) setSel(patch.selectedQuoteId);
+  });
   const isValid = (q: (typeof QUOTES)[number]) => new Date(q.validTo) > DEMO_NOW;
   const rows = QUOTES.filter((q) => q.productId === productId && (!onlyComparable || q.comparable))
     .sort((a, b) => Number(b.comparable) - Number(a.comparable) || deliveredPerKg(a) - deliveredPerKg(b));

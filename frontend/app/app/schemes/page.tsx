@@ -8,6 +8,7 @@ import { lt } from "@/lib/demo/types";
 import { formatDate } from "@/lib/format";
 import { Notice, SectionHead } from "@/components/ui/primitives";
 import { TriStatus, useFacts, useSchemeResult } from "@/components/features/schemes";
+import { usePageControl } from "@/lib/assistant/store";
 
 function Row({ id }: { id: string }) {
   const { FACT_LABELS } = useCatalog();
@@ -32,6 +33,16 @@ export default function SchemesPage() {
   const [kind, setKind] = useState("all");
   const kinds = [...new Set(SCHEMES.map((s) => lt(s.kind, "en")))];
   const rows = SCHEMES.filter((s) => kind === "all" || lt(s.kind, "en") === kind);
+
+  usePageControl("schemes", (patch) => {
+    if (typeof patch.kind === "string") {
+      if (patch.kind === "all") setKind("all");
+      else {
+        const matchK = kinds.find((k) => k.toLowerCase().includes(patch.kind!.toString().toLowerCase()));
+        if (matchK) setKind(matchK);
+      }
+    }
+  });
   return (
     <>
       <PageHeader actions={<Link className="btn btn-primary" href={`/app/schemes/${rows[0]?.id ?? SCHEMES[0]!.id}`}>{d.schemes.check}</Link>} />

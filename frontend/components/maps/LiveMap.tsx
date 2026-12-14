@@ -1,430 +1,2255 @@
 "use client";
 /**
- * Real 3D map of the live area: Sentinel-2 imagery and indices draped over Copernicus elevation,
- * OSM names, live weather, and farmer-drawn fields measured from the 10 m data. All files are same-origin.
+ * FarmMargin Live Agricultural Mapping Workspace:
+ * - Multi-style MapLibre GL JS (Standard OSM, Satellite, Hybrid, Terrain, Light, Dark)
+ * - Global Terrarium 3D DEM + hillshade with smooth 2D fallback & WebGL guard
+ * - Terra Draw + Turf.js polygon/rectangle drawing, vertex editing, undo/redo & distance measure
+ * - Authenticated PostgreSQL + PostGIS persistent saved farms/fields with tenant isolation
+ * - PlanetScope (gated), Copernicus Sentinel-2/1, Planetary Computer Landsat, CGWB Groundwater,
+ *   OpenAQ v3 + CAMS Air Quality, Open-Meteo Weather, SoilGrids 250 m & OSM district outlines
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { GeoJSONSource, Map as MLMap, Marker } from "maplibre-gl";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { GeoJSONSource, LngLatBoundsLike, Map as MLMap, Marker as MLMarker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { ChevronDown, ChevronUp, Compass, Maximize2, Minus, Plus, RotateCcw, RotateCw, Search } from "lucide-react";
-import { useI18n, fmt } from "@/lib/i18n";
-import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
-import { useLiveWeather, useReference, useSatellite, type Reference, type Satellite } from "@/lib/data/live";
-import { getLocal } from "@/lib/api/client";
-import { acres, decode, sample, zonal, type BBox, type LonLat, type Raster, type Stats } from "@/lib/geo-raster";
-import { AP_BOUNDS, DEFAULT_POINT } from "@/lib/weather";
-import { ndviColor, ndmiColor } from "@/components/data/FieldMap";
+import turfCircle from "@turf/circle";
+import {
+  TerraDraw,
+  TerraDrawLineStringMode,
+  TerraDrawPolygonMode,
+  TerraDrawRectangleMode,
+  TerraDrawSelectMode,
+} from "terra-draw";
+import { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
+import {
+  Box,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Layers,
+  LocateFixed,
+  Minus,
+  PanelRightClose,
+  PanelRightOpen,
+  PenTool,
+  Plus,
+  Redo2,
+  Ruler,
+  Save,
+  Search,
+  Square,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
+import { fmt, useI18n } from "@/lib/i18n";
+import { localJson } from "@/lib/api/client";
 import { useMotion } from "@/components/layout/Prefs";
-import { Notice, SectionHead } from "@/components/ui/primitives";
-import { TactileButton } from "@/components/ui/MotionPrimitives";
-import { hasWebGL } from "./MapCanvas";
+import { Notice } from "@/components/ui/primitives";
+import { AP_DISTRICTS, REGIONAL_LABELS, findDistrictByPoint } from "@/lib/maps/apRegistry";
+import { AP_DISTRICT_GEOJSON, LARGE_FIELD_ACRES, acresAndCents } from "@/lib/maps/agro";
+import { buildMapLibreStyle } from "@/lib/maps/basestyles";
+import { bboxWidthDeg, measureDistanceMeters, padBbox, validateFieldPolygon } from "@/lib/maps/geometry";
+import { LAYER_CATALOG } from "@/lib/maps/layerCatalog";
+import { useMapControl, type MapCommandRequest } from "@/lib/maps/mapControlStore";
+import type {
+  AirQualityStation,
+  BaseStyleId,
+  DrawToolMode,
+  GeoRing,
+  GroundwaterStation,
+  MapLayerId,
+  PlanetStatus,
+  SatelliteProviderId,
+  SatelliteSceneSummary,
+  SavedFarm,
+  SavedField,
+  SearchPlaceResult,
+  SessionAccount,
+  SoilProfile,
+} from "@/lib/maps/types";
+import { hasWebGL } from "@/lib/maps/webgl";
+import { FieldSaveDialog } from "./FieldSaveDialog";
+import { SpotCard } from "./SpotCard";
+import * as Popover from "@radix-ui/react-popover";
+import { LayerManagerPanel } from "./LayerManagerPanel";
+import { FieldManagerPanel } from "./FieldManagerPanel";
+import { EnvironmentInspectorPanel, type LandSubTab, type WeatherResponsePayload } from "./EnvironmentInspectorPanel";
 
-type Layer = "satellite" | "ndvi" | "ndmi" | "terrain";
-const LAYERS: Layer[] = ["satellite", "ndvi", "ndmi", "terrain"];
-const FIELD_KEY = "kairos-live-field";
 const subscribeNoop = () => () => {};
-const regional = (path: string) => `/regional/${path}`;
-const corners = ([w, s, e, n]: BBox): [LonLat, LonLat, LonLat, LonLat] => [[w, n], [e, n], [e, s], [w, s]];
+const DEFAULT_CENTER: [number, number] = [80.62, 16.46];
 
-async function pixels(path: string, signal: AbortSignal) {
-  const bitmap = await createImageBitmap(await (await getLocal(path, signal)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width; canvas.height = bitmap.height;
-  const g = canvas.getContext("2d", { willReadFrequently: true })!;
-  g.drawImage(bitmap, 0, 0);
-  return g.getImageData(0, 0, canvas.width, canvas.height);
+type InspectorTab = "fields" | "layers" | "weather" | "land";
+
+interface RefPlaceLabel {
+  name: string;
+  rank: number;
+  coordinates: [number, number];
 }
 
-/** Index data -> colour overlay; cloud and no-data pixels are hatched grey, never a value. */
-function colourise(raster: Raster, index: "ndvi" | "ndmi"): Promise<string> {
-  const channel = index === "ndvi" ? 0 : 1;
-  const lut = Array.from({ length: 256 }, (_, b) => {
-    const hex = (index === "ndvi" ? ndviColor : ndmiColor)(decode(b));
-    return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  });
-  const out = new ImageData(raster.width, raster.height);
-  for (let i = 0, p = 0; i < out.data.length; i += 4, p++) {
-    const stripe = ((p % raster.width) + Math.floor(p / raster.width)) % 12 < 3;
-    const rgb = raster.data[i + 2]! < 128 ? (stripe ? [142, 154, 145] : [225, 228, 224]) : lut[raster.data[i + channel]!]!;
-    out.data[i] = rgb[0]!; out.data[i + 1] = rgb[1]!; out.data[i + 2] = rgb[2]!; out.data[i + 3] = 255;
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = raster.width; canvas.height = raster.height;
-  canvas.getContext("2d")!.putImageData(out, 0, 0);
-  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(URL.createObjectURL(b)) : fail(new Error("canvas"))), "image/png"));
-}
+const SAT_LAYER_TO_INDEX: Partial<Record<MapLayerId, string>> = {
+  sat_true_colour: "true_colour",
+  sat_false_colour: "false_colour",
+  sat_ndvi: "ndvi",
+  sat_evi: "evi",
+  sat_ndmi: "ndmi",
+  sat_ndre: "ndre",
+  sat_savi: "savi",
+  sat_cloud: "cloud",
+  sat_radar: "radar",
+};
 
-/** Ground height at a point, read from the same terrarium tiles the 3D surface uses. */
-async function elevation([lon, lat]: LonLat, zoom: number, signal: AbortSignal): Promise<number> {
-  const scale = 2 ** zoom;
-  const x = ((lon + 180) / 360) * scale;
-  const y = ((1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2) * scale;
-  const tile = await pixels(regional(`dem/${zoom}/${Math.floor(x)}/${Math.floor(y)}.png`), signal);
-  const i = (Math.floor((y % 1) * 256) * 256 + Math.floor((x % 1) * 256)) * 4;
-  return tile.data[i]! * 256 + tile.data[i + 1]! + tile.data[i + 2]! / 256 - 32768;
-}
-
-type GeoData = Extract<Parameters<GeoJSONSource["setData"]>[0], { type: string }>;
-function fieldData(ring: LonLat[]): GeoData {
-  const features: Extract<GeoData, { type: "FeatureCollection" }>["features"] = ring.map((p) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }));
-  if (ring.length >= 2) features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: ring.length >= 3 ? [...ring, ring[0]!] : ring } });
-  if (ring.length >= 3) features.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [[...ring, ring[0]!]] } });
-  return { type: "FeatureCollection", features };
-}
-
-function savedField(): LonLat[] {
+function getDrawCoordinates(draw: TerraDraw): { polygons: GeoRing[]; lines: [number, number][][] } {
+  const polygons: GeoRing[] = [];
+  const lines: [number, number][][] = [];
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(FIELD_KEY) ?? "[]");
-    return Array.isArray(v) && v.every((p) => Array.isArray(p) && typeof p[0] === "number" && typeof p[1] === "number") ? (v as LonLat[]) : [];
-  } catch { return []; }
-}
-
-export function LiveMap({ modeSwitch }: { modeSwitch: React.ReactNode }) {
-  const { d } = useI18n();
-  const t = d.maps.live;
-  const satellite = useSatellite();
-  return (
-    <div className="wrap maps-wrap">
-      {satellite.data ? (
-        <Explorer sat={satellite.data} modeSwitch={modeSwitch} />
-      ) : (
-        <>
-          <div className="map-toolbar">{modeSwitch}</div>
-          {satellite.status === "loading" ? <p role="status" className="meta">{d.common.loading}</p> : <Notice tone="warn" title={t.missing} />}
-        </>
-      )}
-    </div>
-  );
-}
-
-function Explorer({ sat, modeSwitch }: { sat: Satellite; modeSwitch: React.ReactNode }) {
-  const { d } = useI18n();
-  const t = d.maps.live;
-  const router = useRouter();
-  const pathname = usePathname();
-  const sp = useSearchParams();
-  const motion = useMotion();
-  const webgl = useSyncExternalStore(subscribeNoop, () => sp.get("nowebgl") !== "1" && hasWebGL(), () => true);
-  const layer = LAYERS.find((l) => l === sp.get("layer")) ?? "satellite";
-  const scene = sat.scenes.find((s) => s.date === sp.get("date")) ?? sat.scenes[0]!;
-  const threeD = sp.get("view") !== "2d";
-  const setState = (patch: Record<string, string>) => {
-    const p = new URLSearchParams(sp.toString());
-    for (const [k, v] of Object.entries(patch)) p.set(k, v);
-    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
-  };
-
-  const reference = useReference().data;
-  const [ring, setRing] = useState<LonLat[]>(savedField);
-  const [drawing, setDrawing] = useState(false);
-  const [point, setPoint] = useState<LonLat | null>(null);
-  const [height, setHeight] = useState<number | null>(null);
-  const [exaggeration, setExaggeration] = useState(2);
-  const [rasters, setRasters] = useState<Record<string, Raster>>({});
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [q, setQ] = useState("");
-  const el = useRef<HTMLDivElement>(null);
-  const map = useRef<MLMap | null>(null);
-  const click = useRef<(p: LonLat) => void>(() => {});
-  const duration = motion === "full" ? 500 : 0;
-  const weatherAt = point && point[1] >= AP_BOUNDS.minLat && point[0] <= AP_BOUNDS.maxLon ? point : ([DEFAULT_POINT.lon, DEFAULT_POINT.lat] as LonLat);
-  const weather = useLiveWeather(Math.round(weatherAt[1] * 1000) / 1000, Math.round(weatherAt[0] * 1000) / 1000);
-
-  useEffect(() => { click.current = (p) => { if (drawing) setRing((r) => [...r, p]); else { setHeight(null); setPoint(p); } }; }, [drawing]);
-  useEffect(() => { localStorage.setItem(FIELD_KEY, JSON.stringify(ring)); }, [ring]);
-
-  // index data is large: load only what is on screen (all passes only for a finished field)
-  const requested = useRef(new Set<string>());
-  const needsAll = ring.length >= 3 && !drawing;
-  const needsCurrent = layer === "ndvi" || layer === "ndmi" || point !== null;
-  useEffect(() => {
-    for (const s of sat.scenes) {
-      const key = `${sat.fetchedAt}/${s.date}`;
-      if (!(needsAll || (needsCurrent && s.date === scene.date)) || requested.current.has(key)) continue;
-      requested.current.add(key);
-      pixels(regional(s.data), new AbortController().signal)
-        .then((img) => setRasters((r) => ({ ...r, [s.date]: { data: img.data, width: img.width, height: img.height, bbox: sat.bbox } })))
-        .catch(() => requested.current.delete(key));
+    for (const f of draw.getSnapshot()) {
+      if (f.geometry.type === "Polygon") {
+        const ring = f.geometry.coordinates[0] as [number, number][] | undefined;
+        if (ring && ring.length >= 3) polygons.push(ring);
+      } else if (f.geometry.type === "LineString") {
+        const coords = f.geometry.coordinates as [number, number][];
+        if (coords.length >= 2) lines.push(coords);
+      }
     }
-  }, [sat, scene.date, needsAll, needsCurrent]);
+  } catch {
+    // Snapshot may be unavailable while adapter resets.
+  }
+  return { polygons, lines };
+}
+
+export function LiveMap() {
+  const { d } = useI18n();
+  const motion = useMotion();
+  const ui = useI18n().d.mapUi;
+  const webgl = useSyncExternalStore(
+    subscribeNoop,
+    () => (typeof window !== "undefined" ? !window.location.search.includes("nowebgl=1") && hasWebGL() : true),
+    () => true
+  );
+
+  // Store hooks for AI assistant bidirectional bridge
+  const pendingCommands = useMapControl((s) => s.pendingCommands);
+  const shiftCommand = useMapControl((s) => s.shiftCommand);
+  const setTelemetry = useMapControl((s) => s.setTelemetry);
+
+  // Refs for MapLibre & Terra Draw
+  const frameRef = useRef<HTMLDivElement>(null);
+  const mapElRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MLMap | null>(null);
+  const mlModuleRef = useRef<typeof import("maplibre-gl") | null>(null);
+  const labelMarkersRef = useRef<MLMarker[]>([]);
+  const drawRef = useRef<TerraDraw | null>(null);
+  const mapReadyRef = useRef(false);
+  const moveDebounceRef = useRef<number | null>(null);
+
+  // Map view state & floating chrome
+  const [baseStyle, setBaseStyle] = useState<BaseStyleId>("hybrid");
+  const [threeD, setThreeD] = useState(false);
+  const exaggeration = 1.8;
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [districtsOpen, setDistrictsOpen] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
+  const [tileWarning, setTileWarning] = useState<string | null>(null);
+  const [centerLonLat, setCenterLonLat] = useState<[number, number]>(DEFAULT_CENTER);
+  const [spot, setSpot] = useState<[number, number]>(DEFAULT_CENTER);
+  const spotSeqRef = useRef(0);
+  const [overlayFailed, setOverlayFailed] = useState("");
+  const [tilted, setTilted] = useState(false);
+  const [styleRev, setStyleRev] = useState(0);
+  const focusFieldRef = useRef<(f: SavedField) => void>(() => {});
+  const statsSeqRef = useRef(0);
+  const [zoomLevel, setZoomLevel] = useState(11);
+  const [pointElevation, setPointElevation] = useState<number | null>(null);
+  const [refPlaces, setRefPlaces] = useState<RefPlaceLabel[]>([]);
+  const [refWaterGeo, setRefWaterGeo] = useState<unknown>(null);
+
+  // Layers & Satellites
+  const [activeLayers, setActiveLayers] = useState<MapLayerId[]>(["admin_boundaries", "my_fields"]);
+  const [opacities, setOpacities] = useState<Partial<Record<MapLayerId, number>>>({});
+  const [satProvider, setSatProvider] = useState<SatelliteProviderId>("auto");
+  const [scenes, setScenes] = useState<SatelliteSceneSummary[]>([]);
+  const [, setSatActiveProvider] = useState("Copernicus Sentinel-2 L2A");
+  const [satFallbackReason, setSatFallbackReason] = useState<string | undefined>(undefined);
+  const [selectedDate, setSelectedDate] = useState("");
+  const [compareDate, setCompareDate] = useState("");
+  const [compareEnabled, setCompareEnabled] = useState(false);
+  const [satOverlayBbox, setSatOverlayBbox] = useState<[number, number, number, number] | null>(null);
+  const [planetStatus, setPlanetStatus] = useState<PlanetStatus | null>(null);
+
+  // Search & Boundaries
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchPlaceResult[]>([]);
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchHighlight, setSearchHighlight] = useState<SearchPlaceResult | null>(null);
+  const [waterVectors, setWaterVectors] = useState<unknown>(null);
+  const [farmlandVectors, setFarmlandVectors] = useState<unknown>(null);
+  const [vectorMessage, setVectorMessage] = useState<string | null>(null);
+
+  // Geolocation
+  const [gpsStatus, setGpsStatus] = useState<"idle" | "locating" | "ready" | "error">("idle");
+  const [gpsError, setGpsError] = useState<string | null>(null);
+  const [gpsPoint, setGpsPoint] = useState<{ lon: number; lat: number; accuracyM: number } | null>(null);
+
+  // Auth & Persistent PostGIS Farms/Fields
+  const [account, setAccount] = useState<SessionAccount | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [farms, setFarms] = useState<SavedFarm[]>([]);
+  const [fields, setFields] = useState<SavedField[]>([]);
+  const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
+  const [fieldStats, setFieldStats] = useState<{
+    source: string;
+    resolutionM: number;
+    points: { date: string; ndviMean: number | null; ndmiMean: number | null; eviMean: number | null; ndreMean: number | null; validPct: number; status: string }[];
+    error?: string;
+  } | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+
+  // Drawing & Field Save Modal
+  const [drawMode, setDrawMode] = useState<DrawToolMode>("idle");
+  const [activeRing, setActiveRing] = useState<GeoRing>([]);
+  const [measurePts, setMeasurePts] = useState<[number, number][]>([]);
+  const [undoStack, setUndoStack] = useState<GeoRing[]>([]);
+  const [redoStack, setRedoStack] = useState<GeoRing[]>([]);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [editingField, setEditingField] = useState<SavedField | null>(null);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Environmental Data Panels
+  const [activeTab, setActiveTab] = useState<InspectorTab>("weather");
+  const [landSubTab, setLandSubTab] = useState<LandSubTab>("soil");
+  const [weatherData, setWeatherData] = useState<WeatherResponsePayload | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [groundwaterData, setGroundwaterData] = useState<{
+    stations: GroundwaterStation[];
+    state: string;
+    district: string;
+    source: string;
+    disclaimer: string;
+  } | null>(null);
+  const [selectedGwCode, setSelectedGwCode] = useState<string | null>(null);
+  const [gwLoading, setGwLoading] = useState(false);
+  const [airQualityData, setAirQualityData] = useState<{
+    stations: AirQualityStation[];
+    openAqConfigured: boolean;
+    openAqError?: string;
+    regionalModel: {
+      source: string;
+      spatialCoverage: string;
+      time: string;
+      pm25: number | null;
+      pm10: number | null;
+      co: number | null;
+      no2: number | null;
+      so2: number | null;
+      o3: number | null;
+      europeanAqi: number | null;
+    } | null;
+  } | null>(null);
+  const [selectedAqId, setSelectedAqId] = useState<number | null>(null);
+  const [aqLoading, setAqLoading] = useState(false);
+  const [soilData, setSoilData] = useState<SoilProfile | null>(null);
+  const [soilLoading, setSoilLoading] = useState(false);
+
+  const duration = motion === "full" ? 450 : 0;
+  const activeValidation = useMemo(() => validateFieldPolygon(activeRing), [activeRing]);
+  const selectedField = useMemo(() => fields.find((f) => f.id === selectedFieldId) ?? null, [fields, selectedFieldId]);
+  const activeSatLayer = useMemo(() => activeLayers.find((l) => l in SAT_LAYER_TO_INDEX) ?? null, [activeLayers]);
+
+  // Keep telemetry synced for Ask KAIROS
+  useEffect(() => {
+    setTelemetry({
+      center: centerLonLat,
+      zoom: zoomLevel,
+      baseStyle,
+      activeLayers,
+      layerOpacities: opacities,
+      satelliteProvider: satProvider,
+      activeScene: scenes.find((s) => s.date === selectedDate) ?? scenes[0] ?? null,
+      selectedField,
+      nearestGroundwater: groundwaterData?.stations[0] ?? null,
+      nearestAirQuality: airQualityData?.stations[0] ?? null,
+      soil: soilData,
+      planetStatus,
+    });
+  }, [
+    centerLonLat,
+    zoomLevel,
+    baseStyle,
+    activeLayers,
+    opacities,
+    satProvider,
+    scenes,
+    selectedDate,
+    selectedField,
+    groundwaterData,
+    airQualityData,
+    soilData,
+    planetStatus,
+    setTelemetry,
+  ]);
+
+  // Load initial auth session, fields, Planet status, and India District boundaries
+  const refreshSessionAndFields = useCallback(async () => {
+    const sessRes = await localJson<{ authenticated: boolean; account: SessionAccount | null }>("/api/auth/session");
+    const acc = sessRes.data?.account ?? null;
+    setAccount(acc);
+    if (acc) {
+      const fRes = await localJson<{ farms: SavedFarm[]; fields: SavedField[] }>("/api/farms/fields");
+      if (fRes.ok && fRes.data) {
+        setFarms(fRes.data.farms);
+        setFields(fRes.data.fields);
+        return fRes.data.fields;
+      }
+    } else {
+      setFarms([]);
+      setFields([]);
+    }
+    return [] as SavedField[];
+  }, []);
+
+  const refreshPlanet = useCallback(async () => {
+    const res = await localJson<PlanetStatus>("/api/maps/planet/status");
+    if (res.ok && res.data) setPlanetStatus(res.data);
+  }, []);
 
   useEffect(() => {
-    if (!point) return;
-    const controller = new AbortController();
-    elevation(point, sat.demZoom[1], controller.signal).then((h) => { if (!controller.signal.aborted) setHeight(h); }).catch(() => {});
-    return () => controller.abort();
-  }, [point, sat]);
+    const t = window.setTimeout(() => {
+      void refreshSessionAndFields();
+      void refreshPlanet();
+      void localJson<{ features?: { properties?: { kind?: string; name?: string; rank?: number }; geometry?: { type?: string; coordinates?: unknown } }[] }>("/regional/reference.json")
+        .then((res) => {
+          const fc = res.ok ? res.data : null;
+          if (!fc?.features) return;
+          const places: RefPlaceLabel[] = [];
+          const waters: unknown[] = [];
+          for (const feat of fc.features) {
+            const k = feat.properties?.kind;
+            const nm = String(feat.properties?.name ?? "").trim();
+            if (k === "place" && nm && feat.geometry?.type === "Point" && Array.isArray(feat.geometry.coordinates)) {
+              const coords = feat.geometry.coordinates as [number, number];
+              places.push({ name: nm, rank: Number(feat.properties?.rank ?? 3), coordinates: coords });
+            } else if (k === "water" && feat.geometry) {
+              waters.push(feat);
+            }
+          }
+          places.sort((a, b) => a.rank - b.rank);
+          setRefPlaces(places);
+          if (waters.length > 0) setRefWaterGeo({ type: "FeatureCollection", features: waters });
+        });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [refreshSessionAndFields, refreshPlanet]);
 
-  // map: created once
+  // Fetch weather + soil + groundwater + air quality around active focus coordinate
+  const refreshEnvironmentForPoint = useCallback(
+    async (lon: number, lat: number, state?: string, district?: string) => {
+      const seq = ++spotSeqRef.current;
+      const current = () => seq === spotSeqRef.current;
+      setSpot([lon, lat]);
+      setPointElevation(mapRef.current?.queryTerrainElevation([lon, lat]) ?? null);
+      const matchedDist = findDistrictByPoint(lon, lat);
+      const effState = state ?? (matchedDist ? "Andhra Pradesh" : undefined);
+      const effDistrict = district ?? matchedDist?.name;
+      setWeatherLoading(true);
+      localJson<WeatherResponsePayload>(`/api/maps/weather?lon=${lon}&lat=${lat}`)
+        .then((r) => {
+          if (current()) setWeatherData(r.ok ? r.data : null);
+        })
+        .finally(() => current() && setWeatherLoading(false));
+
+      setSoilLoading(true);
+      localJson<SoilProfile>(`/api/maps/soil?lon=${lon}&lat=${lat}`)
+        .then((r) => {
+          if (current()) setSoilData(r.ok ? r.data : null);
+        })
+        .finally(() => current() && setSoilLoading(false));
+
+      setAqLoading(true);
+      localJson<{
+        stations: AirQualityStation[];
+        openAqConfigured: boolean;
+        openAqError?: string;
+        regionalModel: NonNullable<typeof airQualityData>["regionalModel"];
+      }>(`/api/maps/air-quality?lon=${lon}&lat=${lat}`)
+        .then((r) => {
+          if (current()) setAirQualityData(r.ok ? r.data : null);
+        })
+        .finally(() => current() && setAqLoading(false));
+
+      setGwLoading(true);
+      const gwUrl = new URL("/api/maps/groundwater", window.location.origin);
+      gwUrl.searchParams.set("lon", String(lon));
+      gwUrl.searchParams.set("lat", String(lat));
+      if (effState) gwUrl.searchParams.set("state", effState);
+      if (effDistrict) gwUrl.searchParams.set("district", effDistrict);
+      localJson<NonNullable<typeof groundwaterData>>(gwUrl.pathname + gwUrl.search)
+        .then((r) => {
+          if (current()) setGroundwaterData(r.ok ? r.data : null);
+        })
+        .finally(() => current() && setGwLoading(false));
+    },
+    []
+  );
+
+  // Query satellite scene catalog for field or current bounded viewport
+  const refreshSatelliteCatalog = useCallback(
+    async (bbox: [number, number, number, number], prov: SatelliteProviderId) => {
+      const span = bboxWidthDeg(bbox);
+      const capped: [number, number, number, number] =
+        span > 0.25
+          ? [
+              (bbox[0] + bbox[2]) / 2 - 0.06,
+              (bbox[1] + bbox[3]) / 2 - 0.06,
+              (bbox[0] + bbox[2]) / 2 + 0.06,
+              (bbox[1] + bbox[3]) / 2 + 0.06,
+            ]
+          : bbox;
+      setSatOverlayBbox(capped);
+      const res = await localJson<{
+        scenes: SatelliteSceneSummary[];
+        activeProvider: string;
+        fallbackReason?: string;
+      }>(`/api/maps/satellite/search?bbox=${capped.join(",")}&provider=${prov}`);
+      if (res.ok && res.data) {
+        setScenes(res.data.scenes);
+        setSatActiveProvider(res.data.activeProvider);
+        setSatFallbackReason(res.data.fallbackReason);
+        if (res.data.scenes.length > 0) {
+          setSelectedDate((cur) => (res.data!.scenes.some((s) => s.date === cur) ? cur : res.data!.scenes[0]!.date));
+          setCompareDate((cur) =>
+            res.data!.scenes.some((s) => s.date === cur)
+              ? cur
+              : res.data!.scenes[Math.min(1, res.data!.scenes.length - 1)]!.date
+          );
+        }
+      }
+    },
+    []
+  );
+
+  // Initial environmental & satellite load
   useEffect(() => {
-    if (!webgl) return;
+    const t = window.setTimeout(() => {
+      void refreshEnvironmentForPoint(DEFAULT_CENTER[0], DEFAULT_CENTER[1], "Andhra Pradesh", "Guntur");
+      void refreshSatelliteCatalog([80.54, 16.42, 80.70, 16.55], satProvider);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [refreshEnvironmentForPoint, refreshSatelliteCatalog, satProvider]);
+
+  // Synchronize custom GeoJSON/Image layers onto MapLibre safely after load or setStyle()
+  const syncMapSourcesAndLayers = useCallback(
+    (m: MLMap) => {
+      if (!m.isStyleLoaded()) return;
+
+      const setOrAddGeoJson = (id: string, data: unknown) => {
+        const src = m.getSource(id) as GeoJSONSource | undefined;
+        if (src) src.setData(data as never);
+        else m.addSource(id, { type: "geojson", data: data as never, ...(id === "admin-districts" ? { attribution: ui.attribution } : {}) });
+      };
+
+      const emptyFc = { type: "FeatureCollection", features: [] };
+      const darkBase = baseStyle === "satellite" || baseStyle === "hybrid" || baseStyle === "dark";
+
+      // 1. Agricultural Landuse (Overpass)
+      setOrAddGeoJson(
+        "osm-farmland",
+        activeLayers.includes("agricultural_land") && farmlandVectors ? farmlandVectors : emptyFc
+      );
+      if (!m.getLayer("osm-farmland-fill")) {
+        m.addLayer({
+          id: "osm-farmland-fill",
+          type: "fill",
+          source: "osm-farmland",
+          paint: { "fill-color": "#65a30d", "fill-opacity": opacities.agricultural_land ?? 0.32 },
+        });
+      } else {
+        m.setPaintProperty("osm-farmland-fill", "fill-opacity", opacities.agricultural_land ?? 0.32);
+      }
+
+      // 2. Rivers, Canals & Water Bodies (Overpass + Vijayawada-Guntur reference waterways)
+      const combinedWater =
+        activeLayers.includes("irrigation_canals")
+          ? {
+              type: "FeatureCollection",
+              features: [
+                ...(((refWaterGeo as { features?: unknown[] } | null)?.features) ?? []),
+                ...(((waterVectors as { features?: unknown[] } | null)?.features) ?? []),
+              ],
+            }
+          : emptyFc;
+      setOrAddGeoJson("osm-water", combinedWater);
+      if (!m.getLayer("osm-water-fill")) {
+        m.addLayer({
+          id: "osm-water-fill",
+          type: "fill",
+          source: "osm-water",
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": "#38bdf8", "fill-opacity": (opacities.irrigation_canals ?? 0.85) * 0.4 },
+        });
+      }
+      if (!m.getLayer("osm-water-line")) {
+        m.addLayer({
+          id: "osm-water-line",
+          type: "line",
+          source: "osm-water",
+          paint: { "line-color": darkBase ? "#38bdf8" : "#0284c7", "line-width": 2.2, "line-opacity": opacities.irrigation_canals ?? 0.85 },
+        });
+      } else {
+        m.setPaintProperty("osm-water-line", "line-color", darkBase ? "#38bdf8" : "#0284c7");
+        m.setPaintProperty("osm-water-line", "line-opacity", opacities.irrigation_canals ?? 0.85);
+      }
+
+      // 3. Admin Districts (high-contrast crisp borders above raster imagery)
+      setOrAddGeoJson(
+        "admin-districts",
+        activeLayers.includes("admin_boundaries") ? AP_DISTRICT_GEOJSON : emptyFc
+      );
+      const borderCol = darkBase ? "#a7f3d0" : "#1b4332";
+      if (!m.getLayer("admin-districts-fill")) {
+        m.addLayer({
+          id: "admin-districts-fill",
+          type: "fill",
+          source: "admin-districts",
+          paint: { "fill-color": borderCol, "fill-opacity": 0.02 },
+        });
+      }
+      if (!m.getLayer("admin-districts-line")) {
+        m.addLayer({
+          id: "admin-districts-line",
+          type: "line",
+          source: "admin-districts",
+          paint: {
+            "line-color": borderCol,
+            "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.9, 10, 1.6, 13, 2.2],
+            "line-opacity": opacities.admin_boundaries ?? 0.72,
+          },
+        });
+      } else {
+        m.setPaintProperty("admin-districts-line", "line-color", borderCol);
+        m.setPaintProperty("admin-districts-line", "line-opacity", opacities.admin_boundaries ?? 0.72);
+      }
+
+      // 4. Search Selected Boundary
+      const searchFc = searchHighlight?.geojson
+        ? { type: "FeatureCollection", features: [{ type: "Feature", properties: { name: searchHighlight.label }, geometry: searchHighlight.geojson }] }
+        : emptyFc;
+      setOrAddGeoJson("search-boundary", searchFc);
+      if (!m.getLayer("search-boundary-fill")) {
+        m.addLayer({
+          id: "search-boundary-fill",
+          type: "fill",
+          source: "search-boundary",
+          paint: { "fill-color": "#0b4f2f", "fill-opacity": 0.08 },
+        });
+        m.addLayer({
+          id: "search-boundary-line",
+          type: "line",
+          source: "search-boundary",
+          paint: { "line-color": darkBase ? "#fde047" : "#0b4f2f", "line-width": 2.6, "line-dasharray": [3, 2] },
+        });
+      } else {
+        m.setPaintProperty("search-boundary-line", "line-color", darkBase ? "#fde047" : "#0b4f2f");
+      }
+
+      // 5. Saved User Fields (PostGIS)
+      const fieldFc = activeLayers.includes("my_fields")
+        ? {
+            type: "FeatureCollection",
+            features: fields.map((f) => ({
+              type: "Feature",
+              id: f.id,
+              properties: { id: f.id, name: f.name, selected: f.id === selectedFieldId ? 1 : 0 },
+              geometry: { type: "Polygon", coordinates: [f.ring] },
+            })),
+          }
+        : emptyFc;
+      setOrAddGeoJson("saved-fields", fieldFc);
+      if (!m.getLayer("saved-fields-fill")) {
+        m.addLayer({
+          id: "saved-fields-fill",
+          type: "fill",
+          source: "saved-fields",
+          paint: {
+            "fill-color": ["case", ["==", ["get", "selected"], 1], "#f59e0b", "#15803d"],
+            "fill-opacity": 0.28,
+          },
+        });
+        m.addLayer({
+          id: "saved-fields-line",
+          type: "line",
+          source: "saved-fields",
+          paint: {
+            "line-color": ["case", ["==", ["get", "selected"], 1], "#d97706", "#fef08a"],
+            "line-width": ["case", ["==", ["get", "selected"], 1], 3.5, 2.2],
+          },
+        });
+      }
+
+      // 6. Groundwater Stations (CGWB)
+      const gwFc =
+        activeLayers.includes("groundwater") && groundwaterData
+          ? {
+              type: "FeatureCollection",
+              features: groundwaterData.stations.map((s) => ({
+                type: "Feature",
+                properties: {
+                  stationCode: s.stationCode,
+                  name: s.stationName,
+                  depthM: s.latestDepthM ?? -1,
+                },
+                geometry: { type: "Point", coordinates: [s.lon, s.lat] },
+              })),
+            }
+          : emptyFc;
+      setOrAddGeoJson("gw-stations", gwFc);
+      if (!m.getLayer("gw-circles")) {
+        m.addLayer({
+          id: "gw-circles",
+          type: "circle",
+          source: "gw-stations",
+          paint: {
+            "circle-radius": 8,
+            "circle-color": [
+              "case",
+              ["<", ["get", "depthM"], 5],
+              "#0284c7",
+              ["<", ["get", "depthM"], 15],
+              "#2563eb",
+              "#7c3aed",
+            ],
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 2,
+          },
+        });
+      }
+
+      // 7. Air Quality Stations (OpenAQ)
+      const aqFc =
+        activeLayers.includes("air_quality") && airQualityData
+          ? {
+              type: "FeatureCollection",
+              features: airQualityData.stations.map((s) => ({
+                type: "Feature",
+                properties: { id: s.id, name: s.name, naqi: s.naqi ?? -1 },
+                geometry: { type: "Point", coordinates: [s.lon, s.lat] },
+              })),
+            }
+          : emptyFc;
+      setOrAddGeoJson("aq-stations", aqFc);
+      if (!m.getLayer("aq-circles")) {
+        m.addLayer({
+          id: "aq-circles",
+          type: "circle",
+          source: "aq-stations",
+          paint: {
+            "circle-radius": 8,
+            "circle-color": [
+              "case",
+              ["<", ["get", "naqi"], 0],
+              "#64748b",
+              ["<=", ["get", "naqi"], 50],
+              "#16a34a",
+              ["<=", ["get", "naqi"], 100],
+              "#84cc16",
+              ["<=", ["get", "naqi"], 200],
+              "#eab308",
+              "#f97316",
+            ],
+            "circle-stroke-color": "#14251b",
+            "circle-stroke-width": 2,
+          },
+        });
+      }
+
+      // 8. GPS Current Location Marker + Accuracy Radius
+      const gpsFc = gpsPoint
+        ? {
+            type: "FeatureCollection",
+            features: [
+              turfCircle([gpsPoint.lon, gpsPoint.lat], Math.max(0.02, gpsPoint.accuracyM / 1000), { units: "kilometers" }),
+              {
+                type: "Feature",
+                properties: { kind: "gps" },
+                geometry: { type: "Point", coordinates: [gpsPoint.lon, gpsPoint.lat] },
+              },
+            ],
+          }
+        : emptyFc;
+      setOrAddGeoJson("gps-location", gpsFc);
+      if (!m.getLayer("gps-accuracy-fill")) {
+        m.addLayer({
+          id: "gps-accuracy-fill",
+          type: "fill",
+          source: "gps-location",
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": "#2563eb", "fill-opacity": 0.16 },
+        });
+        m.addLayer({
+          id: "gps-point",
+          type: "circle",
+          source: "gps-location",
+          filter: ["==", ["geometry-type"], "Point"],
+          paint: { "circle-radius": 7, "circle-color": "#2563eb", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 },
+        });
+      }
+
+      // 9. Active Satellite Index Raster Overlay
+      const satIndex = activeSatLayer ? SAT_LAYER_TO_INDEX[activeSatLayer] : undefined;
+      if (m.getLayer("sat-overlay-layer")) m.removeLayer("sat-overlay-layer");
+      if (m.getSource("sat-overlay")) m.removeSource("sat-overlay");
+
+      if (satIndex && satOverlayBbox && selectedDate) {
+        const [w, s, e, n] = satOverlayBbox;
+        const opacity = opacities[activeSatLayer!] ?? 0.88;
+        const url = `/api/maps/satellite/render?bbox=${w},${s},${e},${n}&date=${selectedDate}&index=${satIndex}`;
+        m.addSource("sat-overlay", {
+          type: "image",
+          url,
+          coordinates: [
+            [w, n],
+            [e, n],
+            [e, s],
+            [w, s],
+          ],
+        });
+        const beforeId = m.getLayer("osm-farmland-fill")
+          ? "osm-farmland-fill"
+          : m.getLayer("osm-water-fill")
+            ? "osm-water-fill"
+            : m.getLayer("admin-districts-fill")
+              ? "admin-districts-fill"
+              : m.getLayer("saved-fields-fill")
+                ? "saved-fields-fill"
+                : undefined;
+        m.addLayer(
+          {
+            id: "sat-overlay-layer",
+            type: "raster",
+            source: "sat-overlay",
+            paint: { "raster-opacity": opacity, "raster-fade-duration": 0, "raster-resampling": "nearest" },
+          },
+          beforeId
+        );
+      }
+
+      // 10. 3D Terrain
+      try {
+        m.setTerrain(threeD ? { source: "dem", exaggeration } : null);
+      } catch {
+        // Fallback gracefully if terrain tiles aren't supported.
+      }
+    },
+    [
+      activeLayers,
+      baseStyle,
+      opacities,
+      searchHighlight,
+      farmlandVectors,
+      refWaterGeo,
+      waterVectors,
+      fields,
+      selectedFieldId,
+      groundwaterData,
+      airQualityData,
+      gpsPoint,
+      activeSatLayer,
+      satOverlayBbox,
+      selectedDate,
+      threeD,
+      exaggeration,
+      ui.attribution,
+    ]
+  );
+
+  // Initialize MapLibre + Terra Draw
+  useEffect(() => {
+    if (!webgl || !mapElRef.current) return;
     let cancelled = false;
     let m: MLMap | null = null;
+    let ro: ResizeObserver | null = null;
+
     (async () => {
       try {
         const ml = await import("maplibre-gl");
-        if (cancelled || !el.current) return;
+        if (cancelled || !mapElRef.current) return;
+        mlModuleRef.current = ml;
         ml.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
-        const [w, s, e, n] = sat.bbox;
-        const dem = { type: "raster-dem" as const, tiles: [`${window.location.origin}/regional/dem/{z}/{x}/{y}.png`], tileSize: 256, encoding: "terrarium" as const, minzoom: sat.demZoom[0], maxzoom: sat.demZoom[1], bounds: sat.bbox };
+
         m = new ml.Map({
-          container: el.current,
-          style: {
-            version: 8,
-            sources: { dem, shade: dem },
-            layers: [
-              { id: "bg", type: "background", paint: { "background-color": "#DDE3D7" } },
-              { id: "shade", type: "hillshade", source: "shade", paint: { "hillshade-exaggeration": 0.35 } },
-            ],
-          },
-          center: [80.6, 16.49], zoom: 12.1, pitch: 60, maxBounds: [[w - 0.08, s - 0.08], [e + 0.08, n + 0.08]],
-          minZoom: 10, maxZoom: 16.5, maxPitch: 75, attributionControl: false, cooperativeGestures: true,
+          cooperativeGestures: window.matchMedia("(pointer: coarse)").matches,
+          container: mapElRef.current,
+          style: buildMapLibreStyle("hybrid", true),
+          center: DEFAULT_CENTER,
+          zoom: 11,
+          pitch: 0,
+          maxPitch: 75,
+          minZoom: 2,
+          maxZoom: 19,
+          attributionControl: false,
         });
-        map.current = m;
-        m.getCanvas().setAttribute("aria-label", t.label);
-        m.on("webglcontextlost", () => setFailed(true));
+        mapRef.current = m;
+        m.getCanvas().setAttribute("aria-label", "FarmMargin interactive agricultural map");
+        m.addControl(new ml.AttributionControl({ compact: true, customAttribution: "© Esri, Maxar, Earthstar Geographics · © OpenStreetMap contributors · Copernicus Sentinel" }), "bottom-right");
+        m.addControl(new ml.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
+
+        m.on("webglcontextlost", () => setMapFailed(true));
+        m.on("error", (ev) => {
+          if ((ev as unknown as { sourceId?: string }).sourceId === "sat-overlay" || String(ev.error?.message ?? "").includes("/satellite/render")) {
+            const url = (ev.error as unknown as { url?: string })?.url ?? "";
+            setOverlayFailed(new URL(url, window.location.origin).searchParams.get("date") ?? "any");
+          }
+          const msg = String(ev.error?.message ?? "");
+          if (msg.toLowerCase().includes("webgl")) {
+            setMapFailed(true);
+          } else if (msg && !msg.includes("AbortError")) {
+            setTileWarning("Some external tiles failed to load; core vectors and data panels remain active.");
+          }
+        });
+
+        m.on("moveend", () => {
+          if (!m) return;
+          const c = m.getCenter();
+          setCenterLonLat([Number(c.lng.toFixed(5)), Number(c.lat.toFixed(5))]);
+          setZoomLevel(Math.round(m.getZoom() * 10) / 10);
+          setTilted(m.getPitch() > 1 || Math.abs(m.getBearing()) > 1);
+          if (moveDebounceRef.current) window.clearTimeout(moveDebounceRef.current);
+          moveDebounceRef.current = window.setTimeout(() => {
+            if (!m) return;
+            const b = m.getBounds();
+            const box: [number, number, number, number] = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+            if (activeLayers.includes("agricultural_land")) {
+              void localJson<{ features?: unknown[]; unavailableReason?: string }>(
+                `/api/maps/boundaries?kind=farmland&bbox=${box.join(",")}`
+              ).then((r) => {
+                if (r.ok && r.data) {
+                  setFarmlandVectors(r.data);
+                  setVectorMessage(r.data.unavailableReason ?? null);
+                }
+              });
+            }
+            if (activeLayers.includes("irrigation_canals")) {
+              void localJson<{ features?: unknown[]; unavailableReason?: string }>(
+                `/api/maps/boundaries?kind=water&bbox=${box.join(",")}`
+              ).then((r) => {
+                if (r.ok && r.data) {
+                  setWaterVectors(r.data);
+                  setVectorMessage(r.data.unavailableReason ?? null);
+                }
+              });
+            }
+          }, 450);
+        });
+
+        const initTerraDraw = (mapInst: MLMap) => {
+          if (drawRef.current) {
+            try {
+              drawRef.current.stop();
+            } catch {
+              // Ignore teardown noise.
+            }
+          }
+          const td = new TerraDraw({
+            adapter: new TerraDrawMapLibreGLAdapter({ map: mapInst }),
+            modes: [
+              new TerraDrawPolygonMode(),
+              new TerraDrawRectangleMode(),
+              new TerraDrawLineStringMode(),
+              new TerraDrawSelectMode({
+                flags: {
+                  polygon: {
+                    feature: {
+                      draggable: true,
+                      coordinates: { midpoints: true, draggable: true, deletable: true },
+                    },
+                  },
+                  rectangle: {
+                    feature: {
+                      draggable: true,
+                      coordinates: { midpoints: false, draggable: true, deletable: false },
+                    },
+                  },
+                },
+              }),
+            ],
+          });
+          td.start();
+          td.on("change", () => {
+            const snap = getDrawCoordinates(td);
+            if (snap.polygons[0]) {
+              setActiveRing(snap.polygons[0]);
+            }
+            if (snap.lines[0]) {
+              setMeasurePts(snap.lines[0]);
+            }
+          });
+          td.on("finish", () => {
+            const snap = getDrawCoordinates(td);
+            if (snap.polygons[0]) {
+              setUndoStack((u) => [...u.slice(-15), snap.polygons[0]!]);
+              setRedoStack([]);
+              setActiveRing(snap.polygons[0]);
+              td.setMode("select");
+              setDrawMode("select");
+            }
+          });
+          drawRef.current = td;
+        };
+
         m.on("load", () => {
           if (!m) return;
-          m.addSource("field", { type: "geojson", data: fieldData([]) });
-          m.addLayer({ id: "field-fill", type: "fill", source: "field", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#FFD54A", "fill-opacity": 0.2 } });
-          m.addLayer({ id: "field-line", type: "line", source: "field", paint: { "line-color": "#FFD54A", "line-width": 3 } });
-          m.addLayer({ id: "field-dot", type: "circle", source: "field", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 5, "circle-color": "#FFD54A", "circle-stroke-color": "#14251B", "circle-stroke-width": 2 } });
-          m.on("click", (ev) => click.current([ev.lngLat.lng, ev.lngLat.lat]));
-          el.current?.setAttribute("data-loaded", "1");
-          setReady(true);
+          mapReadyRef.current = true;
+          initTerraDraw(m);
+          mapElRef.current?.setAttribute("data-loaded", "1");
+          setMapReady(true);
         });
-      } catch { setFailed(true); }
-    })();
-    return () => { cancelled = true; setReady(false); m?.remove(); map.current = null; };
-  }, [webgl, sat, t.label]);
 
-  // imagery / index overlay
-  useEffect(() => {
-    const m = map.current;
-    if (!m || !ready) return;
-    let cancelled = false, blobUrl = "";
-    (async () => {
-      const index = layer === "ndvi" || layer === "ndmi" ? layer : null;
-      const raster = rasters[scene.date];
-      const url = index ? (raster ? (blobUrl = await colourise(raster, index)) : null) : layer === "satellite" ? regional(scene.rgb) : null;
-      if (cancelled) return;
-      if (m.getLayer("image")) { m.removeLayer("image"); m.removeSource("image"); }
-      if (!url) return;
-      m.addSource("image", { type: "image", url, coordinates: corners(sat.bbox) });
-      m.addLayer({ id: "image", type: "raster", source: "image", paint: { "raster-fade-duration": 0 } }, "shade");
-    })().catch(() => {});
-    return () => { cancelled = true; if (blobUrl) window.setTimeout(() => URL.revokeObjectURL(blobUrl), 5000); };
-  }, [ready, layer, scene, rasters, sat]);
+        m.on("styledata", () => {
+          if (!m || !mapReadyRef.current) return;
+          syncMapSourcesAndLayers(m);
+        });
 
-  useEffect(() => {
-    const m = map.current;
-    if (!m || !ready) return;
-    m.setTerrain(threeD ? { source: "dem", exaggeration } : null);
-  }, [ready, threeD, exaggeration]);
-  useEffect(() => {
-    if (ready) map.current?.easeTo({ pitch: threeD ? 60 : 0, duration });
-  }, [ready, threeD, duration]);
-  useEffect(() => {
-    if (ready) (map.current?.getSource("field") as GeoJSONSource | undefined)?.setData(fieldData(ring));
-  }, [ready, ring]);
+        m.on("click", (ev) => {
+          const mapInst = m;
+          if (!mapInst) return;
+          if (drawRef.current?.getMode() !== "render") {
+            const dm = drawRef.current?.getMode();
+            if (dm && dm !== "static" && dm !== "select" && dm !== "render") return;
+          }
+          const layersToQuery = ["saved-fields-fill", "gw-circles", "aq-circles"].filter((l) => mapInst.getLayer(l));
+          const hits = layersToQuery.length ? mapInst.queryRenderedFeatures(ev.point, { layers: layersToQuery }) : [];
+          const hit = hits[0];
+          if (hit?.layer.id === "saved-fields-fill") {
+            const fid = String(hit.properties?.id ?? "");
+            const found = fields.find((f) => f.id === fid);
+            if (found) {
+              focusFieldRef.current(found);
+              setInspectorOpen(true);
+              return;
+            }
+          }
+          if (hit?.layer.id === "gw-circles") {
+            setSelectedGwCode(String(hit.properties?.stationCode ?? ""));
+            setActiveTab("land");
+            setLandSubTab("groundwater");
+            setInspectorOpen(true);
+            return;
+          }
+          if (hit?.layer.id === "aq-circles") {
+            setSelectedAqId(Number(hit.properties?.id ?? 0));
+            setActiveTab("land");
+            setLandSubTab("air");
+            setInspectorOpen(true);
+            return;
+          }
+          const lon = Number(ev.lngLat.lng.toFixed(5));
+          const lat = Number(ev.lngLat.lat.toFixed(5));
+          void refreshEnvironmentForPoint(lon, lat);
+        });
 
-  // OSM roads, water and place names
-  useEffect(() => {
-    const m = map.current;
-    if (!m || !ready || !reference) return;
-    const markers: Marker[] = [];
-    let cancelled = false;
-    if (!m.getSource("osm")) {
-      m.addSource("osm", { type: "geojson", data: reference as unknown as GeoData });
-      m.addLayer({ id: "osm-road", type: "line", source: "osm", filter: ["==", ["get", "kind"], "road"], paint: { "line-color": "#FFFFFF", "line-opacity": 0.6, "line-width": 1.2 } }, "field-fill");
-      m.addLayer({ id: "osm-water", type: "line", source: "osm", filter: ["==", ["get", "kind"], "water"], paint: { "line-color": "#7FC4E0", "line-width": 1.6 } }, "field-fill");
-    }
-    import("maplibre-gl").then((ml) => {
-      if (cancelled) return;
-      // cities first; skip a label that would sit on top of one already placed
-      const places = reference.features.flatMap((f) => (f.geometry.type === "Point" && f.properties.name ? [{ name: f.properties.name, at: f.geometry.coordinates, rank: f.properties.rank ?? 9 }] : []));
-      const placed: LonLat[] = [];
-      for (const f of places.sort((a, b) => a.rank - b.rank)) {
-        if (placed.some(([x, y]) => Math.abs(x - f.at[0]) < 0.022 && Math.abs(y - f.at[1]) < 0.009)) continue;
-        placed.push(f.at);
-        const div = document.createElement("div");
-        div.className = "map-label"; div.textContent = f.name; div.setAttribute("aria-hidden", "true");
-        markers.push(new ml.Marker({ element: div }).setLngLat(f.at).addTo(m));
+        if (typeof ResizeObserver !== "undefined" && mapElRef.current) {
+          ro = new ResizeObserver(() => m?.resize());
+          ro.observe(mapElRef.current);
+        }
+      } catch {
+        setMapFailed(true);
       }
-    });
-    return () => { cancelled = true; markers.forEach((x) => x.remove()); };
-  }, [ready, reference]);
+    })();
 
-  useEffect(() => {
-    const m = map.current;
-    if (!m || !ready || !point) return;
-    let marker: Marker | null = null, cancelled = false;
-    import("maplibre-gl").then((ml) => { if (!cancelled) marker = new ml.Marker({ color: "#063822" }).setLngLat(point).addTo(m); });
-    return () => { cancelled = true; marker?.remove(); };
-  }, [ready, point]);
+    return () => {
+      cancelled = true;
+      ro?.disconnect();
+      mapReadyRef.current = false;
+      setMapReady(false);
+      try {
+        drawRef.current?.stop();
+      } catch {
+        // Ignore.
+      }
+      drawRef.current = null;
+      for (const mk of labelMarkersRef.current) mk.remove();
+      labelMarkersRef.current = [];
+      m?.remove();
+      mapRef.current = null;
+    };
+    // Map created once on mount/webgl change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [webgl]);
 
-  const go = useCallback((to: LonLat) => { map.current?.easeTo({ center: to, zoom: 14, duration }); setHeight(null); setPoint(to); }, [duration]);
-  const matches = q.trim().length >= 2 ? named(reference, q.trim().toLowerCase()) : [];
-  const value = point && rasters[scene.date] ? sample(rasters[scene.date]!, point) : null;
-  const history: { date: string; stats: Stats }[] = ring.length >= 3 && !drawing ? sat.scenes.flatMap((s) => (rasters[s.date] ? [{ date: s.date, stats: zonal(rasters[s.date]!, ring) }] : [])) : [];
-  const area = acres(ring);
-  const w = weather.data;
-  const reading = (v: number | null, unit: string) => (v === null ? d.farm.weather.missingObs : `${formatNumber(v, "en", 1)} ${unit}`);
-  const two = (v: number | undefined) => (v === undefined ? "—" : v.toFixed(2));
-  const ctl = (label: string, icon: React.ReactNode, run: (m: MLMap) => void) => (
-    <button type="button" className="map-btn" aria-label={label} title={label} onClick={() => map.current && run(map.current)}>{icon}</button>
+  // Apply style changes cleanly without dropping custom sources or TerraDraw
+  const changeBaseStyle = useCallback(
+    (nextStyle: BaseStyleId) => {
+      setBaseStyle(nextStyle);
+      const m = mapRef.current;
+      if (!m) return;
+      const savedSnap = drawRef.current?.getSnapshot() ?? [];
+      try {
+        drawRef.current?.stop();
+      } catch {
+        // Ignore.
+      }
+      m.setStyle(buildMapLibreStyle(nextStyle, true), { diff: false });
+      m.once("idle", () => setStyleRev((v) => v + 1));
+      m.once("styledata", () => {
+        if (!mapRef.current) return;
+        syncMapSourcesAndLayers(mapRef.current);
+        try {
+          const td = new TerraDraw({
+            adapter: new TerraDrawMapLibreGLAdapter({ map: mapRef.current }),
+            modes: [
+              new TerraDrawPolygonMode(),
+              new TerraDrawRectangleMode(),
+              new TerraDrawLineStringMode(),
+              new TerraDrawSelectMode({
+                flags: {
+                  polygon: { feature: { draggable: true, coordinates: { midpoints: true, draggable: true, deletable: true } } },
+                  rectangle: { feature: { draggable: true, coordinates: { midpoints: false, draggable: true, deletable: false } } },
+                },
+              }),
+            ],
+          });
+          td.start();
+          if (savedSnap.length > 0) {
+            td.addFeatures(savedSnap as never);
+          }
+          td.on("change", () => {
+            const snap = getDrawCoordinates(td);
+            if (snap.polygons[0]) setActiveRing(snap.polygons[0]);
+            if (snap.lines[0]) setMeasurePts(snap.lines[0]);
+          });
+          td.on("finish", () => {
+            const snap = getDrawCoordinates(td);
+            if (snap.polygons[0]) {
+              setUndoStack((u) => [...u.slice(-15), snap.polygons[0]!]);
+              setRedoStack([]);
+              setActiveRing(snap.polygons[0]);
+              td.setMode("select");
+              setDrawMode("select");
+            }
+          });
+          drawRef.current = td;
+        } catch {
+          // Ignore re-init failure in headless non-GL contexts.
+        }
+      });
+    },
+    [syncMapSourcesAndLayers]
   );
 
+  // Sync layers & 3D terrain whenever data changes
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !mapReady) return;
+    syncMapSourcesAndLayers(m);
+  }, [mapReady, styleRev, syncMapSourcesAndLayers]);
+
+  // Collision-deconflicted typographic labels (States, 28 AP Districts, Waterways, Towns/Villages, Saved Fields, Stations)
+  useEffect(() => {
+    const m = mapRef.current;
+    const ml = mlModuleRef.current;
+    if (!m || !ml || !mapReady) return;
+
+    const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+    const bounds = m.getBounds();
+    const zoom = m.getZoom();
+
+    const tryAdd = (
+      lngLat: [number, number],
+      text: string,
+      className: string,
+      onClick?: () => void,
+      estWidth = Math.max(54, text.length * 7 + 14),
+      estHeight = 20
+    ) => {
+      if (!bounds.contains(lngLat)) return;
+      const pt = m.project(lngLat);
+      if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+      const box = {
+        x1: pt.x - estWidth / 2 - 4,
+        y1: pt.y - estHeight / 2 - 3,
+        x2: pt.x + estWidth / 2 + 4,
+        y2: pt.y + estHeight / 2 + 3,
+      };
+      const overlaps = placed.some(
+        (b) => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2)
+      );
+      if (overlaps) return;
+      placed.push(box);
+
+      const el = document.createElement(onClick ? "button" : "div");
+      if (onClick && el instanceof HTMLButtonElement) {
+        el.type = "button";
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          onClick();
+        });
+      }
+      el.className = className;
+      el.textContent = text;
+      const mk = new ml.Marker({ element: el, anchor: "center" }).setLngLat(lngLat).addTo(m);
+      labelMarkersRef.current.push(mk);
+    };
+
+    for (const mk of labelMarkersRef.current) mk.remove();
+    labelMarkersRef.current = [];
+
+    // 1. Saved Fields (highest priority)
+    if (activeLayers.includes("my_fields") && zoom >= 10.5) {
+      for (const f of fields) {
+        const ac = acresAndCents(f.areaAcres ?? 0);
+        const areaTxt = f.areaAcres ? `${ac.acres} ac ${ac.cents} c` : "";
+        const cropTxt = f.crop ? ` · ${f.crop}` : "";
+        tryAdd(f.centroid, `${f.name} · ${areaTxt}${cropTxt}`, "map-label-field-pill", () => {
+          focusFieldRef.current(f);
+          setInspectorOpen(true);
+        });
+      }
+    }
+
+    // 2. Active Groundwater / Air Quality station readouts
+    if (activeLayers.includes("groundwater") && groundwaterData && zoom >= 9) {
+      for (const st of groundwaterData.stations.slice(0, 12)) {
+        const dStr = st.latestDepthM !== null ? `${st.latestDepthM}m` : "well";
+        tryAdd([st.lon, st.lat], `${st.stationName.slice(0, 16)} · ${dStr}`, "map-label-station-pill");
+      }
+    }
+    if (activeLayers.includes("air_quality") && airQualityData && zoom >= 9) {
+      for (const st of airQualityData.stations.slice(0, 10)) {
+        const nm = st.name.split(",")[0]!.slice(0, 16);
+        tryAdd([st.lon, st.lat], `${nm} · ${st.naqi !== null ? `NAQI ${st.naqi}` : "AQ"}`, "map-label-station-pill");
+      }
+    }
+
+    const bare = baseStyle === "satellite";
+
+    // 3. Regional State & Major River/Canal/Barrage labels
+    for (const rl of bare ? REGIONAL_LABELS : []) {
+      if (zoom < rl.minZoom || zoom > rl.maxZoom) continue;
+      if (rl.kind === "state") {
+        tryAdd(rl.coordinates, rl.name, "map-label-state");
+      } else {
+        tryAdd(rl.coordinates, rl.name, "map-label-water");
+      }
+    }
+
+    // 4. Verified 28 AP District Badges
+    if (activeLayers.includes("admin_boundaries") && zoom >= 6.8 && zoom < 11.5) {
+      for (const dist of AP_DISTRICTS) {
+        tryAdd(dist.labelCenter, dist.shortLabel, "map-label-district");
+      }
+    }
+
+    // 5. Ranked Vijayawada–Guntur Towns & Villages (pre-hydrated from regional/reference.json)
+    if (bare && zoom >= 10.2) {
+      for (const pl of refPlaces) {
+        if (pl.rank >= 2 && zoom < 11.4) continue;
+        if (pl.rank >= 3 && zoom < 12.1) continue;
+        const cls = pl.rank === 0 ? "map-label-place map-label-place-major" : "map-label-place";
+        tryAdd(pl.coordinates, pl.name, cls);
+      }
+    }
+  }, [mapReady, zoomLevel, centerLonLat, activeLayers, fields, groundwaterData, airQualityData, refPlaces, baseStyle]);
+
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !mapReady) return;
+    m.easeTo({ pitch: threeD ? 58 : 0, duration });
+  }, [mapReady, threeD, duration]);
+
+  // Pin on the point the inspector is describing
+  useEffect(() => {
+    const m = mapRef.current;
+    const ml = mlModuleRef.current;
+    if (!m || !ml || !mapReady) return;
+    const el = document.createElement("div");
+    el.className = "map-spot-pin";
+    const marker = new ml.Marker({ element: el, anchor: "center" }).setLngLat(spot).addTo(m);
+    return () => void marker.remove();
+  }, [mapReady, spot]);
+
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !mapReady || !activeSatLayer || m.getZoom() < 12) return;
+    const b = m.getBounds();
+    const c = m.getCenter();
+    // a tilted camera sees to the horizon, so keep the request close to the centre;
+    // edges snap to a 0.02 degree grid so small pans reuse the cached render
+    const half = 0.08;
+    const cell = 0.02;
+    const down = (v: number) => Math.floor(v / cell) * cell;
+    const up = (v: number) => Math.ceil(v / cell) * cell;
+    const next: [number, number, number, number] = [
+      down(Math.max(b.getWest(), c.lng - half)),
+      down(Math.max(b.getSouth(), c.lat - half)),
+      up(Math.min(b.getEast(), c.lng + half)),
+      up(Math.min(b.getNorth(), c.lat + half)),
+    ];
+    const t = window.setTimeout(() => {
+      setOverlayFailed("");
+      setSatOverlayBbox(next.map((v) => Number(v.toFixed(4))) as [number, number, number, number]);
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [mapReady, activeSatLayer, centerLonLat, zoomLevel]);
+
+  // Trigger Overpass fetch when vector layers are enabled
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !mapReady) return;
+    const b = m.getBounds();
+    const box: [number, number, number, number] = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    if (activeLayers.includes("agricultural_land")) {
+      void localJson<{ features?: unknown[]; unavailableReason?: string }>(
+        `/api/maps/boundaries?kind=farmland&bbox=${box.join(",")}`
+      ).then((r) => {
+        if (r.ok && r.data) {
+          setFarmlandVectors(r.data);
+          setVectorMessage(r.data.unavailableReason ?? null);
+        }
+      });
+    }
+    if (activeLayers.includes("irrigation_canals")) {
+      void localJson<{ features?: unknown[]; unavailableReason?: string }>(
+        `/api/maps/boundaries?kind=water&bbox=${box.join(",")}`
+      ).then((r) => {
+        if (r.ok && r.data) {
+          setWaterVectors(r.data);
+          setVectorMessage(r.data.unavailableReason ?? null);
+        }
+      });
+    }
+  }, [activeLayers, mapReady]);
+
+  // Search handler
+  const runSearch = useCallback(
+    async (queryText: string, autoPickFirst = false) => {
+      const q = queryText.trim();
+      if (q.length < 2) {
+        setSearchResults([]);
+        setSearchError(null);
+        return null;
+      }
+      setSearchBusy(true);
+      setSearchError(null);
+      const res = await localJson<{ results: SearchPlaceResult[]; emptyReason?: string }>(
+        `/api/maps/search?q=${encodeURIComponent(q)}`
+      );
+      setSearchBusy(false);
+      if (!res.ok || !res.data) {
+        setSearchError(res.error ?? "Location search unavailable");
+        return null;
+      }
+      setSearchResults(res.data.results);
+      if (res.data.results.length === 0) {
+        setSearchError(res.data.emptyReason ?? `No geographical match for "${q}".`);
+        return null;
+      }
+      if (autoPickFirst && res.data.results[0]) {
+        const hit = res.data.results[0];
+        setSearchHighlight(hit);
+        const m = mapRef.current;
+        if (m) {
+          if (hit.bbox) {
+            m.fitBounds(
+              [
+                [hit.bbox[0], hit.bbox[1]],
+                [hit.bbox[2], hit.bbox[3]],
+              ] as LngLatBoundsLike,
+              { padding: 48, duration, maxZoom: 15 }
+            );
+          } else {
+            m.easeTo({ center: hit.center, zoom: 12, duration });
+          }
+        }
+        void refreshEnvironmentForPoint(hit.center[0], hit.center[1]);
+        const targetBox: [number, number, number, number] = hit.bbox ?? [
+          hit.center[0] - 0.06,
+          hit.center[1] - 0.06,
+          hit.center[0] + 0.06,
+          hit.center[1] + 0.06,
+        ];
+        void refreshSatelliteCatalog(targetBox, satProvider);
+        setSearchResults([]);
+        return hit;
+      }
+      return res.data.results[0] ?? null;
+    },
+    [duration, refreshEnvironmentForPoint, refreshSatelliteCatalog, satProvider]
+  );
+
+  const focusSearchResult = useCallback(
+    (hit: SearchPlaceResult) => {
+      setSearchHighlight(hit);
+      setSearchResults([]);
+      if (hit.fieldId) setSelectedFieldId(hit.fieldId);
+      const m = mapRef.current;
+      if (m) {
+        if (hit.bbox) {
+          m.fitBounds(
+            [
+              [hit.bbox[0], hit.bbox[1]],
+              [hit.bbox[2], hit.bbox[3]],
+            ],
+            { padding: 48, duration, maxZoom: hit.fieldId ? 17 : 14 }
+          );
+        } else {
+          m.easeTo({ center: hit.center, zoom: 13, duration });
+        }
+      }
+      void refreshEnvironmentForPoint(hit.center[0], hit.center[1]);
+      void refreshSatelliteCatalog(
+        hit.bbox ?? [hit.center[0] - 0.06, hit.center[1] - 0.06, hit.center[0] + 0.06, hit.center[1] + 0.06],
+        satProvider
+      );
+    },
+    [duration, refreshEnvironmentForPoint, refreshSatelliteCatalog, satProvider]
+  );
+
+  // Focus saved field & query its Copernicus stats
+  const focusSavedField = useCallback(
+    (field: SavedField) => {
+      setSelectedFieldId(field.id);
+      setActiveTab("fields");
+      const m = mapRef.current;
+      if (m) {
+        m.fitBounds(
+          [
+            [field.bbox[0], field.bbox[1]],
+            [field.bbox[2], field.bbox[3]],
+          ],
+          { padding: 64, duration, maxZoom: 17.5 }
+        );
+      }
+      void refreshEnvironmentForPoint(field.centroid[0], field.centroid[1]);
+      void refreshSatelliteCatalog(padBbox(field.bbox, 0.015), satProvider);
+      setFieldStats(null);
+      setStatsLoading(true);
+      const statsSeq = ++statsSeqRef.current;
+      localJson<{
+        source: string;
+        resolutionM: number;
+        points: { date: string; ndviMean: number | null; ndmiMean: number | null; eviMean: number | null; ndreMean: number | null; validPct: number; status: string }[];
+        error?: string;
+      }>("/api/maps/satellite/stats", {
+        method: "POST",
+        body: JSON.stringify({ ring: field.ring, days: 75 }),
+      })
+        .then((r) => {
+          if (statsSeq !== statsSeqRef.current) return;
+          setFieldStats(r.ok && r.data ? r.data : { source: "", resolutionM: 10, points: [], error: r.error ?? ui.fields.healthFailed });
+        })
+        .finally(() => statsSeq === statsSeqRef.current && setStatsLoading(false));
+    },
+    [duration, refreshEnvironmentForPoint, refreshSatelliteCatalog, satProvider, ui]
+  );
+  useEffect(() => {
+    focusFieldRef.current = focusSavedField;
+  }, [focusSavedField]);
+
+  // Current Location (GPS)
+  const triggerGeolocation = useCallback(() => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setGpsStatus("error");
+      setGpsError("Browser geolocation API is unavailable on this device. Click the map or search to set your location manually.");
+      return;
+    }
+    setGpsStatus("locating");
+    setGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lon = pos.coords.longitude;
+        const lat = pos.coords.latitude;
+        const accuracyM = Math.round(pos.coords.accuracy || 50);
+        setGpsPoint({ lon, lat, accuracyM });
+        setGpsStatus("ready");
+        mapRef.current?.easeTo({ center: [lon, lat], zoom: 15, duration });
+        void refreshEnvironmentForPoint(lon, lat);
+        void refreshSatelliteCatalog([lon - 0.03, lat - 0.03, lon + 0.03, lat + 0.03], satProvider);
+      },
+      (err) => {
+        setGpsStatus("error");
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsError("Location permission denied. Enable browser location access or click directly on the map.");
+        } else if (err.code === err.POSITION_UNAVAILABLE) {
+          setGpsError("Device location unavailable right now. Search by village/district or click your field.");
+        } else {
+          setGpsError("GPS lookup timed out or was inaccurate. Use Search or click your farm directly.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 }
+    );
+  }, [duration, refreshEnvironmentForPoint, refreshSatelliteCatalog, satProvider]);
+
+  // Drawing Actions
+  const setToolMode = useCallback((mode: DrawToolMode, preloadRing?: GeoRing) => {
+    const td = drawRef.current;
+    setDrawMode(mode);
+    if (!td) return;
+    if (mode === "idle") {
+      td.setMode("static");
+      return;
+    }
+    if (mode === "polygon" || mode === "rectangle" || mode === "measure") {
+      td.clear();
+      setActiveRing([]);
+      setMeasurePts([]);
+      td.setMode(mode === "measure" ? "linestring" : mode);
+    } else if (mode === "edit" || mode === "select") {
+      if (preloadRing && preloadRing.length >= 4) {
+        td.clear();
+        const added = td.addFeatures([
+          {
+            type: "Feature",
+            geometry: { type: "Polygon", coordinates: [preloadRing] },
+            properties: { mode: "polygon" },
+          },
+        ] as never);
+        setActiveRing(preloadRing);
+        setUndoStack([preloadRing]);
+        setRedoStack([]);
+        td.setMode("select");
+        if (added[0]?.id) td.selectFeature(added[0].id);
+      } else {
+        td.setMode("select");
+      }
+    }
+  }, []);
+
+  // Field edges are only visible on imagery, so drawing starts on satellite with place labels.
+  const startDraw = useCallback(
+    (mode: "polygon" | "rectangle") => {
+      const m = mapRef.current;
+      // corners tapped on a tilted view land in the wrong place, so draw flat and north-up
+      setThreeD(false);
+      m?.jumpTo({ pitch: 0, bearing: 0 });
+      setTilted(false);
+      if (m && m.getZoom() < 16) m.jumpTo({ zoom: 17, center: spot });
+      if (!m || baseStyle === "satellite" || baseStyle === "hybrid") {
+        setToolMode(mode);
+        return;
+      }
+      changeBaseStyle("hybrid");
+      setDrawMode(mode);
+      m.once("styledata", () => setToolMode(mode));
+    },
+    [baseStyle, changeBaseStyle, setToolMode, spot]
+  );
+
+  const view: "satellite" | "health" | "map" = activeSatLayer ? "health" : baseStyle === "standard" ? "map" : "satellite";
+  const setView = (next: "satellite" | "health" | "map") => {
+    const style: BaseStyleId = next === "map" ? "standard" : "hybrid";
+    if (style !== baseStyle) changeBaseStyle(style);
+    setActiveLayers((cur) => {
+      const rest = cur.filter((id) => LAYER_CATALOG.find((l) => l.id === id)?.exclusiveGroup !== "satellite_raster");
+      return next === "health" ? [...rest, "sat_ndvi"] : rest;
+    });
+    const m = mapRef.current;
+    if (next === "health" && m && m.getZoom() < 13) m.easeTo({ center: spot, zoom: 14, duration });
+  };
+
+  const clearDrawing = useCallback(() => {
+    drawRef.current?.clear();
+    drawRef.current?.setMode("static");
+    setDrawMode("idle");
+    setActiveRing([]);
+    setMeasurePts([]);
+    setEditingField(null);
+    setSaveError(null);
+  }, []);
+
+  const undoDraw = useCallback(() => {
+    if (undoStack.length <= 1) return;
+    const current = undoStack.at(-1)!;
+    const prev = undoStack.at(-2)!;
+    setRedoStack((r) => [...r, current]);
+    setUndoStack((u) => u.slice(0, -1));
+    setToolMode("edit", prev);
+  }, [undoStack, setToolMode]);
+
+  const redoDraw = useCallback(() => {
+    if (redoStack.length === 0) return;
+    const next = redoStack.at(-1)!;
+    setRedoStack((r) => r.slice(0, -1));
+    setUndoStack((u) => [...u, next]);
+    setToolMode("edit", next);
+  }, [redoStack, setToolMode]);
+
+  // Layer Management
+  const toggleLayer = useCallback((id: MapLayerId) => {
+    if (id === "terrain_3d") {
+      setThreeD((prev) => {
+        const next = !prev;
+        setActiveLayers((ls) => (next ? [...new Set([...ls, "terrain_3d" as MapLayerId])] : ls.filter((x) => x !== "terrain_3d")));
+        return next;
+      });
+      return;
+    }
+    const def = LAYER_CATALOG.find((l) => l.id === id);
+    setActiveLayers((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id);
+      const filtered =
+        def?.exclusiveGroup === "satellite_raster"
+          ? cur.filter((x) => LAYER_CATALOG.find((c) => c.id === x)?.exclusiveGroup !== "satellite_raster")
+          : cur;
+      return [...filtered, id];
+    });
+  }, []);
+
+  // Auth Actions
+  const handleDemoLogin = useCallback(
+    async (role: "primary" | "tester") => {
+      setAuthBusy(true);
+      setAuthError(null);
+      const res = await localJson<{ authenticated: boolean }>("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ demoRole: role }),
+      });
+      setAuthBusy(false);
+      if (!res.ok) {
+        setAuthError(res.error ?? "Sign-in failed");
+        return;
+      }
+      await refreshSessionAndFields();
+    },
+    [refreshSessionAndFields]
+  );
+
+  const handleCredentialsLogin = useCallback(
+    async (email: string, password: string) => {
+      setAuthBusy(true);
+      setAuthError(null);
+      const res = await localJson("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      setAuthBusy(false);
+      if (!res.ok) {
+        setAuthError(res.error ?? "Invalid credentials");
+        return;
+      }
+      await refreshSessionAndFields();
+    },
+    [refreshSessionAndFields]
+  );
+
+  const handleRegister = useCallback(
+    async (name: string, email: string, password: string) => {
+      setAuthBusy(true);
+      setAuthError(null);
+      const res = await localJson("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ name, email, password }),
+      });
+      setAuthBusy(false);
+      if (!res.ok) {
+        setAuthError(res.error ?? "Registration failed");
+        return;
+      }
+      await refreshSessionAndFields();
+    },
+    [refreshSessionAndFields]
+  );
+
+  const handleLogout = useCallback(async () => {
+    setAuthBusy(true);
+    await localJson("/api/auth/logout", { method: "POST" });
+    setAuthBusy(false);
+    setSelectedFieldId(null);
+    await refreshSessionAndFields();
+  }, [refreshSessionAndFields]);
+
+  // Execute AI Assistant Map Commands
+  const handleCommand = useCallback(
+    async (cmd: MapCommandRequest) => {
+      const notes: string[] = [];
+
+      if (cmd.baseStyle) {
+        changeBaseStyle(cmd.baseStyle);
+        notes.push(`Base style set to ${cmd.baseStyle}`);
+      }
+      if (cmd.resetLayers) {
+        setActiveLayers(["admin_boundaries", "my_fields"]);
+        setThreeD(false);
+        notes.push("Environmental layers reset to standard view");
+      }
+      if (cmd.disableLayers?.length) {
+        setActiveLayers((cur) => cur.filter((x) => !cmd.disableLayers!.includes(x)));
+        if (cmd.disableLayers.includes("terrain_3d")) setThreeD(false);
+        notes.push(`Disabled ${cmd.disableLayers.join(", ")}`);
+      }
+      if (cmd.enableLayers?.length) {
+        for (const lid of cmd.enableLayers) {
+          if (lid === "terrain_3d") setThreeD(true);
+        }
+        setActiveLayers((cur) => {
+          let next = [...cur];
+          for (const lid of cmd.enableLayers!) {
+            const def = LAYER_CATALOG.find((c) => c.id === lid);
+            if (def?.exclusiveGroup === "satellite_raster") {
+              next = next.filter((x) => LAYER_CATALOG.find((c) => c.id === x)?.exclusiveGroup !== "satellite_raster");
+            }
+            if (!next.includes(lid)) next.push(lid);
+          }
+          return next;
+        });
+        const first = cmd.enableLayers[0]!;
+        if (first === "groundwater") {
+          setActiveTab("land");
+          setLandSubTab("groundwater");
+          setInspectorOpen(true);
+        } else if (first === "air_quality") {
+          setActiveTab("land");
+          setLandSubTab("air");
+          setInspectorOpen(true);
+        } else if (first === "weather_rain" || first === "weather_temp" || first === "weather_wind") {
+          setActiveTab("weather");
+          setInspectorOpen(true);
+        } else if (first === "soil_properties") {
+          setActiveTab("land");
+          setLandSubTab("soil");
+          setInspectorOpen(true);
+        } else if (first in SAT_LAYER_TO_INDEX) {
+          setActiveTab("layers");
+          setInspectorOpen(true);
+        }
+        notes.push(`Enabled ${cmd.enableLayers.join(", ")}`);
+      }
+      if (cmd.layerOpacity) {
+        setOpacities((o) => ({ ...o, [cmd.layerOpacity!.layer]: cmd.layerOpacity!.opacity }));
+      }
+      if (cmd.satelliteProvider) {
+        setSatProvider(cmd.satelliteProvider);
+        notes.push(`Satellite provider set to ${cmd.satelliteProvider}`);
+      }
+      if (cmd.satelliteDate) {
+        setSelectedDate(cmd.satelliteDate);
+      }
+      if (typeof cmd.compareDates === "boolean") {
+        setCompareEnabled(cmd.compareDates);
+        if (cmd.compareDates) {
+          setActiveTab("layers");
+          setInspectorOpen(true);
+        }
+      }
+      if (typeof cmd.threeD === "boolean") {
+        setThreeD(cmd.threeD);
+        setActiveLayers((cur) =>
+          cmd.threeD ? [...new Set([...cur, "terrain_3d" as MapLayerId])] : cur.filter((x) => x !== "terrain_3d")
+        );
+        notes.push(cmd.threeD ? "3D terrain enabled" : "Returned to 2D top-down view");
+      }
+      if (cmd.searchQuery) {
+        setSearchQuery(cmd.searchQuery);
+        const hit = await runSearch(cmd.searchQuery, true);
+        notes.push(hit ? `Focused on ${hit.label}` : `No search hit for "${cmd.searchQuery}"`);
+      }
+      if (cmd.focusCoords) {
+        const [lon, lat, z] = cmd.focusCoords;
+        mapRef.current?.easeTo({ center: [lon, lat], zoom: z ?? 13, duration });
+        void refreshEnvironmentForPoint(lon, lat);
+        notes.push(`Focused coordinates ${lat.toFixed(3)}, ${lon.toFixed(3)}`);
+      }
+      if (cmd.focusFieldQuery) {
+        const fq = cmd.focusFieldQuery.toLowerCase();
+        const found =
+          fields.find((f) => f.name.toLowerCase().includes(fq)) ??
+          (fq.includes("second") && fields[1] ? fields[1] : null) ??
+          fields.find((f) => f.isDefault) ??
+          fields[0] ??
+          null;
+        if (found) {
+          focusSavedField(found);
+          notes.push(`Focused saved field ${found.name}`);
+        } else {
+          notes.push(`No matching saved field found for "${cmd.focusFieldQuery}"`);
+        }
+      }
+      if (cmd.fitSavedFields && fields.length > 0) {
+        focusSavedField(fields[0]!);
+      }
+      if (cmd.triggerLocate) {
+        triggerGeolocation();
+        notes.push("Triggered geolocation lookup");
+      }
+      if (cmd.drawMode) {
+        setToolMode(cmd.drawMode);
+        setActiveTab("fields");
+        notes.push(`Drawing mode: ${cmd.drawMode}`);
+      }
+
+      setTelemetry({ lastActionNote: notes.join("; ") || "Map updated" });
+    },
+    [
+      changeBaseStyle,
+      duration,
+      fields,
+      focusSavedField,
+      refreshEnvironmentForPoint,
+      runSearch,
+      setTelemetry,
+      setToolMode,
+      triggerGeolocation,
+    ]
+  );
+
+  useEffect(() => {
+    if (!pendingCommands.length) return;
+    const next = pendingCommands[0]!;
+    const t = window.setTimeout(() => {
+      shiftCommand(next.id);
+      void handleCommand(next);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [pendingCommands, shiftCommand, handleCommand]);
+
+  // Save/Edit Field Submit Handler
+  const handleFieldSubmit = async (payload: {
+    farmId?: string;
+    farmName?: string;
+    name: string;
+    crop: string;
+    variety: string;
+    plantingDate: string;
+    notes: string;
+    isDefault: boolean;
+  }) => {
+    setSaveBusy(true);
+    setSaveError(null);
+    const body = {
+      ...payload,
+      coordinates: activeRing,
+    };
+    const res = editingField
+      ? await localJson<{ field: SavedField }>(`/api/farms/fields/${editingField.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(body),
+        })
+      : await localJson<{ field: SavedField }>("/api/farms/fields", {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+
+    setSaveBusy(false);
+    if (!res.ok || !res.data) {
+      setSaveError(res.error ?? "Failed to save field polygon.");
+      return;
+    }
+
+    const updatedList = await refreshSessionAndFields();
+    setSaveDialogOpen(false);
+    clearDrawing();
+    const saved = updatedList.find((x) => x.id === res.data!.field.id) ?? res.data.field;
+    focusSavedField(saved);
+  };
+
+  const activeLayerMeta = activeSatLayer ? LAYER_CATALOG.find((l) => l.id === activeSatLayer) : null;
+  const distMeasureM = measureDistanceMeters(measurePts);
+  const sceneIdx = scenes.findIndex((s) => s.date === selectedDate);
+  const placing = drawMode === "polygon" || drawMode === "rectangle";
+  const shaped = !placing && activeRing.length >= 3;
+
   return (
-    <>
-      <div className="map-toolbar" role="toolbar" aria-label={d.maps.layers}>
-        {modeSwitch}
-        <div role="radiogroup" aria-label={d.maps.layers} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {LAYERS.map((l) => (
-            <button key={l} type="button" role="radio" className="chip" aria-checked={layer === l} onClick={() => setState({ layer: l })}>{t.layer[l]}</button>
-          ))}
-        </div>
-        <label className="fld" style={{ flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0, maxWidth: "100%" }}>
-          <span className="label">{t.pass}</span>
-          <select className="select" style={{ width: "auto", minWidth: 0, maxWidth: "100%", minHeight: 40 }} value={scene.date} disabled={layer === "terrain"} onChange={(e) => setState({ date: e.target.value })}>
-            {sat.scenes.map((s) => <option key={s.date} value={s.date}>{fmt(t.passOption, { date: formatDate(s.date, "en"), cloud: formatNumber(s.cloudPct, "en", 1) })}</option>)}
-          </select>
-        </label>
-        <div style={{ display: "flex", gap: 6 }}>
-          <button type="button" className="chip" aria-pressed={threeD} onClick={() => setState({ view: "3d" })}>{t.view3d}</button>
-          <button type="button" className="chip" aria-pressed={!threeD} onClick={() => setState({ view: "2d" })}>{t.view2d}</button>
-        </div>
-        <label className="srch-input" style={{ flex: "1 1 220px", maxWidth: 320 }}>
-          <Search aria-hidden width={18} />
-          <span className="sr-only">{t.search}</span>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} style={{ minHeight: 42 }} />
-        </label>
-      </div>
-      {q.trim().length >= 2 && (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
-          {matches.length ? matches.map((m) => <button key={m.name} type="button" className="chip" onClick={() => { go(m.at); setQ(""); }}>{m.name}</button>) : <p role="status" className="meta">{t.noMatch}</p>}
+    <div className="wrap map-wrap">
+      {tileWarning && (
+        <div style={{ marginTop: 8, marginBottom: 4 }}>
+          <Notice tone="warn" title={tileWarning} />
         </div>
       )}
 
-      <div className="map-grid">
+      {gpsError && (
+        <div style={{ marginTop: 8, marginBottom: 4 }}>
+          <Notice tone="warn" title="Geolocation Unavailable">
+            {gpsError}
+          </Notice>
+        </div>
+      )}
+
+      {/* Full-Bleed Map + Collapsible 4-Tab Right Inspector Workspace */}
+      <div className="map-shell" data-collapsed={inspectorOpen ? "false" : "true"}>
         <div className="map-main">
-          {webgl && !failed ? (
-            <div className="map-frame">
-              <div ref={el} className="map-canvas" role="region" aria-label={t.label} style={{ position: "absolute", inset: 0, cursor: drawing ? "crosshair" : undefined }} />
-              <div className="map-ctrls" role="group" aria-label={d.maps.layers} style={{ flexDirection: "column", flexWrap: "wrap-reverse", maxHeight: "calc(100% - 16px)" }}>
-                {ctl(d.maps.zoomIn, <Plus aria-hidden />, (m) => m.zoomIn({ duration }))}
-                {ctl(d.maps.zoomOut, <Minus aria-hidden />, (m) => m.zoomOut({ duration }))}
-                {ctl(t.tiltUp, <ChevronUp aria-hidden />, (m) => m.easeTo({ pitch: Math.min(75, m.getPitch() + 15), duration }))}
-                {ctl(t.tiltDown, <ChevronDown aria-hidden />, (m) => m.easeTo({ pitch: Math.max(0, m.getPitch() - 15), duration }))}
-                {ctl(t.rotateLeft, <RotateCcw aria-hidden />, (m) => m.easeTo({ bearing: m.getBearing() - 30, duration }))}
-                {ctl(t.rotateRight, <RotateCw aria-hidden />, (m) => m.easeTo({ bearing: m.getBearing() + 30, duration }))}
-                {ctl(d.maps.north, <Compass aria-hidden />, (m) => m.resetNorth({ duration }))}
-                {ctl(d.maps.fitAll, <Maximize2 aria-hidden />, (m) => m.fitBounds([[sat.bbox[0], sat.bbox[1]], [sat.bbox[2], sat.bbox[3]]], { duration, pitch: threeD ? 60 : 0 }))}
+          {webgl && !mapFailed ? (
+            <div ref={frameRef} className="map-frame">
+              <div
+                ref={mapElRef}
+                className="map-canvas"
+                role="region"
+                aria-label="Interactive Global Agricultural Map"
+                style={{ cursor: drawMode === "polygon" || drawMode === "rectangle" || drawMode === "measure" ? "crosshair" : undefined }}
+              />
+
+              {/* Top-left: find a place, then choose how to look at it */}
+              <div className="map-top">
+                <div
+                  className="map-search-dock"
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setDistrictsOpen(false);
+                  }}
+                >
+                  <form
+                    className="map-search-bar"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setDistrictsOpen(false);
+                      void runSearch(searchQuery, true);
+                    }}
+                  >
+                    <Search aria-hidden width={15} style={{ flexShrink: 0, color: "var(--ink-muted)" }} />
+                    <input
+                      aria-label={ui.search}
+                      value={searchQuery}
+                      onFocus={() => setDistrictsOpen(!searchQuery)}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setDistrictsOpen(!e.target.value);
+                        if (!e.target.value.trim()) {
+                          setSearchResults([]);
+                          setSearchError(null);
+                        }
+                      }}
+                      placeholder={ui.search}
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        className="map-rail-btn"
+                        aria-label={ui.clearSearch}
+                        onClick={() => {
+                          setSearchQuery("");
+                          setSearchResults([]);
+                          setSearchError(null);
+                          setSearchHighlight(null);
+                        }}
+                      >
+                        <X aria-hidden width={13} />
+                      </button>
+                    )}
+                    <button type="submit" className="btn btn-primary btn-sm map-go" disabled={searchBusy}>
+                      {searchBusy ? "…" : ui.go}
+                    </button>
+                  </form>
+
+                  {searchError && <p className="map-search-popover card-warn" role="status">{searchError}</p>}
+
+                  {searchResults.length > 0 && (
+                    <div className="map-search-popover">
+                      {searchResults.map((r) => (
+                        <button key={r.id} type="button" className="map-district-chip" onClick={() => focusSearchResult(r)}>
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {districtsOpen && searchResults.length === 0 && (
+                    <div className="map-search-popover" role="region" aria-label={ui.districts}>
+                      <p className="card-h">{fmt(ui.districtsTitle, { n: AP_DISTRICTS.length })}</p>
+                      <div className="map-district-grid">
+                        {AP_DISTRICTS.map((dist) => (
+                          <button
+                            key={dist.id}
+                            type="button"
+                            className="map-district-chip"
+                            onClick={() => {
+                              setDistrictsOpen(false);
+                              focusSearchResult({
+                                id: dist.id,
+                                label: `${dist.name} District, Andhra Pradesh`,
+                                subtitle: `HQ: ${dist.hq} · Andhra Pradesh`,
+                                kind: "district",
+                                center: dist.hqCenter,
+                                bbox: dist.bbox,
+                                inAgriculturalCoverage: true,
+                                source: "AP 28-District Registry",
+                              });
+                            }}
+                          >
+                            {dist.shortLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="map-viewbar">
+                  <div className="map-views" role="radiogroup" aria-label={ui.views.label}>
+                    {(["satellite", "health", "map"] as const).map((v) => (
+                      <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}>
+                        {ui.views[v]}
+                      </button>
+                    ))}
+                  </div>
+                  <Popover.Root>
+                    <Popover.Trigger asChild>
+                      <button type="button" className="map-layers-btn">
+                        <Layers aria-hidden width={15} /> <span>{ui.tabs.layers}</span>
+                      </button>
+                    </Popover.Trigger>
+                    <Popover.Portal>
+                      <Popover.Content className="pop map-layers-pop" sideOffset={8} align="start" aria-label={ui.tabs.layers}>
+                        <LayerManagerPanel
+                          activeLayers={activeLayers}
+                          onToggleLayer={toggleLayer}
+                          opacities={opacities}
+                          onOpacityChange={(id, val) => setOpacities((o) => ({ ...o, [id]: val }))}
+                          onResetLayers={() => {
+                            setActiveLayers(["admin_boundaries", "my_fields"]);
+                            setThreeD(false);
+                          }}
+                          scenes={scenes}
+                          selectedDate={selectedDate}
+                          onSelectDate={setSelectedDate}
+                          compareDate={compareDate}
+                          onCompareDate={setCompareDate}
+                          compareEnabled={compareEnabled}
+                          onToggleCompare={() => setCompareEnabled((c) => !c)}
+                          fallbackReason={satFallbackReason}
+                        />
+                      </Popover.Content>
+                    </Popover.Portal>
+                  </Popover.Root>
+                </div>
               </div>
-              <span className="map-badge">{layer === "terrain" ? t.layer.terrain : `${t.layer[layer]} · ${formatDate(scene.date, "en")}`}</span>
+
+              {/* Right edge: camera only */}
+              <div className="map-ctrls" role="group" aria-label={ui.camera}>
+                <div className="map-ctrl-group">
+                  <button type="button" className="map-btn" onClick={() => mapRef.current?.zoomIn({ duration })} aria-label="Zoom in" title="Zoom in">
+                    <Plus aria-hidden />
+                  </button>
+                  <button type="button" className="map-btn" onClick={() => mapRef.current?.zoomOut({ duration })} aria-label="Zoom out" title="Zoom out">
+                    <Minus aria-hidden />
+                  </button>
+                </div>
+                <div className="map-ctrl-group">
+                  <button type="button" className="map-btn" onClick={triggerGeolocation} aria-label="My Location" title={ui.myLocation} aria-pressed={gpsStatus === "ready"}>
+                    <LocateFixed aria-hidden />
+                  </button>
+                  <button type="button" className="map-btn" aria-pressed={threeD} onClick={() => toggleLayer("terrain_3d")} aria-label="2D / 3D" title={ui.tilt3d}>
+                    <Box aria-hidden />
+                  </button>
+                  {tilted && (
+                    <button
+                      type="button"
+                      className="map-btn"
+                      onClick={() => {
+                        setThreeD(false);
+                        mapRef.current?.resetNorthPitch({ duration });
+                      }}
+                      aria-label="Compass north & top-down reset"
+                      title={ui.north}
+                    >
+                      <Compass aria-hidden />
+                    </button>
+                  )}
+                </div>
+                {!inspectorOpen && (
+                  <div className="map-ctrl-group">
+                    <button type="button" className="map-btn" onClick={() => setInspectorOpen(true)} aria-label={ui.show} title={ui.show}>
+                      <PanelRightOpen aria-hidden />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom centre: satellite date, then the one action bar */}
+              <div className="map-bottom">
+                {activeLayerMeta && scenes.length > 0 && (
+                  <div className="map-timeline-dock" role="region" aria-label={ui.layers.pass}>
+                    <button
+                      type="button"
+                      className="map-rail-btn"
+                      disabled={sceneIdx >= scenes.length - 1}
+                      aria-label="Older satellite pass"
+                      onClick={() => {
+                        const next = scenes[Math.min(scenes.length - 1, (sceneIdx < 0 ? 0 : sceneIdx) + 1)];
+                        if (next) setSelectedDate(next.date);
+                      }}
+                    >
+                      <ChevronLeft aria-hidden width={14} />
+                    </button>
+                    <select aria-label="Quick satellite pass selector" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)}>
+                      {scenes.map((sc) => (
+                        <option key={`hud-${sc.id}`} value={sc.date}>
+                          {sc.date}
+                          {sc.cloudPct !== null ? ` · ${fmt(ui.layers.cloud, { pct: Math.round(sc.cloudPct) })}` : ` · ${ui.layers.radar}`}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="map-rail-btn"
+                      disabled={sceneIdx <= 0}
+                      aria-label="Newer satellite pass"
+                      onClick={() => {
+                        const prev = scenes[Math.max(0, sceneIdx - 1)];
+                        if (prev) setSelectedDate(prev.date);
+                      }}
+                    >
+                      <ChevronRight aria-hidden width={14} />
+                    </button>
+                  </div>
+                )}
+
+                {drawMode === "idle" && activeRing.length < 3 ? (
+                  <div className="map-actions" role="toolbar" aria-label={ui.draw.toolbar}>
+                    <button type="button" className="map-action" data-primary onClick={() => startDraw("polygon")}>
+                      <PenTool aria-hidden width={16} /> {ui.fields.draw}
+                    </button>
+                    <button type="button" className="map-action" onClick={() => {
+                      setThreeD(false);
+                      mapRef.current?.jumpTo({ pitch: 0, bearing: 0 });
+                      setTilted(false);
+                      setToolMode("measure");
+                    }}>
+                      <Ruler aria-hidden width={16} /> {ui.draw.measure}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="map-draw-float" data-placing={placing || undefined} role="toolbar" aria-label={ui.draw.toolbar}>
+                    <p className="map-draw-text" aria-live="polite">
+                      {drawMode === "measure"
+                        ? measurePts.length >= 2
+                          ? fmt(ui.draw.distance, { m: Math.round(distMeasureM) })
+                          : ui.draw.measureHint
+                        : activeValidation.areaSqm > 0 && activeRing.length >= 3
+                          ? `${fmt(ui.fields.area, acresAndCents(activeValidation.areaAcres))} (${activeValidation.areaHectares.toFixed(2)} ha) · ${Math.round(activeValidation.perimeterM)} m`
+                          : drawMode === "rectangle"
+                            ? ui.draw.boxHint
+                            : ui.draw.cornerHint}
+                    </p>
+                    {shaped && activeValidation.areaAcres > LARGE_FIELD_ACRES && <p className="card-warn">{ui.fields.tooBig}</p>}
+                    {shaped && !activeValidation.valid && <p className="card-warn">{activeValidation.reason}</p>}
+                    <div className="map-draw-row">
+                      {placing && (
+                        <button type="button" className="btn btn-quiet btn-sm" onClick={() => startDraw(drawMode === "polygon" ? "rectangle" : "polygon")}>
+                          {drawMode === "polygon" ? <Square aria-hidden width={13} /> : <PenTool aria-hidden width={13} />}
+                          {drawMode === "polygon" ? ui.draw.box : ui.draw.corners}
+                        </button>
+                      )}
+                      {shaped && (
+                        <>
+                      <button type="button" className="map-rail-btn" disabled={undoStack.length <= 1} onClick={undoDraw} aria-label="Undo drawing step" title="Undo step">
+                        <Undo2 aria-hidden />
+                          </button>
+                          <button type="button" className="map-rail-btn" disabled={redoStack.length === 0} onClick={redoDraw} aria-label="Redo drawing step" title="Redo step">
+                        <Redo2 aria-hidden />
+                          </button>
+                        </>
+                      )}
+                      {shaped && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => {
+                            setSaveError(null);
+                            setSaveDialogOpen(true);
+                          }}
+                        >
+                          <Save aria-hidden width={13} /> {editingField ? "Save Update" : "Save Field"}
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-quiet btn-sm" onClick={clearDrawing} aria-label="Cancel drawing">
+                        <Trash2 aria-hidden width={13} /> {ui.fields.cancel}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Legend for the active satellite layer */}
+              {activeLayerMeta && overlayFailed === (selectedDate || "any") && (
+                <p className="map-hud-legend card-warn" role="status">{ui.layers.failed}</p>
+              )}
+              {activeLayerMeta?.legend && overlayFailed !== (selectedDate || "any") && (
+                <div className="map-hud-legend">
+                  <div className="map-hud-title">{activeLayerMeta.label}</div>
+                  <div className="legend">
+                    {activeLayerMeta.legend.map((lg) => (
+                      <span key={lg.label}>
+                        <i className="sw" style={{ background: lg.color }} />
+                        {lg.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
-            <div>
-              <Notice tone="info" title={d.maps.fallback} />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={regional(scene.rgb)} alt={t.label} style={{ width: "100%", borderRadius: 12, marginTop: 12 }} />
+            <div className="surface surface-pad">
+              <Notice tone="info" title={d.maps.fallback}>
+                WebGL is disabled or unavailable on this browser; 2D summary & live weather/groundwater/air/soil panels remain fully operational.
+              </Notice>
+              <div style={{ marginTop: 12, padding: 14, background: "var(--canvas)", borderRadius: 6 }}>
+                <p className="label">Active Coordinate Focus</p>
+                <p className="num">
+                  {centerLonLat[1].toFixed(5)}° N, {centerLonLat[0].toFixed(5)}° E · Base Style: {baseStyle}
+                </p>
+                {selectedField && (
+                  <p className="meta">
+                    Selected Field: <b>{selectedField.name}</b> ({selectedField.areaAcres.toFixed(2)} ac / {selectedField.areaHectares.toFixed(2)} ha)
+                  </p>
+                )}
+              </div>
             </div>
           )}
-          <p className="meta">{t.help[layer]}</p>
-          {(layer === "ndvi" || layer === "ndmi") && (
-            <div className="legend">
-              {(layer === "ndvi" ? [0.1, 0.3, 0.5, 0.7, 0.9] : [0, 0.1, 0.2, 0.3]).map((v) => <span key={v}><i className="sw" style={{ background: (layer === "ndvi" ? ndviColor : ndmiColor)(v + 0.01) }} />≥ {v}</span>)}
-              <span><i className="sw hatch" />{t.noValue}</span>
+
+          {vectorMessage && <p className="meta" style={{ margin: 0 }}>{vectorMessage}</p>}
+
+          {compareEnabled && activeSatLayer && satOverlayBbox && selectedDate && compareDate && (
+            <div className="surface surface-pad">
+              <p className="label" style={{ margin: "0 0 8px" }}>
+                Satellite Observation Comparison · {activeLayerMeta?.label}
+              </p>
+              <div className="grid-2">
+                {[
+                  { tag: "Pass A", date: selectedDate },
+                  { tag: "Pass B", date: compareDate },
+                ].map((item) => (
+                  <div key={`${item.tag}-${item.date}`} className="surface surface-pad">
+                    <p className="label" style={{ margin: "0 0 6px" }}>
+                      {item.tag}: {item.date}
+                    </p>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/api/maps/satellite/render?bbox=${satOverlayBbox.join(",")}&date=${item.date}&index=${SAT_LAYER_TO_INDEX[activeSatLayer]}`}
+                      alt={`${activeLayerMeta?.label} observation on ${item.date}`}
+                      style={{ width: "100%", borderRadius: 6, border: "1px solid var(--border)" }}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
-          {threeD && (
-            <label className="meta" style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              {fmt(t.height, { x: exaggeration })}
-              <input type="range" min={1} max={4} step={0.5} value={exaggeration} onChange={(e) => setExaggeration(Number(e.target.value))} />
-            </label>
-          )}
-          <p className="meta">{t.attribution} · {fmt(t.fetched, { date: formatDateTime(sat.fetchedAt, "en") })}</p>
         </div>
 
-        <aside className="stack" aria-label={d.maps.inspector}>
-          <section className="surface surface-pad">
-            <SectionHead id="m-wx" title={d.farm.weather.now} sub={w ? `${formatDateTime(w.current.time, "en")} IST · ${formatNumber(weatherAt[1], "en", 3)}° N, ${formatNumber(weatherAt[0], "en", 3)}° E` : undefined} />
-            {w ? (
-              <dl className="kv">
-                <dt>{d.farm.weather.temp}</dt><dd className="num">{reading(w.current.tempC, "°C")}</dd>
-                <dt>{d.farm.weather.humidity}</dt><dd className="num">{reading(w.current.humidity, "%")}</dd>
-                <dt>{d.farm.weather.wind}</dt><dd className="num">{reading(w.current.windKmh, "km/h")}</dd>
-                <dt>{d.maps.rainNext}</dt><dd className="num">{reading(weekRain(w.days.filter((x) => x.date >= w.today).slice(0, 7)), d.units.mm)}</dd>
-              </dl>
-            ) : <p className="meta">{weather.status === "error" ? d.farm.weather.unavailable : d.common.loading}</p>}
-            <TactileButton variant="secondary" size="sm" href={`/app/farm/weather?lat=${weatherAt[1].toFixed(3)}&lon=${weatherAt[0].toFixed(3)}`}>{t.weatherHere}</TactileButton>
-          </section>
-
-          <section className="surface surface-pad" aria-live="polite">
-            <SectionHead id="m-pt" title={t.point} />
-            <TactileButton variant="quiet" size="sm" onClick={() => { const c = map.current?.getCenter(); if (c) { setHeight(null); setPoint([c.lng, c.lat]); } }}>{t.readCentre}</TactileButton>
-            {!point ? <p className="meta">{t.hint}</p> : (
-              <>
-                <dl className="kv">
-                  <dt>NDVI</dt><dd className="num">{two(value?.ndvi)}</dd>
-                  <dt>NDMI</dt><dd className="num">{two(value?.ndmi)}</dd>
-                  <dt>{t.elevation}</dt><dd className="num">{height === null ? "—" : `${formatNumber(height, "en", 0)} m`}</dd>
-                </dl>
-                {!value && <p className="meta">{t.noValue}</p>}
-              </>
-            )}
-          </section>
-
-          <section className="surface surface-pad">
-            <SectionHead id="m-fd" title={t.yourField} sub={t.savedNote} />
-            {drawing && <p className="meta" role="status">{t.drawing}</p>}
-            <div className="form-actions">
-              {!drawing && <TactileButton variant="primary" size="sm" onClick={() => { setRing([]); setDrawing(true); }}>{t.draw}</TactileButton>}
-              {drawing && <TactileButton variant="secondary" size="sm" onClick={() => { const c = map.current?.getCenter(); if (c) setRing((r) => [...r, [c.lng, c.lat]]); }}>{t.addCentre}</TactileButton>}
-              {drawing && <TactileButton variant="quiet" size="sm" onClick={() => setRing((r) => r.slice(0, -1))}>{t.undo}</TactileButton>}
-              {drawing && ring.length >= 3 && <TactileButton variant="primary" size="sm" onClick={() => setDrawing(false)}>{t.finish}</TactileButton>}
-              {!!ring.length && <TactileButton variant="quiet" size="sm" onClick={() => { setRing([]); setDrawing(false); }}>{t.clear}</TactileButton>}
+        {/* Right 4-Tab Collapsible Inspector Drawer */}
+        {inspectorOpen && (
+          <aside className="map-inspector surface surface-pad" aria-label={ui.panel}>
+            <button type="button" className="map-panel-close" onClick={() => setInspectorOpen(false)} aria-label={ui.hide} title={ui.hide}>
+              <PanelRightClose aria-hidden width={16} />
+            </button>
+            <SpotCard tempC={weatherData?.current.tempC ?? null} spot={spot} elevationM={pointElevation} gpsAccuracyM={gpsPoint && gpsPoint.lon === spot[0] && gpsPoint.lat === spot[1] ? gpsPoint.accuracyM : null} />
+            <div className="map-panel-tabs" role="tablist" aria-label="Workspace Panels">
+              {(
+                [
+                  ["weather", ui.tabs.weather],
+                  ["land", ui.tabs.land],
+                  ["fields", ui.tabs.fields],
+                ] as [InspectorTab, string][]
+              ).map(([tid, label]) => (
+                <button
+                  key={tid}
+                  type="button"
+                  role="tab"
+                  className="map-tab"
+                  aria-selected={activeTab === tid}
+                  onClick={() => setActiveTab(tid)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            {ring.length >= 3 && (
-              <dl className="kv"><dt>{t.area}</dt><dd className="num">{formatNumber(area, "en", 2)} {d.units.acre}</dd></dl>
+
+            {activeTab === "fields" && (
+              <FieldManagerPanel
+                account={account}
+                authBusy={authBusy}
+                authError={authError}
+                onDemoLogin={handleDemoLogin}
+                onCredentialsLogin={handleCredentialsLogin}
+                onRegister={handleRegister}
+                onLogout={handleLogout}
+                onToggleLocationConsent={async (granted) => {
+                  const res = await localJson<{ account: SessionAccount }>("/api/auth/session", {
+                    method: "PATCH",
+                    body: JSON.stringify({ consentLocation: granted }),
+                  });
+                  if (res.ok && res.data) setAccount(res.data.account);
+                }}
+                farms={farms}
+                fields={fields}
+                selectedFieldId={selectedFieldId}
+                onSelectField={focusSavedField}
+                onStartDrawPolygon={() => startDraw("polygon")}
+                onEditGeometry={(f) => {
+                  setEditingField(f);
+                  focusSavedField(f);
+                  setToolMode("edit", f.ring);
+                }}
+                onEditMetadata={(f) => {
+                  setEditingField(f);
+                  setActiveRing(f.ring);
+                  setSaveError(null);
+                  setSaveDialogOpen(true);
+                }}
+                onSetDefault={async (f) => {
+                  await localJson(`/api/farms/fields/${f.id}`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ isDefault: true }),
+                  });
+                  await refreshSessionAndFields();
+                }}
+                onDeleteField={async (f) => {
+                  const res = await localJson(`/api/farms/fields/${f.id}`, { method: "DELETE" });
+                  if (res.ok) {
+                    if (selectedFieldId === f.id) setSelectedFieldId(null);
+                    await refreshSessionAndFields();
+                  }
+                }}
+                fieldStats={fieldStats}
+                statsLoading={statsLoading}
+              />
             )}
-            {!!history.length && (history[0]!.stats.pixels < 4 ? <p className="meta">{t.tooSmall}</p> : (
-              <>
-                <p className="label">{t.history}</p>
-                <table className="table">
-                  <thead><tr><th scope="col">{t.date}</th><th scope="col" className="r">NDVI</th><th scope="col" className="r">NDMI</th><th scope="col" className="r">{t.clearPct}</th></tr></thead>
-                  <tbody>
-                    {history.map((h) => (
-                      <tr key={h.date}>
-                        <th scope="row">{formatDate(h.date, "en")}</th>
-                        <td className="r num">{two(h.stats.ndvi?.[1])}</td>
-                        <td className="r num">{two(h.stats.ndmi?.[1])}</td>
-                        <td className="r num">{h.stats.validPct}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            ))}
-          </section>
-        </aside>
+
+            {(activeTab === "weather" || activeTab === "land") && (
+              <EnvironmentInspectorPanel
+                section={activeTab}
+                landSubTab={landSubTab}
+                onLandSubTab={setLandSubTab}
+                weather={weatherData}
+                weatherLoading={weatherLoading}
+                groundwater={groundwaterData}
+                selectedGwCode={selectedGwCode}
+                onSelectGw={(s) => {
+                  setSelectedGwCode(s.stationCode);
+                  mapRef.current?.easeTo({ center: [s.lon, s.lat], zoom: 12, duration });
+                }}
+                gwLoading={gwLoading}
+                airQuality={airQualityData}
+                selectedAqId={selectedAqId}
+                onSelectAq={(s) => {
+                  setSelectedAqId(s.id);
+                  mapRef.current?.easeTo({ center: [s.lon, s.lat], zoom: 12, duration });
+                }}
+                aqLoading={aqLoading}
+                soil={soilData}
+                soilLoading={soilLoading}
+              />
+            )}
+          </aside>
+        )}
       </div>
-    </>
+
+      <FieldSaveDialog
+        key={editingField?.id ?? (saveDialogOpen ? "new-open" : "closed")}
+        open={saveDialogOpen}
+        onOpenChange={(o) => {
+          setSaveDialogOpen(o);
+          if (!o) setSaveError(null);
+        }}
+        validation={activeValidation}
+        farms={farms}
+        editingField={editingField}
+        busy={saveBusy}
+        error={saveError}
+        authenticated={Boolean(account)}
+        onQuickSignIn={() => handleDemoLogin("primary")}
+        onSubmit={handleFieldSubmit}
+      />
+
+    </div>
   );
-}
-
-/** A total is only a total when every day is known. */
-const weekRain = (days: { rainMm: number | null }[]) => (days.length && days.every((x) => x.rainMm !== null) ? days.reduce((s, x) => s + x.rainMm!, 0) : null);
-
-function named(reference: Reference | null, needle: string): { name: string; at: LonLat }[] {
-  const out = new Map<string, LonLat>();
-  for (const f of reference?.features ?? []) {
-    const { name } = f.properties;
-    if (!name.toLowerCase().includes(needle) || out.has(name)) continue;
-    out.set(name, f.geometry.type === "Point" ? f.geometry.coordinates : f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)]!);
-    if (out.size === 8) break;
-  }
-  return [...out].map(([name, at]) => ({ name, at }));
 }

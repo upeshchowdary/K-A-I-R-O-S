@@ -12,6 +12,7 @@ import { Notice, Status, SectionHead } from "@/components/ui/primitives";
 import { Tabs } from "@/components/ui/Tabs";
 import { SyntheticDoc } from "@/components/features/inputs";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 const MAX = 5 * 1024 * 1024;
 const OK_TYPES = ["image/jpeg", "image/png", "application/pdf"];
@@ -31,6 +32,12 @@ export default function DocumentsPage() {
   useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
 
   const pick = (id: string) => { setDocId(id); setValues({}); setState("draft"); };
+
+  usePageControl("inputs_documents", (patch) => {
+    if (typeof patch.docId === "string" && SAMPLE_DOCS.some((x) => x.id === patch.docId)) {
+      pick(patch.docId);
+    }
+  });
   const val = (k: string) => values[k] ?? doc.fields.find((f) => f.key === k)?.value ?? "";
   const onFile = (f: File | undefined) => {
     setFileErr("");

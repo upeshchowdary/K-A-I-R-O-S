@@ -1,6 +1,8 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { usePageControl } from "@/lib/assistant/store";
 import { useI18n } from "@/lib/i18n";
 import { useHydrated } from "@/lib/store";
 import { lt } from "@/lib/demo/types";
@@ -15,6 +17,11 @@ export default function ActionsPage() {
   const hydrated = useHydrated();
   const all = useActionRecords();
   const pending = all.filter((x) => x.rec.state === "PREVIEWED");
+  const [tab, setTab] = useState("review");
+
+  usePageControl("actions", (patch) => {
+    if (patch.tab === "review" || patch.tab === "progress" || patch.tab === "history") setTab(patch.tab);
+  });
   const list = (rows: typeof all) => rows.length === 0 ? <EmptyState title={d.actions.none} /> : (
     <ul className="row-list surface" style={{ padding: "0 16px" }}>
       {rows.map(({ a, rec }) => (
@@ -40,7 +47,7 @@ export default function ActionsPage() {
         <Notice tone="info" title={d.actions.demoNote} />
         {!hydrated ? <p className="meta">{d.common.loading}</p> : (
           <Reveal>
-            <Tabs label={d.routes.actions.title} tabs={[
+            <Tabs label={d.routes.actions.title} value={tab} onValueChange={setTab} tabs={[
               { id: "review", label: `${d.actions.tabs.review} (${pending.length})`, content: list(pending) },
               { id: "progress", label: `${d.actions.tabs.progress} (${all.filter((x) => IN_PROGRESS.includes(x.rec.state)).length})`, content: list(all.filter((x) => IN_PROGRESS.includes(x.rec.state))) },
               { id: "history", label: d.actions.tabs.history, content: list(all.filter((x) => DONE.includes(x.rec.state))) },

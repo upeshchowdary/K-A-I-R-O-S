@@ -11,6 +11,7 @@ import type { Paise } from "@/lib/format";
 import { Money, SectionHead, Status, Notice } from "@/components/ui/primitives";
 import { ChartTable, Waterfall } from "@/components/data/charts";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function MoneyPage() {
   const { margin, COST_CATEGORIES, SEASONS } = useCatalog();
@@ -21,6 +22,11 @@ export default function MoneyPage() {
   const seasons = SEASONS.filter((s) => s.farmId === farmId);
   const [seasonId, setSeasonId] = useState(reportSeason);
   const [basis, setBasis] = useState<"actual" | "planned" | "committed">("actual");
+
+  usePageControl("money", (patch) => {
+    if (typeof patch.seasonId === "string" && seasons.some((s) => s.id === patch.seasonId)) setSeasonId(patch.seasonId);
+    if (patch.basis === "actual" || patch.basis === "planned" || patch.basis === "committed") setBasis(patch.basis);
+  });
   const m = margin(ledger, seasonId, basis);
   const a = margin(ledger, seasonId, "actual");
   const fin = ledger.filter((x) => x.seasonId === seasonId && (x.kind === "loan-receipt" || x.kind === "loan-repayment" || x.kind === "subsidy"));

@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("missing map layers are explained, not left blank", async ({ page }) => {
+test("the live map does not depend on the downloaded regional extract", async ({ page }) => {
   await page.route("**/regional/**", (r) => r.fulfill({ status: 404 }));
   await page.goto("/app/maps?mode=live");
-  await expect(page.getByText("pnpm maps:refresh")).toBeVisible();
+  await expect(page.locator("[data-loaded='1']")).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole("radio", { name: "Demo Fields" })).toHaveCount(0);
+  await expect(page.getByText("pnpm maps:refresh")).toHaveCount(0);
 });
 
 test("a failed weather source says so and shows no numbers", async ({ page }) => {

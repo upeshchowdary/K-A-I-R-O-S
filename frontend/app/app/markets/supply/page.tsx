@@ -9,6 +9,7 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { RegionMap, PRESSURE_FILL } from "@/components/data/RegionMap";
 import { Notice, Status, SectionHead, Evidence } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 type CropFilter = "all" | "bpt-5204" | "mtu-1010";
 
@@ -25,6 +26,15 @@ export default function SupplyPage() {
   const [cropFilter, setCropFilter] = useState<CropFilter>("all");
   const [week, setWeek] = useState<string>(WEEKS[0]!);
   const [view, setView] = useState<"map" | "table">("map");
+
+  usePageControl("supply", (patch) => {
+    if (typeof patch.regionId === "string" && SUPPLY_REGIONS.some((x) => x.id === patch.regionId)) setSel(patch.regionId);
+    if (typeof patch.cropFilter === "string" && (patch.cropFilter === "all" || patch.cropFilter === "bpt-5204" || patch.cropFilter === "mtu-1010")) {
+      setCropFilter(patch.cropFilter);
+    }
+    if (typeof patch.week === "string" && WEEKS.includes(patch.week)) setWeek(patch.week);
+    if (patch.view === "map" || patch.view === "table") setView(patch.view);
+  });
 
   const activeCrop = CROP_FILTERS.find((c) => c.id === cropFilter)!;
   const regions: SupplyRegion[] = useMemo(() => {
@@ -53,9 +63,6 @@ export default function SupplyPage() {
           <>
             <TactileButton variant="primary" href="/app/markets">
               {d.markets.supply.viewMarkets}
-            </TactileButton>
-            <TactileButton variant="secondary" href={`/app/maps?mode=regional&selected=${sel}`}>
-              <MapIcon aria-hidden />{d.markets.supply.openMaps}
             </TactileButton>
           </>
         }

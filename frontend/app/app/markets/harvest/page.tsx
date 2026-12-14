@@ -11,6 +11,7 @@ import { formatDate, formatShort, formatNumber, divRound, parseRupees, type Pais
 import { Dialog } from "@/components/ui/Dialog";
 import { Money, Notice, Status, SectionHead, Evidence, DisabledReason } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 type Over = Record<string, { transport?: Paise; lossPct?: number }>;
 const LETTER = (i: number) => String.fromCharCode(65 + i);
@@ -67,6 +68,14 @@ export default function HarvestPage() {
     setOver(next);
     setEdit(false);
   };
+
+  usePageControl("harvest", (patch) => {
+    if (typeof patch.chosenOptionId === "string" && HARVEST_OPTIONS.some((o) => o.id === patch.chosenOptionId)) {
+      setChosen(patch.chosenOptionId);
+    }
+    if (patch.openEdit === true) openEdit();
+    if (patch.resetAssumptions === true) setOver({});
+  });
 
   return (
     <>

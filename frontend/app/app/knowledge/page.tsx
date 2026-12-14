@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/format";
 import { Status, EmptyState } from "@/components/ui/primitives";
 import { TierMeter } from "@/components/features/knowledge";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function KnowledgePage() {
   const { GUIDANCE } = useCatalog();
@@ -19,6 +20,14 @@ export default function KnowledgePage() {
   const [q, setQ] = useState("");
   const [applied, setApplied] = useState("");
   const [tier, setTier] = useState("all");
+
+  usePageControl("knowledge", (patch) => {
+    if (typeof patch.q === "string") {
+      setQ(patch.q);
+      setApplied(patch.q.trim());
+    }
+    if (typeof patch.tier === "string") setTier(patch.tier);
+  });
   const rows = GUIDANCE.filter((g) => (tier === "all" || g.tier === tier) && (!applied || [lt(g.title, "en"), lt(g.title, locale), lt(g.summary, locale), lt(g.stage, "en")].join(" ").toLowerCase().includes(applied.toLowerCase())));
   return (
     <>

@@ -11,6 +11,7 @@ import { formatDate, DEMO_NOW } from "@/lib/format";
 import { Dialog } from "@/components/ui/Dialog";
 import { Evidence, Status, EmptyState } from "@/components/ui/primitives";
 import { useFarmFields } from "@/components/features/farm";
+import { usePageControl } from "@/lib/assistant/store";
 
 const TODAY = DEMO_NOW.toISOString().slice(0, 10);
 const WEEK = new Date(DEMO_NOW.getTime() + 2 * 86400000).toISOString().slice(0, 10);
@@ -29,6 +30,11 @@ export default function TasksPage() {
   const [due, setDue] = useState(TODAY);
   const [err, setErr] = useState("");
   const [resched, setResched] = useState<Record<string, string>>({});
+
+  usePageControl("tasks", (patch) => {
+    if (patch.filter === "today" || patch.filter === "upcoming" || patch.filter === "done") setFilter(patch.filter);
+    if (patch.openAdd === true) setAddOpen(true);
+  });
 
   const all = [
     ...TASKS.filter((t) => fields.some((f) => f.id === t.fieldId)).map((t) => ({ id: t.id, fieldId: t.fieldId, title: lt(t.title, locale), reason: lt(t.reason, locale), due: resched[t.id] ?? t.due, basis: d.farm.tasks.basis[t.basis], source: t.source, status: st.taskStatus[t.id] ?? t.status, local: false })),

@@ -10,6 +10,7 @@ import { formatDate, formatMoney, csvCell, DEMO_NOW } from "@/lib/format";
 import { Dialog } from "@/components/ui/Dialog";
 import { Money, Status, EmptyState } from "@/components/ui/primitives";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function LedgerPage() {
   const { d, locale } = useI18n();
@@ -23,6 +24,13 @@ export default function LedgerPage() {
   const [target, setTarget] = useState<LedgerEntry | null>(null);
   const [detail, setDetail] = useState<LedgerEntry | null>(null);
   const [msg, setMsg] = useState("");
+
+  usePageControl("ledger", (patch) => {
+    if (typeof patch.q === "string") setQ(patch.q);
+    if (typeof patch.kind === "string") setKind(patch.kind);
+    if (typeof patch.basis === "string") setBasis(patch.basis);
+    if (patch.sort === "newest" || patch.sort === "oldest" || patch.sort === "largest") setSort(patch.sort);
+  });
 
   const rows = useMemo(() => ledger
     .filter((x) => (kind === "all" || x.kind === kind) && (basis === "all" || x.basis === basis))

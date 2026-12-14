@@ -11,6 +11,7 @@ import { formatMoney, formatNumber, parseRupees, type Paise } from "@/lib/format
 import { Money, Notice, Status, SectionHead, Evidence, DisabledReason } from "@/components/ui/primitives";
 import { SyntheticDoc } from "@/components/features/inputs";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 type Draft = { productId: string; packG: string; packs: string; price: string; delivery: string; invoice?: string; duplicateOf?: string; docId?: string };
 const fromDoc = (doc: SampleDoc): Draft => ({ productId: doc.productId, packG: doc.packG ? String(doc.packG) : "", packs: String(doc.packs), price: (doc.price / 100).toFixed(2), delivery: (doc.delivery / 100).toFixed(2), invoice: doc.invoice, duplicateOf: doc.duplicateOf, docId: doc.id });
@@ -45,6 +46,27 @@ function CheckFlowInner() {
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const head = useRef<HTMLHeadingElement>(null);
+
+  usePageControl("inputs_check", (patch) => {
+    if (typeof patch.sampleDocId === "string") {
+      const sample = SAMPLE_DOCS.find((x) => x.id === patch.sampleDocId);
+      if (sample) {
+        setDraft(fromDoc(sample));
+        setConfirmed(false);
+        setStep(1);
+      }
+    } else if (typeof patch.productId === "string") {
+      setDraft({
+        productId: patch.productId,
+        packG: patch.qtyKg && Number(patch.qtyKg) > 0 ? String(Math.round(Number(patch.qtyKg) * 1000)) : "500",
+        packs: "1",
+        price: patch.quoteInr ? String(patch.quoteInr) : "300",
+        delivery: "0",
+      });
+      setConfirmed(false);
+      setStep(1);
+    }
+  });
 
   const steps = d.inputs.check.steps;
   const doc = SAMPLE_DOCS.find((x) => x.id === draft?.docId);

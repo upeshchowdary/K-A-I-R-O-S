@@ -12,6 +12,7 @@ import { FieldMap, STAGE_FILL } from "@/components/data/FieldMap";
 import { SectionHead, Status, EmptyState } from "@/components/ui/primitives";
 import { TactileButton, Reveal } from "@/components/ui/MotionPrimitives";
 import { useFarmFields, ObservationDialog, FieldDraftDialog } from "@/components/features/farm";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function FarmPage() {
   const { SEASONS, TASKS, INDICES, FARMS, FIELD_GEOMETRY } = useCatalog();
@@ -21,6 +22,12 @@ export default function FarmPage() {
   const [sel, setSel] = useState<string | null>(null);
   const [obsOpen, setObsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+
+  usePageControl("farm", (patch) => {
+    if (typeof patch.selectFieldId === "string") setSel(patch.selectFieldId);
+    if (patch.openObs === true) setObsOpen(true);
+    if (patch.openAddField === true) setAddOpen(true);
+  });
   const seasons = SEASONS.filter((s) => s.farmId === st.farmId);
   const farm = FARMS.find((f) => f.id === st.farmId);
   const total = fields.reduce((a, f) => a + f.areaAcres, 0);
@@ -58,7 +65,7 @@ export default function FarmPage() {
           <TactileButton variant="quiet" size="sm" href="/app/farm/weather">
             <CloudSun aria-hidden />{d.farm.weatherSoil}
           </TactileButton>
-          <TactileButton variant="quiet" size="sm" href="/app/maps?mode=field">
+          <TactileButton variant="quiet" size="sm" href="/app/maps">
             <MapIcon aria-hidden />{d.farm.openMaps}
           </TactileButton>
         </div>
@@ -116,7 +123,7 @@ export default function FarmPage() {
             </Reveal>
             <Reveal delay={0.05}>
               <section className="surface surface-pad" aria-labelledby="map-h">
-                <SectionHead id="map-h" title={d.nav.maps} action={<Link className="link" href="/app/maps?mode=field">{d.farm.openMaps}</Link>} />
+                <SectionHead id="map-h" title={d.nav.maps} action={<Link className="link" href="/app/maps">{d.farm.openMaps}</Link>} />
                 {mappedFieldIds.length > 0 ? (
                   <FieldMap
                     fills={fills}

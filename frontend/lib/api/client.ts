@@ -197,3 +197,46 @@ export async function getLocal(path: string, signal?: AbortSignal): Promise<Resp
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
   return response;
 }
+
+/** Same-origin call to the server-side Groq assistant endpoint (/api/assistant). */
+export async function postAssistantTurn<TResp>(body: unknown, signal?: AbortSignal): Promise<TResp> {
+  const response = await fetch("/api/assistant", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+    signal,
+  });
+  return (await response.json()) as TResp;
+}
+
+/** Same-origin JSON call for auth, persisted PostGIS fields, and live geospatial APIs. */
+export async function localJson<T>(
+  path: string,
+  init: RequestInit = {}
+): Promise<{ ok: boolean; status: number; data: T | null; error?: string }> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const response = await fetch(path, {
+    ...init,
+    headers,
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  const text = await response.text();
+  let parsed: unknown = null;
+  try {
+    parsed = text ? JSON.parse(text) : null;
+  } catch {
+    parsed = null;
+  }
+  const errObj = parsed as { error?: string; message?: string } | null;
+  return {
+    ok: response.ok,
+    status: response.status,
+    data: response.ok ? (parsed as T) : null,
+    error: response.ok ? undefined : errObj?.error ?? errObj?.message ?? `HTTP ${response.status}`,
+  };
+}

@@ -10,6 +10,7 @@ import { lt } from "@/lib/demo/types";
 import { type Paise, formatDate, formatShort } from "@/lib/format";
 import { Money, Status, Notice, SectionHead } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 type CropFilter = "all" | "bpt-5204" | "mtu-1010";
 
@@ -45,6 +46,28 @@ export default function MarketsPage() {
     else if (val === "MTU 1010") setCropFilter("mtu-1010");
     else setCropFilter("all");
   };
+
+  usePageControl("markets", (patch) => {
+    if (typeof patch.cropFilter === "string" && (patch.cropFilter === "all" || patch.cropFilter === "bpt-5204" || patch.cropFilter === "mtu-1010")) {
+      handleCropChange(patch.cropFilter);
+    }
+    if (typeof patch.variety === "string" && crop.varieties.includes(patch.variety as (typeof crop.varieties)[number])) {
+      handleVarietyChange(patch.variety);
+    }
+    if (typeof patch.grade === "string" && crop.grades.includes(patch.grade as (typeof crop.grades)[number])) {
+      setGrade(patch.grade);
+    }
+    if (typeof patch.district === "string") {
+      if (patch.district === "all") setDistrict("all");
+      else {
+        const matchD = districts.find((x) => x.toLowerCase().includes(patch.district!.toString().toLowerCase()));
+        if (matchD) setDistrict(matchD);
+      }
+    }
+    if (typeof patch.toggleWatchMarketId === "string" && MARKETS.some((m) => m.id === patch.toggleWatchMarketId)) {
+      toggleWatch(patch.toggleWatchMarketId);
+    }
+  });
 
   const activeCropLabel = CROP_OPTIONS.find((o) => o.id === cropFilter)?.label ?? lt(crop.name, "en");
 

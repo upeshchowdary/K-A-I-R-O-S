@@ -11,6 +11,7 @@ import { lt } from "@/lib/demo/types";
 import { type Paise, formatDate, formatDateTime, formatShort } from "@/lib/format";
 import { ChartTable, TimeSeriesChart } from "@/components/data/charts";
 import { Money, Notice, SectionHead, Status, Evidence } from "@/components/ui/primitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 
 export default function MarketDetail() {
@@ -34,6 +35,16 @@ function View({ id }: { id: string }) {
   const last = lastReported(series);
   const bids = BIDS[m.id] ?? [];
   const w = st.bookmarks.includes(m.id);
+
+  usePageControl("market_detail", (patch) => {
+    if (patch.hist === 14 || patch.hist === "14") setHist(14);
+    if (patch.hist === 35 || patch.hist === "35") setHist(35);
+    if (patch.hz === 7 || patch.hz === "7") setHz(7);
+    if (patch.hz === 14 || patch.hz === "14") setHz(14);
+    if (patch.toggleWatch === true) {
+      st.set("bookmarks", w ? st.bookmarks.filter((x) => x !== m.id) : [...st.bookmarks, m.id]);
+    }
+  });
 
   return (
     <>

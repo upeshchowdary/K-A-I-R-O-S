@@ -10,6 +10,7 @@ import { lt } from "@/lib/demo/types";
 import { formatDate, DEMO_NOW } from "@/lib/format";
 import { Money, Status, EmptyState } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 function nextCopyScenarioId(): string {
   return `scn-copy-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
@@ -22,6 +23,10 @@ export default function ScenariosPage() {
   const { d } = useI18n();
   const [filter, setFilter] = useState<"all" | "current" | "expired">("all");
   const [msg, setMsg] = useState("");
+
+  usePageControl("scenarios", (patch) => {
+    if (patch.filter === "all" || patch.filter === "current" || patch.filter === "expired") setFilter(patch.filter);
+  });
   const expired = (e: string) => new Date(e) < DEMO_NOW;
   const rows = scenarios.filter((s) => filter === "all" || (filter === "expired") === expired(s.expires));
 
