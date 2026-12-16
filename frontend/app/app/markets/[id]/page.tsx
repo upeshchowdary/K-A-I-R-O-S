@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useCatalog } from "@/lib/data";
-import { notFound, useParams } from "next/navigation";
-import { useState } from "react";
+import { notFound, useParams, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { MarketReports } from "@/components/data/MarketReports";
+import { marketDay, marketReport } from "@/lib/market-report";
 import { Eye, EyeOff } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
@@ -17,9 +19,18 @@ import { usePageControl } from "@/lib/assistant/store";
 export default function MarketDetail() {
   const { MARKETS } = useCatalog();
   const { id } = useParams<{ id: string }>();
+  if (/^IN-AP\.mkt\.[a-z0-9-]+$/.test(id)) {
+    return <Suspense fallback={<p>Loading mandi report…</p>}><ReportedMandi key={id} id={id} /></Suspense>;
+  }
   const m = MARKETS.find((x) => x.id === id);
   if (!m) notFound();
   return <View id={m.id} />;
+}
+
+function ReportedMandi({ id }: { id: string }) {
+  const day = useSearchParams()?.get("day");
+  const valid = day && marketReport.shape.day.safeParse(day).success && day >= marketDay(35) && day <= marketDay();
+  return <MarketReports view="detail" marketId={id} initialDay={valid ? day : "latest"} />;
 }
 
 function View({ id }: { id: string }) {

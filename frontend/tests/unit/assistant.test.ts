@@ -4,6 +4,8 @@ import { classifyEmergency } from "@/lib/assistant/server/emergency";
 import { callGroqChat, resetGroqCooldownsForTest } from "@/lib/assistant/server/groq";
 import { executeTool, type ToolRunContext } from "@/lib/assistant/server/tools";
 import { executeConfirmedProposal } from "@/lib/assistant/executor";
+import { useAssistantMemory } from "@/lib/assistant/memory";
+import { useAssistant } from "@/lib/assistant/store";
 import { useDemo } from "@/lib/store";
 
 function makeCtx(): ToolRunContext {
@@ -207,5 +209,187 @@ describe("Groq client failover", () => {
     const res = await callGroqChat({ messages: [{ role: "user", content: "hi" }] });
     expect(res.ok).toBe(false);
     expect(res.errorCode).toBe("GROQ_RATE_LIMITED");
+  });
+});
+
+describe("Advanced Ask KAIROS capabilities (multi-step, memory, threads, new ops)", () => {
+  afterEach(() => {
+    useDemo.getState().reset();
+    useAssistantMemory.getState().clearMemory();
+    useAssistant.getState().clearChat({ archive: false });
+  });
+
+  it("queues multiple consequential proposals in a single turn and executes both", async () => {
+    const ctx = makeCtx();
+    const beforeLedger = useDemo.getState().ledger.length;
+    const beforeTasks = useDemo.getState().localTasks.length;
+
+    await executeTool(
+      "propose_consequential_action",
+      JSON.stringify({
+        operation: "add_ledger_entry",
+        title: "Add diesel expense",
+        summary: "Record diesel",
+        details: [{ label: "Amount", value: "₹1,200" }],
+        payload: { kind: "expense", category: "irrigation", amountRupees: 1200, description: "Pump diesel" },
+      }),
+      ctx,
+    );
+    await executeTool(
+      "propose_consequential_action",
+      JSON.stringify({
+        operation: "add_farm_task",
+        title: "Add weeding task",
+        summary: "Weeding on East field",
+        details: [{ label: "Field", value: "fld-east" }],
+        payload: { fieldId: "fld-east", title: "Manual weeding", due: "2026-12-16" },
+      }),
+      ctx,
+    );
+
+    expect(ctx.confirmations).toHaveLength(2);
+    expect(useDemo.getState().ledger.length).toBe(beforeLedger);
+    expect(useDemo.getState().localTasks.length).toBe(beforeTasks);
+
+    for (const p of ctx.confirmations ?? []) {
+      const res = executeConfirmedProposal(p);
+      expect(res.ok).toBe(true);
+    }
+    expect(useDemo.getState().ledger.length).toBe(beforeLedger + 1);
+    expect(useDemo.getState().localTasks.length).toBe(beforeTasks + 1);
+  });
+
+  it("supports batch actions array in propose_consequential_action", async () => {
+    const ctx = makeCtx();
+    const res = JSON.parse(
+      await executeTool(
+        "propose_consequential_action",
+        JSON.stringify({
+          actions: [
+            {
+              operation: "add_ledger_entry",
+              payload: { kind: "expense", category: "irrigation", amountRupees: 1200, description: "Pump diesel" },
+            },
+            {
+              operation: "add_farm_task",
+              payload: { field: "East field", title: "Manual weeding", due: "2026-12-16" },
+            },
+          ],
+        }),
+        ctx,
+      ),
+    );
+    expect(res.proposed).toBe(true);
+    expect(res.totalPendingConfirmations).toBe(2);
+    expect(ctx.confirmations).toHaveLength(2);
+    expect(ctx.confirmations?.[1]?.payload.fieldId).toBe("fld-east");
+  });
+
+  it("supports reverse_ledger_entry and create_field_draft confirmations", async () => {
+    const ctx = makeCtx();
+    const actualEntry = useDemo.getState().ledger.find((x) => x.basis === "actual" && x.status === "posted")!;
+    const revOut = JSON.parse(
+      await executeTool(
+        "propose_consequential_action",
+        JSON.stringify({
+          operation: "reverse_ledger_entry",
+          title: "Reverse entry",
+          summary: "Reverse mistaken entry",
+          details: [],
+          payload: { entryId: actualEntry.id, reason: "Entered twice" },
+        }),
+        ctx,
+      ),
+    );
+    expect(revOut.proposed).toBe(true);
+    expect(ctx.confirmations?.[0]?.details.some((d) => d.value === actualEntry.id)).toBe(true);
+
+    const fldOut = JSON.parse(
+      await executeTool(
+        "propose_consequential_action",
+        JSON.stringify({
+          operation: "create_field_draft",
+          title: "Create field",
+          summary: "Create South plot",
+          details: [],
+          payload: { name: "South plot", areaAcres: 1.5, crop: "Paddy", stage: "tillering" },
+        }),
+        ctx,
+      ),
+    );
+    expect(fldOut.proposed).toBe(true);
+
+    const beforeFields = useDemo.getState().customFields.length;
+    for (const p of ctx.confirmations ?? []) {
+      expect(executeConfirmedProposal(p).ok).toBe(true);
+    }
+    expect(useDemo.getState().ledger.find((x) => x.id === actualEntry.id)?.status).toBe("reversed");
+    expect(useDemo.getState().customFields.length).toBe(beforeFields + 1);
+  });
+
+  it("manages long-term memory facts via manage_memory tool and memory store", async () => {
+    const ctx = makeCtx();
+    const saveRes = JSON.parse(
+      await executeTool(
+        "manage_memory",
+        JSON.stringify({ action: "save", key: "primary_buyer", category: "contact", text: "Sells paddy to Sri Sai Traders in Guntur" }),
+        ctx,
+      ),
+    );
+    expect(saveRes.ok).toBe(true);
+    expect(ctx.memoryMutations).toHaveLength(1);
+
+    useAssistantMemory.getState().applyMutations(ctx.memoryMutations ?? []);
+    expect(useAssistantMemory.getState().facts).toHaveLength(1);
+    expect(useAssistantMemory.getState().facts[0]?.key).toBe("primary_buyer");
+
+    const forgetRes = JSON.parse(
+      await executeTool("manage_memory", JSON.stringify({ action: "forget", key: "primary_buyer" }), ctx),
+    );
+    expect(forgetRes.ok).toBe(true);
+    useAssistantMemory.getState().applyMutations((ctx.memoryMutations ?? []).slice(1));
+    expect(useAssistantMemory.getState().facts).toHaveLength(0);
+  });
+
+  it("compares two seasons and computes cashflow projections", async () => {
+    const ctx = makeCtx();
+    const res = JSON.parse(
+      await executeTool(
+        "query_money_and_profit",
+        JSON.stringify({ season_id: "ssn-kharif-2026", compare_season_id: "ssn-rabi-2026", include_cashflow: true }),
+        ctx,
+      ),
+    );
+    expect(res.comparison?.seasonId).toBe("ssn-rabi-2026");
+    expect(res.cashflow?.openingInr).toBeTruthy();
+    expect(res.cashflow?.planned?.endBalanceInr).toBeTruthy();
+  });
+
+  it("resolves dynamic route targets and archives/restores conversation threads", async () => {
+    const ctx = makeCtx();
+    const navRes = JSON.parse(
+      await executeTool(
+        "navigate_and_control_ui",
+        JSON.stringify({
+          route: "/app/farm/scenarios/scn-dsr-vs-transplant",
+          patch: { chosenOptionId: "opt-dsr" },
+        }),
+        ctx,
+      ),
+    );
+    expect(navRes.applied).toBe(true);
+    expect(ctx.uiActions.some((a) => a.type === "set_ui_control" && a.target === "scenario_detail")).toBe(true);
+
+    const store = useAssistant.getState();
+    store.addMessage({ id: "u1", who: "you", text: "Check paddy prices", createdAt: new Date().toISOString() });
+    store.addMessage({ id: "k1", who: "kairos", text: "Guntur is ₹2,450", createdAt: new Date().toISOString(), state: "done" });
+    store.clearChat();
+    expect(useAssistant.getState().messages).toHaveLength(0);
+    expect(useAssistant.getState().threads).toHaveLength(1);
+
+    const threadId = useAssistant.getState().threads[0]!.id;
+    useAssistant.getState().restoreThread(threadId);
+    expect(useAssistant.getState().messages).toHaveLength(2);
+    expect(useAssistant.getState().messages[0]?.text).toBe("Check paddy prices");
   });
 });

@@ -10,6 +10,7 @@ import { csvCell, type Paise } from "@/lib/format";
 import { Money, Notice, SectionHead, Status } from "@/components/ui/primitives";
 import { ChartTable, Waterfall } from "@/components/data/charts";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function AttributionPage() {
   const { ATTRIBUTION, margin, COST_CATEGORIES } = useCatalog();
@@ -18,6 +19,9 @@ export default function AttributionPage() {
   const reportSeason = useReportingSeason();
   const [baseline, setBaseline] = useState<"quote" | "prior">("quote");
   const [msg, setMsg] = useState("");
+  usePageControl("attribution", (patch) => {
+    if (patch.baseline === "quote" || patch.baseline === "prior") setBaseline(patch.baseline);
+  });
   const m = margin(ledger, reportSeason, "actual");
   const verified = ATTRIBUTION.filter((a) => a.kind === "verified");
   const total = verified.reduce((s, a) => s + (a.baseline - a.actual), 0) as Paise;

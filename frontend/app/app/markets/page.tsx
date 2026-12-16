@@ -11,6 +11,7 @@ import { type Paise, formatDate, formatShort } from "@/lib/format";
 import { Money, Status, Notice, SectionHead } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { usePageControl } from "@/lib/assistant/store";
+import { MarketReports } from "@/components/data/MarketReports";
 
 type CropFilter = "all" | "bpt-5204" | "mtu-1010";
 
@@ -21,6 +22,11 @@ const CROP_OPTIONS: { id: CropFilter; label: string; variety?: string }[] = [
 ];
 
 export default function MarketsPage() {
+  const [sample, setSample] = useState(false);
+  return sample ? <SampleMarkets close={() => setSample(false)} /> : <MarketReports openDemo={() => setSample(true)} />;
+}
+
+function SampleMarkets({ close }: { close: () => void }) {
   const { MARKETS, CROPS, priceSeries, lastReported, forecast, BIDS, MARKET_DEFAULTS } = useCatalog();
   const { d } = useI18n();
   const st = useDemo();
@@ -48,6 +54,10 @@ export default function MarketsPage() {
   };
 
   usePageControl("markets", (patch) => {
+    if (patch.viewMode === "reported") {
+      close();
+      return;
+    }
     if (typeof patch.cropFilter === "string" && (patch.cropFilter === "all" || patch.cropFilter === "bpt-5204" || patch.cropFilter === "mtu-1010")) {
       handleCropChange(patch.cropFilter);
     }
@@ -74,8 +84,11 @@ export default function MarketsPage() {
   return (
     <>
       <PageHeader
+        title="Sample market scenarios"
+        intro="Illustrative prices, forecast ranges and buyer bids."
         actions={
           <>
+            <button className="btn btn-secondary" type="button" onClick={close}>View reported prices</button>
             <TactileButton variant="primary" href="/app/markets/harvest">
               {d.markets.compareOptions}
             </TactileButton>

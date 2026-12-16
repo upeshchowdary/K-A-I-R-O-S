@@ -8,9 +8,13 @@ import {
   executeTool,
   type ToolRunContext,
 } from "@/lib/assistant/server/tools";
-import type { AssistantTurnResponse } from "@/lib/assistant/types";
+import {
+  memoryCategorySchema,
+  type AssistantTurnResponse,
+  type TaskPlanItem,
+} from "@/lib/assistant/types";
 
-const MAX_TOOL_STEPS = 5;
+const MAX_TOOL_STEPS = 10;
 
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(2000),
@@ -18,7 +22,8 @@ const requestSchema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().max(2000),
+        content: z.string().max(2500),
+        meta: z.string().max(600).optional(),
       }),
     )
     .max(16)
@@ -103,6 +108,60 @@ const requestSchema = z.object({
       ),
       bookmarks: z.array(z.string()).max(100),
       actionStates: z.record(z.string(), z.string()),
+      seasonNotes: z
+        .record(
+          z.string(),
+          z.object({
+            sowDate: z.string().optional(),
+            targetMoisture: z.string().optional(),
+            note: z.string().optional(),
+          }),
+        )
+        .optional(),
+      customScenariosCount: z.number().int().nonnegative().optional(),
+      mapTelemetry: z
+        .object({
+          center: z.tuple([z.number(), z.number()]),
+          zoom: z.number(),
+          baseStyle: z.string(),
+          activeLayers: z.array(z.string()).max(30),
+          satelliteProvider: z.string(),
+          selectedField: z
+            .object({
+              id: z.string(),
+              name: z.string(),
+              centroid: z.tuple([z.number(), z.number()]),
+              bbox: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+              areaAcres: z.number(),
+              crop: z.string().nullable(),
+            })
+            .nullable()
+            .optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+  memory: z
+    .object({
+      facts: z
+        .array(
+          z.object({
+            key: z.string().max(80),
+            category: memoryCategorySchema,
+            text: z.string().max(240),
+          }),
+        )
+        .max(40)
+        .default([]),
+      episodes: z
+        .array(
+          z.object({
+            summary: z.string().max(280),
+            createdAt: z.string().max(64),
+          }),
+        )
+        .max(15)
+        .default([]),
     })
     .optional(),
   attachment: z
@@ -121,8 +180,29 @@ function detectLanguage(text: string, fallback: "en" | "te" | "hi"): "en" | "te"
 }
 
 function sanitizeReply(raw: string): string {
-  // Remove stray CJK characters if an upstream multilingual model emits an accidental token
-  return raw.replace(/[\u4E00-\u9FFF]+/g, "").replace(/\*\*/g, "").replace(/\s{2,}/g, " ").trim();
+  // Remove stray CJK characters, normalize non-breaking spaces/hyphens,
+  // strip markdown bold/headings, and preserve intentional newlines for multi-step replies.
+  return raw
+    .replace(/[\u4E00-\u9FFF]+/g, "")
+    .replace(/[\u00A0\u2009\u202F]/g, " ")
+    .replace(/\u2011/g, "-")
+    .replace(/\*\*/g, "")
+    .replace(/^#{1,4}\s+/gm, "")
+    .replace(/[^\S\r\n]{2,}/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function buildPlan(ctx: ToolRunContext): TaskPlanItem[] {
+  const items: TaskPlanItem[] = [];
+  for (const step of ctx.steps) {
+    const isConfirmation = step.startsWith("Prepared confirmation:");
+    items.push({
+      label: step,
+      status: isConfirmation ? "needs_confirmation" : "done",
+    });
+  }
+  return items;
 }
 
 export async function GET(): Promise<Response> {
@@ -158,7 +238,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const { message, history, context, snapshot, attachment } = parsed.data;
+  const { message, history, context, snapshot, memory, attachment } = parsed.data;
   const detectedLang = detectLanguage(message, context.locale);
   const replyLocale: "en" | "te" | "hi" = detectedLang === "other" ? context.locale : detectedLang;
 
@@ -171,9 +251,12 @@ export async function POST(request: Request): Promise<Response> {
       reply: emergencyMessage(emergency, replyLocale),
       language: detectedLang,
       steps: ["Safety screen triggered"],
+      plan: [{ label: "Safety screen triggered", status: "done" }],
       uiActions: [],
       cards: [],
       confirmation: null,
+      confirmations: [],
+      memoryMutations: [],
       contextPatch: { lastOperation: `emergency:${emergency}` },
       meta: { model: null, keySlot: null, fallbackUsed: false, durationMs: Date.now() - started },
     };
@@ -184,10 +267,13 @@ export async function POST(request: Request): Promise<Response> {
   const ctx: ToolRunContext = {
     session: context,
     snapshot,
+    memory,
     steps: [],
     uiActions: [],
     cards: [],
     confirmation: null,
+    confirmations: [],
+    memoryMutations: [],
     contextPatch: {},
   };
 
@@ -195,9 +281,14 @@ export async function POST(request: Request): Promise<Response> {
     ? `${message}\n[Attached ${attachment.kind}: ${attachment.name}. Note: image bytes stay local on the device; do not diagnose crop disease or invent OCR values — guide to /app/inputs/documents for receipt/label review or /app/farm/fields for observation.]`
     : message;
 
+  const formattedHistory: GroqMessage[] = history.slice(-14).map((m) => ({
+    role: m.role,
+    content: m.meta ? `${m.content}\n[${m.meta}]` : m.content,
+  }));
+
   const messages: GroqMessage[] = [
-    { role: "system", content: buildSystemPrompt(context) },
-    ...history.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+    { role: "system", content: buildSystemPrompt(context, memory) },
+    ...formattedHistory,
     { role: "user", content: userPrompt },
   ];
 
@@ -206,14 +297,14 @@ export async function POST(request: Request): Promise<Response> {
   let fallbackUsed = false;
   let finalReply = "";
 
-  // 3. Bounded tool-calling loop
+  // 3. Bounded multi-step tool-calling loop
   for (let step = 0; step <= MAX_TOOL_STEPS; step++) {
     const useTools = step < MAX_TOOL_STEPS;
     const completion = await callGroqChat({
       messages,
       tools: useTools ? ASSISTANT_TOOLS : undefined,
       temperature: 0.15,
-      maxTokens: 900,
+      maxTokens: 1600,
     });
 
     if (!completion.ok || !completion.message) {
@@ -229,9 +320,12 @@ export async function POST(request: Request): Promise<Response> {
         reply: errorMsg,
         language: detectedLang,
         steps: ctx.steps,
+        plan: buildPlan(ctx),
         uiActions: ctx.uiActions,
         cards: ctx.cards,
-        confirmation: ctx.confirmation,
+        confirmation: ctx.confirmations?.[0] ?? ctx.confirmation,
+        confirmations: ctx.confirmations,
+        memoryMutations: ctx.memoryMutations,
         contextPatch: ctx.contextPatch,
         errorCode: completion.errorCode ?? "GROQ_UPSTREAM_ERROR",
         meta: {
@@ -262,7 +356,7 @@ export async function POST(request: Request): Promise<Response> {
       tool_calls: toolCalls,
     });
 
-    for (const tc of toolCalls.slice(0, 4)) {
+    for (const tc of toolCalls.slice(0, 8)) {
       const toolOutput = await executeTool(tc.function.name, tc.function.arguments, ctx);
       messages.push({
         role: "tool",
@@ -289,9 +383,12 @@ export async function POST(request: Request): Promise<Response> {
     reply: finalReply,
     language: detectedLang,
     steps: ctx.steps,
+    plan: buildPlan(ctx),
     uiActions: ctx.uiActions,
     cards: ctx.cards,
-    confirmation: ctx.confirmation,
+    confirmation: ctx.confirmations?.[0] ?? ctx.confirmation,
+    confirmations: ctx.confirmations,
+    memoryMutations: ctx.memoryMutations,
     contextPatch: ctx.contextPatch,
     meta: {
       model: finalModel,

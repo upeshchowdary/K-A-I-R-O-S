@@ -1,0 +1,45 @@
+import { execFile } from "node:child_process";
+import { resolve } from "node:path";
+import { promisify } from "node:util";
+import { assignMarketDistrict, combineReports, marketDay, marketReport, reconcileMarketDay, type MarketReport } from "@/lib/market-report";
+import { cached } from "@/lib/maps/server/cache";
+
+const run = promisify(execFile);
+let nextRead = 0;
+
+// Fixed executable and script. Only an ISO date reaches the approved Python adapter.
+async function readRelease(day: string): Promise<MarketReport> {
+  const key = day === "current" ? "current:" + marketDay() : day;
+  return cached("ogd-release:district-v1:" + key, 15 * 60_000, async () => {
+    const start = Math.max(Date.now(), nextRead);
+    if (start - Date.now() > 30_000) throw new Error("Provider busy");
+    nextRead = start + 6_000;
+    await new Promise((done) => setTimeout(done, Math.max(0, start - Date.now())));
+    const root = resolve(/*turbopackIgnore: true*/ process.cwd(), "..");
+    const python = resolve(root, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python");
+    const script = resolve(root, "scripts/market_report.py");
+    const { stdout } = await run(python, [script, day], {
+      cwd: root, timeout: 40_000, maxBuffer: 4_000_000, windowsHide: true,
+    });
+    const report = marketReport.parse(JSON.parse(stdout));
+    if (day !== "current" && report.day !== day) throw new Error("Wrong market day");
+    return { ...report, rows: report.rows.map(assignMarketDistrict) };
+  });
+}
+
+export async function readMarketDay(day: string): Promise<MarketReport> {
+  const [history, current] = await Promise.all([
+    readRelease(day).catch(() => null),
+    day >= marketDay(3) ? readRelease("current").catch(() => null) : null,
+  ]);
+  return reconcileMarketDay(day, history, current);
+}
+
+export function latestMarketReport() {
+  const now = Date.now();
+  return cached("ogd-latest-series:district-v1:" + marketDay(0, now), 900_000, async () => {
+    const days = Array.from({ length: 4 }, (_, offset) => marketDay(offset, now));
+    const reports = await Promise.all(days.map(day => readMarketDay(day).catch(() => null)));
+    return combineReports(reports.filter(report => report !== null), days);
+  });
+}

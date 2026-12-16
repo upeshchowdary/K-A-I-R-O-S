@@ -19,16 +19,31 @@ export interface PageActionSpec {
 
 export const ACTION_REGISTRY: readonly PageActionSpec[] = [
   {
+    target: "today",
+    route: "/app/today",
+    title: "Today",
+    description: "Daily farm overview: next priority task, quick actions, money snapshot, market watch, and field vegetation summary.",
+    controls: {
+      farmId: "farm-kothapalli | farm-gollapudi | farm-empty",
+      seasonId: "ssn-rabi-2026 | ssn-kharif-2026 | ssn-rabi-2025 | ssn-gn-rabi-2026",
+    },
+  },
+  {
     target: "markets",
     route: "/app/markets",
     title: "Markets",
-    description: "Observed mandi prices, forecast ranges, bids, and market watch.",
+    description: "Dated Andhra Pradesh wholesale prices and market watchlist. Supports district, crop, variety, grade, mandi, date, watchlist, or sample forecast view.",
     controls: {
       cropFilter: "all | bpt-5204 | mtu-1010",
-      variety: "BPT 5204 | MTU 1010 | MTU 7029",
-      grade: "FAQ | Grade A",
-      district: "all | Delta district (sample) | Coastal district (sample)",
-      toggleWatchMarketId: "mkt-guntur | mkt-tenali | mkt-ponnur | mkt-bapatla",
+      crop: "A reported crop identifier or all",
+      variety: "A reported variety identifier or all",
+      grade: "A reported grade or all",
+      district: "A reported district or all",
+      market: "Mandi id or all",
+      day: "latest or YYYY-MM-DD",
+      watchedOnly: "boolean",
+      viewMode: "reported | sample",
+      toggleWatchMarketId: "A reported mandi identifier",
     },
   },
   {
@@ -39,6 +54,10 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
     controls: {
       hist: "14 | 35 (days)",
       hz: "7 | 14 (days)",
+      district: "A reported district or all",
+      crop: "A reported crop identifier or all",
+      variety: "A reported variety identifier or all",
+      grade: "A reported grade or all",
       toggleWatch: "boolean",
     },
   },
@@ -49,6 +68,11 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
     description: "Compare net proceeds across harvest dates, markets, transport, drying, and losses.",
     controls: {
       chosenOptionId: "ho-a | ho-b | ho-c | ho-d",
+      quantity: "saleable quintals string",
+      cost: "shared costs rupees string",
+      district: "A reported district or all",
+      variety: "A reported variety identifier or all",
+      grade: "A reported grade or all",
       openEdit: "boolean (open assumptions dialog)",
       resetAssumptions: "boolean",
     },
@@ -61,6 +85,8 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
     controls: {
       regionId: "reg-krishna-delta | reg-guntur-upland | reg-godavari | reg-coastal-south",
       cropFilter: "all | bpt-5204 | mtu-1010",
+      district: "A reported district or all",
+      variety: "A reported variety identifier or all",
       week: "2026-12-07 | 2026-12-14 | 2026-12-21",
       view: "map | table",
     },
@@ -155,6 +181,7 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
     description: "Side-by-side baseline vs alternative options and resource limits.",
     controls: {
       chosenOptionId: "option id",
+      openAssumptions: "boolean",
     },
   },
   {
@@ -192,6 +219,41 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
       date: "YYYY-MM-DD",
       note: "string",
     },
+  },
+  {
+    target: "cashflow",
+    route: "/app/money/cashflow",
+    title: "Cash Flow",
+    description: "Planned & committed liquidity timeline and delayed-sale stress check.",
+    controls: {
+      scenario: "planned | delayed",
+      showAssumptions: "boolean",
+    },
+  },
+  {
+    target: "attribution",
+    route: "/app/money/attribution",
+    title: "Profit Attribution",
+    description: "Margin waterfall and verified savings against quote or prior baselines.",
+    controls: {
+      baseline: "quote | prior",
+    },
+  },
+  {
+    target: "outcomes",
+    route: "/app/money/outcomes",
+    title: "Verified Outcomes",
+    description: "Evidence-backed outcome records and draft outcome recording.",
+    controls: {
+      openRecord: "boolean",
+    },
+  },
+  {
+    target: "inputs",
+    route: "/app/inputs",
+    title: "Inputs Hub",
+    description: "Seasonal fertiliser/seed inventory, remaining need, and links to purchase check & quotes.",
+    controls: {},
   },
   {
     target: "inputs_check",
@@ -256,6 +318,15 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
     },
   },
   {
+    target: "scheme_detail",
+    route: "/app/schemes/[id]",
+    title: "Scheme Detail",
+    description: "Rule-by-rule eligibility trace, missing facts, and required documents checklist.",
+    controls: {
+      evaluate: "boolean",
+    },
+  },
+  {
     target: "actions",
     route: "/app/actions",
     title: "Actions",
@@ -265,14 +336,27 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
     },
   },
   {
+    target: "notifications",
+    route: "/app/more/notifications",
+    title: "Notifications",
+    description: "Workspace reminders and unread notification filter.",
+    controls: {
+      filter: "all | unread",
+      markAllRead: "boolean",
+    },
+  },
+  {
     target: "settings",
     route: "/app/more/settings",
     title: "Settings",
-    description: "Farm, season, language, motion, visual quality, and demo preferences.",
+    description: "Farm, season, language, font size, motion, visual quality, and demo preferences.",
     controls: {
       locale: "en | te | hi",
       farmId: "farm-kothapalli | farm-gollapudi | farm-empty",
       seasonId: "ssn-rabi-2026 | ssn-kharif-2026 | ssn-rabi-2025 | ssn-gn-rabi-2026",
+      fontSize: "normal | large",
+      motion: "full | reduced | off",
+      quality: "auto | light | high",
     },
   },
   {
@@ -289,6 +373,7 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
 export function isAllowedRoute(rawRoute: string): boolean {
   const pathOnly = rawRoute.split("?")[0]?.split("#")[0]?.replace(/\/+$/, "") || "/";
   if (ALLOWED_ROUTE_PATHS.has(pathOnly)) return true;
+  if (/^\/app\/markets\/IN-AP\.mkt\.[a-z0-9-]+$/.test(pathOnly)) return true;
   if (/^\/app\/(farm\/fields|farm\/seasons|farm\/scenarios|markets|inputs\/groups|knowledge|schemes|actions)\/[a-z0-9-]+$/i.test(pathOnly)) {
     return true;
   }

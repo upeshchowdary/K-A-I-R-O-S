@@ -113,13 +113,18 @@ test("Maps 4-5: Draw field polygon, validate, save to PostgreSQL, reload, logout
   const crossRes = await page.request.delete(`/api/farms/fields/${savedField!.id}`);
   expect(crossRes.status()).toBe(403);
 
-  // Log back in as Test Farmer, verify field still present, then clean up test field cleanly
+  // Log back in as Test Farmer, verify field still present, then clean up test field(s) cleanly
   await page.getByRole("button", { name: "Log out" }).click();
   await signInAsTester(page);
   await expect(page.getByRole("button", { name: /E2E Guntur Paddy Parcel/ }).first()).toBeVisible({ timeout: 10_000 });
-  await page.getByRole("button", { name: /E2E Guntur Paddy Parcel/ }).first().click();
-  await page.getByRole("button", { name: "Delete E2E Guntur Paddy Parcel" }).click();
-  await page.getByRole("button", { name: "Confirm Delete" }).click();
+  for (let i = 0; i < 6; i++) {
+    const fieldBtn = page.getByRole("button", { name: /E2E Guntur Paddy Parcel/ }).first();
+    if ((await fieldBtn.count()) === 0) break;
+    await fieldBtn.click();
+    await page.getByRole("button", { name: "Delete E2E Guntur Paddy Parcel" }).first().click();
+    await page.getByRole("button", { name: "Confirm Delete" }).click();
+    await page.waitForTimeout(400);
+  }
   await expect(page.getByRole("button", { name: /E2E Guntur Paddy Parcel/ })).toHaveCount(0);
 });
 

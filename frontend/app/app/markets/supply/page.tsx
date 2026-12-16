@@ -1,7 +1,6 @@
 "use client";
 import { useCatalog } from "@/lib/data";
 import { useMemo, useState } from "react";
-import { Map as MapIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n } from "@/lib/i18n";
 import { lt, type SupplyRegion } from "@/lib/demo/types";
@@ -10,6 +9,7 @@ import { RegionMap, PRESSURE_FILL } from "@/components/data/RegionMap";
 import { Notice, Status, SectionHead, Evidence } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { usePageControl } from "@/lib/assistant/store";
+import { MarketReports } from "@/components/data/MarketReports";
 
 type CropFilter = "all" | "bpt-5204" | "mtu-1010";
 
@@ -20,6 +20,11 @@ const CROP_FILTERS: { id: CropFilter; label: string; share: number }[] = [
 ];
 
 export default function SupplyPage() {
+  const [sample, setSample] = useState(false);
+  return sample ? <SampleSupply close={() => setSample(false)} /> : <MarketReports view="supply" openDemo={() => setSample(true)} />;
+}
+
+function SampleSupply({ close }: { close: () => void }) {
   const { SUPPLY_REGIONS, SUPPLY_WEEKS: WEEKS, SUPPLY_SOURCE: SUP_SRC, supplyForWeek } = useCatalog();
   const { d } = useI18n();
   const [sel, setSel] = useState<string>(SUPPLY_REGIONS[0]!.id);
@@ -59,8 +64,11 @@ export default function SupplyPage() {
   return (
     <>
       <PageHeader
+        title="Sample regional supply outlook"
+        intro="Illustrative arrival volumes and weekly supply scenarios."
         actions={
           <>
+            <button type="button" className="btn btn-secondary" onClick={close}>View regional reports</button>
             <TactileButton variant="primary" href="/app/markets">
               {d.markets.supply.viewMarkets}
             </TactileButton>

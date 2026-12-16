@@ -8,6 +8,7 @@ import { lt } from "@/lib/demo/types";
 import { Dialog } from "@/components/ui/Dialog";
 import { Status, SectionHead } from "@/components/ui/primitives";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function OutcomesPage() {
   const { OUTCOMES } = useCatalog();
@@ -18,6 +19,9 @@ export default function OutcomesPage() {
   const [value, setValue] = useState("");
   const [drafts, setDrafts] = useState<{ title: string; value: string }[]>([]);
   const [msg, setMsg] = useState("");
+  usePageControl("outcomes", (patch) => {
+    if (patch.openRecord === true) setOpen(true);
+  });
   const tone = { verified: "ok", reported: "warn", partial: "info", estimated: "none" } as const;
   const sel = OUTCOMES.find((o) => o.id === cmp);
 

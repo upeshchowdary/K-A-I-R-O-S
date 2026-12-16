@@ -1,5 +1,6 @@
 """Reviewed mapping tables, approval gate, crop catalog and state-scoped OGD partitions."""
 
+import json
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,25 @@ from farmmargin.domain.sources.batch import PartitionKey, RowError
 from farmmargin.infrastructure.providers.ogd import OgdMarketAdapter, OgdRequestConfig
 
 pytestmark = pytest.mark.unit
+
+
+def test_market_page_directory_matches_the_reviewed_ap_registry() -> None:
+    root = Path(__file__).resolve().parents[2]
+    directory = json.loads((root / "frontend/lib/market-districts.json").read_text())
+    reference = root / "data/reference"
+    districts = yaml.safe_load((reference / "admin/IN-AP-districts.yaml").read_bytes())["districts"]
+    markets = yaml.safe_load((reference / "markets/IN-AP.yaml").read_bytes())["markets"]
+    aliases = yaml.safe_load((reference / "market_aliases/IN-AP.yaml").read_bytes())["entries"]
+    assert len(districts) == 28
+    assert directory["districts"] == {d["id"]: d["name"] for d in districts}
+    assert directory["marketDistricts"] == {m["market_id"]: m["current_district"] for m in markets}
+    assert directory["aliases"] == {
+        a["alias"]: a["canonical_id"]
+        for a in aliases
+        if a["kind"] == "district" and a["status"] == "MAPPED"
+    }
+
+
 REF = Path(__file__).resolve().parents[2] / "data" / "reference"
 PENDING = dict(status="PENDING", ai_review="AI reviewed")
 
@@ -109,12 +129,21 @@ def test_slug_and_catalog_rules() -> None:
         )
 
 
-def test_generated_pilot_tables_are_valid_and_not_live() -> None:
+def test_pilot_table_is_approved_for_exactly_the_reviewed_version(tmp_path: Path) -> None:
     path = REF / "market_aliases" / "IN-AP.yaml"
-    with pytest.raises(ValueError, match="not approved"):
-        load_alias_table(path)
     data = AliasTable.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")), strict=False)
-    assert data.source_id == "ogd_market_prices" and data.approval.status == "PENDING"
+    assert data.source_id == "ogd_market_prices" and data.approval.status == "APPROVED"
+    assert (
+        data.approval.entries_sha256
+        == data.entries_sha256
+        == ("55ab917a66ea42a8463556479a8801550b2f30b257166d02a4d5e58354bc93c1")
+    )  # owner, 2026-12-07
+    load_alias_table(path)  # loads for live use
+    edited = tmp_path / "IN-AP.yaml"  # any edit after approval voids it
+    edited.write_text(path.read_text(encoding="utf-8").replace("Achanta APMC", "Achanta  APMC", 1),
+                      encoding="utf-8")  # fmt: skip
+    with pytest.raises(ValueError, match="changed after approval"):
+        load_alias_table(edited)
     catalog = load_crop_catalog(REF / "crops.yaml")
     assert all(c.profile_status == "MISSING" for c in catalog.crops)  # no invented agronomy
     assert {c.crop_id for c in catalog.crops} >= {"maize", "tomato"}  # multi-crop, not paddy-only

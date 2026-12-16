@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/format";
 import { Notice, SectionHead, Status } from "@/components/ui/primitives";
 import { TriStatus, useFacts, useSchemeResult } from "@/components/features/schemes";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function SchemeDetail() {
   const { SCHEMES } = useCatalog();
@@ -37,6 +38,10 @@ function View({ id }: { id: string }) {
   const handleEvaluate = () => {
     setEvalAt(new Date().toLocaleTimeString("en-IN", { hour12: false }));
   };
+
+  usePageControl("scheme_detail", (patch) => {
+    if (patch.evaluate === true) handleEvaluate();
+  });
 
   const handleSaveChecklist = () => {
     st.set("checklist", { ...st.checklist, [id]: [...checked] });

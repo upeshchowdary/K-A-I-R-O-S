@@ -40,8 +40,10 @@ export interface GroqCompletionResult {
   errorDetail?: string;
 }
 
-/** Per-(model, key) cooldown timestamps so exhausted keys are skipped automatically. */
-const keyCooldownUntil = new Map<string, number>();
+type CooldownReason = "rate" | "auth" | "upstream";
+
+/** Per-(model, key) cooldown state so exhausted keys are skipped automatically. */
+const keyCooldowns = new Map<string, { until: number; reason: CooldownReason }>();
 let roundRobinCursor = 0;
 
 function parseRetryAfterMs(headerVal: string | null): number {
@@ -59,7 +61,7 @@ function cooldownKey(model: string, key: string): string {
 }
 
 export function resetGroqCooldownsForTest(): void {
-  keyCooldownUntil.clear();
+  keyCooldowns.clear();
   roundRobinCursor = 0;
 }
 
@@ -92,11 +94,17 @@ export async function callGroqChat(params: {
   let waitedAfterBurst = false;
 
   for (let pass = 0; pass < 2; pass++) {
+    let sawRateCooldown = false;
+    let soonestRateWaitMs = Infinity;
+
     for (let mIdx = 0; mIdx < modelsToTry.length; mIdx++) {
       const model = modelsToTry[mIdx]!;
       const now = Date.now();
       const orderedKeys = rotatedKeys
-        .map((item) => ({ ...item, until: keyCooldownUntil.get(cooldownKey(model, item.key)) ?? 0 }))
+        .map((item) => {
+          const cd = keyCooldowns.get(cooldownKey(model, item.key));
+          return { ...item, until: cd?.until ?? 0, reason: cd?.reason };
+        })
         .sort((a, b) => (a.until <= now ? 0 : 1) - (b.until <= now ? 0 : 1) || a.until - b.until);
 
       for (const entry of orderedKeys) {
@@ -110,10 +118,20 @@ export async function callGroqChat(params: {
         }
 
         const waitMs = entry.until - Date.now();
+        if (waitMs > 0 && entry.reason === "auth") {
+          if (lastErrorCode === "GROQ_UPSTREAM_ERROR") {
+            lastErrorCode = "GROQ_AUTH_FAILED";
+            lastErrorDetail = "Groq key rejected.";
+          }
+          continue;
+        }
         if (waitMs > 0 && waitMs <= 3000) {
           await new Promise((r) => setTimeout(r, waitMs + 100));
         } else if (waitMs > 3000 && pass === 0) {
-          // Skip cooled-down key if we haven't checked other models yet
+          if (entry.reason === "rate") {
+            sawRateCooldown = true;
+            if (waitMs < soonestRateWaitMs) soonestRateWaitMs = waitMs;
+          }
           continue;
         }
 
@@ -143,6 +161,7 @@ export async function callGroqChat(params: {
           });
 
           if (res.ok) {
+            keyCooldowns.delete(cooldownKey(model, entry.key));
             const data = (await res.json()) as {
               choices?: { message?: GroqMessage }[];
             };
@@ -166,14 +185,16 @@ export async function callGroqChat(params: {
 
           if (res.status === 429) {
             const cooldown = parseRetryAfterMs(res.headers.get("retry-after"));
-            keyCooldownUntil.set(ck, Date.now() + cooldown);
+            keyCooldowns.set(ck, { until: Date.now() + cooldown, reason: "rate" });
             lastErrorCode = "GROQ_RATE_LIMITED";
             lastErrorDetail = "Groq rate limit reached across configured keys.";
+            sawRateCooldown = true;
+            if (cooldown < soonestRateWaitMs) soonestRateWaitMs = cooldown;
             continue;
           }
 
           if (res.status === 401 || res.status === 403) {
-            keyCooldownUntil.set(ck, Date.now() + AUTH_COOLDOWN_MS);
+            keyCooldowns.set(ck, { until: Date.now() + AUTH_COOLDOWN_MS, reason: "auth" });
             lastErrorCode = "GROQ_AUTH_FAILED";
             lastErrorDetail = "Groq key rejected.";
             continue;
@@ -192,7 +213,7 @@ export async function callGroqChat(params: {
           }
 
           if (res.status >= 500) {
-            keyCooldownUntil.set(ck, Date.now() + 15_000);
+            keyCooldowns.set(ck, { until: Date.now() + 15_000, reason: "upstream" });
             lastErrorCode = "GROQ_UPSTREAM_ERROR";
             lastErrorDetail = `Upstream Groq error (${res.status}).`;
             continue;
@@ -208,9 +229,15 @@ export async function callGroqChat(params: {
       }
     }
 
-    if (!waitedAfterBurst && lastErrorCode === "GROQ_RATE_LIMITED" && !params.signal?.aborted) {
+    if (sawRateCooldown && lastErrorCode === "GROQ_UPSTREAM_ERROR") {
+      lastErrorCode = "GROQ_RATE_LIMITED";
+      lastErrorDetail = "Groq rate limit reached across configured keys.";
+    }
+
+    if (!waitedAfterBurst && (lastErrorCode === "GROQ_RATE_LIMITED" || sawRateCooldown) && !params.signal?.aborted) {
       waitedAfterBurst = true;
-      await new Promise((r) => setTimeout(r, process.env.VITEST ? 10 : 6000));
+      const delay = process.env.VITEST ? 10 : Math.min(Math.max(4000, soonestRateWaitMs === Infinity ? 6000 : soonestRateWaitMs), 8000);
+      await new Promise((r) => setTimeout(r, delay));
       continue;
     }
     break;

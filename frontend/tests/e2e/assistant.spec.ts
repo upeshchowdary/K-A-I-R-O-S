@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("FarmMargin AI Assistant (live Groq + real UI)", () => {
   test("drawer opens across pages, navigates, sets filters, handles follow-up, and persists conversation", async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     await page.goto("/app/today");
 
     // Open global drawer from Today page
@@ -17,18 +17,18 @@ test.describe("FarmMargin AI Assistant (live Groq + real UI)", () => {
     await drawerInput.fill("Open markets and show paddy prices for MTU 1010");
     await page.locator(".kairos-drawer button[type='submit']").click();
 
-    await expect(page).toHaveURL(/\/app\/markets/, { timeout: 25_000 });
-    await expect(page.locator("select").nth(1)).toHaveValue("MTU 1010", { timeout: 10_000 });
-    await expect(page.locator(".kairos-drawer .bubble[data-who='kairos']").last()).not.toContainText("Understanding your request", { timeout: 25_000 });
+    await expect(page).toHaveURL(/\/app\/markets/, { timeout: 60_000 });
+    await expect(page.getByRole("combobox", { name: "Variety", exact: true })).toHaveValue(/mtu[ -]?1010/i, { timeout: 90_000 });
+    await expect(page.locator(".kairos-drawer .bubble[data-who='kairos']").last()).not.toContainText(/Understanding your request|Planning and running tools/, { timeout: 25_000 });
 
     // Conversation persisted after navigation
     await expect(page.locator(".kairos-drawer .bubble[data-who='you']")).toHaveCount(1);
 
-    // 2. Follow-up retaining MTU 1010 and changing district to Coastal
-    await drawerInput.fill("Now filter to Coastal district");
+    // 2. Follow-up retaining MTU 1010 and changing the reported district
+    await drawerInput.fill("Now filter to Anakapally district");
     await page.locator(".kairos-drawer button[type='submit']").click();
-    await expect(page.locator("select").nth(3)).toHaveValue("Coastal district (sample)", { timeout: 25_000 });
-    await expect(page.locator("select").nth(1)).toHaveValue("MTU 1010");
+    await expect(page.getByRole("combobox", { name: "District", exact: true })).toHaveValue("Anakapalli", { timeout: 25_000 });
+    await expect(page.getByRole("combobox", { name: "Variety", exact: true })).toHaveValue(/mtu[ -]?1010/i);
 
     // 3. Close and reopen drawer, verify conversation still present
     await page.locator(".kairos-drawer").getByRole("button", { name: "Close" }).click();
@@ -68,6 +68,62 @@ test.describe("FarmMargin AI Assistant (live Groq + real UI)", () => {
 
     const lastReply = page.locator(".bubble[data-who='kairos']").last();
     await expect(lastReply).not.toContainText("Understanding your request", { timeout: 25_000 });
+    await expect(lastReply).not.toContainText("Planning and running tools", { timeout: 25_000 });
     await expect(lastReply).toContainText(/not|only|paddy|andhra/i);
+  });
+
+  test("executes long multi-step command with multiple confirmations and Confirm all", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto("/app/ask");
+    const input = page.locator("#ask-input");
+    await input.fill(
+      "Check my Kharif 2026 actual profit, check live weather in Guntur, add a 1200 rupees pump diesel expense, and add a weeding task for East field due 2026-12-16",
+    );
+    await page.locator("form.ask-composer button[type='submit']").click();
+
+    const confirmAllBtn = page.getByRole("button", { name: /Confirm all \(2\)/i });
+    await expect(confirmAllBtn).toBeVisible({ timeout: 45_000 });
+    await confirmAllBtn.click();
+
+    await expect(page.getByText("Confirmed & applied").first()).toBeVisible();
+    await expect(page.locator(".bubble[data-who='kairos']").last()).toContainText(/1200|diesel|weeding/i);
+  });
+
+  test("persists long-term memory across New chat and page reload, and recalls it", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto("/app/ask");
+    const input = page.locator("#ask-input");
+    await input.fill("Remember that my primary buyer is Sri Sai Traders in Guntur and I prefer BPT 5204.");
+    await page.locator("form.ask-composer button[type='submit']").click();
+
+    const memorySection = page.getByRole("region", { name: "Long-term memory" });
+    await expect(memorySection).toContainText(/Sri Sai Traders/i, { timeout: 30_000 });
+
+    // New chat archives thread and keeps long-term memory
+    await page.getByRole("button", { name: "New chat" }).click();
+    await expect(page.locator(".bubble")).toHaveCount(0);
+    await expect(memorySection).toContainText(/Sri Sai Traders/i);
+
+    // Reload browser page and verify long-term memory survives in localStorage
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Long-term memory" })).toContainText(/Sri Sai Traders/i);
+
+    // Recall from memory in a fresh chat
+    await page.locator("#ask-input").fill("Who is my primary buyer and which variety do I prefer?");
+    await page.locator("form.ask-composer button[type='submit']").click();
+    const reply = page.locator(".bubble[data-who='kairos']").last();
+    await expect(reply).not.toContainText("Planning and running tools", { timeout: 30_000 });
+    await expect(reply).toContainText(/Sri Sai Traders/i);
+  });
+
+  test("navigates from full Ask page to Cashflow, opens drawer, and switches to delayed sale scenario", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto("/app/ask");
+    await page.locator("#ask-input").fill("Open my cashflow page and switch to the delayed sale scenario");
+    await page.locator("form.ask-composer button[type='submit']").click();
+
+    await expect(page).toHaveURL(/\/app\/money\/cashflow/, { timeout: 30_000 });
+    await expect(page.locator(".kairos-drawer")).toBeVisible();
+    await expect(page.locator(".toolbar button.chip").nth(1)).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
   });
 });

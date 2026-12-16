@@ -55,16 +55,16 @@ def reject(**cells: str) -> str:
     return caught.value.reason
 
 
-def test_ogd_manifest_is_reviewed_but_blocked() -> None:
+def test_ogd_manifest_is_enabled_after_alias_approval() -> None:
     m = load_manifest(OGD_MANIFEST)
-    assert m.status == "BLOCKED_EXTERNAL" and not m.runnable(allow_synthetic=True)
+    assert m.status == "ENABLED" and m.runnable(allow_synthetic=False)
     assert m.egress_hosts == ("api.data.gov.in",) and m.redistribution == "UNKNOWN"
     schema = MarketSchema(m)
     assert schema.date_format == "dd/mm/yyyy" and schema.stale_open_days == 2
     assert set(schema.factors.values()) == {Decimal(100)}
     assert "arrival_quantity" not in schema.columns  # no invented arrivals column
-    # Schema verified and GODL accepted for the pilot; only reviewed aliases remain open.
-    assert m.last_verified_at is not None and len(m.blockers) == 1
+    # Schema verified, GODL accepted and the IN-AP alias table approved: nothing blocks it.
+    assert m.last_verified_at is not None and not m.blockers
     assert m.license_ref.startswith("Government Open Data License - India; accepted")
     assert "Commodity_Code" in {f.name for f in m.fields if f.role is None}
 

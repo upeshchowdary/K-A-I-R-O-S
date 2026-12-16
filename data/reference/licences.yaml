@@ -3,6 +3,13 @@
 # it is never filled from memory. Owner acceptance does not replace AVIO authorization.
 schema_version: "1"
 sources:
+  - source_ids: [ogd_market_current]
+    dataset: Current Daily Price of Various Commodities from Various Markets (Mandi), resource 9ef84268-d588-465a-a308-a864a43d0070
+    licence: Government Open Data License - India (GODL)
+    owner_acceptance: {date: "2026-12-15", scope: "Owner-authorized Andhra Pradesh FarmMargin pilot market comparison, subject to dataset conditions"}
+    attribution: "AGMARKNET / Directorate of Marketing and Inspection via Open Government Data Platform India"
+    evidence: [https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070, https://data.gov.in/Godl]
+    accessed: "2026-12-15"
   - source_ids: [ogd_market_prices]
     dataset: AGMARKNET variety-wise daily prices via data.gov.in (resource 35985678-0d79-46b4-9ed6-6f13308a1d24)
     licence: Government Open Data License - India (GODL)

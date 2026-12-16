@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const uiTargetSchema = z.enum([
+  "today",
   "markets",
   "market_detail",
   "supply",
@@ -16,13 +17,19 @@ export const uiTargetSchema = z.enum([
   "money",
   "ledger",
   "entry_new",
+  "cashflow",
+  "attribution",
+  "outcomes",
+  "inputs",
   "inputs_check",
   "inputs_documents",
   "inputs_quotes",
   "inputs_groups",
   "knowledge",
   "schemes",
+  "scheme_detail",
   "actions",
+  "notifications",
   "settings",
   "system",
 ]);
@@ -75,9 +82,11 @@ export type AssistantUiAction = z.infer<typeof uiActionSchema>;
 
 export const confirmableOpSchema = z.enum([
   "add_ledger_entry",
+  "reverse_ledger_entry",
   "add_farm_task",
   "complete_farm_task",
   "add_observation",
+  "create_field_draft",
   "set_group_intent",
   "update_scheme_fact",
   "reset_demo_data",
@@ -95,6 +104,47 @@ export const confirmationProposalSchema = z.object({
 });
 
 export type ConfirmationProposal = z.infer<typeof confirmationProposalSchema>;
+
+export const memoryCategorySchema = z.enum([
+  "preference",
+  "farm_fact",
+  "goal",
+  "contact",
+  "decision",
+]);
+
+export type MemoryCategory = z.infer<typeof memoryCategorySchema>;
+
+export interface MemoryFact {
+  id: string;
+  key: string;
+  category: MemoryCategory;
+  text: string;
+  createdAt: string;
+  updatedAt: string;
+  source: "user" | "auto";
+}
+
+export interface EpisodeSummary {
+  id: string;
+  summary: string;
+  operations: string[];
+  route: string;
+  createdAt: string;
+}
+
+export interface MemoryMutation {
+  action: "save" | "forget";
+  key: string;
+  category?: MemoryCategory;
+  text?: string;
+  source?: "user" | "auto";
+}
+
+export interface TaskPlanItem {
+  label: string;
+  status: "done" | "needs_confirmation" | "blocked" | "pending";
+}
 
 export interface AssistantCardLink {
   label: string;
@@ -147,6 +197,8 @@ export interface ClientSnapshot {
   groupMember: Record<string, { joined: boolean; qtyKg: number; revision: number }>;
   bookmarks: string[];
   actionStates: Record<string, string>;
+  seasonNotes?: Record<string, { sowDate?: string; targetMoisture?: string; note?: string }>;
+  customScenariosCount?: number;
   mapTelemetry?: {
     center: [number, number];
     zoom: number;
@@ -166,9 +218,13 @@ export interface ClientSnapshot {
 
 export interface AssistantTurnRequest {
   message: string;
-  history: { role: "user" | "assistant"; content: string }[];
+  history: { role: "user" | "assistant"; content: string; meta?: string }[];
   context: SessionContext;
   snapshot?: ClientSnapshot;
+  memory?: {
+    facts: { key: string; category: MemoryCategory; text: string }[];
+    episodes: { summary: string; createdAt: string }[];
+  };
   attachment?: { kind: "photo" | "document"; name: string };
 }
 
@@ -177,9 +233,12 @@ export interface AssistantTurnResponse {
   reply: string;
   language: "en" | "te" | "hi" | "other";
   steps: string[];
+  plan?: TaskPlanItem[];
   uiActions: AssistantUiAction[];
   cards: AssistantDataCard[];
   confirmation: ConfirmationProposal | null;
+  confirmations?: ConfirmationProposal[];
+  memoryMutations?: MemoryMutation[];
   contextPatch: Partial<SessionContext>;
   errorCode?: string;
   emergency?: boolean;

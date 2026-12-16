@@ -1,0 +1,32 @@
+# OGD current-day resource 9ef84268-d588-465a-a308-a864a43d0070.
+schema_version: "1"
+source_id: ogd_market_current
+title: Current daily price of various commodities from various markets (AGMARKNET via data.gov.in)
+authority: Directorate of Marketing and Inspection (DMI), Ministry of Agriculture and Farmers Welfare; published on data.gov.in
+status: ENABLED
+blockers: []
+owner: data-engineering
+license_ref: "Government Open Data License - India; accepted 2026-12-15 for the pilot, subject to dataset conditions (owner's personal project); attribution: AGMARKNET / DMI via data.gov.in"
+redistribution: UNKNOWN  # raw-row redistribution not needed for the pilot; decide per dataset conditions
+permitted_purposes: [market_comparison]
+egress_hosts: [api.data.gov.in]
+media_types: [text/csv]
+max_bytes: 33554432
+fields:
+  - {name: Arrival_Date, kind: date, required: true, role: market_date, format: dd/mm/yyyy}
+  - {name: Commodity, kind: text, required: true, role: commodity}
+  - {name: District, kind: text, required: true, role: district}
+  - {name: Grade, kind: text, required: false, role: grade}
+  - {name: Market, kind: text, required: true, role: market}
+  - {name: Max_x0020_Price, kind: decimal, unit: INR/quintal, required: false, role: max_price}
+  - {name: Min_x0020_Price, kind: decimal, unit: INR/quintal, required: false, role: min_price}
+  - {name: Modal_x0020_Price, kind: decimal, unit: INR/quintal, required: false, role: modal_price}
+  - {name: State, kind: text, required: true, role: state}
+  - {name: Variety, kind: text, required: false, role: variety}
+natural_key: [State, District, Market, Commodity, Arrival_Date]
+refresh: daily
+stale_after_seconds: 172800
+max_rejected_fraction: "0.2"
+allows_future_effective: false
+requests_per_minute: 10  # our conservative client-side limit; provider quota unpublished
+last_verified_at: "2026-12-15T05:15:00Z"

@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Notice, SectionHead } from "@/components/ui/primitives";
 import { useOsReducedMotion } from "@/components/layout/Prefs";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 const SECTIONS = ["home", "notifications", "settings", "help"] as const;
 type Section = (typeof SECTIONS)[number];
@@ -78,6 +79,10 @@ function Notifications() {
   const read = useDemo((s) => s.readNotifications);
   const set = useDemo((s) => s.set);
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  usePageControl("notifications", (patch) => {
+    if (patch.filter === "all" || patch.filter === "unread") setFilter(patch.filter);
+    if (patch.markAllRead === true) set("readNotifications", NOTIFICATIONS.map((n) => n.id));
+  });
   const list = NOTIFICATIONS.filter((n) => filter === "all" || !read.includes(n.id));
   return (
     <div style={{ maxWidth: 760 }}>
@@ -125,6 +130,18 @@ function Settings() {
   const [saved, setSaved] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+  usePageControl("settings", (patch) => {
+    if (
+      typeof patch.fontSize === "string" ||
+      typeof patch.motion === "string" ||
+      typeof patch.quality === "string" ||
+      typeof patch.farmId === "string" ||
+      typeof patch.seasonId === "string" ||
+      typeof patch.locale === "string"
+    ) {
+      setSaved(true);
+    }
+  });
   const seasons = SEASONS.filter((x) => x.farmId === st.farmId);
   if (!hydrated) return <p className="meta">{d.common.loading}</p>;
   const radio = <T extends string>(name: string, value: T | null, opts: [T, string][], onChange: (v: T) => void) => (

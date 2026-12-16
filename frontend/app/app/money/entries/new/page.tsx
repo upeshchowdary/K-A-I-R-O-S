@@ -10,6 +10,7 @@ import { parseRupees, formatMoney, formatDate, DEMO_NOW } from "@/lib/format";
 import type { LedgerEntry } from "@/lib/demo/types";
 import { Notice } from "@/components/ui/primitives";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 const TODAY = DEMO_NOW.toISOString().slice(0, 10);
 const MAX_FILE = 5 * 1024 * 1024;
@@ -54,6 +55,20 @@ function EntryFormInner() {
   const reviewHead = useRef<HTMLHeadingElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<string | null>(null);
+
+  usePageControl("entry_new", (patch) => {
+    if (patch.kind === "expense" || patch.kind === "sale") {
+      setKind(patch.kind);
+      if (typeof patch.category !== "string") {
+        setCategory(patch.kind === "sale" ? "sale" : "inputs");
+      }
+    }
+    if (typeof patch.category === "string") setCategory(patch.category);
+    if (patch.amount !== undefined && patch.amount !== null) setAmount(String(patch.amount));
+    if (typeof patch.vendor === "string") setVendor(patch.vendor);
+    if (typeof patch.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(patch.date)) setDate(patch.date);
+    if (typeof patch.note === "string") setDesc(patch.note);
+  });
 
   useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
 

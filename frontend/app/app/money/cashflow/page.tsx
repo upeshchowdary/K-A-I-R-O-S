@@ -9,6 +9,7 @@ import { useCatalog } from "@/lib/data";
 import { Money, Notice, SectionHead, Status } from "@/components/ui/primitives";
 import { ChartTable, TimeSeriesChart } from "@/components/data/charts";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function CashflowPage() {
   const { d, locale } = useI18n();
@@ -16,6 +17,11 @@ export default function CashflowPage() {
   const { CASH_OPENING: OPENING, CASH_SCENARIOS } = useCatalog();
   const [delayed, setDelayed] = useState(false);
   const [showAssume, setShowAssume] = useState(false);
+  usePageControl("cashflow", (patch) => {
+    if (patch.scenario === "delayed") setDelayed(true);
+    if (patch.scenario === "planned") setDelayed(false);
+    if (typeof patch.showAssumptions === "boolean") setShowAssume(patch.showAssumptions);
+  });
   const future = ledger
     .filter((x) => x.date > OPENING.date && (x.basis === "planned" || x.basis === "committed") && x.kind !== "subsidy")
     .map((x) => ({ ...x, date: (delayed ? CASH_SCENARIOS[1]!.moves[x.id] : undefined) ?? x.date }))

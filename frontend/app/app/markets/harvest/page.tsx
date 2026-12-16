@@ -12,6 +12,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Money, Notice, Status, SectionHead, Evidence, DisabledReason } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { usePageControl } from "@/lib/assistant/store";
+import { MarketReports } from "@/components/data/MarketReports";
 
 type Over = Record<string, { transport?: Paise; lossPct?: number }>;
 const LETTER = (i: number) => String.fromCharCode(65 + i);
@@ -24,6 +25,11 @@ const OPTION_ACTION_MAP: Record<string, { actionId: string; label: string }> = {
 };
 
 export default function HarvestPage() {
+  const [sample, setSample] = useState(false);
+  return sample ? <SampleHarvest close={() => setSample(false)} /> : <MarketReports view="harvest" openDemo={() => setSample(true)} />;
+}
+
+function SampleHarvest({ close }: { close: () => void }) {
   const { HARVEST_OPTIONS, HARVEST_CONTEXT: HC, netProceeds, MARKETS, SRC, FIELDS } = useCatalog();
   const hcField = FIELDS.find((f) => f.id === HC.fieldId)!;
   const { d } = useI18n();
@@ -80,8 +86,11 @@ export default function HarvestPage() {
   return (
     <>
       <PageHeader
+        title="Sample harvest scenarios"
+        intro="Illustrative farm, dates, costs and buyer offers."
         actions={
           <>
+            <button type="button" className="btn btn-secondary" onClick={close}>Compare reported prices</button>
             <TactileButton variant="primary" onClick={() => setChosen(best.o.id)}>
               {d.markets.compareOptions}
             </TactileButton>

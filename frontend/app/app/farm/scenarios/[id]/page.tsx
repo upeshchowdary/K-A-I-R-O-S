@@ -12,6 +12,7 @@ import { ChartTable, IntervalChart } from "@/components/data/charts";
 import { Money, Notice, Status, SectionHead, Evidence, DisabledReason } from "@/components/ui/primitives";
 import { Dialog } from "@/components/ui/Dialog";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
+import { usePageControl } from "@/lib/assistant/store";
 
 export default function ScenarioDetail() {
   const scenarios = useScenariosList().data ?? [];
@@ -37,6 +38,12 @@ function View({ scenario: s }: { scenario: Scenario }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [assume, setAssume] = useState(false);
   const [msg, setMsg] = useState("");
+  usePageControl("scenario_detail", (patch) => {
+    if (typeof patch.chosenOptionId === "string" && s.options.some((o) => o.id === patch.chosenOptionId && o.feasible)) {
+      setChosen(patch.chosenOptionId);
+    }
+    if (typeof patch.openAssumptions === "boolean") setAssume(patch.openAssumptions);
+  });
   const base = s.options.find((o) => o.kind === "baseline")!;
   const expired = new Date(s.expires) < DEMO_NOW;
   const sel = s.options.find((o) => o.id === chosen);

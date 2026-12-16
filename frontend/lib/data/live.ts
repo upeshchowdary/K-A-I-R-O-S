@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { getLocal } from "@/lib/api/client";
 import { liveWeatherSchema } from "@/lib/weather";
+import { marketReport } from "@/lib/market-report";
 
 export type LiveState<T> = { status: "loading" | "ready" | "error"; data: T | null; reload: () => void };
 
@@ -34,6 +35,10 @@ function useJson<T>(path: string, schema: z.ZodType<T>, everyMs: number): LiveSt
 
 export function useLiveWeather(lat: number, lon: number) {
   return useJson(`/api/weather?lat=${lat}&lon=${lon}`, liveWeatherSchema, 600_000);
+}
+
+export function useMarketReport(day: string) {
+  return useJson(`/api/markets?day=${encodeURIComponent(day)}`, marketReport, 900_000);
 }
 
 const satelliteSchema = z.object({

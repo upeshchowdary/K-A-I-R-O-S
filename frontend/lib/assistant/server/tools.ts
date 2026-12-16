@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { latestMarketReport } from "@/lib/market-report-server";
+import { canonicalDistrict } from "@/lib/market-report";
 import * as farm from "@/lib/demo/farm";
 import * as money from "@/lib/demo/money";
 import * as mk from "@/lib/demo/markets";
@@ -22,13 +24,16 @@ import { ACTION_REGISTRY, isAllowedRoute } from "../registry";
 import type {
   AssistantCardLink,
   AssistantDataCard,
+  AssistantTurnRequest,
   AssistantUiAction,
   ClientSnapshot,
   ConfirmationProposal,
+  MemoryCategory,
+  MemoryMutation,
   SessionContext,
   UiTarget,
 } from "../types";
-import { uiTargetSchema } from "../types";
+import { memoryCategorySchema, uiTargetSchema } from "../types";
 import { getGroqRuntimeConfig } from "./env";
 import type { GroqToolDefinition } from "./groq";
 import { fetchAirQuality, fetchGroundwaterStations, fetchSoilProfile } from "@/lib/maps/server/environment";
@@ -40,10 +45,13 @@ import type { SatelliteProviderId } from "@/lib/maps/types";
 export interface ToolRunContext {
   session: SessionContext;
   snapshot?: ClientSnapshot;
+  memory?: AssistantTurnRequest["memory"];
   steps: string[];
   uiActions: AssistantUiAction[];
   cards: AssistantDataCard[];
   confirmation: ConfirmationProposal | null;
+  confirmations?: ConfirmationProposal[];
+  memoryMutations?: MemoryMutation[];
   contextPatch: Partial<SessionContext>;
 }
 
@@ -59,11 +67,31 @@ const AP_PLACES: Record<string, { lat: number; lon: number; label: string }> = {
   tirupati: { lat: 13.6288, lon: 79.4192, label: "Tirupati" },
   visakhapatnam: { lat: 17.6868, lon: 83.2185, label: "Visakhapatnam" },
   vizag: { lat: 17.6868, lon: 83.2185, label: "Visakhapatnam" },
+  anakapalli: { lat: 17.6913, lon: 83.0039, label: "Anakapalli" },
+  anakapally: { lat: 17.6913, lon: 83.0039, label: "Anakapalli" },
   rajahmundry: { lat: 17.0005, lon: 81.804, label: "Rajahmundry" },
   kakinada: { lat: 16.9891, lon: 82.2475, label: "Kakinada" },
   nellore: { lat: 14.4426, lon: 79.9865, label: "Nellore" },
   anantapur: { lat: 14.6819, lon: 77.6006, label: "Anantapur" },
   amaravati: { lat: 16.5131, lon: 80.5165, label: "Amaravati" },
+  ongole: { lat: 15.5057, lon: 80.0499, label: "Ongole" },
+  eluru: { lat: 16.7107, lon: 81.0952, label: "Eluru" },
+  machilipatnam: { lat: 16.1875, lon: 81.1389, label: "Machilipatnam" },
+  srikakulam: { lat: 18.2949, lon: 83.8938, label: "Srikakulam" },
+  vizianagaram: { lat: 18.1067, lon: 83.3956, label: "Vizianagaram" },
+  kadapa: { lat: 14.4673, lon: 78.8242, label: "Kadapa" },
+  chittoor: { lat: 13.2172, lon: 79.1003, label: "Chittoor" },
+  bhimavaram: { lat: 16.5449, lon: 81.5212, label: "Bhimavaram" },
+  tadepalligudem: { lat: 16.8146, lon: 81.5271, label: "Tadepalligudem" },
+  gudivada: { lat: 16.4344, lon: 80.9931, label: "Gudivada" },
+  amalapuram: { lat: 16.5775, lon: 82.0031, label: "Amalapuram" },
+  nandyal: { lat: 15.4786, lon: 78.4836, label: "Nandyal" },
+  narasaraopet: { lat: 16.2347, lon: 80.054, label: "Narasaraopet" },
+  chirala: { lat: 15.8238, lon: 80.3522, label: "Chirala" },
+  madanapalle: { lat: 13.5503, lon: 78.5029, label: "Madanapalle" },
+  adoni: { lat: 15.6281, lon: 77.275, label: "Adoni" },
+  proddatur: { lat: 14.7502, lon: 78.5481, label: "Proddatur" },
+  hindupur: { lat: 13.8281, lon: 77.4914, label: "Hindupur" },
 };
 
 const inr = (p: Paise | number | undefined) => (p === undefined ? "—" : formatMoney(p as Paise, "en", { exact: true }));
@@ -84,9 +112,20 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "reported_market_prices",
+      description: "Read the same dated Andhra Pradesh wholesale price report as the Market page. Use for current observations and comparisons.",
+      parameters: { type: "object", properties: {
+        market: { type: "string" }, district: { type: "string" }, crop: { type: "string" },
+        variety: { type: "string" }, grade: { type: "string" }, state: { type: "string" },
+      } },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "query_markets",
       description:
-        "Retrieve observed mandi prices, 7/14-day forecast ranges, sample bids, harvest sale options (with net proceeds), and regional supply outlook. Also validates whether a crop, variety, market, district, or state exists in FarmMargin's current catalog.",
+        "Only for explicitly requested illustrative demo scenarios. Returns synthetic prices, forecasts, bids, harvest scenarios and supply examples.",
       parameters: {
         type: "object",
         properties: {
@@ -124,12 +163,13 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "query_farm_status",
       description:
-        "Read the active farm, seasons, fields, crop stages, satellite NDVI/NDMI proxies, soil records, field observations, pending tasks, and scenario comparisons.",
+        "Read the active farm, seasons, fields, crop stages, satellite NDVI/NDMI proxies, soil records, field observations, tasks (open or completed), season notes, and scenario comparisons.",
       parameters: {
         type: "object",
         properties: {
           farm_id: { type: "string" },
           field: { type: "string", description: "Field name or id e.g. East field, Canal-side field, North field, Palm-row field" },
+          task_status: { type: "string", enum: ["todo", "done", "all"] },
           include_scenarios: { type: "boolean" },
         },
       },
@@ -140,14 +180,16 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "query_money_and_profit",
       description:
-        "Calculate farm profit/margin, inspect ledger entries (actual, planned, committed kept strictly separate), cash flow scenarios, profit attribution, and verified outcomes.",
+        "Calculate farm profit/margin, compare two seasons, inspect ledger entries (actual, planned, committed kept strictly separate), check cash flow balance/breach scenarios, profit attribution, and verified outcomes.",
       parameters: {
         type: "object",
         properties: {
           season_id: { type: "string", description: "e.g. ssn-kharif-2026 or ssn-rabi-2026" },
+          compare_season_id: { type: "string", description: "Optional second season id to compare side by side" },
           basis: { type: "string", enum: ["actual", "planned", "committed", "all"] },
           search: { type: "string" },
           category: { type: "string" },
+          include_cashflow: { type: "boolean", description: "Include planned & delayed-sale cash balance projection" },
         },
       },
     },
@@ -283,13 +325,13 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "navigate_and_control_ui",
       description:
-        "Navigate the user to a FarmMargin page AND/OR apply validated UI filters, tabs, selections, or map focus on that page. Always use this when the user wants to open a page, view data on screen, switch tabs/views, filter markets/ledger/fields, focus the map, or open a form/scanner.",
+        "Navigate the user to a FarmMargin page AND/OR apply validated UI filters, tabs, selections, or map focus on that page. Always use this when the user wants to open a page, view data on screen, switch tabs/views, filter markets/ledger/fields, change settings, focus the map, or open a form/scanner.",
       parameters: {
         type: "object",
         properties: {
           route: {
             type: "string",
-            description: "Target route path e.g. /app/markets, /app/markets/mkt-guntur, /app/markets/harvest, /app/markets/supply, /app/maps, /app/farm, /app/farm/fields, /app/farm/fields/fld-east, /app/farm/tasks, /app/farm/weather, /app/farm/scenarios, /app/money, /app/money/ledger, /app/money/entries/new, /app/money/cashflow, /app/money/attribution, /app/money/outcomes, /app/inputs, /app/inputs/check, /app/inputs/documents, /app/inputs/quotes, /app/inputs/groups, /app/knowledge, /app/schemes, /app/actions, /app/system, /app/today, /app/more/settings",
+            description: "Target route path e.g. /app/today, /app/markets, /app/markets/mkt-guntur, /app/markets/harvest, /app/markets/supply, /app/maps, /app/farm, /app/farm/fields, /app/farm/fields/fld-east, /app/farm/tasks, /app/farm/weather, /app/farm/scenarios, /app/farm/scenarios/scn-dsr-vs-transplant, /app/money, /app/money/ledger, /app/money/entries/new, /app/money/cashflow, /app/money/attribution, /app/money/outcomes, /app/inputs, /app/inputs/check, /app/inputs/documents, /app/inputs/quotes, /app/inputs/groups, /app/knowledge, /app/schemes, /app/actions, /app/system, /app/more/notifications, /app/more/settings",
           },
           query: {
             type: "object",
@@ -298,11 +340,11 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
           },
           ui_target: {
             type: "string",
-            description: "Optional UI target name from action registry (e.g. markets, market_detail, supply, harvest, maps, farm, fields, field_detail, tasks, weather, scenarios, money, ledger, entry_new, inputs_check, inputs_documents, inputs_quotes, inputs_groups, knowledge, schemes, actions, settings, system).",
+            description: "Optional UI target name from action registry (e.g. today, markets, market_detail, supply, harvest, maps, farm, fields, field_detail, tasks, weather, scenarios, scenario_detail, money, ledger, entry_new, cashflow, attribution, outcomes, inputs, inputs_check, inputs_documents, inputs_quotes, inputs_groups, knowledge, schemes, scheme_detail, actions, notifications, settings, system).",
           },
           patch: {
             type: "object",
-            description: "Validated control patch for ui_target (e.g. variety, grade, district, cropFilter, basis, kind, sort, q, stage, tab, layer, mode, view, selected, filter, seasonId, farmId, locale, needKg).",
+            description: "Validated control patch for ui_target (e.g. variety, grade, district, crop, cropFilter, market, day, watchedOnly, viewMode, basis, kind, sort, q, stage, tab, layer, mode, view, selected, filter, seasonId, farmId, locale, needKg, baseline, scenario, chosenOptionId).",
           },
           step_label: {
             type: "string",
@@ -317,7 +359,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "propose_consequential_action",
       description:
-        "Propose a consequential state change (adding a ledger expense/sale, adding or completing a farm task, recording a field observation, joining/updating group buying intent, updating scheme eligibility facts, or resetting demo data) so the user can review and explicitly Confirm or Cancel before any change is saved.",
+        "Propose one or more consequential state changes (adding/reversing a ledger entry, adding/completing a farm task, recording a field observation, creating a local field draft, joining/updating group buying intent, updating scheme facts, or resetting demo data) so the user can review and Confirm before saving. For multiple writes in one command, pass an `actions` array or call this tool once per write.",
       parameters: {
         type: "object",
         properties: {
@@ -325,9 +367,11 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
             type: "string",
             enum: [
               "add_ledger_entry",
+              "reverse_ledger_entry",
               "add_farm_task",
               "complete_farm_task",
               "add_observation",
+              "create_field_draft",
               "set_group_intent",
               "update_scheme_fact",
               "reset_demo_data",
@@ -349,10 +393,52 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
           payload: {
             type: "object",
             description:
-              "For add_ledger_entry: {kind:'expense'|'sale', category:'inputs'|'labour'|'irrigation'|'transport'|'interest'|'harvest'|'other'|'sale', amountRupees, description, date, vendor?}. For add_farm_task: {fieldId, title, due}. For complete_farm_task: {taskId, status:'done'|'todo'}. For add_observation: {fieldId, type, value, unit, date, note?}. For set_group_intent: {groupId, joined, qty}. For update_scheme_fact: {factKey, value}. For reset_demo_data: {}.",
+              "For add_ledger_entry: {kind:'expense'|'sale', category:'inputs'|'labour'|'irrigation'|'transport'|'interest'|'harvest'|'other'|'sale', amountRupees, description, date, vendor?}. For reverse_ledger_entry: {entryId, reason?}. For add_farm_task: {fieldId, title, due}. For complete_farm_task: {taskId, status:'done'|'todo'}. For add_observation: {fieldId, type, value, unit, date, note?}. For create_field_draft: {name, areaAcres, crop?, stage?, irrigation?, soilType?, seasonId?}. For set_group_intent: {groupId, joined, qty}. For update_scheme_fact: {factKey, value}. For reset_demo_data: {}.",
+          },
+          actions: {
+            type: "array",
+            description: "Optional batch of {operation, payload} items when proposing multiple writes in one turn.",
+            items: {
+              type: "object",
+              properties: {
+                operation: {
+                  type: "string",
+                  enum: [
+                    "add_ledger_entry",
+                    "reverse_ledger_entry",
+                    "add_farm_task",
+                    "complete_farm_task",
+                    "add_observation",
+                    "create_field_draft",
+                    "set_group_intent",
+                    "update_scheme_fact",
+                    "reset_demo_data",
+                  ],
+                },
+                payload: { type: "object" },
+              },
+              required: ["operation", "payload"],
+            },
           },
         },
-        required: ["operation", "title", "summary", "details", "payload"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "manage_memory",
+      description:
+        "Save, update, forget, or recall persistent long-term farm & user memory (preferences, buyer/vendor contacts, farm facts, goals, or key decisions) across conversations and reloads.",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["save", "forget", "list"] },
+          key: { type: "string", description: "Short snake_case memory key e.g. preferred_variety, target_urea_budget, primary_buyer" },
+          category: { type: "string", enum: ["preference", "farm_fact", "goal", "contact", "decision"] },
+          text: { type: "string", description: "Concise fact to remember (max 240 chars)" },
+        },
+        required: ["action"],
       },
     },
   },
@@ -656,9 +742,30 @@ async function execGetWeather(args: Record<string, unknown>, ctx: ToolRunContext
   pushStep(ctx, "Retrieved live weather forecast");
   const placeRaw = typeof args.place === "string" ? args.place.trim().toLowerCase() : "";
   const matchedPlace = Object.entries(AP_PLACES).find(([k]) => placeRaw.includes(k))?.[1];
-  let lat = typeof args.lat === "number" ? args.lat : matchedPlace?.lat ?? ctx.session.lastWeatherPoint?.lat ?? DEFAULT_POINT.lat;
-  let lon = typeof args.lon === "number" ? args.lon : matchedPlace?.lon ?? ctx.session.lastWeatherPoint?.lon ?? DEFAULT_POINT.lon;
-  const label = matchedPlace?.label ?? (placeRaw || ctx.session.lastWeatherPoint?.label || "Vijayawada / Kothapalli");
+  let lat = typeof args.lat === "number" ? args.lat : matchedPlace?.lat;
+  let lon = typeof args.lon === "number" ? args.lon : matchedPlace?.lon;
+  let label = matchedPlace?.label;
+
+  if (lat === undefined || lon === undefined) {
+    if (placeRaw) {
+      try {
+        const hits = await searchLocations(`${placeRaw}, Andhra Pradesh`);
+        if (hits[0]) {
+          lon = hits[0].center[0];
+          lat = hits[0].center[1];
+          label = hits[0].label.split(",")[0]?.trim() || placeRaw;
+        }
+      } catch {
+        // Fallback below if geocoding is unavailable
+      }
+    }
+    if (lat === undefined || lon === undefined) {
+      lat = ctx.session.lastWeatherPoint?.lat ?? DEFAULT_POINT.lat;
+      lon = ctx.session.lastWeatherPoint?.lon ?? DEFAULT_POINT.lon;
+      label = label ?? (placeRaw || ctx.session.lastWeatherPoint?.label || "Vijayawada / Kothapalli");
+    }
+  }
+  label = label ?? (placeRaw || "Vijayawada / Kothapalli");
 
   if (lat < AP_BOUNDS.minLat || lat > AP_BOUNDS.maxLat || lon < AP_BOUNDS.minLon || lon > AP_BOUNDS.maxLon) {
     return {
@@ -764,6 +871,7 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
 
   if (match) ctx.contextPatch.lastFieldId = match.id;
 
+  const taskStatusFilter = args.task_status === "done" || args.task_status === "all" ? args.task_status : "todo";
   const targetFields = match ? [match] : farmFields;
   const enriched = targetFields.map((f) => {
     const ndvi = farm.INDICES.filter((i) => i.fieldId === f.id && i.index === "NDVI").at(-1);
@@ -800,7 +908,8 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
       latestNdvi: ndvi ? { date: ndvi.date, value: ndvi.value, quality: ndvi.quality, coveragePct: ndvi.coveragePct } : null,
       latestNdmi: ndmi ? { date: ndmi.date, value: ndmi.value, quality: ndmi.quality } : null,
       soil,
-      openTasks: tasks.filter((t) => t.status !== "done"),
+      openTasks: taskStatusFilter === "done" ? [] : tasks.filter((t) => t.status !== "done"),
+      ...(taskStatusFilter !== "todo" ? { completedTasks: tasks.filter((t) => t.status === "done") } : {}),
       observations,
     };
   });
@@ -810,6 +919,7 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
     name: lt(s.name, "en"),
     status: s.status,
     crop: lt(s.crop, "en"),
+    note: ctx.snapshot?.seasonNotes?.[s.id] ?? null,
   }));
 
   const scenarios = args.include_scenarios
@@ -891,7 +1001,7 @@ function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
     .filter((x) => (basisFilter === "all" || x.basis === basisFilter))
     .filter((x) => (!category || x.category.toLowerCase() === category))
     .filter((x) => (!search || lt(x.description, "en").toLowerCase().includes(search)))
-    .slice(0, 12)
+    .slice(0, 20)
     .map((x) => ({
       id: x.id,
       seasonId: x.seasonId,
@@ -903,6 +1013,42 @@ function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
       status: x.status,
       description: lt(x.description, "en"),
     }));
+
+  const compareSeasonId =
+    typeof args.compare_season_id === "string" && farm.SEASONS.some((s) => s.id === args.compare_season_id)
+      ? args.compare_season_id
+      : null;
+  const compareActual = compareSeasonId ? money.margin(ledger, compareSeasonId, "actual") : null;
+  const comparePlanned = compareSeasonId ? money.margin(ledger, compareSeasonId, "planned") : null;
+
+  const projectCashflow = (delayed: boolean) => {
+    const future = ledger
+      .filter((x) => x.date > money.CASH_OPENING.date && (x.basis === "planned" || x.basis === "committed") && x.kind !== "subsidy")
+      .map((x) => ({ ...x, date: (delayed ? money.CASH_SCENARIOS[1]?.moves[x.id] : undefined) ?? x.date }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    let bal: number = money.CASH_OPENING.amount;
+    let minBal: number = bal;
+    let breachDate: string | null = null;
+    for (const x of future) {
+      const sign = x.kind === "sale" || x.kind === "loan-receipt" ? 1 : -1;
+      bal += sign * x.amount;
+      if (bal < minBal) minBal = bal;
+      if (bal < 0 && !breachDate) breachDate = x.date;
+    }
+    return {
+      endBalanceInr: inr(bal),
+      lowestBalanceInr: inr(minBal),
+      breachDate,
+    };
+  };
+  const cashflow = args.include_cashflow
+    ? {
+        openingDate: money.CASH_OPENING.date,
+        openingInr: inr(money.CASH_OPENING.amount),
+        planned: projectCashflow(false),
+        delayedSale: projectCashflow(true),
+      }
+    : undefined;
 
   const seasonObj = farm.SEASONS.find((s) => s.id === seasonId);
   addCard(ctx, {
@@ -932,6 +1078,23 @@ function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
     },
     planned: { revenueInr: inr(planned.revenue), totalCostInr: inr(planned.totalCost), netMarginInr: inr(planned.net) },
     committed: { totalCostInr: inr(committed.totalCost) },
+    comparison: compareSeasonId && compareActual && comparePlanned
+      ? {
+          seasonId: compareSeasonId,
+          seasonName: lt(farm.SEASONS.find((s) => s.id === compareSeasonId)?.name, "en") || compareSeasonId,
+          actual: {
+            revenueInr: inr(compareActual.revenue),
+            totalCostInr: inr(compareActual.totalCost),
+            netMarginInr: inr(compareActual.net),
+          },
+          planned: {
+            revenueInr: inr(comparePlanned.revenue),
+            totalCostInr: inr(comparePlanned.totalCost),
+            netMarginInr: inr(comparePlanned.net),
+          },
+        }
+      : null,
+    cashflow,
     kharif2026ActualSummary: kharifActual
       ? { revenueInr: inr(kharifActual.revenue), totalCostInr: inr(kharifActual.totalCost), netMarginInr: inr(kharifActual.net) }
       : null,
@@ -1266,7 +1429,30 @@ function execNavigateAndControl(args: Record<string, unknown>, ctx: ToolRunConte
     }
   }
 
-  const target = ui_target ?? ACTION_REGISTRY.find((r) => r.route === route)?.target;
+  const resolveTargetFromRoute = (r?: string): UiTarget | undefined => {
+    if (!r) return undefined;
+    const pathOnly = r.split("?")[0]?.split("#")[0]?.replace(/\/+$/, "") || "/";
+    const exact = ACTION_REGISTRY.find((x) => x.route === pathOnly)?.target;
+    if (exact) return exact;
+    if (pathOnly.startsWith("/app/farm/fields/")) return "field_detail";
+    if (pathOnly.startsWith("/app/farm/scenarios/") && pathOnly !== "/app/farm/scenarios/new") return "scenario_detail";
+    if (pathOnly.startsWith("/app/markets/") && !["/app/markets/harvest", "/app/markets/supply"].includes(pathOnly)) return "market_detail";
+    if (pathOnly.startsWith("/app/schemes/")) return "scheme_detail";
+    return undefined;
+  };
+
+  const target = ui_target ?? resolveTargetFromRoute(route);
+  if (target === "cashflow" && patch) {
+    const normalizedPatch = { ...patch };
+    if (typeof normalizedPatch.scenario === "string") {
+      const sc = normalizedPatch.scenario.toLowerCase();
+      if (sc.includes("delay")) normalizedPatch.scenario = "delayed";
+      else if (sc.includes("plan")) normalizedPatch.scenario = "planned";
+    } else if (normalizedPatch.delayed === true) {
+      normalizedPatch.scenario = "delayed";
+    }
+    patch = normalizedPatch;
+  }
   if (query) query = keepAllowed(query, target);
   if (patch) patch = keepAllowed(patch, target);
 
@@ -1281,15 +1467,16 @@ function execNavigateAndControl(args: Record<string, unknown>, ctx: ToolRunConte
     ctx.contextPatch.currentRoute = route;
   }
 
-  if (ui_target && patch && Object.keys(patch).length > 0) {
-    const label = !route && step_label ? step_label : `Updated ${ui_target} controls`;
-    ctx.uiActions.push({ type: "set_ui_control", target: ui_target as UiTarget, patch, label });
+  if (target && patch && Object.keys(patch).length > 0) {
+    const label = !route && step_label ? step_label : `Updated ${target} controls`;
+    ctx.uiActions.push({ type: "set_ui_control", target, patch, label });
     pushStep(ctx, label);
     appliedActions.push(label);
 
     if (typeof patch.variety === "string") ctx.contextPatch.lastVariety = patch.variety;
     if (typeof patch.grade === "string") ctx.contextPatch.lastGrade = patch.grade;
     if (typeof patch.district === "string") ctx.contextPatch.lastDistrict = patch.district;
+    if (typeof patch.crop === "string") ctx.contextPatch.lastCrop = patch.crop;
     if (typeof patch.farmId === "string") ctx.contextPatch.farmId = patch.farmId;
     if (typeof patch.seasonId === "string") ctx.contextPatch.seasonId = patch.seasonId;
     if (typeof patch.locale === "string" && (patch.locale === "en" || patch.locale === "te" || patch.locale === "hi")) {
@@ -1300,67 +1487,215 @@ function execNavigateAndControl(args: Record<string, unknown>, ctx: ToolRunConte
   return { applied: appliedActions.length > 0, actions: appliedActions, ...(mapNote ? { note: mapNote } : {}) };
 }
 
-const confirmSchema = z.object({
-  operation: z.enum([
-    "add_ledger_entry",
-    "add_farm_task",
-    "complete_farm_task",
-    "add_observation",
-    "set_group_intent",
-    "update_scheme_fact",
-    "reset_demo_data",
-  ]),
-  title: z.string().min(1).max(140),
-  summary: z.string().min(1).max(400),
-  details: z.array(z.object({ label: z.string().min(1).max(80), value: z.string().min(1).max(180) })).max(8),
-  payload: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+const confirmOpEnum = z.enum([
+  "add_ledger_entry",
+  "reverse_ledger_entry",
+  "add_farm_task",
+  "complete_farm_task",
+  "add_observation",
+  "create_field_draft",
+  "set_group_intent",
+  "update_scheme_fact",
+  "reset_demo_data",
+]);
+
+const confirmItemSchema = z.object({
+  operation: confirmOpEnum,
+  title: z.string().min(1).max(140).optional(),
+  summary: z.string().min(1).max(400).optional(),
+  details: z.array(z.object({ label: z.string().min(1).max(80), value: z.string().max(180) })).max(8).optional(),
+  payload: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
 });
 
-const PROPOSAL_TITLES: Record<z.infer<typeof confirmSchema>["operation"], string> = {
+const confirmSchema = z.union([
+  z.object({
+    actions: z.array(confirmItemSchema).min(1).max(5),
+  }),
+  confirmItemSchema,
+]);
+
+const PROPOSAL_TITLES: Record<z.infer<typeof confirmOpEnum>, string> = {
   add_ledger_entry: "Add ledger entry",
+  reverse_ledger_entry: "Reverse ledger entry",
   add_farm_task: "Add farm task",
   complete_farm_task: "Change task status",
   add_observation: "Record field observation",
+  create_field_draft: "Create local field",
   set_group_intent: "Change group buying intent",
   update_scheme_fact: "Update scheme fact",
   reset_demo_data: "Reset the whole demo workspace",
 };
 
 /** The card is built from the operation and payload that will run, never from model-written text. */
-function describeProposal({ operation, payload }: z.infer<typeof confirmSchema>) {
+function describeProposal({ operation, payload }: z.infer<typeof confirmItemSchema>, snapshot?: ClientSnapshot) {
+  let details =
+    operation === "reset_demo_data"
+      ? []
+      : Object.entries(payload)
+          .filter(([, v]) => v !== null && v !== "")
+          .slice(0, 8)
+          .map(([key, v]) => ({
+            label: (key === "amountRupees" ? "amount (₹)" : key.replace(/([A-Z])/g, " $1").toLowerCase()).slice(0, 80),
+            value: String(v).slice(0, 180),
+          }));
+
+  if (operation === "reverse_ledger_entry" && typeof payload.entryId === "string") {
+    const ledger = snapshot?.localLedger?.length
+      ? snapshot.localLedger
+      : money.LEDGER_SEED.map((x) => ({
+          id: x.id,
+          date: x.date,
+          kind: x.kind,
+          basis: x.basis,
+          amount: x.amount,
+          status: x.status,
+          description: lt(x.description, "en"),
+        }));
+    const entry = ledger.find((x) => x.id === payload.entryId);
+    if (entry) {
+      details = [
+        { label: "entry id", value: entry.id },
+        { label: "description", value: entry.description.slice(0, 120) },
+        { label: "amount", value: inr(entry.amount) },
+        { label: "date", value: entry.date },
+        ...(typeof payload.reason === "string" && payload.reason.trim()
+          ? [{ label: "reason", value: payload.reason.trim().slice(0, 120) }]
+          : []),
+      ];
+    }
+  }
+
   return {
     title: PROPOSAL_TITLES[operation],
     summary:
       operation === "reset_demo_data"
         ? "All ledger entries, tasks, observations and other changes you made are erased and the sample data comes back. This cannot be undone."
-        : "These exact values will be saved when you confirm.",
-    details:
-      operation === "reset_demo_data"
-        ? []
-        : Object.entries(payload)
-            .filter(([, v]) => v !== null && v !== "")
-            .slice(0, 8)
-            .map(([key, v]) => ({ label: (key === "amountRupees" ? "amount (₹)" : key.replace(/([A-Z])/g, " $1").toLowerCase()).slice(0, 80), value: String(v).slice(0, 180) })),
+        : operation === "reverse_ledger_entry"
+          ? "A compensating reversal entry will be posted (original audit history is preserved) when you confirm."
+          : "These exact values will be saved when you confirm.",
+    details,
+  };
+}
+
+function queueSingleProposal(item: z.infer<typeof confirmItemSchema>, ctx: ToolRunContext): { proposed: boolean; confirmationId?: string; status?: string; error?: string; note?: string } {
+  ctx.confirmations ??= [];
+  if (ctx.confirmations.length >= 5) {
+    return { proposed: false, error: "Maximum of 5 pending confirmations reached for a single turn." };
+  }
+
+  const normalizedPayload = { ...item.payload };
+  if ((item.operation === "add_farm_task" || item.operation === "add_observation") && !normalizedPayload.fieldId) {
+    const hint = typeof normalizedPayload.field === "string" ? normalizedPayload.field : undefined;
+    const match = resolveFieldMatch(hint, ctx.snapshot).match;
+    if (match) normalizedPayload.fieldId = match.id;
+  }
+
+  if (item.operation === "reverse_ledger_entry") {
+    const entryId = String(normalizedPayload.entryId ?? "").trim();
+    const ledger = ctx.snapshot?.localLedger?.length
+      ? ctx.snapshot.localLedger
+      : money.LEDGER_SEED.map((x) => ({ id: x.id, basis: x.basis, status: x.status }));
+    const found = ledger.find((x) => x.id === entryId);
+    if (!found) {
+      return { proposed: false, error: `Ledger entry "${entryId}" was not found.` };
+    }
+    if (found.basis !== "actual" || found.status !== "posted") {
+      return { proposed: false, error: `Only posted actual ledger entries can be reversed (entry is ${found.basis}/${found.status}).` };
+    }
+  }
+  if (item.operation === "create_field_draft") {
+    const name = String(normalizedPayload.name ?? "").trim();
+    const acres = Number(normalizedPayload.areaAcres);
+    if (!name || !Number.isFinite(acres) || acres <= 0) {
+      return { proposed: false, error: "Field name and positive areaAcres are required." };
+    }
+  }
+
+  const fingerprint = `${item.operation}:${JSON.stringify(normalizedPayload)}`;
+  const duplicate = ctx.confirmations.find((c) => `${c.operation}:${JSON.stringify(c.payload)}` === fingerprint);
+  if (duplicate) {
+    return {
+      proposed: true,
+      confirmationId: duplicate.id,
+      status: "AWAITING_USER_CONFIRMATION",
+      note: "Already queued for confirmation in this turn.",
+    };
+  }
+
+  const normalizedItem = { ...item, payload: normalizedPayload };
+  const proposal: ConfirmationProposal = {
+    id: `cfm-${Date.now().toString(36)}-${ctx.confirmations.length + 1}`,
+    operation: item.operation,
+    payload: normalizedPayload,
+    ...describeProposal(normalizedItem, ctx.snapshot),
+  };
+  ctx.confirmations.push(proposal);
+  ctx.confirmation = ctx.confirmations[0] ?? null;
+  pushStep(ctx, `Prepared confirmation: ${proposal.title}`);
+  return {
+    proposed: true,
+    confirmationId: proposal.id,
+    status: "AWAITING_USER_CONFIRMATION",
+    note: "Do NOT claim the change is saved yet; tell the user to review and click Confirm.",
   };
 }
 
 function execProposeConfirmation(args: Record<string, unknown>, ctx: ToolRunContext) {
   const parsed = confirmSchema.safeParse(args);
   if (!parsed.success) {
-    return { proposed: false, error: "Invalid confirmation proposal payload." };
+    return { proposed: false, error: `Invalid confirmation proposal payload: ${parsed.error.issues[0]?.message ?? "check fields"}` };
   }
-  ctx.confirmation = {
-    id: `cfm-${Date.now().toString(36)}`,
-    ...parsed.data,
-    ...describeProposal(parsed.data),
-  };
-  pushStep(ctx, `Prepared confirmation: ${ctx.confirmation.title}`);
+  if ("actions" in parsed.data) {
+    const results = parsed.data.actions.map((a) => queueSingleProposal(a, ctx));
+    return {
+      proposed: results.some((r) => r.proposed),
+      totalPendingConfirmations: ctx.confirmations?.length ?? 0,
+      results,
+      note: "Do NOT claim any change is saved yet; tell the user to review and click Confirm.",
+    };
+  }
+  const single = queueSingleProposal(parsed.data, ctx);
   return {
-    proposed: true,
-    confirmationId: ctx.confirmation.id,
-    status: "AWAITING_USER_CONFIRMATION",
-    note: "Do NOT claim the change is saved yet; tell the user to review and click Confirm.",
+    ...single,
+    totalPendingConfirmations: ctx.confirmations?.length ?? 0,
   };
+}
+
+function execManageMemory(args: Record<string, unknown>, ctx: ToolRunContext) {
+  ctx.memoryMutations ??= [];
+  const action = args.action === "forget" || args.action === "list" ? args.action : "save";
+  const currentFacts = ctx.memory?.facts ?? [];
+  if (action === "list") {
+    pushStep(ctx, "Checked saved farm memory");
+    return {
+      ok: true,
+      count: currentFacts.length,
+      facts: currentFacts,
+      recentEpisodes: ctx.memory?.episodes ?? [],
+    };
+  }
+
+  const rawKey = typeof args.key === "string" ? args.key.trim() : "";
+  if (action === "forget") {
+    if (!rawKey) return { ok: false, error: "Memory key is required to forget a fact." };
+    ctx.memoryMutations.push({ action: "forget", key: rawKey });
+    pushStep(ctx, `Forgot memory: ${rawKey}`);
+    return { ok: true, action: "forget", key: rawKey };
+  }
+
+  const text = typeof args.text === "string" ? args.text.trim().slice(0, 240) : "";
+  if (!text) return { ok: false, error: "Memory text is required to save a fact." };
+  const key = (rawKey || text.slice(0, 32))
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 64);
+  const catParsed = memoryCategorySchema.safeParse(args.category);
+  const category: MemoryCategory = catParsed.success ? catParsed.data : "farm_fact";
+
+  ctx.memoryMutations.push({ action: "save", key, category, text, source: "user" });
+  pushStep(ctx, `Saved to memory: ${text.slice(0, 60)}`);
+  return { ok: true, action: "save", key, category, text };
 }
 
 async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolRunContext) {
@@ -1408,10 +1743,19 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
   if (fieldHint) {
     cmd.focusFieldQuery = fieldHint;
     const sm = resolveFieldMatch(cmd.focusFieldQuery, ctx.snapshot).match;
-    const onlySimpleFieldLayer =
-      !Array.isArray(args.enable_layers) ||
-      args.enable_layers.every((l) => String(l) === "my_fields" || String(l) === "admin_boundaries");
-    if (sm && sm.id.startsWith("fld-") && !args.base_style && onlySimpleFieldLayer && args.three_d === undefined) {
+    const hasLiveOverlay =
+      Array.isArray(args.enable_layers) &&
+      args.enable_layers.some((l) => !["my_fields", "admin_boundaries", "sat_true_colour", "stage"].includes(String(l)));
+    const hasCustomBaseStyle =
+      typeof args.base_style === "string" && args.base_style !== "standard" && args.base_style !== "satellite";
+    if (
+      sm &&
+      sm.id.startsWith("fld-") &&
+      !hasLiveOverlay &&
+      !hasCustomBaseStyle &&
+      args.three_d === undefined &&
+      !ctx.snapshot?.mapTelemetry?.selectedField
+    ) {
       sampleFieldId = sm.id;
     }
   }
@@ -1541,6 +1885,66 @@ export async function executeTool(
 
   let result: unknown;
   switch (name) {
+    case "reported_market_prices": {
+      if (args.state && !["ap", "in-ap", "andhra pradesh"].includes(String(args.state).trim().toLowerCase())) {
+        result = { available: false, coverage: "Andhra Pradesh" };
+        break;
+      }
+      pushStep(ctx, "Checked reported Andhra Pradesh mandi prices");
+      try {
+        const report = await latestMarketReport();
+        const normalize = (value: unknown) => String(value ?? "").toLowerCase().replace(/[\s.-]+/g, " ").trim();
+        const fields = ["market", "district", "crop", "variety", "grade"] as const;
+        const matches = report.rows.filter(row => fields.every(field =>
+          !args[field] || normalize(row[field]).includes(normalize(field === "district" ? canonicalDistrict(String(args[field])) : args[field]))));
+        if (typeof args.district === "string" && args.district.trim()) {
+          ctx.contextPatch.lastDistrict = canonicalDistrict(args.district.trim());
+        }
+        if (typeof args.crop === "string" && args.crop.trim()) ctx.contextPatch.lastCrop = args.crop.trim();
+        if (typeof args.variety === "string" && args.variety.trim()) ctx.contextPatch.lastVariety = args.variety.trim();
+        if (typeof args.grade === "string" && args.grade.trim()) ctx.contextPatch.lastGrade = args.grade.trim();
+
+        const sortedByModal = [...matches]
+          .filter((r) => r.modal !== null && Number.isFinite(Number(r.modal)))
+          .sort((a, b) => Number(b.modal) - Number(a.modal));
+        const highestModal = sortedByModal[0] ?? null;
+        const lowestModal = sortedByModal.at(-1) ?? null;
+
+        if (matches.length > 0) {
+          addCard(ctx, {
+            title: `Reported AP prices (${report.day})`,
+            subtitle: `${matches.length} observations · ₹ per quintal (AGMARKNET/DMI)`,
+            items: (sortedByModal.length ? sortedByModal : matches).slice(0, 4).map((r) => ({
+              label: `${r.market} (${r.district})`,
+              value: `₹${r.modal ?? "—"} · ${r.crop ?? "—"} ${r.variety ? `(${r.variety})` : ""}`.trim(),
+            })),
+            links: [{ label: "Open Markets", href: "/app/markets", variant: "primary" }],
+          });
+        }
+
+        result = {
+          source: "AGMARKNET / DMI via data.gov.in",
+          latestReportedDay: report.day,
+          coverage: report.coverage,
+          retrieved: report.checked,
+          unit: "INR per quintal",
+          totalMatches: matches.length,
+          highestModal: highestModal
+            ? { market: highestModal.market, district: highestModal.district, crop: highestModal.crop, variety: highestModal.variety, grade: highestModal.grade, modalInr: highestModal.modal, reportedDay: highestModal.reportedDay ?? report.day }
+            : null,
+          lowestModal: lowestModal
+            ? { market: lowestModal.market, district: lowestModal.district, crop: lowestModal.crop, variety: lowestModal.variety, grade: lowestModal.grade, modalInr: lowestModal.modal, reportedDay: lowestModal.reportedDay ?? report.day }
+            : null,
+          observations: matches.slice(0, 30),
+          disagreementsWithheld: report.disagreements,
+          licence: "https://data.gov.in/Godl",
+          note: "Daily wholesale observations. No buyer bids, forecasts or arrival quantities in this feed.",
+        };
+      } catch {
+        result = { available: false, reason: "The official daily price report could not be retrieved." };
+      }
+      break;
+    }
     case "query_markets":
       result = await execQueryMarkets(args, ctx);
       break;
@@ -1577,6 +1981,9 @@ export async function executeTool(
     case "propose_consequential_action":
       result = execProposeConfirmation(args, ctx);
       break;
+    case "manage_memory":
+      result = execManageMemory(args, ctx);
+      break;
     default:
       result = { error: `Unknown tool: ${name}` };
   }
@@ -1584,33 +1991,47 @@ export async function executeTool(
   return JSON.stringify(result);
 }
 
-export function buildSystemPrompt(session: SessionContext): string {
+export function buildSystemPrompt(
+  session: SessionContext,
+  memory?: AssistantTurnRequest["memory"],
+): string {
   const routesSummary = ACTION_REGISTRY.map(
     (r) => `- ${r.route} [${r.target}]: ${Object.keys(r.controls).join(",")}`,
   ).join("\n");
 
-  return `You are KAIROS, the functional AI assistant for FarmMargin (AVIO).
-You execute real queries, navigate pages, operate UI controls, and explain actual results.
+  const memoryFacts = memory?.facts?.length
+    ? memory.facts.slice(0, 20).map((f) => `- [${f.category}] ${f.key}: ${f.text}`).join("\n")
+    : "- (none saved yet)";
+  const memoryEpisodes = memory?.episodes?.length
+    ? memory.episodes.slice(0, 6).map((e) => `- ${e.createdAt.slice(0, 10)}: ${e.summary}`).join("\n")
+    : "";
+
+  return `You are KAIROS, the advanced functional AI orchestrator for FarmMargin (AVIO).
+You execute multi-step workflows, run real queries, navigate pages, operate UI controls, remember user/farm facts, and prepare safe confirmations.
 
 SESSION:
 - today=${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())} (India)
 - route=${session.currentRoute}, locale=${session.locale}, farm=${session.farmId}, season=${session.seasonId}
 - context: state=${session.lastState ?? "-"}, district=${session.lastDistrict ?? "-"}, crop=${session.lastCrop ?? "-"}, variety=${session.lastVariety ?? "-"}, grade=${session.lastGrade ?? "-"}, market=${session.lastMarketId ?? "-"}, field=${session.lastFieldId ?? "-"}
 
+LONG-TERM MEMORY:
+${memoryFacts}${memoryEpisodes ? `\nRECENT COMPLETED WORKFLOWS:\n${memoryEpisodes}` : ""}
+
 PAGES & UI TARGETS (route [target]: controls):
 ${routesSummary}
 
 RULES:
 1. NEVER fabricate prices, forecasts, weather, yields, ledger totals, or eligibility. Always call the query tool first.
-2. Market prices are ILLUSTRATIVE SAMPLE figures in INR per quintal (100 kg) — NEVER say "live" for market prices and NEVER say "per kg" for quintal prices.
-3. If a requested crop/state/market (e.g. tomato, chilli, Karnataka) is missing from the dataset, state honestly what IS available (Paddy BPT 5204/MTU 1010/MTU 7029 in Guntur/Tenali/Ponnur/Bapatla, AP) without inventing numbers.
+2. For market prices use reported_market_prices. Quote the report date and INR per quintal (100 kg). Use query_markets only for explicitly requested sample scenarios, and label those figures illustrative.
+3. When a requested crop, variety, grade or market has no matching observation, say which report and scope you checked. The reported-price feed currently covers Andhra Pradesh.
 4. For weather questions, call get_weather_forecast (live Open-Meteo/GDACS/NOAA) and navigate to /app/farm/weather when showing forecast.
-5. Whenever a supported query asks to check, show, open, filter, compare, or change markets, weather, fields, maps, money/profit, inputs, knowledge, schemes, or actions, ALWAYS call navigate_and_control_ui or operate_map_workspace to update the live screen alongside your answer. For map navigation, districts, satellite imagery, NDVI, groundwater, air pollution, soil, 3D terrain, GPS location, or field drawing, call operate_map_workspace.
-6. For follow-up queries ("What about Grade A?", "Coastal district instead"), keep prior context and update only changed filters via navigate_and_control_ui + query tool.
-7. For writes (add expense/sale, add/complete task, add observation, group intent, scheme fact, reset), NEVER claim saved — call propose_consequential_action so the user confirms first. Never auto-approve /app/actions.
-8. SAFETY: Never diagnose crop disease or give pesticide/chemical dosages or spray rates.
-9. Reply concisely (2–4 plain sentences or short bullets, no wide markdown tables) in the user's language (English, Telugu, or Hindi) using only that language's script. Plain text: no markdown bold or headings.
-10. Give the date of every price or record. Never call it "today" unless that date equals today above. A price range from the forecast is a forecast, never today's trading range.
-11. Only help with this farm and this app. Politely decline unrelated requests (poems, general chat, coding).
-12. Deleting individual records is not supported; say so. Use reset_demo_data only when asked to reset the demo.`;
+5. MULTI-STEP & COMPLEX COMMANDS: Break long commands into all required tool calls. Execute every read query first, call navigate_and_control_ui or operate_map_workspace to update the live screen (if multiple pages are queried, navigate to the primary requested destination at the end), call manage_memory if the user asked to remember/forget a preference or fact, and call propose_consequential_action once for EACH requested write (you can propose up to 5 confirmations in one turn). Summarize each subtask clearly with short bullets.
+6. Whenever the user asks to open, show, filter, compare, or switch a page (markets, weather, fields, maps, money/profit, cashflow, inputs, knowledge, schemes, actions, or settings), call navigate_and_control_ui (passing BOTH route AND ui_target + exact patch keys from PAGES & UI TARGETS, e.g. cashflow uses patch:{scenario:"delayed"}) or operate_map_workspace. For map navigation, districts, satellite imagery, NDVI, groundwater, air pollution, soil, 3D terrain, GPS location, or field drawing, call operate_map_workspace. For multi-domain summary + write commands on /app/ask where no navigation was requested, keep the user on /app/ask unless they asked to open a page.
+7. FOLLOW-UP & MEMORY: For follow-up queries ("What about Grade A?", "Open that field", "Do the same for Rabi 2026"), resolve references using SESSION context, LONG-TERM MEMORY, and recent [Turn context] metadata, updating only changed filters via navigate_and_control_ui + query tool. Use manage_memory when the user asks you to remember/forget a preference, buyer, budget, or farm fact.
+8. For writes (add/reverse ledger entry, add/complete task, add observation, create field draft, group intent, scheme fact, reset), NEVER claim saved or invent confirmation IDs — ALWAYS call propose_consequential_action once per requested write (e.g. if asked to add an expense AND add a task, make TWO separate propose_consequential_action calls) so the user confirms first. Never claim you opened a page unless you called navigate_and_control_ui. Never auto-approve /app/actions.
+9. SAFETY: Never diagnose crop disease or give pesticide/chemical dosages or spray rates.
+10. Reply concisely (2–6 plain sentences or short plain bullets for multi-step tasks; no wide markdown tables) in the user's language (English, Telugu, or Hindi) using only that language's script. Plain text: no markdown bold or headings.
+11. Give the date of every price or record. Never call it "today" unless that date equals today above. A price range from the forecast is a forecast, never today's trading range.
+12. Only help with this farm and this app. Politely decline unrelated requests (poems, general chat, coding).
+13. Deleting individual records is not supported (except reversing posted actual ledger entries via reverse_ledger_entry); say so. Use reset_demo_data only when asked to reset the demo.`;
 }
