@@ -146,8 +146,9 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
         {view === "supply" && <section className="surface surface-pad">
           <h2>Reporting coverage by district</h2>
           <p>Counts show mandis reporting prices for the current filters. Arrival volumes and forward supply estimates are unavailable from this feed.</p>
-          <ul>{[...regionCounts].sort(([a],[b]) => a.localeCompare(b)).map(([district, mandis]) =>
-            <li key={district}>{district} · {mandis.size} reporting {mandis.size === 1 ? "mandi" : "mandis"}</li>)}</ul>
+          <ul className="dist">{[...regionCounts].sort(([a],[b]) => a.localeCompare(b)).map(([district, mandis]) =>
+            <li key={district} style={{ "--n": mandis.size / Math.max(1, ...[...regionCounts].map(([, m]) => m.size)) } as React.CSSProperties}>
+              <b className="num">{mandis.size}</b><span>{district}<small>reporting {mandis.size === 1 ? "mandi" : "mandis"}</small></span></li>)}</ul>
         </section>}
         <details className="surface surface-pad" open={view === "harvest" || undefined}><summary>Estimate sale proceeds</summary>
           <p>Each estimate uses the reported modal price, your saleable quantity, and your total deductions. Confirm your price with the buyer.</p>

@@ -129,7 +129,7 @@ export function useReportingSeason(): string {
   const seasons = useSeasons().data ?? [];
   const ids = new Set(seasons.map((s) => s.id));
   const latest = ledger.filter((x) => ids.has(x.seasonId) && x.kind === "sale" && x.basis === "actual").sort((a, b) => b.date.localeCompare(a.date))[0];
-  return latest?.seasonId ?? selected;
+  return latest?.seasonId ?? (ids.has(selected) ? selected : seasons[0]?.id ?? selected);
 }
 
 /** The sample farm and its active season (used by "Use sample farm" actions). */

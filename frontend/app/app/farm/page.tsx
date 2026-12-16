@@ -2,15 +2,15 @@
 import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { useState } from "react";
-import { Map as MapIcon, Plus, CloudSun } from "lucide-react";
+import { ArrowUpRight, Map as MapIcon, Plus, CloudSun } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo } from "@/lib/store";
 import { lt } from "@/lib/demo/types";
 import { formatNumber, formatDate, formatShort, daysBetween, DEMO_NOW } from "@/lib/format";
-import { FieldMap, STAGE_FILL } from "@/components/data/FieldMap";
-import { SectionHead, Status, EmptyState } from "@/components/ui/primitives";
-import { TactileButton, Reveal } from "@/components/ui/MotionPrimitives";
+import { FarmPlan } from "@/components/data/FarmPlan";
+import { Status, EmptyState } from "@/components/ui/primitives";
+import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { useFarmFields, ObservationDialog, FieldDraftDialog } from "@/components/features/farm";
 import { usePageControl } from "@/lib/assistant/store";
 
@@ -31,11 +31,12 @@ export default function FarmPage() {
   const seasons = SEASONS.filter((s) => s.farmId === st.farmId);
   const farm = FARMS.find((f) => f.id === st.farmId);
   const total = fields.reduce((a, f) => a + f.areaAcres, 0);
-  const mappedFieldIds = fields.filter((f) => f.id in FIELD_GEOMETRY).map((f) => f.id);
-  const fills = Object.fromEntries(mappedFieldIds.map((id) => {
-    const f = fields.find((x) => x.id === id)!;
-    return [id, { fill: STAGE_FILL[f.stage] ?? "#ccc" }];
-  }));
+  const noteFor = (f: (typeof fields)[number]) => {
+    const day = f.transplantDate ? daysBetween(f.transplantDate, DEMO_NOW) : null;
+    const crop = f.crop ? `${lt(f.crop, "en")}${f.variety ? ` ${lt(f.variety, "en")}` : ""}` : d.farm.noCrop;
+    return `${crop}, ${d.farm.stages[f.stage].toLowerCase()}${day !== null && f.stage === "tillering" ? `, ${fmt(d.farm.daysAfter, { n: day }).toLowerCase()}` : ""}`;
+  };
+  const planFields = fields.filter((f) => f.id in FIELD_GEOMETRY).map((f) => ({ id: f.id, name: lt(f.name, "en"), note: noteFor(f), stage: f.stage }));
   const qTone = { good: "ok", fair: "warn", poor: "bad" } as const;
 
   return (
@@ -70,7 +71,7 @@ export default function FarmPage() {
           </TactileButton>
         </div>
       </PageHeader>
-      <div className="wrap">
+      <div className={fields.length ? undefined : "wrap"}>
         {fields.length === 0 ? (
           <EmptyState
             title={d.today.emptyFarmTitle}
@@ -82,37 +83,35 @@ export default function FarmPage() {
             }
           />
         ) : (
-          <div className="grid-main">
-            <Reveal>
-              <section className="surface surface-pad" aria-labelledby="fl-h">
-                <SectionHead
-                  id="fl-h"
-                  title={d.farm.fieldsOnFarm}
-                  sub={
-                    <span className="num">
-                      {d.farm.totalArea}: {formatNumber(total, "en")} {d.units.acre} · {lt(farm?.village, "en")}
-                    </span>
-                  }
-                />
-                <ul className="row-list">
+          <>
+            <div className="plots farm-top">
+              <section className="plot farm-land" aria-label={d.nav.maps}>
+                {planFields.length > 0 ? (
+                  <FarmPlan fields={planFields} selected={sel} onHover={setSel} label={d.farm.fieldsOnFarm} />
+                ) : (
+                  <p className="farm-nomap">{d.farm.noOutline}</p>
+                )}
+                <Link className="farm-map-go" href="/app/maps">{d.farm.openMaps}<ArrowUpRight aria-hidden /></Link>
+              </section>
+              <section className="plot farm-list dye-indigo" aria-labelledby="fl-h">
+                <h2 id="fl-h" className="sh-t">{d.farm.fieldsOnFarm}</h2>
+                <p className="meta num">{d.farm.totalArea}: {formatNumber(total, "en")} {d.units.acre}, {lt(farm?.village, "en")}</p>
+                <ul className="farm-fields">
                   {fields.map((f) => {
                     const task = TASKS.find((t) => t.fieldId === f.id && (st.taskStatus[t.id] ?? t.status) === "todo");
                     const ix = INDICES.filter((i) => i.fieldId === f.id && i.index === "NDVI").at(-1);
-                    const dat = f.transplantDate ? daysBetween(f.transplantDate, DEMO_NOW) : null;
                     return (
-                      <li key={f.id} onMouseEnter={() => setSel(f.id)} onMouseLeave={() => setSel(null)}>
-                        <Link className="row-item" href={`/app/farm/fields/${f.id}`} onFocus={() => setSel(f.id)} onBlur={() => setSel(null)}>
-                          <span className="stage-dot" style={{ background: STAGE_FILL[f.stage] }} aria-hidden />
-                          <span style={{ flex: 1, minWidth: 0 }}>
-                            <span style={{ fontWeight: 760 }}>{lt(f.name, "en")}</span>
-                            <span className="meta" style={{ display: "block" }}>
-                              <span className="num">{formatNumber(f.areaAcres, "en")} {d.units.acre}</span> · {f.crop ? `${lt(f.crop, "en")}${f.variety ? ` ${lt(f.variety, "en")}` : ""}` : d.farm.noCrop} · {d.farm.stages[f.stage]}{dat !== null && f.stage === "tillering" ? ` · ${fmt(d.farm.daysAfter, { n: dat })}` : ""}
-                            </span>
-                            <span className="meta" style={{ display: "block" }}>{d.farm.nextTask}: {task ? `${lt(task.title, "en")} (${formatShort(task.due, "en")})` : d.farm.noTask}</span>
+                      <li key={f.id} data-on={sel === f.id || undefined} onMouseEnter={() => setSel(f.id)} onMouseLeave={() => setSel(null)}>
+                        <Link href={`/app/farm/fields/${f.id}`} onFocus={() => setSel(f.id)} onBlur={() => setSel(null)}>
+                          <span className="farm-acres num">{formatNumber(f.areaAcres, "en")}<small>{d.units.acre}</small></span>
+                          <span className="farm-what">
+                            <b>{lt(f.name, "en")}</b>
+                            <span>{noteFor(f)}</span>
+                            <span>{d.farm.nextTask}: {task ? `${lt(task.title, "en")} (${formatShort(task.due, "en")})` : d.farm.noTask}</span>
                           </span>
-                          <span style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
+                          <span className="farm-q">
                             <Status tone={qTone[f.quality]}>{d.farm.quality[f.quality]}</Status>
-                            {ix && <span className="meta num">NDVI {ix.value?.toFixed(2) ?? "—"} · {formatShort(ix.date, "en")}</span>}
+                            {ix && <span className="meta num">NDVI {ix.value?.toFixed(2) ?? "—"}, {formatShort(ix.date, "en")}</span>}
                           </span>
                         </Link>
                       </li>
@@ -120,46 +119,24 @@ export default function FarmPage() {
                   })}
                 </ul>
               </section>
-            </Reveal>
-            <Reveal delay={0.05}>
-              <section className="surface surface-pad" aria-labelledby="map-h">
-                <SectionHead id="map-h" title={d.nav.maps} action={<Link className="link" href="/app/maps">{d.farm.openMaps}</Link>} />
-                {mappedFieldIds.length > 0 ? (
-                  <FieldMap
-                    fills={fills}
-                    selected={sel}
-                    fitFields={mappedFieldIds}
-                    height={300}
-                    labelFor={(id) => lt(fields.find((f) => f.id === id)?.name, "en")}
-                    ariaLabel={fields.map((f) => `${lt(f.name, "en")}: ${d.farm.stages[f.stage]}`).join("; ")}
-                  />
-                ) : (
-                  <div className="empty" style={{ padding: 24 }}>
-                    <p className="meta" style={{ margin: 0 }}>Manual area recorded. Open Maps to view spatial plots.</p>
-                  </div>
-                )}
-                <div className="legend">
-                  {[...new Set(fields.map((f) => f.stage))].map((s) => (
-                    <span key={s}><i className="sw" style={{ background: STAGE_FILL[s] }} />{d.farm.stages[s]}</span>
-                  ))}
-                </div>
-                <h3 className="label" style={{ marginTop: 20 }}>{d.farm.seasonTimeline}</h3>
-                <ul className="row-list">
-                  {seasons.map((s) => (
-                    <li key={s.id}>
-                      <Link className="row-item" href={`/app/farm/seasons/${s.id}`}>
-                        <span style={{ flex: 1 }}>
-                          <b>{lt(s.name, "en")}</b>
-                          <span className="meta" style={{ display: "block" }}>{formatDate(s.start, "en")} – {formatDate(s.end, "en")} · {lt(s.crop, "en")}</span>
-                        </span>
-                        <Status tone={s.status === "active" ? "ok" : "none"}>{d.farm.season.status[s.status]}</Status>
-                      </Link>
+            </div>
+            {seasons.length > 0 && (
+              <section aria-labelledby="sn-h" className="farm-seasons">
+                <h2 id="sn-h" className="td-h2 wrap">{d.farm.seasonTimeline}</h2>
+                <ul className="plots td-row">
+                  {seasons.map((s, i) => (
+                    <li key={s.id} className={`plot ${(["dye-lagoon", "dye-plum", "dye-madder"] as const)[i % 3]}`}>
+                      <Status tone={s.status === "active" ? "ok" : "none"}>{d.farm.season.status[s.status]}</Status>
+                      <h3 className="farm-sn">{lt(s.name, "en")}</h3>
+                      <p className="plot-lead">{lt(s.crop, "en")}</p>
+                      <p className="meta">{formatDate(s.start, "en")} – {formatDate(s.end, "en")}</p>
+                      <Link className="plot-go" href={`/app/farm/seasons/${s.id}`}>{d.farm.openSeason}<ArrowUpRight aria-hidden /></Link>
                     </li>
                   ))}
                 </ul>
               </section>
-            </Reveal>
-          </div>
+            )}
+          </>
         )}
       </div>
       <ObservationDialog open={obsOpen} onOpenChange={setObsOpen} />

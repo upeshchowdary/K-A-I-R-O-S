@@ -1,7 +1,7 @@
 /**
  * Typed central route map — single source of truth for routing, top navigation,
  * active state, search index, breadcrumbs and the ROUTES_AND_ACTIONS manifest.
- * 39 templates: 4 public/onboarding + 35 workspace (M§3).
+ * 38 templates: 3 public + 35 workspace (M§3).
  */
 
 export type NavGroup = "today" | "farm" | "maps" | "markets" | "money" | "inputs" | "ask" | "more" | "public";
@@ -23,11 +23,10 @@ export interface RouteDef {
 }
 
 export const ROUTES = [
-  // ---------------- public & onboarding (4)
+  // ---------------- public (3)
   { id: "overview", path: "/", group: "public", features: [] },
   { id: "features", path: "/features", group: "public", features: [], parent: "overview" },
   { id: "about", path: "/about", group: "public", features: [], parent: "overview" },
-  { id: "demoStart", path: "/demo/start", group: "public", features: [], parent: "overview", keywords: ["onboarding", "language", "sample farm"] },
   // ---------------- workspace (35)
   { id: "today", path: "/app/today", group: "today", features: ["F01", "F07", "F04"], keywords: ["home", "dashboard", "tasks"] },
   { id: "farm", path: "/app/farm", group: "farm", features: ["F01"], keywords: ["digital twin", "fields", "crop stage"] },

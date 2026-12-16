@@ -73,7 +73,13 @@ function FieldsInner() {
           </TactileButton>
         </div>
         <p role="status" className="meta num">{shown.length} {d.common.of} {fields.length}</p>
-        {shown.length === 0 ? (
+        {fields.length === 0 ? (
+          <EmptyState
+            title={d.today.emptyFarmTitle}
+            body={d.today.emptyFarmBody}
+            action={<TactileButton variant="primary" onClick={() => setAddOpen(true)}><Plus aria-hidden />{d.farm.addField}</TactileButton>}
+          />
+        ) : shown.length === 0 ? (
           <EmptyState
             title={d.farm.noFieldsMatch}
             action={

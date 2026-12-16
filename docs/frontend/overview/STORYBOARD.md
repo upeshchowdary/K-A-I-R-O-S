@@ -17,7 +17,7 @@
   - f168 (39.59, 24.35, 125.24) hdg 185.97° pitch -6° focus 12 m → f192 (39.70, 23.80, 124.69) hdg 159.95° pitch -9.94° focus 0.3 m
 - Out: occlusion, dark guava leaf across the lens, velocity and luminance
 - Physics: one wind field from 225 deg; rain curtains only at 300-1500 m; wet-spot mask blooms on granite
-- CTA: Open demo → `/demo/start` (primary), Watch the story → `#ch02`
+- CTA: Open demo → `/app/today` (primary), Watch the story → `#ch02`
 - Features: — · Mobile crop centre 0.55
 - A11y: From a low granite outcrop at the edge of an illustrative farm, a monsoon storm crosses the fields at dawn; we walk to the rock's edge and step into the leaves of an old guava tree.
 
@@ -222,7 +222,7 @@
   - Still = Pose B, the frame-0 composition, golden; final copy and CTAs; end poster. Focus: 25 m.
   - f1968 (38.95, 27.47, 125.26) hdg 225° pitch -5° focus 25 m → f2016 (38.95, 27.47, 125.26) hdg 225° pitch -5° focus 25 m
 - Out: end, bookend with frame 0
-- CTA: Open demo → `/demo/start` (primary), Explore features → `/features`
+- CTA: Open demo → `/app/today` (primary), Explore features → `/features`
 - Features: — · Mobile crop centre 0.55
 - A11y: Pulling back out of the guava leaves, we return to the granite outcrop: the same view as the start, now calm and golden at the end of the season.
 

@@ -40,7 +40,7 @@ export function PageHeader({ title, intro, actions, crumbs, children }: {
       )}
       <div className="ph-row">
         <div style={{ minWidth: 0, flex: "1 1 420px" }}>
-          <h1>{t}</h1>
+          <h1 data-long={t.length > 22 || undefined}>{t}</h1>
           {(intro ?? r?.intro) && <p className="ph-intro">{intro ?? r?.intro}</p>}
         </div>
         {actions && <div className="ph-actions">{actions}</div>}

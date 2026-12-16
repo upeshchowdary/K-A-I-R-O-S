@@ -107,7 +107,7 @@ export function AppHeader() {
     const Icon = ICONS[item.icon]!;
     const active = group === item.group;
     return (
-      <li key={item.group}>
+      <li key={item.group} data-g={item.group}>
         <Link href={item.href} aria-current={active ? "page" : undefined} className="kn-link" data-active={active || undefined}>
           {compact && <Icon aria-hidden className="kn-ico" />}
           <span>{label(item.group, compact)}</span>
@@ -125,7 +125,7 @@ export function AppHeader() {
   };
 
   const moreButton = (
-    <li>
+    <li data-g="more">
       <button
         ref={moreBtn}
         type="button"

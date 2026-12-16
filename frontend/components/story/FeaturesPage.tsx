@@ -54,7 +54,7 @@ export function FeaturesPage() {
         <DeltaStage
           hero id="v2-h1" level="h1" next="#statement" stamp={p2.stamp} heading={p2.heroTitle} lede={p2.heroLede}
           actions={<>
-            <TactileButton variant="light" size="lg" magnetic href="/demo/start">{p2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
+            <TactileButton variant="light" size="lg" magnetic href="/app/today">{p2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
             <TactileButton variant="ghost-light" size="lg" href="#loop">{p2.howItWorks}</TactileButton>
           </>}
         />
@@ -158,7 +158,7 @@ export function FeaturesPage() {
             <SplitReveal className="v2-mega" id="cta-h">{d.pub.ctaTitle}</SplitReveal>
             <p className="v2-lede v2-lede-ink">{p2.ctaBody}</p>
             <div className="v2-ctas">
-              <TactileButton variant="primary" size="lg" magnetic href="/demo/start">{p2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
+              <TactileButton variant="primary" size="lg" magnetic href="/app/today">{p2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
               <TactileButton variant="secondary" size="lg" href="/about">{d.nav.about}</TactileButton>
             </div>
           </div>

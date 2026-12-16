@@ -17,7 +17,7 @@ export function SiteFooter() {
                 <li><Link href="/">{d.nav.overview}</Link></li>
                 <li><Link href="/features">{d.nav.features}</Link></li>
                 <li><Link href="/about">{d.nav.about}</Link></li>
-                <li><Link href="/demo/start">{d.nav.openDemo}</Link></li>
+                <li><Link href="/app/today">{d.nav.openDemo}</Link></li>
               </ul>
             </div>
             <div>

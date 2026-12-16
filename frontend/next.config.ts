@@ -33,6 +33,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   reactStrictMode: true,
   images: { unoptimized: true },
+  // the farm chooser was removed (owner, 2026-12-16): Open demo goes straight to the dashboard; old links still work
+  async redirects() {
+    return [{ source: "/demo/start", destination: "/app/today", permanent: false }];
+  },
   async headers() {
     if (process.env.NODE_ENV !== "production") return [];
     return [

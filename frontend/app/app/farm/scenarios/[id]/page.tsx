@@ -116,7 +116,7 @@ function View({ scenario: s }: { scenario: Scenario }) {
               <IntervalChart
                 unit="₹"
                 rows={s.options.map((o) => ({
-                  label: lt(o.label, "en").slice(0, 30),
+                  label: lt(o.label, "en").replace(/[,(].*$/, "").trim(),
                   p10: o.margin.p10,
                   p50: o.margin.p50,
                   p90: o.margin.p90,

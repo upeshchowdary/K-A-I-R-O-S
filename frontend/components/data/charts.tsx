@@ -53,7 +53,7 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
   const vals = [...obs.flatMap((o) => [o.min, o.max, o.mid]), ...(fc ?? []).flatMap((f) => [f.p10, f.p90])].filter((v): v is number => v !== undefined);
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const ticks = niceTicks(lo - (hi - lo) * 0.08, hi + (hi - lo) * 0.08);
-  const y0 = ticks[0]!, y1 = ticks.at(-1)!;
+  const y0 = Math.min(ticks[0]!, lo), y1 = Math.max(ticks.at(-1)!, hi);
   const ys = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
   const fmtV = (v: number) => (money ? formatMoney(Math.round(v) as Paise, locale) : formatNumber(v, locale));
 
@@ -87,17 +87,17 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
         }}
       >
         <defs>
-          <pattern id={`${id}-fc`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--viz-band)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(25,100,126,.28)" strokeWidth="1.5" /></pattern>
+          <pattern id={`${id}-fc`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--viz-band)" /><line x1="0" y1="0" x2="0" y2="6" stroke="var(--viz-forecast)" strokeOpacity={0.4} strokeWidth="1.5" /></pattern>
         </defs>
         {ticks.map((t) => (
           <g key={t}><line x1={L} x2={W - R} y1={ys(t)} y2={ys(t)} stroke="var(--viz-grid)" /><text x={L - 8} y={ys(t)} textAnchor="end" dominantBaseline="middle" className="ax">{fmtV(t)}</text></g>
         ))}
         {all.map((dt, i) => i % labelEvery === 0 && <text key={`${dt}-${i}`} x={xs(i)} y={H - 12} textAnchor="middle" className="ax">{formatShort(dt, locale)}</text>)}
         {showRange && segs.map((s, k) => (
-          <polygon key={`b${k}`} fill="rgba(17,75,43,.10)" points={[...s.map(({ i, p }) => `${xs(i)},${ys(p.max!)}`), ...[...s].reverse().map(({ i, p }) => `${xs(i)},${ys(p.min!)}`)].join(" ")} />
+          <polygon key={`b${k}`} fill="var(--viz-actual)" fillOpacity={0.16} points={[...s.map(({ i, p }) => `${xs(i)},${ys(p.max!)}`), ...[...s].reverse().map(({ i, p }) => `${xs(i)},${ys(p.min!)}`)].join(" ")} />
         ))}
         {segs.map((s, k) => <polyline key={`l${k}`} fill="none" stroke="var(--viz-actual)" strokeWidth={2.5} strokeLinejoin="round" points={s.map(({ i, p }) => `${xs(i)},${ys(p.mid!)}`).join(" ")} />)}
-        {obs.map((p, i) => p.status === "closed" ? <g key={`c${i}`}><line x1={xs(i)} x2={xs(i)} y1={T} y2={H - B} stroke="#b9c3bb" strokeDasharray="2 3" /></g>
+        {obs.map((p, i) => p.status === "closed" ? <g key={`c${i}`}><line x1={xs(i)} x2={xs(i)} y1={T} y2={H - B} stroke="var(--border-strong)" strokeDasharray="2 3" /></g>
           : p.status === "not-reported" ? <circle key={`n${i}`} cx={xs(i)} cy={H - B - 6} r={3} fill="none" stroke="var(--nodata-ink)" /> : null)}
         {fc && fc.length > 0 && (
           <g>
@@ -111,7 +111,7 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
           <g pointerEvents="none">
             <line x1={xs(hoverIdx)} x2={xs(hoverIdx)} y1={T} y2={H - B} stroke="var(--brand-800)" strokeOpacity={0.35} strokeWidth={1.5} />
             {hoverPoint?.val !== undefined && (
-              <circle cx={xs(hoverIdx)} cy={ys(hoverPoint.val)} r={5.5} fill="#fff" stroke={hoverPoint.kind === "forecast" ? "var(--viz-forecast)" : "var(--brand-800)"} strokeWidth={3} />
+              <circle cx={xs(hoverIdx)} cy={ys(hoverPoint.val)} r={5.5} fill="var(--chart-dot, #fff)" stroke={hoverPoint.kind === "forecast" ? "var(--viz-forecast)" : "var(--brand-800)"} strokeWidth={3} />
             )}
           </g>
         )}
@@ -135,7 +135,7 @@ export function IntervalChart({ rows, money = true, unit }: { rows: Interval[]; 
   const H = T + rows.length * rowH + 30;
   const lo = Math.min(...rows.map((r) => r.p10)), hi = Math.max(...rows.map((r) => r.p90));
   const ticks = niceTicks(lo - (hi - lo) * 0.1, hi + (hi - lo) * 0.1, 5);
-  const x0 = ticks[0]!, x1 = ticks.at(-1)!;
+  const x0 = Math.min(ticks[0]!, lo), x1 = Math.max(ticks.at(-1)!, hi);
   const xs = (v: number) => L + ((v - x0) / (x1 - x0)) * (W - L - R);
   const f = (v: number) => (money ? formatMoney(Math.round(v) as Paise, locale) : formatNumber(v, locale));
   return (
@@ -152,7 +152,7 @@ export function IntervalChart({ rows, money = true, unit }: { rows: Interval[]; 
             <line x1={xs(r.p10)} x2={xs(r.p90)} y1={y} y2={y} stroke={c} strokeWidth={10} strokeLinecap="round" opacity={r.blocked ? 0.35 : 0.28} />
             <line x1={xs(r.p10)} x2={xs(r.p10)} y1={y - 9} y2={y + 9} stroke={c} strokeWidth={2} />
             <line x1={xs(r.p90)} x2={xs(r.p90)} y1={y - 9} y2={y + 9} stroke={c} strokeWidth={2} />
-            <circle cx={xs(r.p50)} cy={y} r={6.5} fill="#fff" stroke={c} strokeWidth={3} />
+            <circle cx={xs(r.p50)} cy={y} r={6.5} fill="var(--chart-dot, #fff)" stroke={c} strokeWidth={3} />
           </g>
         );
       })}
@@ -183,14 +183,14 @@ export function Waterfall({ steps, height = 300 }: { steps: WStep[]; height?: nu
       {bars.map(({ s, from, to }, i) => {
         const x = L + i * bw + bw * 0.16, w = bw * 0.68;
         const top = yv(Math.max(from, to)), h = Math.max(2, Math.abs(yv(from) - yv(to)));
-        const fill = s.kind === "sub" ? "#b85a3a" : s.kind === "total" ? "var(--brand-800)" : s.kind === "start" ? "var(--brand-700)" : "var(--leaf-500)";
+        const fill = s.kind === "sub" ? "var(--viz-cost, #b85a3a)" : s.kind === "total" ? "var(--brand-800)" : s.kind === "start" ? "var(--brand-700)" : "var(--leaf-500)";
         const hi = activeBar === i;
         return (
           <g key={s.label} onMouseEnter={() => setActiveBar(i)} style={{ cursor: "default" }}>
             <rect x={x} y={top} width={w} height={h} rx={5} fill={fill} opacity={activeBar === null || hi ? 1 : 0.68} />
             <text x={x + w / 2} y={top - 6} textAnchor="middle" className="ax ax-v">{s.kind === "sub" ? "−" : ""}{formatMoney(Math.round(s.value) as Paise, locale)}</text>
             <text x={x + w / 2} y={H - B + 18} textAnchor="middle" className="ax">{s.label.length > 13 ? s.label.slice(0, 12) + "…" : s.label}</text>
-            {i < bars.length - 1 && <line x1={x + w} x2={x + bw} y1={yv(to)} y2={yv(to)} stroke="#9aa69d" strokeDasharray="2 2" />}
+            {i < bars.length - 1 && <line x1={x + w} x2={x + bw} y1={yv(to)} y2={yv(to)} stroke="var(--border-strong)" strokeDasharray="2 2" />}
           </g>
         );
       })}

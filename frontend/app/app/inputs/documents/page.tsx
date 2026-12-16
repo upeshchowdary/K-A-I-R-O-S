@@ -123,7 +123,7 @@ export default function DocumentsPage() {
       <PageHeader actions={<TactileButton variant="primary" tactical onClick={() => pick(SAMPLE_DOCS[0]!.id)}>{d.inputs.docs.useSample}</TactileButton>} />
       <div className="wrap stack">
         <div className="toolbar" role="radiogroup" aria-label={d.inputs.docs.library}>
-          {SAMPLE_DOCS.map((x) => <label key={x.id} className="chip" aria-checked={x.id === docId}><input className="sr-only" type="radio" name="doc" checked={x.id === docId} onChange={() => pick(x.id)} />{lt(x.title, locale)}</label>)}
+          {SAMPLE_DOCS.map((x) => <label key={x.id} className="chip"><input className="sr-only" type="radio" name="doc" checked={x.id === docId} onChange={() => pick(x.id)} />{lt(x.title, locale)}</label>)}
         </div>
         <Reveal>
           <div className="desk-only grid-2">

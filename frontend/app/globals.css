@@ -3,6 +3,7 @@
 @import "../styles/controls.css";
 @import "../styles/shell-head.css";
 @import "../styles/shell.css";
+@import "../styles/dye.css";
 
 @theme inline {
   --color-brand-950: var(--brand-950);

@@ -34,16 +34,16 @@ export function FieldMap({
 
   return (
     <svg viewBox={`${view.minX} ${view.minY} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={ariaLabel}
-      style={{ width: "100%", height, display: "block", background: "#EEF2EA", borderRadius: 14 }}>
+      className="fmap" style={{ width: "100%", height, display: "block", background: "var(--fm-ground, #EEF2EA)", borderRadius: "var(--fm-radius, 14px)" }}>
       <defs>
         <pattern id={hatch} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="4" height="4" fill="#EEF1ED" /><line x1="0" y1="0" x2="0" y2="4" stroke="#9AA69D" strokeWidth="1.4" />
         </pattern>
       </defs>
       {/* neighbouring plots (not yours) */}
-      {CONTEXT_PLOTS.map((p) => <polygon key={p.id} points={pts(p.localRing as Ring)} fill="#E2E8DE" stroke="#CBD5C8" strokeWidth={0.6} />)}
+      {CONTEXT_PLOTS.map((p) => <polygon key={p.id} points={pts(p.localRing as Ring)} fill="var(--fm-plot, #E2E8DE)" stroke="var(--fm-bund, #CBD5C8)" strokeWidth={0.6} />)}
       {/* canal */}
-      <rect x={-60} y={-2.6} width={340} height={2.0} fill="#9CC7D3" opacity={0.9} />
+      <rect x={-60} y={-2.6} width={340} height={2.0} fill="var(--fm-canal, #9CC7D3)" opacity={0.9} />
       {Object.entries(FIELD_GEOMETRY).map(([id, f]) => {
         const fl = fills[id];
         if (!fl) return null;
@@ -52,7 +52,7 @@ export function FieldMap({
         const label = labelFor?.(id);
         const poly = (
           <polygon points={pts(f.localRing as Ring)} fill={fl.pattern === "hatch" ? `url(#${hatch})` : fl.fill}
-            stroke={isSel ? "#063822" : "#ffffff"} strokeWidth={isSel ? 2.6 : 1.4} strokeLinejoin="round" />
+            stroke={isSel ? "var(--fm-sel, #063822)" : "var(--fm-edge, #ffffff)"} strokeWidth={isSel ? 2.6 : 1.4} strokeLinejoin="round" />
         );
         return (
           <g key={id}>

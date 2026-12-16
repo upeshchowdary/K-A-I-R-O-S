@@ -92,7 +92,7 @@ export function PublicHeader({ onDark = false, overlay = false }: { onDark?: boo
             >
               <SlidersHorizontal aria-hidden />
             </button>
-            <TactileButton href="/demo/start" variant="primary" size="sm" className="ph-cta">
+            <TactileButton href="/app/today" variant="primary" size="sm" className="ph-cta">
               {d.nav.openDemo}
             </TactileButton>
             <button

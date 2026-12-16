@@ -209,34 +209,6 @@ html[data-motion="reduced"] .v2-cap-b, html[data-motion="off"] .v2-cap-b { displ
   .v2-hero:not([data-hero]) { height: auto; }
 }
 
-/* ---- demo start: one calm screen ---- */
-.st-main { min-height: 100svh; }
-.st-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); min-height: calc(100svh - var(--header-total)); }
-.st-photo { position: relative; margin: 12px 0 12px 12px; border-radius: 8px; overflow: hidden; }
-.st-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.st-photo-cap { position: absolute; left: 20px; bottom: 18px; margin: 0; font: 400 11.5px var(--font-mono); color: var(--on-dark); background: rgba(14, 26, 17, 0.6); padding: 5px 10px; border-radius: 3px; }
-.st-form { padding: clamp(32px, 6vh, 72px) clamp(24px, 6vw, 96px) 64px; max-width: 760px; }
-.st-h1 { font-size: clamp(44px, 4.8vw, 80px); }
-.st-fs { border: 0; margin: 44px 0 0; padding: 0; }
-.st-fs legend { margin-bottom: 12px; }
-.st-opt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 18px 4px; border-top: 1px solid var(--border); cursor: pointer; transition: background-color var(--t-quick) var(--ease-out), padding 480ms var(--ease-expo); }
-.st-opt:last-of-type { border-bottom: 1px solid var(--border); }
-.st-opt:hover { padding-left: 10px; }
-.st-opt[data-on] { background: linear-gradient(90deg, rgba(220, 225, 198, 0.55), transparent 80%); }
-.st-opt:focus-within { outline: 2.5px solid var(--focus); outline-offset: 2px; }
-.st-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--control-border); position: relative; }
-.st-opt[data-on] .st-dot { border-color: var(--ink); }
-.st-opt[data-on] .st-dot::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--ink); }
-.st-opt-t { display: block; font: 500 clamp(22px, 2vw, 28px)/1.1 var(--font-display); letter-spacing: -0.015em; }
-.st-opt-d { display: block; margin-top: 4px; color: var(--ink-muted); font-size: 14.5px; }
-.st-opt-meta { font: 400 12px var(--font-mono); color: var(--ink-muted); text-align: right; }
-.st-foot { margin-top: 20px; }
-@media (max-width: 899px) {
-  .st-grid { grid-template-columns: 1fr; }
-  .st-photo { height: 30svh; margin: 8px; }
-  .st-opt { grid-template-columns: 22px 1fr; }
-  .st-opt-meta { grid-column: 2; text-align: left; }
-}
 /* contrast on light panels: brass text uses the ink variant; faded labels use solid muted colours */
 .v2-panel:nth-child(even) .v2-num { color: var(--gold-ink); }
 .v2-num span { opacity: 1; color: inherit; }

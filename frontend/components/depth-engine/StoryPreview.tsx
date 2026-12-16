@@ -250,7 +250,7 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
                   {extras?.[b.key]}
                   {bi === 0 && (
                     <div className={styles.actions} data-actions>
-                      <TactileButton variant="light" href="/demo/start">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
+                      <TactileButton variant="light" href="/app/today">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
                     </div>
                   )}
                   {b.a11y && <p className={styles.srOnly}>{b.a11y}</p>}

@@ -1,5 +1,5 @@
 "use client";
-import { sampleSelection, useCatalog } from "@/lib/data";
+import { useReportingSeason, sampleSelection, useCatalog } from "@/lib/data";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, FileUp, Paperclip, X } from "lucide-react";
@@ -72,8 +72,9 @@ function EntryFormInner() {
 
   useEffect(() => () => { if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
 
+  const reportSeason = useReportingSeason();
   const paise = parseRupees(amount);
-  const seasonId = st.seasonId || sampleSelection().seasonId;
+  const seasonId = st.seasonId || reportSeason || sampleSelection().seasonId;
   const duplicate = paise !== null && st.ledger.some((x) => x.date === date && x.amount === paise && x.kind === kind && x.status === "posted");
 
   const onReceiptFile = (f: File | undefined) => {
@@ -177,7 +178,7 @@ function EntryFormInner() {
             <label className="fld"><span className="label">{d.money.entry.desc}</span><input id="f-desc" className="input" value={desc} maxLength={140} onChange={(e) => setDesc(e.target.value)} aria-invalid={!!errors.desc} />{errors.desc && <span className="field-err">{errors.desc}</span>}</label>
             <div className="surface surface-pad stack" style={{ gap: 10 }}>
               <p className="label" style={{ margin: 0 }}>{d.money.entry.proof}</p>
-              <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => onReceiptFile(e.target.files?.[0])} />
+              <input ref={fileInputRef} type="file" aria-label="Upload receipt file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => onReceiptFile(e.target.files?.[0])} />
               <div className="form-actions">
                 <TactileButton variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><FileUp aria-hidden />Upload receipt file</span>

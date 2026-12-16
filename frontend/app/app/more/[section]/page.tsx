@@ -41,9 +41,9 @@ function Directory() {
   const { d } = useI18n();
   return (
     <div className="dir">
-      {(Object.keys(FEATURE_GROUPS) as (keyof typeof FEATURE_GROUPS)[]).map((g) => (
-        <section key={g} aria-labelledby={`g-${g}`}>
-          <h2 id={`g-${g}`} className="eyebrow" style={{ marginBottom: 12 }}>{d.features.groups[g]}</h2>
+      {(Object.keys(FEATURE_GROUPS) as (keyof typeof FEATURE_GROUPS)[]).map((g, i) => (
+        <section key={g} aria-labelledby={`g-${g}`} className={`plot dir-plot ${(["dye-paddy", "dye-indigo", "dye-madder", "dye-brick"] as const)[i % 4]}`}>
+          <h2 id={`g-${g}`} className="sh-t">{d.features.groups[g]}</h2>
           <ul className="dir-list">
             {FEATURE_GROUPS[g].map((f) => (
               <li key={f}>
@@ -59,8 +59,8 @@ function Directory() {
           </ul>
         </section>
       ))}
-      <section aria-labelledby="g-acc">
-        <h2 id="g-acc" className="eyebrow" style={{ marginBottom: 12 }}>{d.nav.menuAccount}</h2>
+      <section aria-labelledby="g-acc" className="dir-acc">
+        <h2 id="g-acc" className="sh-t">{d.nav.menuAccount}</h2>
         <ul className="dir-list">
           <li><Link href="/app/system" className="dir-item"><span className="dir-name">System, Consents &amp; Vault</span><span className="meta">{d.routes.system.intro}</span></Link></li>
           {(["notifications", "settings", "help"] as const).map((k) => (

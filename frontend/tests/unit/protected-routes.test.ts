@@ -8,7 +8,7 @@ import { ROUTES, PRIMARY_NAV, FEATURE_ENTRY, hrefFor } from "@/lib/route-map";
 const APP_DIR = path.resolve(__dirname, "../../app");
 
 const PROTECTED_PATHS = [
-  "/", "/features", "/about", "/demo/start",
+  "/", "/features", "/about",
   "/app/today", "/app/farm", "/app/farm/weather", "/app/farm/scenarios", "/app/maps",
   "/app/markets", "/app/markets/supply", "/app/money", "/app/money/outcomes",
   "/app/inputs/check", "/app/inputs/documents", "/app/inputs/quotes", "/app/inputs/groups",

@@ -1,5 +1,7 @@
 # KAIROS redesign — "The Almanac" (2026-12-12, owner request)
 
+> **2026-12-16:** pages under `/app` now follow `WORKSPACE_DESIGN.md`, and `/demo/start` was removed. This document still governs the public pages.
+
 Owner brief: redesign and restructure the UI so it reads as a professional, premium (~$100k agency) site, not "vibe-coded": researched motion, scroll, 3D and button effects; researched page and button placement; evaluate, repair and re-run until it meets the bar.
 
 ## Concept

@@ -1,4 +1,5 @@
 "use client";
+import { useSeasons } from "@/lib/data";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Download, Plus, Search } from "lucide-react";
@@ -15,7 +16,10 @@ import { usePageControl } from "@/lib/assistant/store";
 export default function LedgerPage() {
   const { d, locale } = useI18n();
   const hydrated = useHydrated();
-  const ledger = useDemo((s) => s.ledger);
+  const all = useDemo((s) => s.ledger);
+  const seasons = useSeasons().data;
+  // only the selected farm's accounts
+  const ledger = useMemo(() => { const ids = new Set((seasons ?? []).map((s) => s.id)); return all.filter((x) => ids.has(x.seasonId)); }, [all, seasons]);
   const reverse = useDemo((s) => s.reverseLedger);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<string>("all");

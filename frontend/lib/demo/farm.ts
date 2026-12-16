@@ -15,7 +15,7 @@ export const SRC = {
 export const FARMS: Farm[] = [
   { id: "farm-kothapalli", kind: "main", name: { en: "Kothapalli sample farm", te: "కొత్తపల్లి నమూనా పొలం", hi: "कोत्तापल्ली नमूना खेत" }, village: { en: "Kothapalli (illustrative)", te: "కొత్తపల్లి (ఉదాహరణ)", hi: "कोत्तापल्ली (उदाहरण)" }, district: { en: "Delta district (sample)", te: "డెల్టా జిల్లా (నమూనా)", hi: "डेल्टा ज़िला (नमूना)" }, farmerName: { en: "Upesh Chowdary", te: "ఉపేష్ చౌదరి", hi: "उपेश चौधरी" }, fieldIds: ["fld-canal", "fld-east", "fld-north", "fld-palm"], seasonIds: ["ssn-rabi-2026", "ssn-kharif-2026", "ssn-rabi-2025"] },
   { id: "farm-gollapudi", kind: "small", name: { en: "Gollapudi sample plot", te: "గొల్లపూడి నమూనా ప్లాట్", hi: "गोल्लापुडी नमूना प्लॉट" }, village: { en: "Gollapudi (illustrative)", te: "గొల్లపూడి (ఉదాహరణ)", hi: "गोल्लापुडी (उदाहरण)" }, district: { en: "Upland district (sample)", te: "మెట్ట జిల్లా (నమూనా)", hi: "ऊपरी ज़िला (नमूना)" }, farmerName: { en: "Ravi", te: "రవి", hi: "रवि" }, fieldIds: ["fld-groundnut"], seasonIds: ["ssn-gn-rabi-2026"] },
-  { id: "farm-empty", kind: "empty", name: { en: "New farm (empty draft)", te: "కొత్త పొలం (ఖాళీ ముసాయిదా)", hi: "नया खेत (खाली मसौदा)" }, village: { en: "Not recorded" }, district: { en: "Not recorded" }, farmerName: { en: "Demo farmer", te: "డెమో రైతు", hi: "डेमो किसान" }, fieldIds: [], seasonIds: [] },
+  { id: "farm-empty", kind: "empty", name: { en: "Your own farm", te: "కొత్త పొలం (ఖాళీ ముసాయిదా)", hi: "नया खेत (खाली मसौदा)" }, village: { en: "Not recorded" }, district: { en: "Not recorded" }, farmerName: { en: "farmer", te: "డెమో రైతు", hi: "डेमो किसान" }, fieldIds: [], seasonIds: ["ssn-own-rabi-2026"] },
 ];
 
 export const SEASONS: Season[] = [
@@ -23,6 +23,8 @@ export const SEASONS: Season[] = [
   { id: "ssn-kharif-2026", farmId: "farm-kothapalli", name: { en: "Kharif 2026", te: "ఖరీఫ్ 2026", hi: "खरीफ 2026" }, start: "2026-06-10", end: "2026-12-20", status: "active", crop: { en: "Paddy (BPT 5204, MTU 7029)", te: "వరి (BPT 5204, MTU 7029)", hi: "धान (BPT 5204, MTU 7029)" } },
   { id: "ssn-rabi-2025", farmId: "farm-kothapalli", name: { en: "Rabi 2025–26", te: "రబీ 2025–26", hi: "रबी 2025–26" }, start: "2025-11-01", end: "2026-04-20", status: "closed", crop: { en: "Paddy (MTU 1010)", te: "వరి (MTU 1010)", hi: "धान (MTU 1010)" } },
   { id: "ssn-gn-rabi-2026", farmId: "farm-gollapudi", name: { en: "Rabi 2026–27", te: "రబీ 2026–27", hi: "रबी 2026–27" }, start: "2026-11-10", end: "2027-03-15", status: "active", crop: { en: "Groundnut", te: "వేరుశనగ", hi: "मूंगफली" } },
+  // the farmer's own farm needs its own season, so entries never land in the sample farm's accounts
+  { id: "ssn-own-rabi-2026", farmId: "farm-empty", name: { en: "Rabi 2026–27", te: "రబీ 2026–27", hi: "रबी 2026–27" }, start: "2026-10-25", end: "2027-04-15", status: "active", crop: { en: "Crop not recorded" } },
 ];
 
 const paddy = { en: "Paddy", te: "వరి", hi: "धान" };

@@ -115,7 +115,7 @@ def main() -> int:
              "Crouch at the rim and push into the guava crown; leaves bounce under the drops; a dark leaf fills the frame by f188", "12 m -> 0.3 m",
              shake={"preset": "walk", "amp": 0.2}),
     ], {"type": "occlusion", "occluder": "dark guava leaf across the lens", "frames": [184, 192], "match": "velocity and luminance"},
-        ctas=[{"key": "primary", "route": "/demo/start", "primary": True}, {"key": "secondary", "route": "#ch02"}],
+        ctas=[{"key": "primary", "route": "/app/today", "primary": True}, {"key": "secondary", "route": "#ch02"}],
         mobile=0.55, cost="B", physics=["one wind field from 225 deg", "rain curtains only at 300-1500 m", "wet-spot mask blooms on granite"])
 
     # ---------------- ch02 · The first drop (macro set placed at the head of F-B3)
@@ -299,7 +299,7 @@ def main() -> int:
         shot("11C", [1968, 2016], B_lens, [8, 8], [key(1968, p0, B_head, B_pitch, 25), key(2016, p0, B_head, B_pitch, 25)], "eye",
              "Still = Pose B, the frame-0 composition, golden; final copy and CTAs; end poster", "25 m", hold="still"),
     ], {"type": "end", "occluder": None, "frames": [2016, 2016], "match": "bookend with frame 0"},
-        ctas=[{"key": "primary", "route": "/demo/start", "primary": True}, {"key": "secondary", "route": "/features"}],
+        ctas=[{"key": "primary", "route": "/app/today", "primary": True}, {"key": "secondary", "route": "/features"}],
         mobile=0.55, cost="B")
 
     man = {

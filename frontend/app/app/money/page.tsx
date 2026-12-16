@@ -10,6 +10,8 @@ import { lt } from "@/lib/demo/types";
 import type { Paise } from "@/lib/format";
 import { Money, SectionHead, Status, Notice } from "@/components/ui/primitives";
 import { ChartTable, Waterfall } from "@/components/data/charts";
+import { RiverChart } from "@/components/data/RiverChart";
+import { RollMoney } from "@/components/ws/Roll";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
 import { usePageControl } from "@/lib/assistant/store";
 
@@ -20,11 +22,13 @@ export default function MoneyPage() {
   const reportSeason = useReportingSeason();
   const farmId = useDemo((s) => s.farmId);
   const seasons = SEASONS.filter((s) => s.farmId === farmId);
-  const [seasonId, setSeasonId] = useState(reportSeason);
+  // derived, not stored: the selected farm can change after the first render
+  const [picked, setPicked] = useState<string | null>(null);
+  const seasonId = picked && seasons.some((s) => s.id === picked) ? picked : reportSeason;
   const [basis, setBasis] = useState<"actual" | "planned" | "committed">("actual");
 
   usePageControl("money", (patch) => {
-    if (typeof patch.seasonId === "string" && seasons.some((s) => s.id === patch.seasonId)) setSeasonId(patch.seasonId);
+    if (typeof patch.seasonId === "string" && seasons.some((s) => s.id === patch.seasonId)) setPicked(patch.seasonId);
     if (patch.basis === "actual" || patch.basis === "planned" || patch.basis === "committed") setBasis(patch.basis);
   });
   const m = margin(ledger, seasonId, basis);
@@ -35,6 +39,7 @@ export default function MoneyPage() {
     ...COST_CATEGORIES.filter((c) => m.costs[c] !== 0).map((c) => ({ label: d.money.categories[c], value: m.costs[c], kind: "sub" as const })),
     { label: d.money.netMargin, value: m.net, kind: "total" as const },
   ];
+  const costSteps = steps.filter((s) => s.kind === "sub");
   const basisLabel = d.money[basis];
 
   return (
@@ -47,7 +52,7 @@ export default function MoneyPage() {
       </>}>
         <div className="ctx-bar">
           <label className="fld" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><span className="label">{d.money.seasonSel}</span>
-            <select className="select" style={{ width: "auto", minHeight: 40 }} value={seasonId} onChange={(e) => setSeasonId(e.target.value)}>
+            <select className="select" style={{ width: "auto", minHeight: 40 }} value={seasonId} onChange={(e) => setPicked(e.target.value)}>
               {seasons.map((s) => <option key={s.id} value={s.id}>{lt(s.name, locale)}</option>)}
             </select></label>
           <TactileButton variant="quiet" size="sm" href="/app/inputs/documents">
@@ -58,35 +63,33 @@ export default function MoneyPage() {
           <TactileButton variant="quiet" size="sm" href="/app/money/attribution">{d.money.attribution}</TactileButton>
         </div>
       </PageHeader>
-      <div className="wrap stack">
-        <Reveal>
-          <div className="grid-3">
-            <section className="surface surface-pad focal-soft">
-              <p className="label">{d.money.actualNet}</p>
-              <p className="kpi num" style={{ fontSize: 38 }}><Money value={a.net} /></p>
-              <p className="meta">{fmt(d.money.coverageBody, { n: a.recordedCategories, total: COST_CATEGORIES.length, v: a.verifiedShare.verified, e: a.verifiedShare.total })}</p>
-            </section>
-            <section className="surface surface-pad"><p className="label">{d.money.actual} · {d.money.revenue}</p><p className="kpi num"><Money value={a.revenue} /></p><p className="meta">{d.money.cashBasis}</p></section>
-            <section className="surface surface-pad"><p className="label">{d.money.actual} · {d.money.totalCosts}</p><p className="kpi num"><Money value={a.totalCost} /></p></section>
-          </div>
-        </Reveal>
-
-        <Reveal delay={0.05}>
-          <section className="surface surface-pad" aria-labelledby="wf-h">
-            <SectionHead id="wf-h" title={`${d.money.netMargin} — ${basisLabel}`} sub={d.money.basisNote}
-              action={<div role="group" aria-label={d.money.basisNote} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {(["actual", "planned", "committed"] as const).map((b) => <button key={b} type="button" className="chip" aria-pressed={basis === b} onClick={() => setBasis(b)}>{d.money[b]}</button>)}
-              </div>} />
-            {m.revenue === 0 && m.totalCost === 0 ? <Notice tone="none" title={d.common.notRecorded} /> : (
-              <ChartTable title={`${d.money.netMargin} · ${basisLabel}`}
-                summary={steps.map((s) => `${s.label} ${s.value / 100}`).join(", ")}
-                chart={<Waterfall steps={steps} />}
-                table={<table className="table"><thead><tr><th scope="col">{d.money.ledger.category}</th><th scope="col" className="r">{d.money.ledger.amount}</th></tr></thead>
-                  <tbody>{steps.map((s) => <tr key={s.label}><th scope="row">{s.label}</th><td className="r num"><Money value={(s.kind === "sub" ? -s.value : s.value) as Paise} /></td></tr>)}</tbody></table>} />
-            )}
-          </section>
-        </Reveal>
-
+      <div className="plots mny-top">
+        <section className="plot mny-flow" aria-labelledby="wf-h">
+          <SectionHead id="wf-h" title={`${d.money.netMargin}, ${basisLabel.toLowerCase()}`}
+            action={<div role="group" aria-label={d.money.basisNote} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {(["actual", "planned", "committed"] as const).map((b) => <button key={b} type="button" className="chip" aria-pressed={basis === b} onClick={() => setBasis(b)}>{d.money[b]}</button>)}
+            </div>} />
+          {m.revenue === 0 && m.totalCost === 0 ? <Notice tone="none" title={d.common.notRecorded} /> : (
+            <ChartTable title={lt(seasons.find((s) => s.id === seasonId)?.name, locale)}
+              summary={steps.map((s) => `${s.label} ${s.value / 100}`).join(", ")}
+              chart={m.revenue > 0 && m.net >= 0 && costSteps.every((s) => s.value > 0)
+                ? <RiverChart key={`${seasonId}-${basis}`} revenue={m.revenue} costs={costSteps} net={m.net} revenueLabel={d.money.revenue} netLabel={d.money.netMargin} />
+                : <Waterfall steps={steps} />}
+              table={<table className="table"><thead><tr><th scope="col">{d.money.ledger.category}</th><th scope="col" className="r">{d.money.ledger.amount}</th></tr></thead>
+                <tbody>{steps.map((s) => <tr key={s.label}><th scope="row">{s.label}</th><td className="r num"><Money value={(s.kind === "sub" ? -s.value : s.value) as Paise} /></td></tr>)}</tbody></table>} />
+          )}
+        </section>
+      </div>
+      <div className="plots td-row mny-row">
+        <section className="plot dye-turmeric">
+          <h2 className="sh-t">{d.money.actualNet}</h2>
+          <p className="kpi"><RollMoney value={a.net} /></p>
+          <p className="plot-lead">{fmt(d.money.coverageBody, { n: a.recordedCategories, total: COST_CATEGORIES.length, v: a.verifiedShare.verified, e: a.verifiedShare.total })}</p>
+        </section>
+        <section className="plot dye-paddy"><h2 className="sh-t">{d.money.revenue}</h2><p className="kpi"><RollMoney value={a.revenue} /></p><p className="plot-lead">{d.money.cashBasis}</p></section>
+        <section className="plot dye-madder"><h2 className="sh-t">{d.money.totalCosts}</h2><p className="kpi"><RollMoney value={a.totalCost} /></p><p className="plot-lead">{d.money.actual}</p></section>
+      </div>
+      <div className="wrap stack mny-rest">
         <Reveal delay={0.08}>
           <section className="surface surface-pad" aria-labelledby="fin-h">
             <SectionHead id="fin-h" title={d.money.financing} />

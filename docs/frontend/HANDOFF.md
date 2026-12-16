@@ -84,7 +84,6 @@ _Last updated: 2026-12-08 session 2 (Claude Code). Update at every phase checkpo
 ## Implemented routes so far
 - `/app/today`
 - `/app/more/{home,notifications,settings,help}`
-- `/demo/start`
 
 All other routes in `lib/route-map.ts` are not built yet, so they currently 404. They are tracked here, not stubbed.
 

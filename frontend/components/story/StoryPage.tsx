@@ -176,7 +176,7 @@ export function StoryPage() {
               <h1 id="ch1-h" className="hero-h">{t.c1.title}</h1>
               <p className="hero-sub">{t.c1.sub}</p>
               <div className="hero-ctas">
-                <Link className="btn btn-primary btn-lg" href="/demo/start">{d.nav.openDemo}</Link>
+                <Link className="btn btn-primary btn-lg" href="/app/today">{d.nav.openDemo}</Link>
                 <Link className="btn btn-secondary btn-lg" href="/preview/story"><Sparkles aria-hidden width={16} height={16} /> 4K Monsoon Cinema</Link>
                 <Link className="btn btn-secondary btn-lg" href="/features">{t.c1.explore}</Link>
               </div>
@@ -279,7 +279,7 @@ export function StoryPage() {
           <div className="win-plates" aria-hidden><Plate plate="harvest" portrait="harvestPortrait" sizes="100vw" /></div>
           <div className="finale-card">
             <ChapterHead n={9} title={t.c9.title} id="ch9-h" />
-            <Link className="btn btn-primary btn-lg" href="/demo/start">{d.nav.openDemo}</Link>
+            <Link className="btn btn-primary btn-lg" href="/app/today">{d.nav.openDemo}</Link>
           </div>
         </section>
         <section className="ch-index" aria-labelledby="index-h">
@@ -288,7 +288,7 @@ export function StoryPage() {
             <FeatureIndex t={t} />
             <div className="scope">
               <div><h3>{t.c9.scopeTitle}</h3><p>{t.c9.scope}</p><p className="meta">{t.c9.privacy}</p></div>
-              <div className="scope-links"><Link className="btn btn-primary" href="/demo/start">{d.nav.openDemo}</Link><Link className="link" href="/about">{d.nav.about}</Link><Link className="link" href="/app/more/help">{d.more.help.title}</Link><a className="link" href="#main">{t.c9.top} ↑</a></div>
+              <div className="scope-links"><Link className="btn btn-primary" href="/app/today">{d.nav.openDemo}</Link><Link className="link" href="/about">{d.nav.about}</Link><Link className="link" href="/app/more/help">{d.more.help.title}</Link><a className="link" href="#main">{t.c9.top} ↑</a></div>
             </div>
           </div>
         </section>

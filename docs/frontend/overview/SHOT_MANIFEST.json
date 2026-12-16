@@ -197,7 +197,7 @@
    "ctas": [
     {
      "key": "primary",
-     "route": "/demo/start",
+     "route": "/app/today",
      "primary": true
     },
     {
@@ -2239,7 +2239,7 @@
    "ctas": [
     {
      "key": "primary",
-     "route": "/demo/start",
+     "route": "/app/today",
      "primary": true
     },
     {

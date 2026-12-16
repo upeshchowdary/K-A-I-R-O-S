@@ -3,7 +3,7 @@
 The single source of truth is `frontend/lib/route-map.ts`, a typed map of 39 templates: 4 public/onboarding and 35 workspace. This document explains the structure; it does not duplicate the route list.
 
 ## Two experiences
-- **Public story** (`/`, `/features`, `/about`, `/demo/start`): an editorial, cinematic site whose header has Overview / Features / About plus Open demo.
+- **Public story** (`/`, `/features`, `/about`): an editorial, cinematic site whose header has Overview / Features / About plus Open demo.
 - **Farmer workspace** (`/app/*`): calm and light, with a shared top shell. Entering any route directly never forces the intro or onboarding.
 
 ## Global navigation (top only: no sidebar, drawer or bottom bar)
