@@ -136,8 +136,10 @@ export default function SystemPage() {
     );
   };
 
+  const sysState = connected ? "ok" : API_BASE ? "bad" : "demo";
+  const checks = ready?.checks ? Object.entries(ready.checks) : [];
   return (
-    <div className="wrap stack">
+    <>
       <PageHeader
         actions={
           <TactileButton variant="secondary" busy={probing} onClick={probe}>
@@ -145,41 +147,42 @@ export default function SystemPage() {
           </TactileButton>
         }
       />
-
-      <Notice
-        tone={connected ? "ok" : "info"}
-        title={connected ? "FastAPI backend reachable" : API_BASE ? "FastAPI backend unavailable" : "No API address configured: workspace is in Demo mode"}
-      >
-        {connected
-          ? `Connected to ${API_BASE} (${caps?.mode ?? "demo"} mode). Identity-protected calls need a signed-in user; until one exists they report "unauthorized" instead of showing sample values.`
-          : API_BASE
-            ? "The API did not answer in time. Nothing on this page is substituted with sample values."
-            : "Set NEXT_PUBLIC_API_BASE_URL at build time to use Connected mode. Demo pages keep using clearly labelled illustrative fixtures."}
-      </Notice>
+    <div className="wrap stack">
+      {/* a status page: the overall state first, then each part with its own state */}
+      <section className="sys" data-state={sysState} aria-labelledby="sys-h">
+        <div className="sys-head">
+          <span className="sys-dot" aria-hidden />
+          <div>
+            <h2 id="sys-h" className="sys-title">{connected ? "FastAPI backend reachable" : API_BASE ? "FastAPI backend unavailable" : "No API address configured: workspace is in Demo mode"}</h2>
+            <p className="sys-body">
+              {connected
+                ? `Connected to ${API_BASE} (${caps?.mode ?? "demo"} mode). Identity-protected calls need a signed-in user; until one exists they report "unauthorized" instead of showing sample values.`
+                : API_BASE
+                  ? "The API did not answer in time. Nothing on this page is substituted with sample values."
+                  : "Set NEXT_PUBLIC_API_BASE_URL at build time to use Connected mode. Demo pages keep using clearly labelled illustrative fixtures."}
+            </p>
+          </div>
+        </div>
+        <ul className="sys-rows">
+          <li>
+            <Activity aria-hidden />
+            <span className="sys-n">Runtime Health<small>{checks.length ? checks.map(([k, v]) => `${k}: ${v.ok ? "ok" : "down"}`).join(" · ") : "Postgres / PostGIS / pgvector & Valkey probed when backend online."}</small></span>
+            <Status tone={connected ? (checks.every(([, v]) => v.ok) ? "ok" : "warn") : "none"}>{connected ? (ready?.status ?? "Healthy") : "Demo Mode"}</Status>
+          </li>
+          <li>
+            <ShieldCheck aria-hidden />
+            <span className="sys-n">Identity Scope<small className="mono">{member ? `tenant: ${member.tenant_id}` : "scope: single-tenant demo workspace"}</small></span>
+            <Status tone={member ? "ok" : "none"}>{member ? member.role : "Demo Farmer"}</Status>
+          </li>
+          <li>
+            <Database aria-hidden />
+            <span className="sys-n">Product Readiness<small>{caps?.mode ? `FARMMARGIN_MODE=${caps.mode}` : "FARMMARGIN_MODE=demo · Provisional scope"}</small></span>
+            <Status tone={caps?.product_ready ? "ok" : "info"}>{caps?.product_ready ? "Ready" : "Stage 01 Demo"}</Status>
+          </li>
+        </ul>
+      </section>
 
       {actionError ? <Notice tone="info" title="Action not completed">{actionError}</Notice> : null}
-
-      <div className="grid-3">
-        <div className="surface surface-pad">
-          <p className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Activity aria-hidden width={14} /> Runtime Health</p>
-          <p className="kpi">{connected ? (ready?.status ?? "Healthy") : "Demo Mode"}</p>
-          <p className="meta">
-            {ready?.checks
-              ? Object.entries(ready.checks).map(([k, v]) => `${k}: ${v.ok ? "ok" : "down"}`).join(" · ")
-              : "Postgres / PostGIS / pgvector & Valkey probed when backend online."}
-          </p>
-        </div>
-        <div className="surface surface-pad">
-          <p className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><ShieldCheck aria-hidden width={14} /> Identity Scope</p>
-          <p className="kpi" style={{ fontSize: 22 }}>{member ? member.role : "Demo Farmer"}</p>
-          <p className="meta mono">{member ? `tenant: ${member.tenant_id}` : "scope: single-tenant demo workspace"}</p>
-        </div>
-        <div className="surface surface-pad">
-          <p className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}><Database aria-hidden width={14} /> Product Readiness</p>
-          <p className="kpi" style={{ fontSize: 22 }}>{caps?.product_ready ? "Ready" : "Stage 01 Demo"}</p>
-          <p className="meta">{caps?.mode ? `FARMMARGIN_MODE=${caps.mode}` : "FARMMARGIN_MODE=demo · Provisional scope"}</p>
-        </div>
-      </div>
 
       <div className="grid-2">
         <section className="surface surface-pad stack">
@@ -289,5 +292,6 @@ export default function SystemPage() {
         </div>
       </section>
     </div>
+    </>
   );
 }

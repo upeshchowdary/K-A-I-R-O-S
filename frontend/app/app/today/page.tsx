@@ -3,7 +3,7 @@ import Link from "next/link";
 import { sampleSelection, useCatalog, useFields, useReportingSeason } from "@/lib/data";
 import { useEffect } from "react";
 import { ArrowUpRight, Camera, LineChart, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
-import { LiveWeatherNow } from "@/components/features/LiveWeatherNow";
+import { LiveSky } from "@/components/features/LiveSky";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
 import { useSyncExternalStore } from "react";
@@ -21,9 +21,10 @@ import { RollMoney } from "@/components/ws/Roll";
 import { WaterPhoto } from "@/components/ws/WaterPhoto";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { FieldMap, STAGE_FILL } from "@/components/data/FieldMap";
+import { TrendSpark } from "@/components/data/TrendSpark";
 
 export default function TodayPage() {
-  const { FARMS, TASKS, INDICES, SEASONS, margin, MARKETS, priceSeries, lastReported, forecast, BIDS, MARKET_DEFAULTS, FIELD_GEOMETRY } = useCatalog();
+  const { FARMS, TASKS, INDICES, SEASONS, margin, marginPath, MARKETS, priceSeries, lastReported, forecast, BIDS, MARKET_DEFAULTS, FIELD_GEOMETRY } = useCatalog();
   const fields = useFields().data ?? [];
   const { d } = useI18n();
   const hydrated = useHydrated();
@@ -82,7 +83,10 @@ export default function TodayPage() {
 
   const m = margin(ledger, reportSeason, "actual");
   const mk = MARKETS.find((x) => x.id === MARKET_DEFAULTS.marketId) ?? MARKETS[0]!;
-  const last = lastReported(priceSeries(mk.id));
+  const series = priceSeries(mk.id);
+  const last = lastReported(series);
+  const recent = series.filter((p) => p.status === "reported" && p.modal !== undefined).slice(-14).map((p) => p.modal!);
+  const path = marginPath(ledger, reportSeason, "actual").map((p) => p.net);
   const fc = forecast(mk.id).points.slice(0, 7);
   const lo = Math.min(...fc.map((p) => p.p10));
   const hi = Math.max(...fc.map((p) => p.p90));
@@ -151,7 +155,7 @@ export default function TodayPage() {
         )}
 
         <div className="td-side">
-          <div className="plot td-wx"><LiveWeatherNow /></div>
+          <div className="plot td-wx td-sky"><LiveSky /></div>
           <nav className="plot td-quick" aria-labelledby="qa-h">
             <h2 id="qa-h" className="sr-only">{d.today.quickActions}</h2>
             <ul className="qa-grid">
@@ -173,6 +177,7 @@ export default function TodayPage() {
         <section aria-labelledby="money-h" className="plot">
           <h2 id="money-h" className="sh-t">{d.today.yourMoney}</h2>
           {m.verifiedShare.total ? <p className="kpi"><RollMoney value={m.net} /></p> : <p className="kpi kpi-none">{d.common.notRecorded}</p>}
+          {path.length > 1 && <TrendSpark values={path} zero label={fmt(d.today.marginTrend, { n: path.length })} />}
           <p className="plot-lead">{d.today.actualNet}, {lt(kharif.name, "en")}</p>
           <p className="meta num">{fmt(d.today.coverage, { verified: m.verifiedShare.verified, total: m.verifiedShare.total })}</p>
           <Link className="plot-go" href="/app/money">{d.today.viewMoney}<ArrowUpRight aria-hidden /></Link>
@@ -180,6 +185,7 @@ export default function TodayPage() {
         <section aria-labelledby="market-h" className="plot">
           <h2 id="market-h" className="sh-t">{d.today.marketWatch}</h2>
           <p className="kpi"><RollMoney value={last?.modal} /><span className="kpi-unit"> per {d.units.quintal}</span></p>
+          {recent.length > 1 && <TrendSpark values={recent} band={fc.map((p) => ({ lo: p.p10, mid: p.p50, hi: p.p90 }))} label={fmt(d.today.priceTrend, { n: recent.length, f: fc.length })} />}
           <p className="plot-lead">{lt(mk.name, "en")}, {MARKET_DEFAULTS.variety} {MARKET_DEFAULTS.grade}</p>
           <p className="meta">{d.today.lastObserved}, {last ? formatDate(last.date, "en") : d.common.notRecorded}</p>
           <dl className="mini-dl">

@@ -2,12 +2,15 @@
 import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { useState } from "react";
-import { Check, Plus, Undo2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
 import { lt } from "@/lib/demo/types";
 import { formatDate, DEMO_NOW } from "@/lib/format";
+import { PillGroup } from "@/components/ui/PillGroup";
+import { useMotion } from "@/components/layout/Prefs";
 import { Dialog } from "@/components/ui/Dialog";
 import { Evidence, Status, EmptyState } from "@/components/ui/primitives";
 import { useFarmFields } from "@/components/features/farm";
@@ -30,6 +33,8 @@ export default function TasksPage() {
   const [due, setDue] = useState(TODAY);
   const [err, setErr] = useState("");
   const [resched, setResched] = useState<Record<string, string>>({});
+  const [ticking, setTicking] = useState<string[]>([]);
+  const full = useMotion() === "full";
 
   usePageControl("tasks", (patch) => {
     if (patch.filter === "today" || patch.filter === "upcoming" || patch.filter === "done") setFilter(patch.filter);
@@ -41,6 +46,13 @@ export default function TasksPage() {
     ...st.localTasks.map((t) => ({ id: t.id, fieldId: t.fieldId, title: t.title, reason: "", due: t.due, basis: d.farm.tasks.local, source: undefined, status: st.taskStatus[t.id] ?? "todo" as const, local: true })),
   ].sort((a, b) => a.due.localeCompare(b.due));
   const shown = all.filter((t) => filter === "done" ? t.status === "done" : t.status !== "done" && (filter === "today" ? t.due <= WEEK : t.due > WEEK));
+  // (a task being ticked stays "todo" in the store for ~0.6 s, so it stays listed while its check draws)
+
+  // grouped by due date: overdue first, then today, then each following day
+  const byDay = new Map<string, typeof shown>();
+  for (const t of shown) byDay.set(t.due, [...(byDay.get(t.due) ?? []), t]);
+  const groups = [...byDay.entries()];
+  const dayLabel = (day: string) => filter !== "done" && day < TODAY ? `${d.farm.tasks.overdue} · ${formatDate(day, locale)}` : day === TODAY ? `${d.farm.tasks.dueToday} · ${formatDate(day, locale)}` : formatDate(day, locale);
 
   const addTask = () => {
     if (!title.trim()) { setErr(d.farm.obs.errValue); return; }
@@ -52,36 +64,52 @@ export default function TasksPage() {
     <>
       <PageHeader actions={<button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}><Plus aria-hidden />{d.farm.tasks.addTask}</button>} />
       <div className="wrap">
-        <div className="toolbar" role="group" aria-label={d.common.filters}>
-          {([["today", d.farm.tasks.filterToday], ["upcoming", d.farm.tasks.filterUpcoming], ["done", d.farm.tasks.filterDone]] as const).map(([k, l]) => (
-            <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>
-          ))}
+        <div className="toolbar">
+          <PillGroup label={d.common.filters} value={filter} onChange={setFilter}
+            options={[["today", d.farm.tasks.filterToday], ["upcoming", d.farm.tasks.filterUpcoming], ["done", d.farm.tasks.filterDone]] as const} />
         </div>
         {msg && <p role="status" className="meta">{msg}</p>}
         {!hydrated ? <p className="meta">{d.common.loading}</p> : shown.length === 0 ? <EmptyState title={d.farm.tasks.empty} /> : (
-          <ul className="row-list surface" style={{ padding: "0 16px" }}>
-            {shown.map((t) => {
-              const f = FIELDS.find((x) => x.id === t.fieldId);
-              const done = t.status === "done";
-              return (
-                <li key={t.id} id={t.id} className="task-row">
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontWeight: 760, textDecoration: done ? "line-through" : undefined }}>{t.title}</p>
-                    <p className="meta" style={{ margin: "2px 0" }}>{formatDate(t.due, locale)} · <Link className="link" href={`/app/farm/fields/${t.fieldId}`}>{lt(f?.name, locale)}</Link> · {t.basis}{t.local && ` · ${d.farm.tasks.local}`}</p>
-                    {t.reason && <details className="disclose"><summary>{d.farm.tasks.viewReason}</summary><p style={{ margin: "6px 0" }}>{t.reason}</p>{t.source && <Evidence source={t.source} />}</details>}
-                  </div>
-                  <div className="task-acts">
-                    {!done && !t.local && (
-                      <label className="fld" style={{ minWidth: 150 }}><span className="sr-only">{d.farm.tasks.reschedule}</span>
-                        <input type="date" className="input" style={{ minHeight: 40 }} value={t.due} min={TODAY} onChange={(e) => setResched({ ...resched, [t.id]: e.target.value })} aria-label={`${d.farm.tasks.reschedule}: ${t.title}`} /></label>
-                    )}
-                    {done ? <button type="button" className="btn btn-quiet btn-sm" onClick={() => st.setTask(t.id, "todo")}><Undo2 aria-hidden />{d.farm.tasks.undo}</button>
-                      : <button type="button" className="btn btn-secondary btn-sm" onClick={() => { st.setTask(t.id, "done"); setMsg(d.farm.tasks.doneMsg); }}><Check aria-hidden />{d.farm.tasks.markDone}</button>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="tk">
+            {groups.map(([day, list]) => (
+              <section key={day} className="tk-day" aria-label={dayLabel(day)}>
+                <h2 className="tk-h" data-overdue={filter !== "done" && day < TODAY || undefined}>{dayLabel(day)}</h2>
+                <ul className="tk-list">
+                  <AnimatePresence initial={false}>
+                    {list.map((t) => {
+                      const f = FIELDS.find((x) => x.id === t.fieldId);
+                      const done = t.status === "done" || ticking.includes(t.id);
+                      return (
+                        <motion.li key={t.id} id={t.id} className="tk-row" data-done={done || undefined}
+                          layout={full ? "position" : false}
+                          exit={full ? { opacity: 0, height: 0, marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0, transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } } : undefined}>
+                          <button type="button" className="tk-check" aria-pressed={done}
+                            aria-label={fmt(done ? d.farm.tasks.undoOf : d.farm.tasks.markDoneOf, { title: t.title })}
+                            onClick={() => {
+                              if (t.status === "done") { st.setTask(t.id, "todo"); return; }
+                              if (!full) { st.setTask(t.id, "done"); setMsg(d.farm.tasks.doneMsg); return; }
+                              setTicking((v) => [...v, t.id]);
+                              window.setTimeout(() => { st.setTask(t.id, "done"); setTicking((v) => v.filter((x) => x !== t.id)); setMsg(d.farm.tasks.doneMsg); }, 620);
+                            }}>
+                            <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="10" /><path d="M7.5 12.4l3 3 6-6.4" pathLength={1} /></svg>
+                          </button>
+                          <div className="tk-main">
+                            <p className="tk-title">{t.title}</p>
+                            <p className="meta tk-meta"><Link className="link" href={`/app/farm/fields/${t.fieldId}`}>{lt(f?.name, locale)}</Link> · {t.basis}{t.local && ` · ${d.farm.tasks.local}`}</p>
+                            {t.reason && <details className="disclose tk-why"><summary>{d.farm.tasks.viewReason}</summary><p>{t.reason}</p>{t.source && <Evidence source={t.source} />}</details>}
+                          </div>
+                          {!done && !t.local && (
+                            <label className="tk-date"><span className="sr-only">{d.farm.tasks.reschedule}</span>
+                              <input type="date" className="input" value={t.due} min={TODAY} onChange={(e) => setResched({ ...resched, [t.id]: e.target.value })} aria-label={`${d.farm.tasks.reschedule}: ${t.title}`} /></label>
+                          )}
+                        </motion.li>
+                      );
+                    })}
+                  </AnimatePresence>
+                </ul>
+              </section>
+            ))}
+          </div>
         )}
       </div>
       <Dialog open={addOpen} onOpenChange={setAddOpen} title={d.farm.tasks.addTask} variant="sheet" description={d.common.demoBadge}

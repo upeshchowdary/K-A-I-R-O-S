@@ -70,6 +70,19 @@ export function margin(entries: LedgerEntry[], seasonId: string, basis: LedgerBa
   };
 }
 
+/** Net margin as it built up over the season: one point per dated sale or expense (same entries as margin()). */
+export function marginPath(entries: LedgerEntry[], seasonId: string, basis: LedgerBasis = "actual"): { date: string; net: Paise }[] {
+  const rows = entries.filter((x) => x.seasonId === seasonId && x.basis === basis && counts(x) && (x.kind === "sale" || x.kind === "expense"))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const out: { date: string; net: Paise }[] = [];
+  let net = 0;
+  for (const x of rows) {
+    net += x.kind === "sale" ? x.amount : -x.amount;
+    if (out.at(-1)?.date === x.date) out.at(-1)!.net = net as Paise; else out.push({ date: x.date, net: net as Paise });
+  }
+  return out;
+}
+
 /** Attribution: frozen baselines. Verified savings need a truly comparable real quote. */
 export const ATTRIBUTION = [
   { id: "att-dap", kind: "verified" as const, label: { en: "DAP bought after comparing quotes", te: "కొటేషన్లు పోల్చి కొన్న డీఏపీ", hi: "कोटेशन तुलना के बाद खरीदा डीएपी" }, baseline: rupees(5000), actual: rupees(4800), note: { en: "Comparable 50 kg bag, same delivery terms — verified receipt.", te: "అదే షరతులతో 50 కిలో బస్తా — ధృవీకరించిన రసీదు.", hi: "समान शर्तों पर 50 किग्रा बोरी — सत्यापित रसीद।" } },
