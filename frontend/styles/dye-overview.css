@@ -55,9 +55,9 @@
 @keyframes ovd-drop { from { clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 0, 0 0); } }
 
 /* ---- field, market and money: three dyed parcels edge to edge, meeting on slanted bunds ---- */
-.ovd .ov-tri { padding: clamp(64px, 11vh, 128px) 0 0; background-color: var(--g0); background-image: var(--weave); }
-.ovd .ov-tri-grid { --s: 30px; --edge: max(var(--pad), calc((100vw - var(--content-max)) / 2 + var(--pad)));
-  width: 100vw; margin: clamp(40px, 6vh, 64px) 0 0 calc(50% - 50vw); gap: var(--bund); border: 0; align-items: stretch; }
+.ovd .ov-tri { container-type: inline-size; padding: clamp(64px, 11vh, 128px) 0 0; background-color: var(--g0); background-image: var(--weave); }
+.ovd .ov-tri-grid { --s: 30px; --edge: max(var(--pad), calc((100cqw - var(--content-max)) / 2 + var(--pad)));
+  width: 100cqw; margin: clamp(40px, 6vh, 64px) 0 0 calc(50% - 50cqw); gap: var(--bund); border: 0; align-items: stretch; }
 .ovd .ov-tri-col { min-width: 0; padding: clamp(26px, 3vw, 48px) clamp(22px, 2.4vw, 40px) calc(var(--slant) + clamp(36px, 5vh, 56px));
   background-color: var(--g0); background-image: var(--weave); color: var(--ink); }
 .ovd .ov-tri-col + .ov-tri-col { border: 0; }

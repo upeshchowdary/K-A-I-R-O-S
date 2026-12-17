@@ -185,7 +185,7 @@ html[data-ws][data-text="large"] body { font-size: 19px; }
 :is([data-ws], .ovd) .btn-sm { min-height: 44px; padding: 2px 20px 0 15px; font-size: 16px; --cut: 6px; }
 :is([data-ws], .ovd) .btn-lg { min-height: 62px; padding: 2px 40px 0 32px; font-size: 20px; --cut: 12px; }
 :is([data-ws], .ovd) .btn:disabled, :is([data-ws], .ovd) .btn[aria-disabled="true"] { --fill: var(--g2); background: var(--g2); color: var(--g-mute); }
-:is([data-ws], .ovd) .dye-turmeric .btn-primary { --fill: var(--iron); color: #fff; } :is([data-ws], .ovd) .dye-turmeric .btn-primary:hover { color: var(--iron); }
+:is([data-ws], .ovd) .dye-turmeric .btn-primary { --fill: var(--iron); --ring: #fff; color: #fff; } :is([data-ws], .ovd) .dye-turmeric .btn-primary:hover { --ring: var(--iron); color: var(--iron); }
 
 [data-ws] .chip { min-height: 42px; padding: 1px 16px 0; border: 0; border-radius: 3px; background: var(--g2); color: var(--rice); font: 560 16px/1.25 var(--font-ui); }
 [data-ws] .chip:hover { background: color-mix(in srgb, var(--rice) 24%, var(--g2)); }
