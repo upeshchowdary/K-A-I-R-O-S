@@ -26,7 +26,6 @@ import { resolveTier, tierSettings, clampTier, type Tier } from "./tiers";
 import { detectTier } from "./detectTier";
 import type { StoryChapter } from "./StoryStage";
 import styles from "./story-preview.module.css";
-import "@/styles/story.css";
 
 const StoryStage = dynamic(() => import("./StoryStage"), { ssr: false });
 gsap.registerPlugin(ScrollTrigger);
@@ -47,8 +46,8 @@ function webgl2(): boolean {
   try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
 }
 
-export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
-  copy: ChapterCopy[]; after?: ReactNode; footer?: ReactNode;
+export default function StoryPreview({ copy, intro, after, footer, extras, skipTo }: {
+  copy: ChapterCopy[]; intro?: ReactNode; after?: ReactNode; footer?: ReactNode;
   /** extra content under a beat, keyed by beat key (`ch01b` = ch01's second beat) */
   extras?: Record<string, ReactNode>;
   /** id of the section after the film, for "Skip the film" */
@@ -57,6 +56,7 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
   const { d } = useI18n();
   const motion = useMotion();
   const quality = useDemo((s) => s.quality);
+  const framed = Boolean(intro);
   const store = useMemo(() => createEngineStore(), []);
   const track = useRef<HTMLDivElement>(null);
   const copyRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -171,12 +171,19 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
         },
       });
     }, el);
+    // the film waits as a framed window under the white intro and opens to full bleed as it reaches the top
+    const stageEl = el.querySelector<HTMLElement>("section");
+    const opener = framed && stageEl && motion === "full" ? ScrollTrigger.create({
+      trigger: el, start: "top bottom", end: "top top",
+      onUpdate: (st) => stageEl.style.setProperty("--open", (1 - (1 - st.progress) ** 2.2).toFixed(4)),
+    }) : null;
+    if (stageEl && !opener) stageEl.style.setProperty("--open", "1");
     store.state.snap = true; paint();
     const raf = requestAnimationFrame(() => ScrollTrigger.refresh());
     const ro = new ResizeObserver(() => ScrollTrigger.refresh());
     ro.observe(el);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); ctx.revert(); };
-  }, [motion, store, chapters, lay, copy, beats]);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); opener?.kill(); ctx.revert(); };
+  }, [motion, store, chapters, lay, copy, beats, framed]);
 
   // ---- capture/test hook
   useEffect(() => {
@@ -225,8 +232,9 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
   return (
     <div className={styles.page}>
       <PublicHeader overlay />
-      <main>
-        <div ref={track} className={styles.track} style={{ height: `${lay.totalVh}vh` }}>
+      <main id="main">
+        {intro}
+        <div ref={track} id="film" className={styles.track} data-framed={intro ? "" : undefined} style={{ height: `${lay.totalVh}vh` }}>
           <section className={styles.stage} aria-label={o.filmLabel}>
             {/* eslint-disable-next-line @next/next/no-img-element -- poster paints before WebGL and on Motion: Off */}
             {posterSrc && <img className={styles.poster} src={posterSrc} alt="" fetchPriority="high" decoding="async" />}
@@ -250,7 +258,7 @@ export default function StoryPreview({ copy, after, footer, extras, skipTo }: {
                   {extras?.[b.key]}
                   {bi === 0 && (
                     <div className={styles.actions} data-actions>
-                      <TactileButton variant="light" href="/app/today">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
+                      <TactileButton variant="light" size="lg" href="/app/today">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
                     </div>
                   )}
                   {b.a11y && <p className={styles.srOnly}>{b.a11y}</p>}

@@ -41,8 +41,8 @@ function Directory() {
   const { d } = useI18n();
   return (
     <div className="dir">
-      {(Object.keys(FEATURE_GROUPS) as (keyof typeof FEATURE_GROUPS)[]).map((g, i) => (
-        <section key={g} aria-labelledby={`g-${g}`} className={`plot dir-plot ${(["dye-paddy", "dye-indigo", "dye-madder", "dye-brick"] as const)[i % 4]}`}>
+      {(Object.keys(FEATURE_GROUPS) as (keyof typeof FEATURE_GROUPS)[]).map((g) => (
+        <section key={g} aria-labelledby={`g-${g}`} className="plot dir-plot">
           <h2 id={`g-${g}`} className="sh-t">{d.features.groups[g]}</h2>
           <ul className="dir-list">
             {FEATURE_GROUPS[g].map((f) => (

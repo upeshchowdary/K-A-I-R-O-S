@@ -104,7 +104,7 @@ export function AboutPage() {
             <SplitReveal className="v2-mega" id="ab-cta">{p.ctaTitle}</SplitReveal>
             <p className="v2-lede v2-lede-ink">{d.pub2.ctaBody}</p>
             <div className="v2-ctas">
-              <TactileButton variant="primary" size="lg" magnetic href="/app/today">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
+              <TactileButton variant="primary" size="lg" href="/app/today">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
               <TactileButton variant="secondary" size="lg" href="/features">{d.nav.features}</TactileButton>
             </div>
           </div>

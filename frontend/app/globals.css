@@ -3,7 +3,7 @@
 @import "../styles/controls.css";
 @import "../styles/shell-head.css";
 @import "../styles/shell.css";
-@import "../styles/dye.css";
+@import "../styles/daylight.css";
 
 @theme inline {
   --color-brand-950: var(--brand-950);
@@ -50,13 +50,13 @@ html {
   color: var(--ink);
   background: var(--canvas);
   scrollbar-width: thin;
-  scrollbar-color: rgba(17, 75, 43, 0.28) transparent;
+  scrollbar-color: rgba(11, 12, 11, 0.22) transparent;
 }
 body {
   font-family: var(--font-ui);
   font-size: 16px;
   line-height: 1.55;
-  letter-spacing: -0.003em;
+  letter-spacing: -0.006em;
   caret-color: var(--brand-800);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -64,8 +64,8 @@ body {
 }
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(17, 75, 43, 0.22); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: rgba(17, 75, 43, 0.42); border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb { background: rgba(11, 12, 11, 0.18); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(11, 12, 11, 0.4); border: 2px solid transparent; background-clip: content-box; }
 ::selection { background: var(--selection); color: var(--brand-950); }
 
 img, svg, video, canvas { display: block; max-width: 100%; }

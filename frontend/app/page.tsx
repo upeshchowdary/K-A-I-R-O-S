@@ -8,6 +8,7 @@ import overview from "@/lib/i18n/overview.en.json";
 import { OverviewAfter } from "@/components/story/OverviewAfter";
 import { SiteFooter } from "@/components/story/v2/SiteFooter";
 import { LiveReading } from "@/components/story/v2/LiveReading";
+import { HomeIntro } from "@/components/story/HomeIntro";
 
 export const metadata: Metadata = {
   title: "KAIROS — Every season. Every decision. A better-informed harvest.",
@@ -52,5 +53,5 @@ export default function Home() {
       poster: poster(c.sceneId),
     };
   });
-  return <StoryPreview copy={copy} after={<OverviewAfter />} footer={<SiteFooter dyed />} extras={{ ch01b: <LiveReading /> }} skipTo="ov-season" />;
+  return <StoryPreview copy={copy} intro={<HomeIntro filmId="film" />} after={<OverviewAfter />} footer={<SiteFooter />} extras={{ ch01b: <LiveReading /> }} skipTo="ov-season" />;
 }

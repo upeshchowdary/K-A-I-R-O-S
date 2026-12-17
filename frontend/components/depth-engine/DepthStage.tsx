@@ -250,7 +250,7 @@ function Title({ assets, win, store, text }: { assets: SceneAssets; win: ViewWin
   useEffect(() => {
     let dead = false;
     const emPx = Math.min(320, Math.max(96, Math.round((emTan / winTanH) * Math.max(rtH, 1080) * 1.4)));
-    const font = `500 ${emPx}px "Bodoni Moda Variable", "Bodoni Moda", Didot, Georgia, serif`;
+    const font = `500 ${emPx}px "Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif`;
     const draw = () => {
       if (dead) return;
       const c = document.createElement("canvas"), ctx = c.getContext("2d")!;

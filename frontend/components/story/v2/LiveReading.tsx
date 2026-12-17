@@ -6,7 +6,7 @@ import { DEFAULT_POINT } from "@/lib/weather";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import "@/styles/v2.css";
 
-export function LiveReading() {
+export function LiveReading({ className = "film-live" }: { className?: string }) {
   const { d } = useI18n();
   const t = d.farm.weather;
   const { data } = useLiveWeather(DEFAULT_POINT.lat, DEFAULT_POINT.lon);
@@ -16,7 +16,7 @@ export function LiveReading() {
   const time = st ? st.time : data.current.time;
   if (temp === null) return null;
   return (
-    <p className="film-live" role="status">
+    <p className={className} role="status">
       <span className="wx-live" aria-hidden />
       <span>{t.live}</span>
       <b className="num">{formatNumber(temp, "en", 0)} °C</b>

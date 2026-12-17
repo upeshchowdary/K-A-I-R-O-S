@@ -4,7 +4,8 @@ import { formatMoney, type Paise } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 export interface RiverBranch { label: string; value: number }
-const BANKS = ["#e98a6d", "#e2728a", "#cf74b4", "#a884e0", "#7f9df0", "#74bfe2", "#79d0b8"];
+/** money out leaves in one warm family, deepest first; what is kept runs on in the brand green */
+const BANKS = ["#6b2915", "#8c3719", "#ad4820", "#c8602f", "#d9814f", "#e6a27a", "#f0c3a6"];
 
 /**
  * Income as a river: the full width enters, every cost leaves as a channel of its own width, and what is kept runs on.
@@ -59,7 +60,7 @@ function River({ wide, revenue, costs, net, revenueLabel, netLabel }: { wide?: b
         </g>
       ))}
       <g onMouseEnter={() => setOn(-1)} style={{ opacity: dim(-1) }} className="river-band">
-        <path d={keptD} fill="#f4b41f" />
+        <path d={keptD} fill="var(--paddy)" />
         <g clipPath={`url(#${id}-k)`}>
           {[0.22, 0.5, 0.78].map((f, i) => <path key={f} d={`M${p(0, top + netW * f)} L${p(A, top + netW * f)}`} className="river-run" strokeWidth={Math.max(1.5, netW * 0.035)} style={{ animationDelay: `${-i * 1.3}s` }} />)}
         </g>

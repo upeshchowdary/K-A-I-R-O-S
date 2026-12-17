@@ -2,8 +2,7 @@
 /**
  * Overview (/) after the photographic film: the rest of the season as one ruled list (chapters 04–10 of
  * the copy deck, each opening its part of the workspace), the product on one ruled page (live weather
- * beside sample market and money figures), then the close. Below the film it wears the workspace's "Dye and Water"
- * (styles/dye-overview.css): each row and parcel takes the dye of the workspace page it opens.
+ * beside sample market and money figures), then the close. White ground, styles in styles/v2.css.
  */
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -16,11 +15,9 @@ import { lt } from "@/lib/demo/types";
 import { Money, Status } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { LiveWeatherNow } from "@/components/features/LiveWeatherNow";
-import { dyeForPath } from "@/components/ws/dye";
 import { SplitReveal, useRefreshOnFonts, useTouchMotion } from "./v2/motion";
-import "@fontsource-variable/anek-latin/wdth.css";
+import { CONTOURS, CONTOUR_VIEW } from "./v2/contours.generated";
 import "@/styles/v2.css";
-import "@/styles/dye-overview.css";
 
 /** the season after the film: copy-deck chapter → the workspace page its call to action opens */
 const SEASON: Array<{ id: string; href: string; note?: boolean }> = [
@@ -49,7 +46,7 @@ export function OverviewAfter() {
   useTouchMotion();
 
   return (
-    <div className="v2 ov-after ovd dye-indigo">
+    <div className="v2 ov-after">
       <section className="ov-season" id="ov-season" tabIndex={-1} aria-labelledby="ov-season-h">
         <div className="v2-in">
           <div className="ov-season-head">
@@ -65,7 +62,7 @@ export function OverviewAfter() {
               if (!c) return null;
               const [n, name] = c.kicker.split(" · ");
               return (
-                <li key={id} className={`dye-${dyeForPath(href)}`}>
+                <li key={id}>
                   <Link className="ov-row" href={href}>
                     <span className="ov-row-n" aria-hidden>{n}</span>
                     <span className="ov-row-main">
@@ -87,17 +84,17 @@ export function OverviewAfter() {
           <p className="v2-eyebrow">{o.triEyebrow}</p>
           <SplitReveal className="v2-h2" id="ov-tri-h">{o.triTitle}</SplitReveal>
           <div className="ov-tri-grid">
-            <div className={`ov-tri-col dye-${dyeForPath("/app/farm/weather")}`}>
+            <div className="ov-tri-col">
               <p className="ov-tri-k"><Status tone="ok">{o.live}</Status> {o.field}</p>
               <LiveWeatherNow />
             </div>
-            <div className={`ov-tri-col dye-${dyeForPath("/app/markets")}`}>
+            <div className="ov-tri-col">
               <p className="ov-tri-k"><Status tone="none">{o.sample}</Status> {o.market}</p>
               <p className="stamp">{lt(mk.name, "en")} · {MARKET_DEFAULTS.variety} · {last ? formatDate(last.date, "en") : d.common.notRecorded}</p>
               <p className="ov-big num"><Money value={last?.modal} /><span className="ov-unit"> / {d.units.quintal}</span></p>
               <p className="meta">{d.today.notAnOffer}</p>
             </div>
-            <div className={`ov-tri-col dye-${dyeForPath("/app/money")}`}>
+            <div className="ov-tri-col">
               <p className="ov-tri-k"><Status tone="none">{o.sample}</Status> {o.money}</p>
               <p className="stamp">{seasonName ? lt(seasonName.name, "en") : ""}</p>
               <p className="ov-big num"><Money value={m.net} /></p>
@@ -107,13 +104,14 @@ export function OverviewAfter() {
         </div>
       </section>
 
-      <section className="v2-cta dye-turmeric" aria-labelledby="ov-cta">
+      <section className="v2-cta v2-cta-deep" aria-labelledby="ov-cta">
+        <svg className="v2-cta-lines" viewBox={CONTOUR_VIEW} preserveAspectRatio="xMidYMid slice" aria-hidden>{CONTOURS.map((d, i) => <path key={i} d={d} />)}</svg>
         <div className="v2-in">
           <p className="v2-eyebrow">{d.pub2.ctaEyebrow}</p>
           <SplitReveal className="v2-mega" id="ov-cta">{d.pub.ctaTitle}</SplitReveal>
           <p className="v2-lede v2-lede-ink">{d.pub2.ctaBody}</p>
           <div className="v2-ctas">
-            <TactileButton variant="primary" size="lg" magnetic href="/app/today">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
+            <TactileButton variant="primary" size="lg" href="/app/today">{d.pub2.openDemo}<ArrowUpRight aria-hidden /></TactileButton>
             <TactileButton variant="secondary" size="lg" href="/features">{d.nav.features}</TactileButton>
           </div>
         </div>

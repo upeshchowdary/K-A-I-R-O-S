@@ -107,13 +107,11 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
           </select>
         </label>
         <button type="button" className="btn btn-secondary" onClick={reload}>Refresh</button>
-        <span>AGMARKNET / Directorate of Marketing and Inspection, Open Government Data Platform India</span>
-        <a className="link" href={dataset}>Variety-wise daily prices</a>
-        <a className="link" href="https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070">Current daily prices</a>
-        <a className="link" href="https://data.gov.in/Godl">Government Open Data License – India</a>
-        <a className="link" href="https://www.enam.gov.in/web/dashboard/live_price">Compare e-NAM trade prices</a>
       </div>
-      <p aria-live="polite">{status === "loading" ? "Looking up the dated mandi report…" :
+      <p className="meta mk-src">Source: AGMARKNET, Directorate of Marketing and Inspection, Open Government Data Platform India ·{" "}
+        <a className="link" href={dataset}>Variety-wise daily prices</a> · <a className="link" href="https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070">Current daily prices</a> ·{" "}
+        <a className="link" href="https://data.gov.in/Godl">Government Open Data License – India</a> · <a className="link" href="https://www.enam.gov.in/web/dashboard/live_price">Compare e-NAM trade prices</a></p>
+      <p aria-live="polite" className="mk-status" data-state={status}>{status === "loading" ? "Looking up the dated mandi report…" :
         status === "error" ? (data ? "Refresh failed. Showing the previously retrieved report." : "The market report is unavailable. Retry or choose another date.") : ""}
         {data && <> {data.coverage ? `Report window ${formatDate(data.coverage.from, locale)} – ${formatDate(data.coverage.to, locale)}` : `Reported ${formatDate(data.day, locale)}`} · last retrieval {formatDateTime(data.checked, locale)} IST.
           {!!data.coverage?.unavailable.length && <> Source unavailable for {data.coverage.unavailable.join(", ")}.</>}
@@ -140,8 +138,10 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
           {data && !marketId && <label className="fld"><span className="label">Mandi</span><select aria-label="Mandi" className="select" value={market} onChange={e => setMarket(e.target.value)}>
             <option value="">All</option>{[...marketOptions].sort((a,b) => a[1].localeCompare(b[1])).map(([id,name]) => <option value={id} key={id}>{name}</option>)}
           </select></label>}
-          <label><input type="checkbox" checked={watchedOnly} onChange={e => setWatchedOnly(e.target.checked)} /> Watchlist</label>
+          <label className="chip"><input type="checkbox" className="sr-only" checked={watchedOnly} onChange={e => setWatchedOnly(e.target.checked)} /> Watchlist</label>
         </div>
+      {!data && status === "loading" && <div className="skel-table" aria-hidden>{Array.from({ length: 7 }, (_, i) => <div key={i} className="skel-row"><i /><i /><i /><i /></div>)}</div>}
+      {!data && status === "error" && <div className="empty"><p className="empty-t">No market report right now</p><p className="meta">The government price service did not answer. Retry, or pick an earlier report date.</p><button type="button" className="btn btn-primary" onClick={reload}>Retry</button></div>}
       {data && <>
         {view === "supply" && <section className="surface surface-pad">
           <h2>Reporting coverage by district</h2>

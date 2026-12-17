@@ -34,7 +34,7 @@ export function FieldMap({
 
   return (
     <svg viewBox={`${view.minX} ${view.minY} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={ariaLabel}
-      className="fmap" style={{ width: "100%", height, display: "block", background: "var(--fm-ground, #EEF2EA)", borderRadius: "var(--fm-radius, 14px)" }}>
+      className="fmap" style={{ width: "100%", height, display: "block", background: "var(--fm-ground, #f6f6f5)", borderRadius: "var(--fm-radius, 14px)" }}>
       <defs>
         <pattern id={hatch} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="4" height="4" fill="#EEF1ED" /><line x1="0" y1="0" x2="0" y2="4" stroke="#9AA69D" strokeWidth="1.4" />
@@ -65,7 +65,7 @@ export function FieldMap({
             ) : poly}
             {showLabels && label && (
               <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fontSize={focusField ? 7 : 6.2} fontWeight={700}
-                fill="#14251B" stroke="#ffffff" strokeWidth={2.2} paintOrder="stroke" style={{ pointerEvents: "none", fontFamily: "var(--font-ui)" }}>
+                fill="#0b0c0b" stroke="#ffffff" strokeWidth={2.2} paintOrder="stroke" style={{ pointerEvents: "none", fontFamily: "var(--font-ui)" }}>
                 {label}
               </text>
             )}
@@ -77,15 +77,15 @@ export function FieldMap({
 }
 
 export const STAGE_FILL: Record<string, string> = {
-  tillering: "#8DBE6A", mature: "#D9B54A", harvested: "#C8B9A0", sown: "#B9CF8F", fallow: "#D4CBB8", nursery: "#A9D18A",
-  transplanting: "#A9D18A", panicle: "#7FAE55", flowering: "#9CC25C", "grain-fill": "#C6C153",
+  tillering: "#3d9a68", mature: "#a9aba7", harvested: "#d6d7d3", sown: "#c9cbc6", fallow: "#e2e2df", nursery: "#8fd0aa",
+  transplanting: "#8fd0aa", panicle: "#0d7a42", flowering: "#2f8a57", "grain-fill": "#6f8f64",
 };
 
 /** Sequential NDVI scale (light → deep green); labelled, never colour-only. */
 export const ndviColor = (v: number) => {
-  const stops = [[0.1, "#E9E3C9"], [0.3, "#C5D99A"], [0.5, "#86B65C"], [0.7, "#3F7F3A"], [0.9, "#1F5A2C"]] as const;
+  const stops = [[0.1, "#eef4f0"], [0.3, "#bfe0cc"], [0.5, "#6fb68e"], [0.7, "#0d7a42"], [0.9, "#064a27"]] as const;
   for (let i = stops.length - 1; i >= 0; i--) if (v >= stops[i]![0]) return stops[i]![1];
   return stops[0][1];
 };
-export const ndmiColor = (v: number) => (v >= 0.3 ? "#1D5C73" : v >= 0.2 ? "#4C8DA6" : v >= 0.1 ? "#9CC7D3" : "#E3EEF2");
+export const ndmiColor = (v: number) => (v >= 0.3 ? "#1f211f" : v >= 0.2 ? "#5a5c58" : v >= 0.1 ? "#a9aba7" : "#e2e2df");
 

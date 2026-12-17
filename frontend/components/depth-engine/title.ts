@@ -35,7 +35,7 @@ export class TitlePlane {
     const winTanH = win.tan.yMax - win.tan.yMin, winTanW = win.tan.xMax - win.tan.xMin;
     const emTan = Math.min(0.085 * winTanH, 0.11 * winTanW), maxWTan = 0.86 * winTanW;
     const emPx = Math.min(320, Math.max(96, Math.round((emTan / winTanH) * Math.max(rtH, 1080) * 1.4)));
-    const font = `500 ${emPx}px "Bodoni Moda Variable", "Bodoni Moda", Didot, Georgia, serif`;
+    const font = `500 ${emPx}px "Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif`;
     const uC = (win.x + win.w / 2) / win.fullW;
     const vC = (win.y + win.h * 0.16) / win.fullH;
     const draw = () => {

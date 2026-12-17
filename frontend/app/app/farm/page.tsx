@@ -93,7 +93,7 @@ export default function FarmPage() {
                 )}
                 <Link className="farm-map-go" href="/app/maps">{d.farm.openMaps}<ArrowUpRight aria-hidden /></Link>
               </section>
-              <section className="plot farm-list dye-indigo" aria-labelledby="fl-h">
+              <section className="plot farm-list" aria-labelledby="fl-h">
                 <h2 id="fl-h" className="sh-t">{d.farm.fieldsOnFarm}</h2>
                 <p className="meta num">{d.farm.totalArea}: {formatNumber(total, "en")} {d.units.acre}, {lt(farm?.village, "en")}</p>
                 <ul className="farm-fields">
@@ -124,8 +124,8 @@ export default function FarmPage() {
               <section aria-labelledby="sn-h" className="farm-seasons">
                 <h2 id="sn-h" className="td-h2 wrap">{d.farm.seasonTimeline}</h2>
                 <ul className="plots td-row">
-                  {seasons.map((s, i) => (
-                    <li key={s.id} className={`plot ${(["dye-lagoon", "dye-plum", "dye-madder"] as const)[i % 3]}`}>
+                  {seasons.map((s) => (
+                    <li key={s.id} className="plot">
                       <Status tone={s.status === "active" ? "ok" : "none"}>{d.farm.season.status[s.status]}</Status>
                       <h3 className="farm-sn">{lt(s.name, "en")}</h3>
                       <p className="plot-lead">{lt(s.crop, "en")}</p>

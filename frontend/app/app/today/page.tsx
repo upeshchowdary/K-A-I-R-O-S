@@ -48,7 +48,7 @@ export default function TodayPage() {
   if (hydrated && farm.kind === "empty" && fields.length === 0) {
     return (
       <div className="plots">
-        <section aria-labelledby="start-h" className="plot td-next td-start dye-indigo">
+        <section aria-labelledby="start-h" className="plot td-next td-start">
           {photo}
           <div className="td-next-in">
             <h1 id="start-h" className="td-title">{d.today.emptyFarmTitle}</h1>
@@ -120,7 +120,7 @@ export default function TodayPage() {
 
       <div className="plots td-top">
         {next && nextField ? (
-          <section aria-labelledby="next-task" className="plot td-next dye-indigo">
+          <section aria-labelledby="next-task" className="plot td-next">
             {photo}
             <div className="td-next-in">
               <p className="td-due">{d.today.nextTask}. {fmt(d.today.dueOn, { date: formatDate(next.due, "en") })}</p>
@@ -137,7 +137,7 @@ export default function TodayPage() {
             </div>
           </section>
         ) : (
-          <section aria-labelledby="next-task" className="plot td-next dye-indigo">
+          <section aria-labelledby="next-task" className="plot td-next">
             {photo}
             <div className="td-next-in">
               <h2 id="next-task" className="td-title">{d.today.clearTitle}</h2>
@@ -151,8 +151,8 @@ export default function TodayPage() {
         )}
 
         <div className="td-side">
-          <div className="plot td-wx dye-blue"><LiveWeatherNow /></div>
-          <nav className="plot td-quick dye-turmeric" aria-labelledby="qa-h">
+          <div className="plot td-wx"><LiveWeatherNow /></div>
+          <nav className="plot td-quick" aria-labelledby="qa-h">
             <h2 id="qa-h" className="sr-only">{d.today.quickActions}</h2>
             <ul className="qa-grid">
               {quick.map((q) => (
@@ -170,14 +170,14 @@ export default function TodayPage() {
       </div>
 
       <div className="plots td-row">
-        <section aria-labelledby="money-h" className="plot dye-plum">
+        <section aria-labelledby="money-h" className="plot">
           <h2 id="money-h" className="sh-t">{d.today.yourMoney}</h2>
           {m.verifiedShare.total ? <p className="kpi"><RollMoney value={m.net} /></p> : <p className="kpi kpi-none">{d.common.notRecorded}</p>}
           <p className="plot-lead">{d.today.actualNet}, {lt(kharif.name, "en")}</p>
           <p className="meta num">{fmt(d.today.coverage, { verified: m.verifiedShare.verified, total: m.verifiedShare.total })}</p>
           <Link className="plot-go" href="/app/money">{d.today.viewMoney}<ArrowUpRight aria-hidden /></Link>
         </section>
-        <section aria-labelledby="market-h" className="plot dye-madder">
+        <section aria-labelledby="market-h" className="plot">
           <h2 id="market-h" className="sh-t">{d.today.marketWatch}</h2>
           <p className="kpi"><RollMoney value={last?.modal} /><span className="kpi-unit"> per {d.units.quintal}</span></p>
           <p className="plot-lead">{lt(mk.name, "en")}, {MARKET_DEFAULTS.variety} {MARKET_DEFAULTS.grade}</p>
@@ -189,7 +189,7 @@ export default function TodayPage() {
           <p className="meta">{d.today.notAnOffer}</p>
           <Link className="plot-go" href={`/app/markets/${mk.id}`}>{d.today.viewMarkets}<ArrowUpRight aria-hidden /></Link>
         </section>
-        <section aria-labelledby="fc-h" className="plot dye-paddy">
+        <section aria-labelledby="fc-h" className="plot">
           <h2 id="fc-h" className="sh-t">{d.today.fieldCondition}</h2>
           {mappedIds.length > 0 && (
             <FieldMap fills={fills} height={210} showLabels={false} fitFields={mappedIds} ariaLabel={`${lt(farm.name, "en")}: ${fields.length} ${d.today.fields}`} />

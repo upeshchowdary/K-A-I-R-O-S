@@ -81,13 +81,13 @@ export default function MoneyPage() {
         </section>
       </div>
       <div className="plots td-row mny-row">
-        <section className="plot dye-turmeric">
+        <section className="plot">
           <h2 className="sh-t">{d.money.actualNet}</h2>
           <p className="kpi"><RollMoney value={a.net} /></p>
           <p className="plot-lead">{fmt(d.money.coverageBody, { n: a.recordedCategories, total: COST_CATEGORIES.length, v: a.verifiedShare.verified, e: a.verifiedShare.total })}</p>
         </section>
-        <section className="plot dye-paddy"><h2 className="sh-t">{d.money.revenue}</h2><p className="kpi"><RollMoney value={a.revenue} /></p><p className="plot-lead">{d.money.cashBasis}</p></section>
-        <section className="plot dye-madder"><h2 className="sh-t">{d.money.totalCosts}</h2><p className="kpi"><RollMoney value={a.totalCost} /></p><p className="plot-lead">{d.money.actual}</p></section>
+        <section className="plot"><h2 className="sh-t">{d.money.revenue}</h2><p className="kpi"><RollMoney value={a.revenue} /></p><p className="plot-lead">{d.money.cashBasis}</p></section>
+        <section className="plot"><h2 className="sh-t">{d.money.totalCosts}</h2><p className="kpi"><RollMoney value={a.totalCost} /></p><p className="plot-lead">{d.money.actual}</p></section>
       </div>
       <div className="wrap stack mny-rest">
         <Reveal delay={0.08}>

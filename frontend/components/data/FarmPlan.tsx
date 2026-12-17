@@ -9,9 +9,9 @@ export interface PlanField { id: string; name: string; note: string; stage: Crop
 
 /** ground and crop colour per stage: standing water and green tillers, gold grain, straw stubble, bare soil */
 const CROP: Record<string, [string, string, number]> = {
-  nursery: ["#2f7f5c", "#b9e07a", 1], transplanting: ["#3b8fa0", "#b9e07a", 0.7], sown: ["#6d5a3a", "#b9cf8f", 0.6], tillering: ["#3f9a5a", "#bdea7d", 1.25],
-  panicle: ["#4a9a4a", "#d3ec7a", 1.35], flowering: ["#6ea646", "#eaf2a0", 1.35], "grain-fill": ["#b59a2c", "#f3e07c", 1.4], mature: ["#dd9f17", "#ffe08a", 1.5],
-  harvested: ["#b98f5e", "#ecd2a6", 0.55], fallow: ["#8a6a4c", "#b59675", 0.4],
+  nursery: ["#0d7a42", "#8fd0aa", 1], transplanting: ["#2f8a57", "#b5e0c6", 0.7], sown: ["#c9cbc6", "#8a8c88", 0.6], tillering: ["#0d7a42", "#9ad6b2", 1.25],
+  panicle: ["#0b6a39", "#a8dcbc", 1.35], flowering: ["#1f7d4c", "#c6e8d3", 1.35], "grain-fill": ["#5d7a52", "#d6e3cf", 1.4], mature: ["#8a8c88", "#e2e2df", 1.5],
+  harvested: ["#d6d7d3", "#a9aba7", 0.55], fallow: ["#e2e2df", "#b4b6b2", 0.4],
 };
 
 /** The farm as it lies on the ground: true field outlines, planted row by row, each one a way into its page. */
@@ -35,14 +35,14 @@ export function FarmPlan({ fields, selected, onHover, label }: { fields: PlanFie
           return (
             <pattern key={s} id={`${uid}-${s}`} width="2.4" height="1.7" patternUnits="userSpaceOnUse" patternTransform="rotate(-4) scale(1.55)">
               <rect width="2.4" height="1.7" fill={soil} />
-              <path d={`M.6 1.35 q-.1 -.5 -.34 -${0.6 * d} M.6 1.35 q0 -.5 .02 -${0.74 * d} M.6 1.35 q.1 -.5 .36 -${0.58 * d} M1.8 .95 q-.1 -.4 -.3 -${0.52 * d} M1.8 .95 q.08 -.4 .3 -${0.54 * d}`} stroke={crop} strokeWidth={0.13 + d * 0.05} strokeLinecap="round" fill="none" />
+              <path d={`M.6 1.35 q-.1 -.5 -.34 -${0.6 * d} M.6 1.35 q0 -.5 .02 -${0.74 * d} M.6 1.35 q.1 -.5 .36 -${0.58 * d} M1.8 .95 q-.1 -.4 -.3 -${0.52 * d} M1.8 .95 q.08 -.4 .3 -${0.54 * d}`} stroke={crop} strokeOpacity={0.55} strokeWidth={0.11 + d * 0.04} strokeLinecap="round" fill="none" />
             </pattern>
           );
         })}
       </defs>
-      <rect x={x0 - 200} y={y0 - 200} width={900} height={900} fill="var(--g2)" />
-      {CONTEXT_PLOTS.map((p) => <polygon key={p.id} points={(p.localRing as Ring).map((q) => `${q[1]},${-q[0]!}`).join(" ")} fill="var(--g0)" stroke="var(--g2)" strokeWidth={0.9} />)}
-      <rect x={x0 - 200} y={-2.9} width={900} height={2.6} fill="#3d9fbb" />
+      <rect x={x0 - 200} y={y0 - 200} width={900} height={900} fill="var(--stone-50)" />
+      {CONTEXT_PLOTS.map((p) => <polygon key={p.id} points={(p.localRing as Ring).map((q) => `${q[1]},${-q[0]!}`).join(" ")} fill="var(--stone-100)" stroke="#fff" strokeWidth={0.9} />)}
+      <rect x={x0 - 200} y={-2.9} width={900} height={2.6} fill="#cfd6d8" />
       <path d={`M${x0 - 200} -1.6 H${x1 + 200}`} className="fplan-flow" />
       {mapped.map((f) => {
         const words = f.name.split(" ");
