@@ -135,7 +135,7 @@ export function useCursorPreview() {
     const y = gsap.quickTo(el, "y", { duration: 0.55, ease: "power3.out" });
     const r = gsap.quickTo(el, "rotation", { duration: 0.8, ease: "power3.out" });
     let lx = 0;
-    const move = (e: PointerEvent) => { x(e.clientX + 28); y(e.clientY - 120); r(Math.max(-8, Math.min(8, (e.clientX - lx) * 0.4))); lx = e.clientX; };
+    const move = (e: PointerEvent) => { x(e.clientX + 28); y(e.clientY - 120); r(Math.max(-4, Math.min(4, (e.clientX - lx) * 0.25))); lx = e.clientX; };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
   }, [enabled]);

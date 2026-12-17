@@ -55,7 +55,7 @@ function sharedUniforms() {
     uCamPos: u(new THREE.Vector3()), uFlashColor: u(new THREE.Vector3(0.82, 0.9, 1.08)),
     uFlashDir: u(new THREE.Vector3(0, 0.8, -0.6).normalize()), uSunDir: u(new THREE.Vector3(0.78, 0.3, -0.25).normalize()),
     uSunColor: u(new THREE.Vector3(1.0, 0.7, 0.42)), uFlashPos: u(new THREE.Vector2(0.3, 0.85)),
-    uDebug: u(0), uNear: u(1), uLogRatio: u(1), uSkyDist: u(1e4), uTan: u(new THREE.Vector2(1, 1)),
+    uDebug: u(0), uEconomy: u(0), uNear: u(1), uLogRatio: u(1), uSkyDist: u(1e4), uTan: u(new THREE.Vector2(1, 1)),
     uSway: u(0), uSwayTime: u(0), uPart: u(0), uRiceWind: u(0), uRippleAmt: u(0),
     uRipple: u<THREE.Texture | null>(null), uRes: u(new THREE.Vector2(1, 1)),
     uDropWarp: u(new THREE.Vector4(0, 0, 0, 0)), uDropShift: u(new THREE.Vector2()), uDropHeal: u(0), uImgAspect: u(1),
@@ -184,6 +184,8 @@ export class DepthPipeline {
   private dropAttr: THREE.InstancedBufferAttribute;
   private prefilter: Mat; private gather: Mat; private clear: Mat; private final: Mat;
   private rainCleared = false;
+  /** 0 = full; 1–2 = lighter (fewer DoF samples and rain streaks). StoryStage raises it when frames still run long at the lowest DPR. */
+  economy: 0 | 1 | 2 = 0;
   private rippleInit = false;
   private clearFieldInit = false;
 
@@ -338,6 +340,7 @@ export class DepthPipeline {
     S.uFlashPos.value.set(f.flashPos.u, 1 - f.flashPos.v);
     S.uFlashDir.value.set(f.flashPos.u * 2 - 1, 0.9, -0.7).normalize();
     S.uCamPos.value.copy(f.camPos);
+    S.uEconomy.value = this.economy;
     S.uDebug.value = f.debugView;
 
     // 1. scene
@@ -358,6 +361,7 @@ export class DepthPipeline {
       r.uSkyAvg!.value.copy(S.uSkyAvg.value).lerp(S.uFogStorm.value, f.stormLand);
       r.uCocK!.value = f.cocDiamPxPerUnit; r.uFocus!.value = f.focusM; r.uWin!.value.copy(f.win);
       this.splashMat.uniforms.uIntensity!.value = Math.min(1, f.rain * 1.1);
+      this.rain.geometry.instanceCount = Math.round(this.settings.rainCount * [1, 0.6, 0.4][this.economy]!);
       gl.clear(true, false, false);
       gl.render(this.rainScene, camera);
       this.rainCleared = false;
@@ -375,7 +379,7 @@ export class DepthPipeline {
     if (dofOn) {
       const g = this.gather.uniforms;
       g.tHalf!.value = this.halfA.texture; g.uTexel!.value.set(1 / this.halfA.width, 1 / this.halfA.height);
-      g.uRadius!.value = f.dofRadiusHalfPx; g.uSamples!.value = this.settings.dofSamples;
+      g.uRadius!.value = f.dofRadiusHalfPx; g.uSamples!.value = Math.max(12, Math.round(this.settings.dofSamples * [1, 0.67, 0.5][this.economy]!));
       this.pass(this.gather, this.halfB);
     }
 

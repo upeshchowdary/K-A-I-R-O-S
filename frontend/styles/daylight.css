@@ -412,13 +412,18 @@ html[data-motion="full"] .river-run { animation: river-run 6s linear infinite; }
 .farm-top { max-width: var(--content-max); margin: 0 auto; padding-inline: var(--pad); gap: 14px; }
 .farm-land { padding: 0; min-height: clamp(460px, 62vh, 660px); overflow: hidden; border-radius: var(--r-outer); background: var(--stone-50); }
 .fplan { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fplan-flow { stroke: #fff; stroke-opacity: 0.8; stroke-width: 0.28; fill: none; stroke-dasharray: 9 14; }
+.fplan-ctx { fill: var(--stone-50); stroke: var(--stone-200); stroke-width: 0.35; }
+.fplan-canal { fill: var(--water-wash); stroke: #c9ddef; stroke-width: 0.3; }
+.fplan-flow { stroke: var(--water-ink); stroke-opacity: 0.55; stroke-width: 0.3; fill: none; stroke-dasharray: 6 12; stroke-linecap: round; }
 html[data-motion="full"] .fplan-flow { animation: canal 4s linear infinite; }
 @keyframes canal { to { stroke-dashoffset: -23; } }
 .fplan-f { cursor: pointer; outline: none; }
-.fplan-crop { stroke: transparent; stroke-width: 1.1; stroke-linejoin: round; transition: stroke 180ms linear; }
-.fplan-f:is([data-on], :hover, :focus-visible) .fplan-crop { stroke: var(--ink); }
-.fplan-t { font-family: var(--font-ui); font-weight: 600; letter-spacing: -0.02em; fill: var(--ink); stroke: rgba(255, 255, 255, 0.9); stroke-width: 0.9; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+.fplan-crop { stroke: rgba(11, 12, 11, 0.22); stroke-width: 0.35; stroke-linejoin: round; transition: stroke 180ms linear, stroke-width 180ms linear; }
+.fplan-f:is([data-on], :hover, :focus-visible) .fplan-crop { stroke: var(--ink); stroke-width: 0.8; }
+.fplan-tag rect { fill: #fff; stroke: rgba(11, 12, 11, 0.12); stroke-width: 0.2; }
+.fplan-tag text { font-family: var(--font-ui); font-weight: 560; letter-spacing: -0.01em; fill: var(--ink); }
+.fplan-f:is([data-on], :hover, :focus-visible) .fplan-tag rect { fill: var(--ink); }
+.fplan-f:is([data-on], :hover, :focus-visible) .fplan-tag text { fill: #fff; }
 .farm-map-go { position: absolute; left: 20px; bottom: 20px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 540; font-size: 14.5px; text-decoration: none; box-shadow: 0 8px 24px -10px rgba(11, 12, 11, 0.35); transition: transform 220ms var(--ease-out); }
 .farm-map-go:hover { transform: translateY(-2px); } .farm-map-go svg { width: 17px; height: 17px; }
 .farm-nomap { display: grid; place-items: center; min-height: 320px; margin: 0; padding: 40px; font-size: 17px; color: var(--ink-muted); }
@@ -486,8 +491,6 @@ details.surface > summary { cursor: pointer; font-size: 17px; font-weight: 560; 
 .mny-top, .farm-seasons > .plots, .td-up-wrap { max-width: var(--content-max); margin-inline: auto; padding-inline: var(--pad); }
 .farm-seasons > .td-h2 { padding-inline: var(--pad); }
 .plot > .status, .plot > p > .status { align-self: flex-start; }
-.fplan-crop { fill-opacity: 1; }
-.fplan-t { stroke-width: 0.55; }
 
 /* loading: quiet bars in the shape of the table that will arrive */
 .mk-src { max-width: 100ch; }
@@ -550,3 +553,6 @@ details.surface > summary { cursor: pointer; font-size: 17px; font-weight: 560; 
 .wx-skel span { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .wx-skel > i:last-child { width: 70%; }
 .focal .wx-skel i, .ov-tri .wx-skel i { opacity: 0.9; }
+
+/* moving between public pages: a short fade (app/template.tsx). Fill is backwards only, so nothing stays applied after. */
+html[data-motion="full"]:not([data-ws]) .page-in { animation: fade-in 460ms var(--ease-out, ease-out) backwards; }

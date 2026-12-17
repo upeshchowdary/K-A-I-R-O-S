@@ -100,6 +100,7 @@ uniform sampler2D uColor, uNormals, uMasks, uSkyCalm, uSkyStorm;
 uniform int uMode;
 uniform int uDebug;              // lab only: 1 masks, 2 normals, 3 wetness
 uniform float uHasCalm, uHasStorm, uStormSky, uTime;
+uniform float uEconomy;          // 0 full; 1 one sky sample, no denoise; 2 also no per-drop wet spots (slow GPUs only)
 uniform vec4 uCalmXf, uStormXf; // plate uv = uv * xf.xy + xf.zw (cover fit, top anchored)
 uniform vec2 uWind;             // cloud drift direction in uv/s (already tiny)
 uniform vec2 uStormTexel;       // 1 / storm plate size
@@ -125,7 +126,7 @@ vec3 denoised(sampler2D t, vec2 p){
   vec3 c0 = texture(t, p).rgb;
   float l0 = luma(c0);
   float k = 1.0 - smoothstep(0.04, 0.22, l0);
-  if (k <= 0.0) return c0;
+  if (k <= 0.0 || uEconomy > 0.5) return c0;
   vec3 acc = c0; float ws = 1.0;
   vec2 o = uStormTexel * 1.6;
   vec2 offs[4] = vec2[4](vec2(o.x, 0.0), vec2(-o.x, 0.0), vec2(0.0, o.y), vec2(0.0, -o.y));
@@ -145,6 +146,7 @@ vec3 skyPlate(sampler2D t, vec4 xf, vec2 uv, float driftScale){
   float hgt = clamp(uv.y, 0.0, 1.0);              // higher in frame = nearer clouds = faster (parallax)
   float speed = mix(0.35, 1.0, hgt) * driftScale;
   vec2 drift = uWind * uTime * speed;
+  if (uEconomy > 0.5) return texture(t, clamp(puv + drift, vec2(0.003), vec2(0.997))).rgb;
   vec2 flow = (vec2(vnoise2(puv * 2.3 + 7.1), vnoise2(puv * 2.3 + 19.7)) - 0.5) * 0.0024 * speed;
   float ph0 = fract(uTime / 9.0), ph1 = fract(uTime / 9.0 + 0.5);
   float w = abs(ph0 * 2.0 - 1.0);
@@ -310,10 +312,12 @@ void main(){
     float local = uWet * mix(0.55, 1.2, smoothstep(-0.1, 0.75, n.y));
     vec3 sp = vPos / 0.028;
     float fp = length(fwidth(vPos)) / 0.028;                      // pixel footprint in cell units
-    vec2 cl = cells(sp);
-    float rs = 0.52 * smoothstep(cl.y * 0.7, cl.y * 0.7 + 0.22, local);
-    float spot = 1.0 - smoothstep(rs - 0.12 - fp, rs + fp, cl.x);
-    spot = mix(spot, clamp(local * 1.1, 0.0, 1.0), smoothstep(0.35, 1.2, fp)); // far away: coverage only
+    float spot = clamp(local * 1.1, 0.0, 1.0);                     // far away (or a slow GPU): coverage only
+    if (uEconomy < 1.5 && fp < 1.2) {
+      vec2 cl = cells(sp);
+      float rs = 0.52 * smoothstep(cl.y * 0.7, cl.y * 0.7 + 0.22, local);
+      spot = mix(1.0 - smoothstep(rs - 0.12 - fp, rs + fp, cl.x), spot, smoothstep(0.35, 1.2, fp));
+    }
     float sheet = smoothstep(0.55, 0.95, local + (vnoise3(vPos * 3.1) - 0.5) * 0.35);
     wet = clamp(max(spot, sheet), 0.0, 1.0) * clamp(wetW, 0.0, 1.0) * (1.0 - smoothstep(0.6, 0.85, dn));
     // darker, slightly more saturated albedo (water fills the micro-roughness)

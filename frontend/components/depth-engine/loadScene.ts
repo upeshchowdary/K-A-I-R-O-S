@@ -135,10 +135,33 @@ async function analyse(req: Omit<WorkerRequest, "id">): Promise<Extract<WorkerRe
   return { id, ok: true, bg: { w: bg.width, h: bg.height, data: bg.data }, fg: fg ? { w: fg.width, h: fg.height, data: fg.data } : null, analysis };
 }
 
+// ---- quiet moments: a later chapter's main-thread work (pixel grids, GPU uploads) waits until scrolling pauses.
+// A 2560-px texture upload stalls the page for tens of milliseconds; while still, nobody sees it.
+let lastInput = 0;
+if (typeof window !== "undefined") {
+  const mark = () => { lastInput = performance.now(); };
+  for (const t of ["wheel", "scroll", "touchmove", "keydown"]) window.addEventListener(t, mark, { passive: true, capture: true });
+}
+/** resolves once input has paused for `gapMs` and the main thread is idle; never waits longer than `maxMs` */
+function quiet(gapMs = 180, maxMs = 1500): Promise<void> {
+  const start = performance.now();
+  return new Promise((done) => {
+    const check = () => {
+      const now = performance.now();
+      if (now - start > maxMs) return done();
+      if (now - lastInput < gapMs) { setTimeout(check, gapMs - (now - lastInput) + 10); return; }
+      if ("requestIdleCallback" in window) requestIdleCallback(() => (performance.now() - lastInput < gapMs ? check() : done()), { timeout: 300 });
+      else done();
+    };
+    check();
+  });
+}
+
 export async function loadScene(
   sceneId: string,
-  opts: { neededWidthPx: number; splashCount: number; renderer: THREE.WebGLRenderer; seed?: number },
+  opts: { neededWidthPx: number; splashCount: number; renderer: THREE.WebGLRenderer; seed?: number; deferToQuiet?: boolean },
 ): Promise<SceneAssets> {
+  const settle = opts.deferToQuiet ? quiet : () => Promise.resolve();
   const base = sceneBaseUrl(sceneId);
   const json = parseScene(await loadJson(base + "scene.json"));
   const bgL = json.layers.find((l) => l.id === "bg")!;
@@ -163,6 +186,7 @@ export async function loadScene(
     json.skyPlates?.storm ? loadBitmap(tier(json.skyPlates.storm.color)) : Promise.resolve(null),
   ]);
 
+  await settle();
   const [fgGrid, maskGrid, bgGrid] = await Promise.all([fgC ? grid(fgC, GRID_W) : null, grid(masksB, GRID_W), grid(bgC, GRID_W)]);
   const res = await analyse({
     bgPng: bgD, fgPng: fgD, nearM: json.depth.nearM, farM: json.depth.farM, fovYDeg: json.fovYDeg,
@@ -185,7 +209,8 @@ export async function loadScene(
   }
 
   const textures: THREE.Texture[] = [];
-  const keep = <T extends THREE.Texture>(t: T) => { textures.push(t); opts.renderer.initTexture(t); return t; };
+  let disposed = false;
+  const keep = <T extends THREE.Texture>(t: T) => { textures.push(t); return t; };
   const sceneAspect = json.width / json.height;
   const assets: SceneAssets = {
     id: sceneId, json, base,
@@ -202,6 +227,7 @@ export async function loadScene(
     },
     analysis: res.analysis,
     dispose() {
+      disposed = true;
       textures.forEach((t) => {
         t.dispose();
         const img = t.image as unknown as { close?: () => void } | null;
@@ -209,5 +235,11 @@ export async function loadScene(
       });
     },
   };
+  // upload to the GPU one texture at a time (each in its own quiet moment for a later chapter)
+  for (const t of textures) {
+    await settle();
+    if (disposed) break;
+    opts.renderer.initTexture(t);
+  }
   return assets;
 }

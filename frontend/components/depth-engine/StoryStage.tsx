@@ -25,6 +25,8 @@ import { lerp, mulberry32, smoothstep } from "./math";
 
 export interface StoryChapter extends ChapterConfig { fNumber?: number; title?: string; cropX?: number }
 export interface StoryStageProps { chapters: StoryChapter[]; store: Store<EngineState>; settings: TierSettings }
+/** shared with the engine: how far the pipeline has been lightened after the DPR reached its floor */
+interface Economy { level: 0 | 1 | 2 }
 
 export default function StoryStage(props: StoryStageProps) {
   const camera = useMemo(() => {
@@ -36,15 +38,25 @@ export default function StoryStage(props: StoryStageProps) {
   // mostly bokeh, where it does not show) and climbs back as soon as the frame rate recovers
   const max = props.settings.dprMax, scale = props.settings.renderScale, floor = Math.max(0.75, Math.min(1, scale) - 0.25);
   const [dpr, setDpr] = useState(() => Math.min(max, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1) * scale);
+  // past the DPR floor, lighten the pipeline instead (fewer DoF samples and rain streaks); recover in the reverse order
+  const econ = useMemo<Economy>(() => ({ level: 0 }), []);
+  const dprNow = useRef(dpr);
+  const decline = () => {
+    const n = stepDpr(dprNow.current, max, -1, floor);
+    if (n < dprNow.current) { dprNow.current = n; setDpr(n); } else if (econ.level < 2) econ.level = (econ.level + 1) as Economy["level"];
+  };
+  const incline = () => {
+    if (econ.level > 0) { econ.level = (econ.level - 1) as Economy["level"]; return; }
+    const n = stepDpr(dprNow.current, Math.min(max, window.devicePixelRatio || 1) * scale, 1, floor);
+    dprNow.current = n; setDpr(n);
+  };
   return (
     <Canvas camera={camera} dpr={dpr} frameloop="demand" flat linear
       gl={{ antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" }}
       style={{ position: "absolute", inset: 0 }} aria-hidden="true" tabIndex={-1}>
       <PerformanceMonitor
-        onDecline={() => setDpr((d) => stepDpr(d, max, -1, floor))}
-        onIncline={() => setDpr((d) => stepDpr(d, Math.min(max, window.devicePixelRatio || 1) * scale, 1, floor))}
-        flipflops={4} />
-      <StoryEngine {...props} />
+        onDecline={decline} onIncline={incline} flipflops={4} />
+      <StoryEngine {...props} econ={econ} />
     </Canvas>
   );
 }
@@ -59,7 +71,7 @@ function hint(a: SceneAssets, id: string): Hint | null {
   return h ? { u: h.u, v: h.v, r: h.r } : null;
 }
 
-function StoryEngine({ chapters, store, settings }: StoryStageProps) {
+function StoryEngine({ chapters, store, settings, econ }: StoryStageProps & { econ: Economy }) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -95,7 +107,7 @@ function StoryEngine({ chapters, store, settings }: StoryStageProps) {
       if (res.current[i] || dead) return;
       const c = chapters[i]!;
       try {
-        const a = await loadScene(c.sceneId, { neededWidthPx: needed, splashCount: settings.splashCount, renderer: gl });
+        const a = await loadScene(c.sceneId, { neededWidthPx: needed, splashCount: settings.splashCount, renderer: gl, deferToQuiet: i > 0 });
         if (dead) { a.dispose(); return; }
         const slot = pipeline.createSlot(a);
         const scene = new THREE.Scene();
@@ -182,6 +194,7 @@ function StoryEngine({ chapters, store, settings }: StoryStageProps) {
   const rippleArmed = useRef(true);
 
   useFrame((_, delta) => {
+    pipeline.economy = econ.level;
     const s = store.state;
     const t0 = performance.now();
     const full = s.motion === "full";
