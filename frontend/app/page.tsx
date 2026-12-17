@@ -52,5 +52,5 @@ export default function Home() {
       poster: poster(c.sceneId),
     };
   });
-  return <StoryPreview copy={copy} after={<OverviewAfter />} footer={<SiteFooter />} extras={{ ch01b: <LiveReading /> }} skipTo="ov-season" />;
+  return <StoryPreview copy={copy} after={<OverviewAfter />} footer={<SiteFooter dyed />} extras={{ ch01b: <LiveReading /> }} skipTo="ov-season" />;
 }

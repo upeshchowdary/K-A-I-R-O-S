@@ -125,6 +125,7 @@ export function TactileButton({
         aria-label={ariaLabel}
         title={title}
         onMouseDown={setOrigin}
+        onPointerEnter={setOrigin}
         onClick={onClick as (e: MouseEvent<HTMLAnchorElement>) => void}
       >
         {inner}
@@ -143,6 +144,7 @@ export function TactileButton({
       aria-describedby={ariaDescribedBy}
       title={title}
       onMouseDown={setOrigin}
+      onPointerEnter={setOrigin}
       onClick={onClick as (e: MouseEvent<HTMLButtonElement>) => void}
     >
       {inner}

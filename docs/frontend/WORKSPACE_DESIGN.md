@@ -1,6 +1,6 @@
 # Workspace design: "Dye and Water" (2026-12-16, owner request)
 
-Covers every page under `/app`. The public pages (`/`, `/features`, `/about`) keep the Almanac look in `REDESIGN.md`.
+Covers every page under `/app`, and the part of `/` after the film (since 2026-12-17). The film, the public header, `/features` and `/about` keep the Almanac look in `REDESIGN.md`.
 
 ## Why
 The owner judged the inside pages a "regular", AI-looking website: cream ground, thin high-contrast serif, tiny mono capitals, hairlines and rows of identical pale cards. Do not bring any of those back here.
@@ -19,11 +19,12 @@ The owner judged the inside pages a "regular", AI-looking website: cream ground,
 | `data-ws` / `data-dye` on `<html>`, soak origin, flood | `frontend/components/ws/WsRuntime.tsx` |
 | Moving cloth ground (WebGL) | `frontend/components/ws/ClothGround.tsx` |
 | Rippling photo (WebGL) | `frontend/components/ws/WaterPhoto.tsx` |
+| Overview below the film (scope `.ovd`; reuses the dye lots, tokens, buttons and labels above) | `frontend/styles/dye-overview.css`, `frontend/components/story/OverviewAfter.tsx`, `SiteFooter dyed` |
 | Rolling digits | `frontend/components/ws/Roll.tsx` |
 | Money river, farm plan | `frontend/components/data/RiverChart.tsx`, `FarmPlan.tsx` |
 
 ## Rules
-- Every selector is scoped by `[data-ws]` or uses a class only the workspace renders. Never edit `tokens.css` to change the workspace.
+- Every selector is scoped by `[data-ws]`, by `.ovd` (the overview below the film) or uses a class only these render. Never set `data-ws` on a public page. Never edit `tokens.css` to change the workspace.
 - A new dye needs its hexes in `dye.css`, `dye.ts` and `scripts/contrast.mjs`; the script must pass.
 - The flood runs on pointer clicks only. Keyboard navigation, Reduced and Off motion stay instant. Maps gets no moving ground.
 - The first paint of any amount is the true figure; digits roll only when a value changes.

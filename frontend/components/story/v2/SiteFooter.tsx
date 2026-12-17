@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 
-/** Public footer: dark moss ground, a wordmark set at full width, site and workspace links, data credits. */
-export function SiteFooter() {
+/** Public footer: dark moss ground, a wordmark set at full width, site and workspace links, data credits.
+ *  `dyed` (overview only) wears the indigo of the part above it; styles in styles/dye-overview.css. */
+export function SiteFooter({ dyed = false }: { dyed?: boolean }) {
   const { d } = useI18n();
   return (
-    <footer className="v2-foot">
+    <footer className={dyed ? "v2-foot ovd dye-indigo" : "v2-foot"}>
       <div className="v2-in">
         <div className="v2-foot-top">
           <p className="v2-foot-tag">{d.pub2.footTag}</p>
