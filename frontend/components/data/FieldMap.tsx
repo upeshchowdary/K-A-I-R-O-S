@@ -34,25 +34,25 @@ export function FieldMap({
 
   return (
     <svg viewBox={`${view.minX} ${view.minY} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={ariaLabel}
-      className="fmap" style={{ width: "100%", height, display: "block", background: "var(--fm-ground, #f6f6f5)", borderRadius: "var(--fm-radius, 14px)" }}>
+      className="fmap" style={{ width: "100%", height, display: "block", background: "var(--fm-ground, #ffffff)", borderRadius: "var(--fm-radius, 14px)" }}>
       <defs>
         <pattern id={hatch} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="4" height="4" fill="#EEF1ED" /><line x1="0" y1="0" x2="0" y2="4" stroke="#9AA69D" strokeWidth="1.4" />
+          <rect width="4" height="4" fill="#f6f6f5" /><line x1="0" y1="0" x2="0" y2="4" stroke="#a9aba7" strokeWidth="1" />
         </pattern>
       </defs>
       {/* neighbouring plots (not yours) */}
-      {CONTEXT_PLOTS.map((p) => <polygon key={p.id} points={pts(p.localRing as Ring)} fill="var(--fm-plot, #E2E8DE)" stroke="var(--fm-bund, #CBD5C8)" strokeWidth={0.6} />)}
+      {CONTEXT_PLOTS.map((p) => <polygon key={p.id} points={pts(p.localRing as Ring)} fill="var(--fm-plot, #f6f6f5)" stroke="var(--fm-bund, #e2e2df)" strokeWidth={0.5} />)}
       {/* canal */}
-      <rect x={-60} y={-2.6} width={340} height={2.0} fill="var(--fm-canal, #9CC7D3)" opacity={0.9} />
+      <rect x={-60} y={-2.6} width={340} height={2.0} fill="var(--fm-canal, #eaf2fa)" stroke="#c9ddef" strokeWidth={0.3} />
       {Object.entries(FIELD_GEOMETRY).map(([id, f]) => {
         const fl = fills[id];
         if (!fl) return null;
         const isSel = selected === id;
-        const [cx, cy] = center(f.localRing as Ring);
+        const [cx = 0, cy = 0] = center(f.localRing as Ring);
         const label = labelFor?.(id);
         const poly = (
           <polygon points={pts(f.localRing as Ring)} fill={fl.pattern === "hatch" ? `url(#${hatch})` : fl.fill}
-            stroke={isSel ? "var(--fm-sel, #063822)" : "var(--fm-edge, #ffffff)"} strokeWidth={isSel ? 2.6 : 1.4} strokeLinejoin="round" />
+            stroke={isSel ? "var(--fm-sel, #0b0c0b)" : "var(--fm-edge, rgba(11, 12, 11, 0.22))"} strokeWidth={isSel ? 1.4 : 0.5} strokeLinejoin="round" />
         );
         return (
           <g key={id}>
@@ -64,10 +64,15 @@ export function FieldMap({
               </g>
             ) : poly}
             {showLabels && label && (
-              <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fontSize={focusField ? 7 : 6.2} fontWeight={700}
-                fill="#0b0c0b" stroke="#ffffff" strokeWidth={2.2} paintOrder="stroke" style={{ pointerEvents: "none", fontFamily: "var(--font-ui)" }}>
-                {label}
-              </text>
+              <g className="fm-tag" style={{ pointerEvents: "none" }}>
+                {(() => {
+                  const fs = focusField ? 5.2 : 4.4, w = label.length * fs * 0.56 + fs * 1.6, hh = fs * 1.9;
+                  return <>
+                    <rect x={cx - w / 2} y={cy - hh / 2} width={w} height={hh} rx={hh / 2} fill="#fff" stroke="rgba(11, 12, 11, 0.12)" strokeWidth={0.25} />
+                    <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontWeight={560} fill="#0b0c0b" style={{ fontFamily: "var(--font-ui)" }}>{label}</text>
+                  </>;
+                })()}
+              </g>
             )}
           </g>
         );
@@ -77,8 +82,9 @@ export function FieldMap({
 }
 
 export const STAGE_FILL: Record<string, string> = {
-  tillering: "#3d9a68", mature: "#a9aba7", harvested: "#d6d7d3", sown: "#c9cbc6", fallow: "#e2e2df", nursery: "#8fd0aa",
-  transplanting: "#8fd0aa", panicle: "#0d7a42", flowering: "#2f8a57", "grain-fill": "#6f8f64",
+  // the same flat tones as the farm plan (FarmPlan.tsx): greens while growing, straw at maturity, stubble, bare ground
+  tillering: "#9fd4b4", mature: "#e6dcb8", harvested: "#ece8dc", sown: "#efefed", fallow: "#f3f3f1", nursery: "#bfe3cd",
+  transplanting: "#d3ecdc", panicle: "#8cc9a4", flowering: "#93cca9", "grain-fill": "#d3dcb4",
 };
 
 /** Sequential NDVI scale (light → deep green); labelled, never colour-only. */

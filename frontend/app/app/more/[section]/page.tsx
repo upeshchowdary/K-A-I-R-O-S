@@ -85,7 +85,7 @@ function Notifications() {
   });
   const list = NOTIFICATIONS.filter((n) => filter === "all" || !read.includes(n.id));
   return (
-    <div style={{ maxWidth: 760 }}>
+    <div className="notif">
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "space-between", marginBottom: 14 }}>
         <div role="group" aria-label={d.common.filters} style={{ display: "flex", gap: 8 }}>
           {(["all", "unread"] as const).map((f) => (

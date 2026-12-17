@@ -179,8 +179,9 @@ export function Reveal({ children, delay = 0, y = 14, className = "" }: { childr
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0.85, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      // rise only: a part-faded start leaves text below the fold at reduced contrast until it is scrolled to
+      initial={{ y }}
+      whileInView={{ y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
       transition={{ duration: 0.42, delay, ease: [0.22, 1, 0.36, 1] }}
     >

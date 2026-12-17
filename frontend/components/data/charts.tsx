@@ -127,11 +127,81 @@ export function TimeSeriesChart({ obs, fc, height = 260, unit, money = true, sho
   );
 }
 
+/* ------------------------------------------------------------------ cash balance: a step on a true time axis */
+export interface CashPoint { date: string; bal: number; flow?: number; label?: string }
+/** A balance only moves on dated events, so it is drawn as steps against real dates (not evenly spaced
+ *  points joined by slopes). Green above zero, red below; each move is marked in for money in, out for money out. */
+export function CashBalanceChart({ points, height = 280 }: { points: CashPoint[]; height?: number }) {
+  const { locale } = useI18n();
+  const id = useId().replace(/:/g, "");
+  const [hover, setHover] = useState<number | null>(null);
+  if (points.length === 0) return null;
+  const W = 720, H = height, L = 68, R = 18, T = 20, B = 34;
+  const ms = (dt: string) => Date.parse(`${dt}T00:00:00Z`);
+  const t0 = ms(points[0]!.date), tLast = Math.max(ms(points.at(-1)!.date), t0 + 864e5);
+  const tEnd = tLast + (tLast - t0) * 0.06;
+  const xs = (t: number) => L + ((t - t0) / (tEnd - t0)) * (W - L - R);
+  const bals = points.map((p) => p.bal);
+  const lo = Math.min(0, ...bals), hi = Math.max(0, ...bals);
+  const ticks = niceTicks(lo - (hi - lo) * 0.06, hi + (hi - lo) * 0.08);
+  const y0 = Math.min(ticks[0]!, lo), y1 = Math.max(ticks.at(-1)!, hi);
+  const ys = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const fmtV = (v: number) => formatMoney(Math.round(v) as Paise, locale);
+  const px = points.map((p) => xs(ms(p.date)));
+  const line = points.map((p, i) => (i === 0 ? `M${px[0]!.toFixed(1)},${ys(p.bal).toFixed(1)}` : `H${px[i]!.toFixed(1)}V${ys(p.bal).toFixed(1)}`)).join("") + `H${W - R}`;
+  const zy = ys(0);
+  const area = `${line}V${zy.toFixed(1)}H${px[0]!.toFixed(1)}Z`;
+  // x labels on the first of each month inside the range
+  const months: number[] = [];
+  const s0 = new Date(t0);
+  for (let m = Date.UTC(s0.getUTCFullYear(), s0.getUTCMonth() + (s0.getUTCDate() === 1 ? 0 : 1), 1); m <= tEnd;
+    m = Date.UTC(new Date(m).getUTCFullYear(), new Date(m).getUTCMonth() + 1, 1)) months.push(m);
+  const h = hover !== null ? points[hover]! : null;
+  return (
+    <div className="cbc" style={{ position: "relative" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="presentation"
+        onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const x = ((e.clientX - r.left) / r.width) * W;
+          let k = 0; for (let i = 0; i < px.length; i++) if (px[i]! <= x + 6) k = i;
+          setHover(k);
+        }}>
+        <defs>
+          <clipPath id={`${id}-up`}><rect x={0} y={0} width={W} height={Math.max(0, zy)} /></clipPath>
+          <clipPath id={`${id}-dn`}><rect x={0} y={zy} width={W} height={Math.max(0, H - zy)} /></clipPath>
+        </defs>
+        {ticks.map((t) => (
+          <g key={t}><line x1={L} x2={W - R} y1={ys(t)} y2={ys(t)} stroke="var(--viz-grid)" /><text x={L - 8} y={ys(t)} textAnchor="end" dominantBaseline="middle" className="ax">{fmtV(t)}</text></g>
+        ))}
+        {months.map((m) => <text key={m} x={xs(m)} y={H - 12} textAnchor="middle" className="ax">{formatShort(new Date(m).toISOString().slice(0, 10), locale)}</text>)}
+        <path d={area} fill="var(--paddy-wash)" clipPath={`url(#${id}-up)`} />
+        <path d={area} fill="var(--kumkum-wash)" clipPath={`url(#${id}-dn)`} />
+        <line x1={L} x2={W - R} y1={zy} y2={zy} stroke="var(--ink-soft)" strokeDasharray="3 4" />
+        <path d={line} fill="none" stroke="var(--paddy-deep)" strokeWidth={2.25} strokeLinejoin="round" clipPath={`url(#${id}-up)`} className="cbc-line" />
+        <path d={line} fill="none" stroke="var(--kumkum)" strokeWidth={2.25} strokeLinejoin="round" clipPath={`url(#${id}-dn)`} className="cbc-line" />
+        {points.map((p, i) => i > 0 && (
+          <circle key={i} cx={px[i]} cy={ys(p.bal)} r={hover === i ? 6 : 4.25} fill="#fff" strokeWidth={2.25}
+            stroke={(p.flow ?? 0) >= 0 ? "var(--paddy)" : "var(--kumkum)"} style={{ transition: "r 160ms" }} />
+        ))}
+        {h && hover !== null && <line x1={px[hover]} x2={px[hover]} y1={T} y2={H - B} stroke="var(--ink)" strokeOpacity={0.18} pointerEvents="none" />}
+      </svg>
+      {h && (
+        <div className="ct-tip cbc-tip" aria-hidden>
+          <span>{formatShort(h.date, locale)}{h.label ? ` · ${h.label}` : ""}</span>
+          {h.flow !== undefined && <span className="num" data-dir={h.flow >= 0 ? "in" : "out"}>{h.flow >= 0 ? "+" : "−"}{fmtV(Math.abs(h.flow))}</span>}
+          <strong className="num">{fmtV(h.bal)}</strong>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ horizontal interval (P10/P50/P90) */
 export interface Interval { label: string; p10: number; p50: number; p90: number; blocked?: boolean; tag?: string }
 export function IntervalChart({ rows, money = true, unit }: { rows: Interval[]; money?: boolean; unit?: string }) {
   const { locale } = useI18n();
-  const W = 720, rowH = 54, L = 210, R = 24, T = 26;
+  const W = 720, rowH = 62, L = 210, R = 24, T = 34;
   const H = T + rows.length * rowH + 30;
   const lo = Math.min(...rows.map((r) => r.p10)), hi = Math.max(...rows.map((r) => r.p90));
   const ticks = niceTicks(lo - (hi - lo) * 0.1, hi + (hi - lo) * 0.1, 5);
@@ -144,15 +214,15 @@ export function IntervalChart({ rows, money = true, unit }: { rows: Interval[]; 
       {unit && <text x={W - R} y={12} textAnchor="end" className="ax">{unit}</text>}
       {rows.map((r, i) => {
         const y = T + i * rowH + rowH / 2;
-        const c = r.blocked ? "var(--nodata-ink)" : "var(--brand-800)";
+        // feasible plans in brand green, blocked ones in stone; the likely value is named above its dot
+        const c = r.blocked ? "var(--ink-soft)" : "var(--paddy-deep)", band = r.blocked ? "var(--stone-100)" : "var(--paddy-wash)";
         return (
-          <g key={r.label}>
+          <g key={r.label} className="iv-row">
             <text x={0} y={y - 6} className="ax ax-v" style={{ fontSize: 13 }}>{r.label}</text>
             {r.tag && <text x={0} y={y + 12} className="ax">{r.tag}</text>}
-            <line x1={xs(r.p10)} x2={xs(r.p90)} y1={y} y2={y} stroke={c} strokeWidth={10} strokeLinecap="round" opacity={r.blocked ? 0.35 : 0.28} />
-            <line x1={xs(r.p10)} x2={xs(r.p10)} y1={y - 9} y2={y + 9} stroke={c} strokeWidth={2} />
-            <line x1={xs(r.p90)} x2={xs(r.p90)} y1={y - 9} y2={y + 9} stroke={c} strokeWidth={2} />
-            <circle cx={xs(r.p50)} cy={y} r={6.5} fill="var(--chart-dot, #fff)" stroke={c} strokeWidth={3} />
+            <rect x={xs(r.p10)} y={y - 9} width={Math.max(2, xs(r.p90) - xs(r.p10))} height={18} rx={9} fill={band} stroke={c} strokeOpacity={0.35} />
+            <circle cx={xs(r.p50)} cy={y} r={6} fill="#fff" stroke={c} strokeWidth={3} />
+            <text x={xs(r.p50)} y={y - 15} textAnchor="middle" className="ax ax-v" style={{ fontSize: 12 }}>{f(r.p50)}</text>
           </g>
         );
       })}

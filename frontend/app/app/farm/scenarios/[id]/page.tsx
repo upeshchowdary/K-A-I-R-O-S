@@ -149,9 +149,9 @@ function View({ scenario: s }: { scenario: Scenario }) {
             }
           />
           <div className="legend">
-            <span><i className="sw" style={{ background: "var(--brand-800)", opacity: 0.35 }} />{d.scen.low} – {d.scen.high}</span>
-            <span><i className="sw" style={{ background: "#fff", border: "3px solid var(--brand-800)", borderRadius: 10, width: 12 }} />{d.scen.middle}</span>
-            <span><i className="sw" style={{ background: "var(--nodata-ink)", opacity: 0.35 }} />{d.scen.blocked}</span>
+            <span><i className="sw" style={{ background: "var(--paddy-wash)", boxShadow: "inset 0 0 0 1px rgba(9, 89, 47, 0.35)", borderRadius: 999 }} />{d.scen.low} – {d.scen.high}</span>
+            <span><i className="sw" style={{ background: "#fff", border: "3px solid var(--paddy-deep)", borderRadius: 10, width: 12, height: 12 }} />{d.scen.middle}</span>
+            <span><i className="sw" style={{ background: "var(--stone-100)", boxShadow: "inset 0 0 0 1px rgba(11, 12, 11, 0.2)", borderRadius: 999 }} />{d.scen.blocked}</span>
           </div>
         </section>
 

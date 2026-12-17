@@ -39,9 +39,25 @@ Pure white background. Few colours, never a rainbow; colour is allowed where it 
    - Money's river shows costs leaving in one warm family while what is kept runs on in green.
    - Skeletons stand in where live data is loading.
 
+## Pass 3 (2026-12-17)
+- **Home.** Shorter intro (the film window fills the lower half of the first screen). "Inside the demo" shows the Money and Today screens over the terraces photo; they settle on scroll. The season list shows a cursor-following preview of each workspace screen. The footer wordmark is cut from the Sentinel-2 pass. Product shots come from `scripts/capture-product.mjs` (sample data only, never the live map).
+- **Workspace.**
+  - Page headers are app-scale (title about 30–42 px). The marketing-size title stays on the public pages.
+  - Tabs have a sliding white pill.
+  - Cash flow is a step chart on a true time axis: green above zero, red below, with in/out markers.
+  - Plan ranges are drawn in brand green; blocked plans in stone.
+  - The farm plan and field map share one survey style: flat crop tones with planting rows, the canal in water blue, white label tags.
+  - Markets explains a slow or failed live report and offers the sample mandi.
+  - Settings uses two columns.
+- **Film.**
+  - Later chapters wait for a pause in scrolling before their GPU uploads, one texture at a time.
+  - Past the DPR floor, the pipeline lightens: fewer DoF samples and rain streaks, one sky sample.
+  - Slow frames fell from 12.9% to 8.6% (three A/B rounds on this laptop). The opening sky shot is still the heaviest moment on integrated GPUs.
+
 ## Rules
 - Never bring back: cream grounds, serif display, mono capitals, dye-per-section colour, slanted parcels, cloth textures, or a blocking page-change animation.
 - No glow, particles, neon or decorative gradients. Decoration needs a source, for example contours from the DEM.
+- Entrance motion rises but never starts part-faded (text below the fold must keep full contrast).
 - Every effect has a Reduced and an Off state. Pinned scenes become plain stacked sections without full motion.
 
 ## Measured (production build, headed Chromium, this laptop, 2026-12-17)

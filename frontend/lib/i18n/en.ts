@@ -587,6 +587,11 @@ export const en = {
     },
   },
   markets: {
+    liveDownTitle: "No market report right now",
+    liveDownBody: "The government price service did not answer. Retry, pick an earlier report date, or open a sample mandi to see how a report reads.",
+    retry: "Retry",
+    openSample: "Open a sample mandi",
+    slow: "The government price service is slow to answer. Still waiting; meanwhile you can open a sample mandi.",
     compareOptions: "Compare harvest & sale options",
     compareSale: "Compare sale options",
     crop: "Crop", variety: "Variety", grade: "Grade", district: "District", date: "Date",

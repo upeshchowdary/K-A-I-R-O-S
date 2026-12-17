@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useMarketReport } from "@/lib/data/live";
@@ -32,6 +32,14 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
   const watch = useDemo(s => s.bookmarks);
   const update = useDemo(s => s.set);
   const { data, status, reload } = useMarketReport(day);
+  // the "latest" lookup can try several report days before it answers: after 8 s, say so and offer the sample
+  const [slowFor, setSlowFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (status !== "loading") return;
+    const t = window.setTimeout(() => setSlowFor(day), 8000);
+    return () => clearTimeout(t);
+  }, [status, day]);
+  const slow = status === "loading" && slowFor === day;
   const all = data?.rows ?? [];
   usePageControl(view === "detail" ? "market_detail" : view, patch => {
     if (patch.viewMode === "sample" && openDemo) {
@@ -140,8 +148,9 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
           </select></label>}
           <label className="chip"><input type="checkbox" className="sr-only" checked={watchedOnly} onChange={e => setWatchedOnly(e.target.checked)} /> Watchlist</label>
         </div>
+      {!data && slow && <p className="meta mk-slow">{d.markets.slow} <Link className="link" href="/app/markets/mkt-guntur">{d.markets.openSample}</Link></p>}
       {!data && status === "loading" && <div className="skel-table" aria-hidden>{Array.from({ length: 7 }, (_, i) => <div key={i} className="skel-row"><i /><i /><i /><i /></div>)}</div>}
-      {!data && status === "error" && <div className="empty"><p className="empty-t">No market report right now</p><p className="meta">The government price service did not answer. Retry, or pick an earlier report date.</p><button type="button" className="btn btn-primary" onClick={reload}>Retry</button></div>}
+      {!data && status === "error" && <div className="empty"><p className="empty-t">{d.markets.liveDownTitle}</p><p className="meta">{d.markets.liveDownBody}</p><div className="empty-acts"><button type="button" className="btn btn-primary" onClick={reload}>{d.markets.retry}</button><Link className="btn btn-secondary" href="/app/markets/mkt-guntur">{d.markets.openSample}</Link></div></div>}
       {data && <>
         {view === "supply" && <section className="surface surface-pad">
           <h2>Reporting coverage by district</h2>

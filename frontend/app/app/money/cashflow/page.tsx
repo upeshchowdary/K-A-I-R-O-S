@@ -7,7 +7,7 @@ import { lt } from "@/lib/demo/types";
 import { formatDate, type Paise } from "@/lib/format";
 import { useCatalog } from "@/lib/data";
 import { Money, Notice, SectionHead, Status } from "@/components/ui/primitives";
-import { ChartTable, TimeSeriesChart } from "@/components/data/charts";
+import { CashBalanceChart, ChartTable } from "@/components/data/charts";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
 import { usePageControl } from "@/lib/assistant/store";
 
@@ -33,7 +33,7 @@ export default function CashflowPage() {
     rows.push({ x, flow: (sign * x.amount) as Paise, bal: (prev + sign * x.amount) as Paise });
   }
   const breach = rows.find((r) => r.bal < 0);
-  const obs = [{ date: OPENING.date, mid: OPENING.amount, min: OPENING.amount, max: OPENING.amount, status: "reported" as const }, ...rows.map((r) => ({ date: r.x.date, mid: r.bal, min: r.bal, max: r.bal, status: "reported" as const }))];
+  const points = [{ date: OPENING.date, bal: OPENING.amount, label: d.money.cash.opening }, ...rows.map((r) => ({ date: r.x.date, bal: r.bal, flow: r.flow, label: lt(r.x.description, locale) }))];
 
   return (
     <>
@@ -51,7 +51,7 @@ export default function CashflowPage() {
           <section className="surface surface-pad">
             <SectionHead title={d.money.cash.balance} sub={`${d.money.cash.opening}: ${formatDate(OPENING.date, locale)}`} />
             <ChartTable title={d.money.cash.balance} summary={rows.map((r) => `${r.x.date} ${r.bal / 100}`).join(", ")}
-              chart={<TimeSeriesChart obs={obs} unit="₹" showRange={false} height={240} />}
+              chart={<CashBalanceChart points={points} />}
               table={<table className="table"><thead><tr><th scope="col">{d.money.ledger.date}</th><th scope="col">{d.money.ledger.description}</th><th scope="col">{d.money.ledger.basis}</th><th scope="col" className="r">{d.money.cash.inflow} / {d.money.cash.outflow}</th><th scope="col" className="r">{d.money.cash.balance}</th></tr></thead>
                 <tbody><tr><td className="num">{formatDate(OPENING.date, locale)}</td><td>{d.money.cash.opening}</td><td>{d.money.actual}</td><td className="r num">—</td><td className="r num"><Money value={OPENING.amount} /></td></tr>
                   {rows.map((r) => <tr key={r.x.id}><td className="num">{formatDate(r.x.date, locale)}</td><td>{lt(r.x.description, locale)}</td><td><Status tone={r.x.basis === "committed" ? "warn" : "info"}>{d.money[r.x.basis]}</Status></td><td className="r num"><Money value={r.flow} signed /></td><td className="r num" style={{ color: r.bal < 0 ? "var(--danger-ink)" : undefined, fontWeight: 700 }}><Money value={r.bal} /></td></tr>)}</tbody></table>} />
