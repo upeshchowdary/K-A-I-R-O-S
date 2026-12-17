@@ -68,7 +68,7 @@ void main() {
 }`;
 
 const FRAG = /* glsl */ `
-uniform sampler2D uRgb; uniform sampler2D uNdvi; uniform sampler2D uHeight; uniform mat3 normalMatrix;
+uniform sampler2D uRgb; uniform sampler2D uNdvi; uniform sampler2D uHeight; uniform sampler2D uAo; uniform mat3 normalMatrix;
 uniform float uSweep; uniform float uNdviMix; uniform float uContour; uniform float uRise; uniform vec2 uTexel;
 varying vec2 vUv; varying float vH; varying float vSkirt; varying vec3 vView;
 const vec3 PLASTER = vec3(0.972, 0.972, 0.964);
@@ -86,6 +86,9 @@ void main() {
   float diff = max(dot(n, L), 0.0);
   // matte plaster: a broad soft key, a sky fill, a touch of rim so the walls separate from the page
   float shade = 0.6 + 0.44 * diff + 0.06 * pow(1.0 - max(dot(n, normalize(-vView)), 0.0), 3.0);
+  // baked sky visibility (scripts/build-relief-ao.mjs): soft shadow pooled in the valleys, as on a real plaster cast
+  float ao = texture2D(uAo, vUv).r;
+  shade *= mix(0.66, 1.0, ao);
   vec3 col = PLASTER * shade;
   if (vSkirt > 0.0005) {
     col = PLASTER * (0.78 + 0.2 * diff);
@@ -97,7 +100,7 @@ void main() {
   float line = 1.0 - smoothstep(0.0, fwidth(vH * 16.0) * 1.2, min(c, 1.0 - c));
   col = mix(col, vec3(0.04), line * uContour * smoothstep(0.06, 0.11, vH) * 0.22);
   // the satellite pass, laid on by a sweep from west to east
-  float lit = 0.74 + 0.36 * diff;
+  float lit = (0.74 + 0.36 * diff) * mix(0.8, 1.0, ao);
   vec3 sat = texture2D(uRgb, vUv).rgb * lit;
   float t = smoothstep(0.93, 0.32, texture2D(uNdvi, vUv).r);
   vec3 veg = mix(vec3(0.975), PADDY, t) * lit;
@@ -122,7 +125,7 @@ const SHADOW_VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Pos
 export const RELIEF_LABELS: [string, number, number][] = [["Vijayawada", 80.635, 16.522], ["Krishna River", 80.575, 16.478], ["Mangalagiri hill", 80.565, 16.432], ["Prakasam Barrage", 80.6045, 16.507]];
 
 function Land({ progress, live, labels }: { progress: MutableRefObject<number>; live: boolean; labels: boolean }) {
-  const [rgb, ndvi, height] = useLoader(THREE.TextureLoader, ["/story/v2/sentinel-rgb.webp", "/story/v2/sentinel-ndvi.webp", "/story/v2/delta-height.png"]);
+  const [rgb, ndvi, height, ao] = useLoader(THREE.TextureLoader, ["/story/v2/sentinel-rgb.webp", "/story/v2/sentinel-ndvi.webp", "/story/v2/delta-height.png", "/story/v2/delta-ao.webp"]);
   const group = useRef<THREE.Group>(null);
   const pointer = useRef<[number, number]>([0, 0]);
   const born = useRef<number | null>(null);
@@ -132,12 +135,12 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
   const geom = useMemo(() => slab(), []);
   const labelRoot = useRef<HTMLDivElement | null>(null);
   const uniforms = useMemo(() => {
-    for (const t of [rgb, ndvi, height]) { if (!t) continue; t.anisotropy = 8; t.needsUpdate = true; }
+    for (const t of [rgb, ndvi, height, ao]) { if (!t) continue; t.anisotropy = 8; t.needsUpdate = true; }
     return {
-      uRgb: { value: rgb }, uNdvi: { value: ndvi }, uHeight: { value: height }, uExag: { value: 0.2 }, uBase: { value: 0.09 }, uRise: { value: live ? 0 : 1 },
+      uRgb: { value: rgb }, uNdvi: { value: ndvi }, uHeight: { value: height }, uAo: { value: ao }, uExag: { value: 0.2 }, uBase: { value: 0.09 }, uRise: { value: live ? 0 : 1 },
       uSweep: { value: 0 }, uNdviMix: { value: 0 }, uContour: { value: 1 }, uTexel: { value: new THREE.Vector2(1 / 512, 1 / 427) },
     };
-  }, [rgb, ndvi, height, live]);
+  }, [rgb, ndvi, height, ao, live]);
   const shadowUniforms = useMemo(() => ({ uOpacity: { value: 1 } }), []);
 
   useEffect(() => {
@@ -169,7 +172,7 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
     g.rotation.x = -1.0 + ease(p / 0.8) * 0.36 + s.y * 0.04;
     g.rotation.z = 0.55 - ease(p) * 0.62 + s.x * 0.07 + Math.sin(t * 0.07) * 0.025;
     // the copy owns the left of the window: the model eases right as it turns to face the reader
-    g.position.x = 0.15 + ease(p / 0.6) * 0.7;
+    g.position.x = state.size.width < 700 ? 0 : -0.3 + ease(p / 0.6) * 0.42;
     g.position.y = -0.12 + ease(p) * 0.1;
     g.scale.setScalar((0.94 + rise * 0.06) * (1 - ease(p / 0.6) * 0.08));
     const u = mat.current?.uniforms;

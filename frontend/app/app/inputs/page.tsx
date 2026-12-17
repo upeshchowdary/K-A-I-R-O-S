@@ -26,7 +26,7 @@ export default function InputsHub() {
       </>} />
       <div className="wrap stack">
         <Reveal>
-          <section id="inventory" className="surface" style={{ overflowX: "auto" }}>
+          <section id="inventory" className="surface" style={{ overflowX: "auto" }} tabIndex={0} aria-label={d.inputs.inventory}>
             <div style={{ padding: "18px 20px 0" }}><SectionHead title={d.inputs.inventory} sub={d.inputs.needFormula} /></div>
             <table className="table">
               <thead><tr><th scope="col">{d.inputs.product}</th><th scope="col" className="r">{d.inputs.required}</th><th scope="col" className="r">{d.inputs.onHand}</th><th scope="col" className="r">{d.inputs.committed}</th><th scope="col" className="r">{d.inputs.additional}</th><th scope="col">{d.common.asOf}</th></tr></thead>

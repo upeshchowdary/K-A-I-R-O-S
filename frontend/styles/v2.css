@@ -18,7 +18,7 @@
 /* ---- 1 hero: pinned stage, the land as a white relief model; copy then step captions respond to --p ---- */
 .v2-hero { position: relative; height: 420vh; background: #fff; }
 .v2-hero-stage { --p: 0; position: sticky; top: 0; height: 100svh; min-height: 640px; overflow: hidden; isolation: isolate; }
-.v2-hero-land { position: absolute; z-index: 0; top: 0; bottom: 0; right: -4vw; width: min(74vw, 1400px); }
+.v2-hero-stage .v2-hero-land { position: absolute; z-index: 0; top: 0; bottom: 0; right: -4vw; width: min(74vw, 1400px); }
 .v2-hero-copy { position: absolute; z-index: 3; left: max(var(--pad), calc((100vw - var(--content-max)) / 2 + var(--pad))); top: calc(var(--header-total) + clamp(36px, 9vh, 120px)); max-width: min(700px, 44vw);
   transform: translateY(calc(var(--p) * -220px)); opacity: clamp(0, calc(1 - var(--p) * 9), 1); }
 .v2-stamp { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 26px; font: 520 14px/1.4 var(--font-ui); color: var(--ink-muted); }
@@ -56,7 +56,7 @@ html:not([data-motion="full"]) .v2-cap { position: static; text-align: left; gri
 html:not([data-motion="full"]) .dt-label span { --l: 1; }
 @media (max-width: 899px) {
   html[data-motion="full"] .v2-hero { height: 400svh; }
-  .v2-hero-land { top: auto; bottom: 0; right: 0; left: 0; width: 100%; height: 60svh; }
+  .v2-hero-stage .v2-hero-land { top: auto; bottom: 0; right: 0; left: 0; width: 100%; height: 60svh; }
   .v2-hero-copy { left: var(--pad); right: var(--pad); max-width: none; top: calc(var(--header-total) + 28px); }
   .v2-display { font-size: clamp(40px, 11vw, 64px); }
   .v2-steps { top: calc(var(--header-total) + 40px); translate: none; left: var(--pad); right: var(--pad); width: auto; }
@@ -286,7 +286,7 @@ html[data-motion="full"] .hi-line-in { animation: hi-rise 1100ms var(--ease-expo
 html[data-motion="full"] :is(.hi-foot, .hi-top) { animation: rise-in 900ms 380ms var(--ease-expo) backwards; }
 @media (max-width: 767px) { .hi-foot { grid-template-columns: 1fr; } .hi-stamp { display: none; } .hi-ctas .btn { flex: 1 1 auto; } }
 @media (max-width: 899px) {
-  html[data-motion="full"] .v2-hero-land { top: auto; bottom: 7svh; height: 44svh; }
+  html[data-motion="full"] .v2-hero-stage .v2-hero-land { top: auto; bottom: 7svh; height: 44svh; }
   .v2-hero .v2-display { font-size: clamp(36px, 9.6vw, 56px); }
   .v2-hero .v2-lede { font-size: 15.5px; }
   .v2-hero .v2-ctas { margin-top: 18px; }
@@ -306,3 +306,5 @@ html[data-motion="full"] :is(.hi-foot, .hi-top) { animation: rise-in 900ms 380ms
 html[data-motion="full"] .v2-cta-lines path { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: cta-draw 3.2s var(--ease-expo) forwards; animation-timeline: view(); animation-range: entry 10% cover 50%; }
 @keyframes cta-draw { to { stroke-dashoffset: 0; } }
 @media (max-width: 899px) { .v2-cta-deep { margin: 0; border-radius: 0; } .v2-cta-lines { inset: auto -40% -10% 0; width: 140%; } }
+/* the wordmark is drawn from an attribute: decoration, not text */
+.v2-wordmark::before { content: attr(data-word); }

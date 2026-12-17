@@ -185,7 +185,7 @@ a.row-item:hover { background: var(--stone-50); }
 .focal .btn-secondary { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.36); }
 .focal .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
 .focal .ev-btn, .focal .link { color: #fff; }
-.focal-soft { background: var(--stone-50); color: var(--ink); --ink-muted: #5d605c; }
+.focal-soft { background: var(--stone-50); color: var(--ink); --ink-muted: #545753; }
 .focal-title { font: 560 clamp(30px, 3.4vw, 52px)/1 var(--font-display); letter-spacing: -0.04em; }
 .focal-eyebrow { font: 520 14px var(--font-ui); letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, 0.66); }
 .focal-soft .focal-eyebrow { color: var(--ink-muted); }
@@ -538,3 +538,15 @@ details.surface > summary { cursor: pointer; font-size: 17px; font-weight: 560; 
   .ds-right a[href="/app/system"], .demo-strip:has(.ds-add) .ds-right a { display: none; }
   .demo-strip .wrap:has(.ds-note) { flex-wrap: wrap; } .ds-note { order: 3; white-space: normal; padding-bottom: 10px; }
 }
+
+/* header, farm line and page share one column on wide screens */
+.kh-row1, .demo-strip .wrap, .ph-head-row { max-width: calc(var(--content-max)); margin-inline: auto; }
+[data-ws]:has(.map-shell) :is(.kh-row1, .demo-strip .wrap) { max-width: none; }
+
+/* weather while the live reading arrives: the shape of what is coming */
+.wx-skel { display: grid; gap: 18px; margin-top: 18px; }
+.wx-skel i { display: block; height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--stone-100) 0%, var(--stone-50) 50%, var(--stone-100) 100%) 0 0 / 200% 100%; animation: shimmer 1.6s var(--ease-in-out) infinite; }
+.wx-skel > i:first-child { width: 44%; height: 84px; border-radius: 18px; }
+.wx-skel span { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.wx-skel > i:last-child { width: 70%; }
+.focal .wx-skel i, .ov-tri .wx-skel i { opacity: 0.9; }

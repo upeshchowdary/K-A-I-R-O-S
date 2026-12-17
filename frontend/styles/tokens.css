@@ -16,7 +16,7 @@
   --water-ink: #1f6fb2;
   --water-wash: #eaf2fa;
   --amber: #c7820a;
-  --amber-ink: #8a5200;
+  --amber-ink: #744500;
   --amber-wash: #fdf3e1;
   --kumkum: #d4381b;
   --kumkum-wash: #fcece8;
@@ -47,8 +47,8 @@
   --warm-paper: var(--stone-50);
   --bone: var(--stone-100);
   --ink: var(--ink-0);
-  --ink-muted: #5d605c;
-  --ink-soft: #8a8c88;
+  --ink-muted: #545753;
+  --ink-soft: #6c6f6b;
   --border: rgba(11, 12, 11, 0.09);
   --border-strong: rgba(11, 12, 11, 0.18);
   --control-border: rgba(11, 12, 11, 0.22);
@@ -61,7 +61,7 @@
   --warning-ink: var(--amber-ink); --warning-surface: var(--amber-wash);
   --danger-ink: #b02d15;  --danger-surface: var(--kumkum-wash); --danger: var(--kumkum);
   --info-ink: #17578c;    --info-surface: var(--water-wash);
-  --nodata-ink: #5d605c;  --nodata-surface: var(--stone-50);
+  --nodata-ink: #545753;  --nodata-surface: var(--stone-50);
 
   /* data viz: monochrome with one highlighted series */
   --viz-actual: var(--ink-0);

@@ -31,7 +31,7 @@ export function SiteFooter() {
             </div>
           </nav>
         </div>
-        <p className="v2-wordmark" aria-hidden>KAIROS</p>
+        <p className="v2-wordmark" aria-hidden data-word="KAIROS" />
         <div className="v2-foot-bar">
           <p>{d.public.footerScope}</p>
           <p>{d.public.privacyNote}</p>

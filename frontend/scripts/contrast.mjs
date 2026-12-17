@@ -6,12 +6,12 @@ const ratio = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); ret
 // [fg, bg, min, label] — "Daylight" (styles/tokens.css): white ground, ink, stone, paddy, forest, and the meaning colours
 const pairs = [
   ["#0B0C0B", "#FFFFFF", 4.5, "ink/white"], ["#0B0C0B", "#F6F6F5", 4.5, "ink/stone-50"], ["#0B0C0B", "#EFEFED", 4.5, "ink/stone-100"],
-  ["#5D605C", "#FFFFFF", 4.5, "ink-muted/white"], ["#5D605C", "#F6F6F5", 4.5, "ink-muted/stone-50"], ["#5D605C", "#EFEFED", 4.5, "ink-muted/stone-100"],
-  ["#8A8C88", "#FFFFFF", 3.0, "ink-soft (large or non-essential)/white"],
+  ["#545753", "#FFFFFF", 4.5, "ink-muted/white"], ["#545753", "#F6F6F5", 4.5, "ink-muted/stone-50"], ["#545753", "#EFEFED", 4.5, "ink-muted/stone-100"],
+  ["#6C6F6B", "#FFFFFF", 4.5, "ink-soft/white"], ["#6C6F6B", "#F6F6F5", 4.5, "ink-soft/stone-50"],
   ["#FFFFFF", "#0B0C0B", 4.5, "white/ink (primary button)"], ["#0D7A42", "#FFFFFF", 4.5, "paddy text/white"], ["#09592F", "#EAF4EE", 4.5, "paddy-deep/paddy-wash (active nav, ok)"],
   ["#FFFFFF", "#08341F", 4.5, "white/forest"], ["#8FE0AD", "#08341F", 4.5, "mint/forest"], ["#BDC9C1", "#08341F", 4.5, "white 74%/forest"],
-  ["#8A5200", "#FDF3E1", 4.5, "warning amber-ink/amber-wash"], ["#B02D15", "#FCECE8", 4.5, "danger/kumkum-wash"], ["#17578C", "#EAF2FA", 4.5, "info/water-wash"],
-  ["#5D605C", "#EFEFED", 4.5, "nodata"], ["#FFFFFF", "#D4381B", 4.5, "white/danger button"], ["#B02D15", "#FFFFFF", 4.5, "danger text/white"],
+  ["#744500", "#FDF3E1", 4.5, "warning amber-ink/amber-wash"], ["#B02D15", "#FCECE8", 4.5, "danger/kumkum-wash"], ["#17578C", "#EAF2FA", 4.5, "info/water-wash"],
+  ["#545753", "#EFEFED", 4.5, "nodata"], ["#FFFFFF", "#D4381B", 4.5, "white/danger button"], ["#B02D15", "#FFFFFF", 4.5, "danger text/white"],
   ["#0D7A42", "#FFFFFF", 3.0, "focus ring/white"], ["#C7820A", "#FFFFFF", 3.0, "amber non-text/white"], ["#1F6FB2", "#FFFFFF", 4.5, "water text/white"],
 ];
 let fail = 0;

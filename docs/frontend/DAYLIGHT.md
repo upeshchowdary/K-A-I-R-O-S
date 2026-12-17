@@ -1,0 +1,55 @@
+# KAIROS design: "Daylight" (2026-12-17, owner request)
+
+Replaces "Dye and Water" (`WORKSPACE_DESIGN.md`) and "The Almanac" (`REDESIGN.md`) for every page. Branch `feat/kairos-white`, worktree `.worktrees/white`, served on port 3300.
+
+## Owner brief
+Pure white background. Few colours, never a rainbow; colour is allowed where it improves the design. One button shape. Effects where they earn their place. It must read as a top-ranked, professional, premium site, never as a template or as AI-made.
+
+## System
+- **Ground and structure.** White `#ffffff`, ink `#0b0c0b`, stone greys (tints of ink only).
+- **Brand.** Paddy `#0d7a42`: selection, focus, crop, "good", money kept. Forest `#08341f` is the one deep panel a page may have (home close, features evidence, About "what it is not", workspace `.focal`).
+- **Meaning colours.** Use only for their meaning, never as decoration:
+  - water `#1f6fb2`: rain, irrigation, info;
+  - amber `#c7820a`: attention, warnings, planned;
+  - kumkum `#d4381b`: alerts, losses, money out.
+- **Type.** Host Grotesk (OFL), one family. Display at 560 weight with tight tracking. Figures are tabular. There are no serifs and no mono capitals.
+- **Shape.** Every control is a pill: buttons, chips, segmented tabs, header links. Containers have one soft corner (18 or 22 px). Photographs sit square inside their container.
+- **Depth.** Hairlines before shadows. A shadow appears only on things that float: dialogs, the assistant button, the map controls.
+
+## Files
+| Part | File |
+|---|---|
+| Tokens | `frontend/styles/tokens.css` (contrast: `scripts/contrast.mjs`) |
+| Shared controls, workspace shell and pages | `frontend/styles/daylight.css` (loaded after `controls.css` / `shell.css`) |
+| Public pages, film intro | `frontend/styles/v2.css`, `components/depth-engine/story-preview.module.css` |
+| Home intro | `components/story/HomeIntro.tsx` |
+| White plaster relief (features) | `components/story/v2/DeltaTerrain.tsx` and `DeltaStage.tsx`. Baked sky visibility comes from `scripts/build-relief-ao.mjs` → `public/story/v2/delta-ao.webp` |
+| DEM contours (home close) | `scripts/build-contours.mjs` → `components/story/v2/contours.generated.ts` |
+
+## Signature moments
+1. **Home.** A white first screen with a live Vijayawada reading. The film waits below as a framed window and opens to full bleed as you scroll (`--open` on the stage, set by ScrollTrigger). The page closes on a forest panel whose contour lines are drawn from the real DEM.
+2. **Features.** The Krishna delta is cut as a white plaster block. It has walls, a contact shadow and baked occlusion. Four pinned steps follow:
+   - the bare relief, with contours on the hills;
+   - the Sentinel-2 pass of 10 Dec 2026 laid on by a sweep with a green scan line;
+   - the same pass read as NDVI in brand green;
+   - the place labels.
+3. **Workspace.**
+   - A sliding green-tinted pill marks the current section.
+   - Page changes are instant (about 80–160 ms, measured), with one short rise-in.
+   - Money's river shows costs leaving in one warm family while what is kept runs on in green.
+   - Skeletons stand in where live data is loading.
+
+## Rules
+- Never bring back: cream grounds, serif display, mono capitals, dye-per-section colour, slanted parcels, cloth textures, or a blocking page-change animation.
+- No glow, particles, neon or decorative gradients. Decoration needs a source, for example contours from the DEM.
+- Every effect has a Reduced and an Off state. Pinned scenes become plain stacked sections without full motion.
+
+## Measured (production build, headed Chromium, this laptop, 2026-12-17)
+| Page | Slow frames before → after | Worst pause before → after | Other |
+|---|---|---|---|
+| `/` | 16.2% → 9.6% | 221 → 117 ms | LCP 1.65 → 1.12 s |
+| `/features` | 5.7% → 0.6% | 96 → 25 ms | |
+| `/app/today` | | | CLS 0.095 → 0 |
+| Workspace page change | | | about 1,000 → 80–160 ms |
+
+axe found no serious or critical issues after the grey text tones were darkened. Remaining work on the film is render cost (DOF and rain on integrated GPUs).

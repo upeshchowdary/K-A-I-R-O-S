@@ -19,7 +19,8 @@ export function LiveWeatherNow() {
     return (
       <div className="wx-inst" aria-busy={status === "loading"}>
         <p className="stamp">{t.live}</p>
-        <p className="meta" role="status">{status === "error" ? t.unavailable : d.common.loading}</p>
+        <p className={status === "error" ? "meta" : "sr-only"} role="status">{status === "error" ? t.unavailable : d.common.loading}</p>
+        {status !== "error" && <div className="wx-skel" aria-hidden><i /><span><i /><i /><i /></span><i /></div>}
       </div>
     );
   }
