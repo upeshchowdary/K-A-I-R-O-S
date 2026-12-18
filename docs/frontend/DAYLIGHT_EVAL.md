@@ -96,3 +96,23 @@ Next round: Knowledge and Schemes (evidence strength as a visual scale, eligibil
 - Maps reviewed and left as is (7.5): satellite canvas, floating controls and the reading panel already work.
 
 Next round: System as a status page (grouped checks, one summary line), the field, scenario and action detail pages, and a 100% crop check of the Today hero photo and the sky card on a 4K screen.
+
+## Round 5 (2026-12-18)
+Owner asked for "a little" background effect and a push to top-10 level.
+- Ground: a sky band that follows the sun at the farm, plus real delta contours and print grain (see DAYLIGHT.md, Ground). Checked at dawn, day and night with a mocked clock: warm paper at dawn, cool at night, never louder than the content.
+- System: a real status page. One summary banner with the facts strip (mode, API address, last checked), three service cards, each with a state bar, and eleven capability tiles with a count ("0 of 11 on the API"). The capability table and the "Open module →" buttons are gone. 7 → 8.5.
+- Field detail: the field first. A full-height map with floating tools; beside it the area, a crop-stage track (nursery → harvest, current stage marked, day count), NDVI with a sparkline, and the next task as a link; details as a property grid. 7.5 → 8.5.
+- Action detail: a terms sheet. The total to approve sits top-right, and the terms are grouped into Order (with a dashed total line), Conditions and Record; the origin is a quiet link beside the status; history is a dot stepper. On phones, labels sit above values. Fixes the ₹ total running into "Recipient". 8 → 8.5.
+- Plan comparison: each option card draws cash, water and labour need against your limits: the bar runs to 140 % of the limit, a tick marks the limit, and over the limit turns kumkum and says "Over your limit". Select buttons align to the card bottom; the chosen card gets a paddy ring; the stray "₹" axis label is gone. 8 → 8.5.
+- 4K check (1920 × 1080 at 2×): the Today hero loads the 2560 px photo (downscaled, not upscaled); the type and the sky card are crisp. The soft background in the photo is the lens bokeh in the original.
+- Tests: unit 297/297; maps e2e 8/8 (one mobile test failed once, then passed on rerun and in a full rerun); assistant e2e desktop 6/6; typecheck and lint clean.
+
+| Page | Round 4 | Round 5 |
+|---|---|---|
+| Shell (with ground) | 9 | 9 |
+| System | 7 | 8.5 |
+| Field detail | 8 | 8.5 |
+| Action detail | 8 | 8.5 |
+| Plan comparison | 8 | 8.5 |
+
+Next round: view transitions from list to detail (React `ViewTransition`, Next `experimental.viewTransition`); Farm, Inputs and Tasks from 8 to 8.5; an axe pass on the new pages.

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { notFound, useParams, useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n } from "@/lib/i18n";
 import { useCatalog } from "@/lib/data";
@@ -95,30 +95,51 @@ function View({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title={lt(a.title, locale)} intro={`${lt(a.origin.label, locale)}`}
+      <PageHeader title={lt(a.title, locale)}
         actions={rec.state === "RECONCILIATION_REQUIRED" ? <TactileButton variant="primary" tactical onClick={() => setRecon(true)}>{d.actions.reviewRecon}</TactileButton> : undefined}>
-        <div className="ctx-bar"><Status tone={toneOf(rec.state)}>{d.actions.states[rec.state]}</Status><Link className="link" href={a.origin.href}>{d.actions.origin}</Link></div>
+        <div className="ctx-bar ax-ctx"><Status tone={toneOf(rec.state)}>{d.actions.states[rec.state]}</Status><Link className="ax-origin" href={a.origin.href}>{lt(a.origin.label, locale)}<ArrowUpRight aria-hidden /></Link></div>
       </PageHeader>
       <div className="wrap stack">
         <p ref={liveRef} role="status" className={msg ? "notice notice-ok" : "sr-only"} style={{ margin: 0 }}>{msg}</p>
         <div className="grid-main">
           <Reveal>
             <section className="surface surface-pad stack" aria-labelledby="terms-h">
-              <SectionHead id="terms-h" title={d.actions.terms} />
-              <p className="kpi num" style={{ fontSize: 36, margin: 0 }}><Money value={t.total} exact /></p>
-              <dl className="kv">
-                <dt>{d.actions.recipient}</dt><dd>{lt(t.recipient, locale)}</dd>
-                <dt>{d.actions.item}</dt><dd>{lt(t.item, locale)}</dd>
-                <dt>{d.actions.qty}</dt><dd className="num">{t.qty}</dd>
-                <dt>{d.actions.unitCost}</dt><dd className="num"><Money value={t.unitCost} exact /></dd>
-                <dt>{d.actions.fees}</dt><dd className="num"><Money value={t.fees} exact /></dd>
-                <dt>{d.actions.delivery}</dt><dd>{lt(t.delivery, locale)}</dd>
-                <dt>{d.actions.cancellation}</dt><dd>{lt(t.cancellation, locale)}</dd>
-                <dt>{d.actions.shared}</dt><dd>{lt(t.sharedData, locale)}</dd>
-                <dt>{d.actions.versions}</dt><dd className="num">{t.versions}</dd>
-                <dt>{d.actions.expiry}</dt><dd className="num">{formatDateTime(t.expires, locale)}</dd>
-                <dt>{d.actions.fingerprint}</dt><dd className="num mono">{hash}</dd>
-              </dl>
+              <header className="ax-head">
+                <h2 id="terms-h" className="ax-h">{d.actions.terms}</h2>
+                <div className="ax-total">
+                  <span className="ax-k">{d.actions.toPay}</span>
+                  <span className="ax-sum num"><Money value={t.total} exact /></span>
+                </div>
+              </header>
+              <div className="ax-groups">
+                <section className="ax-group" aria-label={d.actions.groupOrder}>
+                  <h3>{d.actions.groupOrder}</h3>
+                  <dl className="kv">
+                    <dt>{d.actions.recipient}</dt><dd>{lt(t.recipient, locale)}</dd>
+                    <dt>{d.actions.item}</dt><dd>{lt(t.item, locale)}</dd>
+                    <dt>{d.actions.qty}</dt><dd className="num">{t.qty}</dd>
+                    <dt>{d.actions.unitCost}</dt><dd className="num"><Money value={t.unitCost} exact /></dd>
+                    <dt>{d.actions.fees}</dt><dd className="num"><Money value={t.fees} exact /></dd>
+                    <dt className="ax-tot">{d.actions.total}</dt><dd className="num ax-tot"><Money value={t.total} exact /></dd>
+                  </dl>
+                </section>
+                <section className="ax-group" aria-label={d.actions.groupTerms}>
+                  <h3>{d.actions.groupTerms}</h3>
+                  <dl className="kv">
+                    <dt>{d.actions.delivery}</dt><dd>{lt(t.delivery, locale)}</dd>
+                    <dt>{d.actions.cancellation}</dt><dd>{lt(t.cancellation, locale)}</dd>
+                    <dt>{d.actions.shared}</dt><dd>{lt(t.sharedData, locale)}</dd>
+                  </dl>
+                </section>
+                <section className="ax-group ax-record" aria-label={d.actions.groupRecord}>
+                  <h3>{d.actions.groupRecord}</h3>
+                  <dl className="kv">
+                    <dt>{d.actions.versions}</dt><dd className="num">{t.versions}</dd>
+                    <dt>{d.actions.expiry}</dt><dd className="num">{formatDateTime(t.expires, locale)}</dd>
+                    <dt>{d.actions.fingerprint}</dt><dd className="num mono">{hash}</dd>
+                  </dl>
+                </section>
+              </div>
               {rec.state === "PREVIEWED" && (expired ? <Notice tone="bad" title={d.actions.expiredBlock} /> : (
                 <div className="stack approve-box">
                   <label className="check"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /><span>{d.actions.ack}</span></label>
@@ -143,7 +164,7 @@ function View({ id }: { id: string }) {
             <Reveal delay={0.05}>
               <section className="surface surface-pad">
                 <SectionHead title={d.actions.timeline} />
-                <ol className="timeline">{rec.history.map((h, i) => <li key={i}><Status tone={toneOf(h.state)}>{d.actions.states[h.state]}</Status> <span className="meta num">{formatDateTime(h.at, locale)}</span>{h.note && h.note !== "rejected" && <p className="meta" style={{ margin: "4px 0 0" }}>{h.note}</p>}</li>)}</ol>
+                <ol className="timeline ax-steps">{rec.history.map((h, i) => <li key={i}><Status tone={toneOf(h.state)}>{d.actions.states[h.state]}</Status> <span className="meta num">{formatDateTime(h.at, locale)}</span>{h.note && h.note !== "rejected" && <p className="meta" style={{ margin: "4px 0 0" }}>{h.note}</p>}</li>)}</ol>
               </section>
             </Reveal>
             {a.receipts && <section className="surface surface-pad"><SectionHead title={d.actions.receipts} /><ul className="bullets">{a.receipts.map((r, i) => <li key={i}>{lt(r, locale)}</li>)}</ul></section>}

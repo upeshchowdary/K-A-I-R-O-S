@@ -3,11 +3,11 @@ import Link from "next/link";
 import { useCatalog, useField } from "@/lib/data";
 import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
-import { GitCompareArrows, PenLine, Plus } from "lucide-react";
+import { ArrowUpRight, GitCompareArrows, PenLine, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
-import { lt, type Field, type IndexObservation } from "@/lib/demo/types";
+import { lt, type CropStage, type Field, type IndexObservation } from "@/lib/demo/types";
 import { formatNumber, formatDate, formatDateTime, daysBetween, DEMO_NOW } from "@/lib/format";
 import { Tabs } from "@/components/ui/Tabs";
 import { FieldMap, STAGE_FILL, ndviColor, ndmiColor } from "@/components/data/FieldMap";
@@ -16,6 +16,9 @@ import { Evidence, Notice, Status, SectionHead, EmptyState } from "@/components/
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { ObservationDialog, FieldDraftDialog, mappedAcres } from "@/components/features/farm";
 import { usePageControl } from "@/lib/assistant/store";
+
+/** The paddy season in order; the field's stage is marked on this path. */
+const STAGE_PATH: CropStage[] = ["nursery", "transplanting", "tillering", "panicle", "flowering", "grain-fill", "mature", "harvested"];
 
 export default function FieldDetail() {
   const { id } = useParams<{ id: string }>();
@@ -88,58 +91,91 @@ function FieldView({ field: f }: { field: Field }) {
   const water = obs.find((o) => o.type === lt(OBSERVATIONS[0]!.type, "en"));
   const task = TASKS.find((t) => t.fieldId === f.id && t.status === "todo");
 
+  const at = STAGE_PATH.indexOf(f.stage);
+  const ndviSeries = idx.filter((i) => i.index === "NDVI");
+  const ndviLast = ndviSeries.filter((i) => i.value !== null).at(-1);
   const overview = (
-    <div className="grid-main">
-      <div className="surface surface-pad">
-        <dl className="kv">
-          <dt>{d.farm.crop}</dt>
-          <dd>{f.crop ? `${lt(f.crop, "en")}${f.variety ? ` · ${lt(f.variety, "en")}` : ""}` : d.farm.noCrop}</dd>
-          <dt>{d.farm.stage}</dt>
-          <dd>{d.farm.stages[f.stage]}{dat !== null && f.stage === "tillering" ? ` · ${fmt(d.farm.daysAfter, { n: dat })}` : ""}</dd>
-          {f.transplantDate && <><dt>{d.farm.transplanted}</dt><dd>{formatDate(f.transplantDate, "en")}</dd></>}
-          {f.sowDate && <><dt>{d.farm.sown}</dt><dd>{formatDate(f.sowDate, "en")}</dd></>}
-          <dt>{d.farm.recordedArea}</dt>
-          <dd className="num">
-            {formatNumber(f.areaAcres, "en")} {d.units.acre}{" "}
-            <span className="meta">(≈ {formatNumber(f.areaAcres * 0.40468564224, "en", 3)} {d.units.ha})</span>
-          </dd>
-          <dt>{d.farm.mappedArea}</dt>
-          <dd className="num">
-            {m !== null ? `${formatNumber(m, "en", 3)} ${d.units.acre}` : d.common.notRecorded}{" "}
-            <span className="meta">· {fmt(d.farm.geometryVersion, { v: f.geometryVersion, date: formatDate(f.geometryUpdated, "en") })}</span>
-          </dd>
-          <dt>{d.farm.irrigation}</dt><dd>{lt(f.irrigation, "en")}</dd>
-          <dt>{d.farm.soilType}</dt><dd>{lt(f.soilType, "en")}</dd>
-          <dt>{d.farm.nextTask}</dt><dd>{task ? <Link className="link" href={`/app/farm/tasks#${task.id}`}>{lt(task.title, "en")}</Link> : d.farm.noTask}</dd>
-          <dt>{d.routes.seasonDetail.title}</dt><dd>{season ? <Link className="link" href={`/app/farm/seasons/${season.id}`}>{lt(season.name, "en")}</Link> : d.common.notRecorded}</dd>
-        </dl>
-      </div>
-      <div className="surface surface-pad">
+    <div className="fd">
+      <section className="fd-map" aria-label={lt(f.name, "en")}>
         {hasGeo ? (
           <FieldMap
             focusField={f.id}
             fills={{ [f.id]: { fill: STAGE_FILL[f.stage] ?? "#ccc" } }}
-            height={240}
+            height={440}
             labelFor={() => lt(f.name, "en")}
             ariaLabel={lt(f.name, "en")}
           />
         ) : (
-          <div className="empty" style={{ padding: 24 }}>
+          <div className="empty fd-nomap">
             <p className="empty-t">Manual area recorded</p>
             <p className="meta" style={{ margin: "6px 0 0" }}>
               <span className="num">{formatNumber(f.areaAcres, "en")} {d.units.acre}</span> · Boundary polygon pending survey.
             </p>
           </div>
         )}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-          <TactileButton variant="quiet" size="sm" onClick={() => setEditOpen(true)}>
+        <div className="fd-map-tools">
+          <TactileButton variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
             <PenLine aria-hidden />{d.farm.editDraft}
           </TactileButton>
-          <TactileButton variant="quiet" size="sm" href="/app/farm/scenarios/new">
+          <TactileButton variant="secondary" size="sm" href="/app/farm/scenarios/new">
             <GitCompareArrows aria-hidden />{d.farm.season.comparePlans}
           </TactileButton>
         </div>
-      </div>
+      </section>
+
+      <aside className="fd-side">
+        <div className="fd-cell">
+          <span className="fd-k">{d.farm.recordedArea}</span>
+          <span className="fd-v num">{formatNumber(f.areaAcres, "en")}<small>{d.units.acre}</small></span>
+          <span className="meta num">≈ {formatNumber(f.areaAcres * 0.40468564224, "en", 3)} {d.units.ha}</span>
+        </div>
+        <div className="fd-cell">
+          <span className="fd-k">{d.farm.stage}</span>
+          <span className="fd-v2">
+            {d.farm.stages[f.stage]}
+            {dat !== null && f.stage === "tillering" ? <span className="fd-day num">{fmt(d.farm.dayN, { n: dat })}</span> : null}
+          </span>
+          <ol className="fd-track" aria-label={d.farm.stagePath}>
+            {STAGE_PATH.map((s, i) => (
+              <li key={s} data-state={at < 0 ? "next" : i < at ? "done" : i === at ? "now" : "next"} aria-current={i === at ? "step" : undefined}>
+                <span className="sr-only">{d.farm.stages[s]}</span>
+              </li>
+            ))}
+          </ol>
+          <span className="fd-ends"><span>{d.farm.stages.nursery}</span><span>{d.farm.stages.harvested}</span></span>
+        </div>
+        {ndviLast && ndviLast.value !== null ? (
+          <div className="fd-cell fd-ndvi">
+            <span className="fd-k">{d.farm.satellite.ndvi}</span>
+            <span className="fd-v num">{formatNumber(ndviLast.value, "en", 2)}</span>
+            <Sparkline values={ndviSeries.map((i) => i.value)} width={140} height={44} label={d.farm.satellite.ndvi} />
+            <span className="meta">{fmt(d.farm.latestScene, { date: formatDate(ndviLast.date, "en") })}</span>
+          </div>
+        ) : null}
+        {task ? (
+          <Link className="fd-cell fd-task" href={`/app/farm/tasks#${task.id}`}>
+            <span className="fd-k">{d.farm.nextTask}</span>
+            <span className="fd-task-t">{lt(task.title, "en")}</span>
+            <span className="meta num">{fmt(d.farm.due, { date: formatDate(task.due, "en") })}</span>
+            <ArrowUpRight aria-hidden className="fd-go" />
+          </Link>
+        ) : null}
+      </aside>
+
+      <section className="fd-facts" aria-label={d.farm.details}>
+        <div><span className="fd-k">{d.farm.crop}</span><span>{f.crop ? `${lt(f.crop, "en")}${f.variety ? ` · ${lt(f.variety, "en")}` : ""}` : d.farm.noCrop}</span></div>
+        {f.transplantDate && <div><span className="fd-k">{d.farm.transplanted}</span><span>{formatDate(f.transplantDate, "en")}</span></div>}
+        {f.sowDate && <div><span className="fd-k">{d.farm.sown}</span><span>{formatDate(f.sowDate, "en")}</span></div>}
+        <div>
+          <span className="fd-k">{d.farm.mappedArea}</span>
+          <span className="num">{m !== null ? `${formatNumber(m, "en", 3)} ${d.units.acre}` : d.common.notRecorded}</span>
+          <span className="meta">{fmt(d.farm.geometryVersion, { v: f.geometryVersion, date: formatDate(f.geometryUpdated, "en") })}</span>
+        </div>
+        <div><span className="fd-k">{d.farm.irrigation}</span><span>{lt(f.irrigation, "en")}</span></div>
+        <div><span className="fd-k">{d.farm.soilType}</span><span>{lt(f.soilType, "en")}</span></div>
+        <div><span className="fd-k">{d.routes.seasonDetail.title}</span><span>{season ? <Link className="link" href={`/app/farm/seasons/${season.id}`}>{lt(season.name, "en")}</Link> : d.common.notRecorded}</span></div>
+        {!task ? <div><span className="fd-k">{d.farm.nextTask}</span><span>{d.farm.noTask}</span></div> : null}
+      </section>
     </div>
   );
 

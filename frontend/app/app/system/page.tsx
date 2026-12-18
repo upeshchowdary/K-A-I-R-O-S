@@ -5,13 +5,15 @@
  * `consents`, `jobs` + SSE, `evidence`) when running, with honest offline Demo fallback.
  */
 import { useEffect, useState } from "react";
-import { Activity, Database, FileLock2, Play, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
+import Link from "next/link";
+import { Activity, ArrowUpRight, Database, FileLock2, Play, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SectionHead, Status, Notice } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { farmApi, API_BASE, type Capabilities, type HealthReady, type MemberProfile } from "@/lib/api/client";
 import { useDemo } from "@/lib/store";
 import { usePageControl } from "@/lib/assistant/store";
+import { useI18n } from "@/lib/i18n";
 
 const PILOT_MATRIX = [
   { id: "F01", label: "Living Farm Digital Twin", route: "/app/farm" },
@@ -45,6 +47,8 @@ export default function SystemPage() {
   const [purposeInput, setPurposeInput] = useState("Receive verified mandi threshold alerts");
   const [evidenceId, setEvidenceId] = useState("ev-calendar-kharif-01");
   const [evidenceOut, setEvidenceOut] = useState<string | null>(null);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
+  const { d, locale } = useI18n();
 
   const probe = async () => {
     setProbing(true);
@@ -53,6 +57,7 @@ export default function SystemPage() {
     setReady(rReady.data);
     setCaps(rCaps.data);
     setMember(rMe.data);
+    setCheckedAt(new Date());
     setProbing(false);
   };
 
@@ -68,6 +73,7 @@ export default function SystemPage() {
       setReady(rReady.data);
       setCaps(rCaps.data);
       setMember(rMe.data);
+      setCheckedAt(new Date());
     });
     return () => { alive = false; };
   }, []);
@@ -148,11 +154,11 @@ export default function SystemPage() {
         }
       />
     <div className="wrap stack">
-      {/* a status page: the overall state first, then each part with its own state */}
+      {/* a status page: one summary line, the facts behind it, then each service with its own state */}
       <section className="sys" data-state={sysState} aria-labelledby="sys-h">
         <div className="sys-head">
           <span className="sys-dot" aria-hidden />
-          <div>
+          <div className="sys-copy">
             <h2 id="sys-h" className="sys-title">{connected ? "FastAPI backend reachable" : API_BASE ? "FastAPI backend unavailable" : "No API address configured: workspace is in Demo mode"}</h2>
             <p className="sys-body">
               {connected
@@ -162,26 +168,60 @@ export default function SystemPage() {
                   : "Set NEXT_PUBLIC_API_BASE_URL at build time to use Connected mode. Demo pages keep using clearly labelled illustrative fixtures."}
             </p>
           </div>
+          <dl className="sys-facts">
+            <div><dt>{d.sysPage.mode}</dt><dd>{connected ? d.sysPage.modeConnected : d.sysPage.modeDemo}</dd></div>
+            <div><dt>{d.sysPage.api}</dt><dd className="mono">{API_BASE || d.sysPage.apiNone}</dd></div>
+            <div><dt>{d.sysPage.checked}</dt><dd className="num">{probing || !checkedAt ? d.sysPage.checking : checkedAt.toLocaleTimeString(locale === "en" ? "en-IN" : locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</dd></div>
+          </dl>
         </div>
-        <ul className="sys-rows">
-          <li>
-            <Activity aria-hidden />
+      </section>
+
+      <section className="sys-sec" aria-labelledby="svc-h">
+        <header className="sys-sec-h"><h2 id="svc-h">{d.sysPage.services}</h2><p>{d.sysPage.servicesSub}</p></header>
+        <ul className="sys-svc">
+          <li data-tone={connected ? (checks.every(([, v]) => v.ok) ? "ok" : "warn") : "none"}>
+            <span className="sys-ico"><Activity aria-hidden /></span>
             <span className="sys-n">Runtime Health<small>{checks.length ? checks.map(([k, v]) => `${k}: ${v.ok ? "ok" : "down"}`).join(" · ") : "Postgres / PostGIS / pgvector & Valkey probed when backend online."}</small></span>
             <Status tone={connected ? (checks.every(([, v]) => v.ok) ? "ok" : "warn") : "none"}>{connected ? (ready?.status ?? "Healthy") : "Demo Mode"}</Status>
           </li>
-          <li>
-            <ShieldCheck aria-hidden />
+          <li data-tone={member ? "ok" : "none"}>
+            <span className="sys-ico"><ShieldCheck aria-hidden /></span>
             <span className="sys-n">Identity Scope<small className="mono">{member ? `tenant: ${member.tenant_id}` : "scope: single-tenant demo workspace"}</small></span>
             <Status tone={member ? "ok" : "none"}>{member ? member.role : "Demo Farmer"}</Status>
           </li>
-          <li>
-            <Database aria-hidden />
+          <li data-tone={caps?.product_ready ? "ok" : "info"}>
+            <span className="sys-ico"><Database aria-hidden /></span>
             <span className="sys-n">Product Readiness<small>{caps?.mode ? `FARMMARGIN_MODE=${caps.mode}` : "FARMMARGIN_MODE=demo · Provisional scope"}</small></span>
             <Status tone={caps?.product_ready ? "ok" : "info"}>{caps?.product_ready ? "Ready" : "Stage 01 Demo"}</Status>
           </li>
         </ul>
       </section>
 
+      <section className="sys-sec" aria-labelledby="cap-h">
+        <header className="sys-sec-h">
+          <h2 id="cap-h">{d.sysPage.capabilities}</h2>
+          <p>{d.sysPage.capabilitiesSub}</p>
+          <span className="sys-count num">{d.sysPage.available.replace("{n}", String(PILOT_MATRIX.filter((r) => caps?.features?.[r.id]?.status === "AVAILABLE").length)).replace("{total}", String(PILOT_MATRIX.length))}</span>
+        </header>
+        <ul className="sys-caps">
+          {PILOT_MATRIX.map((row) => {
+            const st = caps?.features?.[row.id]?.status ?? "UNAVAILABLE";
+            const on = st === "AVAILABLE";
+            return (
+              <li key={row.id}>
+                <Link href={row.route} className="sys-cap" data-on={on || undefined}>
+                  <span className="sys-cap-id mono">{row.id}</span>
+                  <span className="sys-cap-n">{row.label}</span>
+                  <span className="sys-cap-st"><i aria-hidden />{st}</span>
+                  <ArrowUpRight aria-hidden className="sys-cap-go" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <header className="sys-sec-h sys-sec-h-solo"><h2>{d.sysPage.controls}</h2><p>{d.sysPage.controlsSub}</p></header>
       {actionError ? <Notice tone="info" title="Action not completed">{actionError}</Notice> : null}
 
       <div className="grid-2">
@@ -268,29 +308,6 @@ export default function SystemPage() {
         </section>
       </div>
 
-      <section className="surface surface-pad">
-        <SectionHead title="Domain capability matrix (F01–F11)" sub="Live FastAPI readiness vs interactive frontend modules" />
-        <div style={{ overflowX: "auto" }}>
-          <table className="table">
-            <thead>
-              <tr><th>Code</th><th>Capability</th><th>Backend API</th><th>Frontend Workspace</th></tr>
-            </thead>
-            <tbody>
-              {PILOT_MATRIX.map((row) => {
-                const st = caps?.features?.[row.id]?.status ?? "UNAVAILABLE";
-                return (
-                  <tr key={row.id}>
-                    <td className="mono">{row.id}</td>
-                    <td style={{ fontWeight: 650 }}>{row.label}</td>
-                    <td><Status tone={st === "AVAILABLE" ? "ok" : "none"}>{st}</Status></td>
-                    <td><TactileButton href={row.route} variant="quiet" size="sm">Open module →</TactileButton></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
     </>
   );

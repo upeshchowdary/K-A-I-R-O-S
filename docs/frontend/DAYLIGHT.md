@@ -69,6 +69,11 @@ Pure white background. Few colours, never a rainbow; colour is allowed where it 
   - Filter groups use `PillGroup`, a sliding white pill like Tabs.
   - `RouteProgress` shows a thin green line when a page change takes more than 150 ms.
 - **Imagery.** No rendered or generated images inside the workspace: real data and real photos only, by choice.
+- **Ground (2026-12-18, `components/ws/WsGround.tsx`).** A 640 px band behind the top of every workspace page (hidden on Maps). Each layer has a source:
+  - Sky: tinted by the sun's altitude at the farm right now: night blue-grey, blue hour, warm at sunrise and sunset, pale blue by day. A soft light sits at the sun's azimuth (east left, west right). Re-checked every 5 minutes.
+  - Land: contours of the real Krishna delta (Copernicus DEM, `public/story/v2/delta-height.png`). Each section shows its own part of the delta, with levels at even quantiles and every fifth line heavier, like a survey sheet. Strokes are 5–11 % ink, masked to fade before the content. With full motion they drift at a third of the scroll speed.
+  - Grain: a 7 % print texture, masked to the band.
+  - The header is clear glass over the sky at the top of the page and turns frosted white once you scroll.
 
 ## Rules
 - Never bring back: cream grounds, serif display, mono capitals, dye-per-section colour, slanted parcels, cloth textures, or a blocking page-change animation.

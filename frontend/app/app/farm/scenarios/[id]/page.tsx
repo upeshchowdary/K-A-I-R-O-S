@@ -3,11 +3,12 @@ import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
 import { Download, SlidersHorizontal } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, fmt } from "@/lib/i18n";
 import { useAllFields, useCatalog, useScenariosList, type Scenario } from "@/lib/data";
 import { useHydrated } from "@/lib/store";
 import { lt } from "@/lib/demo/types";
-import { csvCell, formatDate, formatNumber, DEMO_NOW, type Paise } from "@/lib/format";
+import { csvCell, formatDate, formatMoney, formatNumber, DEMO_NOW, type Paise } from "@/lib/format";
+import type { CSSProperties, ReactNode } from "react";
 import { ChartTable, IntervalChart } from "@/components/data/charts";
 import { Money, Notice, Status, SectionHead, Evidence, DisabledReason } from "@/components/ui/primitives";
 import { Dialog } from "@/components/ui/Dialog";
@@ -69,9 +70,18 @@ function View({ scenario: s }: { scenario: Scenario }) {
     setMsg(d.scen.exported);
   };
 
-  const res = (v: number, lim: number, fmtV: string) => (
-    <span style={{ color: v > lim ? "var(--danger-ink)" : undefined, fontWeight: v > lim ? 800 : undefined }}>{fmtV}</span>
-  );
+  /** Need against the limit: the bar runs to 140 % of the limit, the tick marks the limit, over-limit turns kumkum and says so. */
+  const meter = (label: string, v: number, lim: number, val: ReactNode, limText: string) => {
+    const over = v > lim;
+    return (
+      <div className="sm-row" data-over={over || undefined}>
+        <span className="sm-k">{label}</span>
+        <span className="sm-v num">{val}</span>
+        <span className="sm-bar" aria-hidden style={{ "--w": `${(Math.min(v / lim, 1.4) / 1.4) * 100}%` } as CSSProperties}><i /></span>
+        <span className="sm-lim num">{over ? <em>{d.scen.overLimit} · </em> : null}{fmt(d.scen.ofLimit, { limit: limText })}</span>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -114,7 +124,6 @@ function View({ scenario: s }: { scenario: Scenario }) {
             summary={s.options.map((o) => `${lt(o.label, "en")}: ${o.margin.p10 / 100}–${o.margin.p90 / 100}, middle ${o.margin.p50 / 100}${o.feasible ? "" : ", blocked"}`).join("; ")}
             chart={
               <IntervalChart
-                unit="₹"
                 rows={s.options.map((o) => ({
                   label: lt(o.label, "en").replace(/[,(].*$/, "").trim(),
                   p10: o.margin.p10,
@@ -171,15 +180,16 @@ function View({ scenario: s }: { scenario: Scenario }) {
                   <Money value={(o.margin.p50 - base.margin.p50) as Paise} signed /> {d.scen.vsBaseline}
                 </p>
               )}
-              <dl className="mini-dl">
-                <dt>{d.scen.cash}</dt><dd className="num">{res(o.cashNeed, s.limits.cash, "")}<Money value={o.cashNeed} /></dd>
-                <dt>{d.scen.water}</dt><dd className="num">{res(o.waterMm, s.limits.waterMm, `${formatNumber(o.waterMm, "en")} ${d.units.mm}`)}</dd>
-                <dt>{d.scen.labour}</dt><dd className="num">{res(o.labourDays, s.limits.labourDays, `${o.labourDays} ${d.units.days}`)}</dd>
-              </dl>
+              <div className="sm">
+                {meter(d.scen.cash, o.cashNeed, s.limits.cash, <Money value={o.cashNeed} />, formatMoney(s.limits.cash, "en"))}
+                {meter(d.scen.water, o.waterMm, s.limits.waterMm, `${formatNumber(o.waterMm, "en")} ${d.units.mm}`, `${formatNumber(s.limits.waterMm, "en")} ${d.units.mm}`)}
+                {meter(d.scen.labour, o.labourDays, s.limits.labourDays, `${o.labourDays} ${d.units.days}`, `${s.limits.labourDays} ${d.units.days}`)}
+              </div>
               {o.blockedNote && <p className="meta" style={{ color: "var(--danger-ink)" }}>{lt(o.blockedNote, "en")}</p>}
               <p className="meta">{lt(o.note, "en")}</p>
               {o.kind === "alternative" && (
                 <TactileButton
+                  className="scen-pick"
                   variant={chosen === o.id ? "primary" : "secondary"}
                   size="sm"
                   disabled={!o.feasible}

@@ -40,7 +40,7 @@ export function FarmPlan({ fields, selected, onHover, label }: { fields: PlanFie
           );
         })}
       </defs>
-      <rect x={x0 - 200} y={y0 - 200} width={900} height={900} fill="#fff" />
+      <rect x={x0 - 200} y={y0 - 200} width={900} height={900} fill="var(--fplan-ground, #fff)" />
       {CONTEXT_PLOTS.map((p) => <polygon key={p.id} points={(p.localRing as Ring).map((q) => `${q[1]},${-q[0]!}`).join(" ")} className="fplan-ctx" />)}
       <rect x={x0 - 200} y={-2.9} width={900} height={2.6} className="fplan-canal" />
       <path d={`M${x0 - 200} -1.6 H${x1 + 200}`} className="fplan-flow" />
