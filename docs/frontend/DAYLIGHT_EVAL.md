@@ -88,3 +88,11 @@ Round 3: the phone pass (390 × 844), motion audit, axe, then re-score. Repeat u
 | System, Maps | 6–6.5 | 7 |
 
 Next round: Knowledge and Schemes (evidence strength as a visual scale, eligibility as a checklist), System (status-page polish), Maps (full-height canvas, floating panel), the field, scenario and action detail pages, and the phone filter toolbars (pills that scroll sideways).
+
+## Round 4 (2026-12-18, b074aeb)
+- Knowledge: an evidence ladder (trial → adjusted estimate → association → farmer reports) with counts is the filter; rows lead with title and summary, strength on the right. 6.5 → 8.5.
+- Schemes: one card per scheme with a rule track (a segment per rule: pass green, fail red, unknown hatched) and the rules listed with check, cross or question marks; type filter as pills. 6.5 → 8.5.
+- Phones: filters two to a row with labels above; Knowledge search never clips; scheme status under the title.
+- Maps reviewed and left as is (7.5): satellite canvas, floating controls and the reading panel already work.
+
+Next round: System as a status page (grouped checks, one summary line), the field, scenario and action detail pages, and a 100% crop check of the Today hero photo and the sky card on a 4K screen.
