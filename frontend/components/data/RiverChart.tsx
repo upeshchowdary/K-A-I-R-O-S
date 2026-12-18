@@ -1,11 +1,11 @@
 "use client";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { formatMoney, type Paise } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 export interface RiverBranch { label: string; value: number }
 /** money out leaves in one warm family, deepest first; what is kept runs on in the brand green */
-const BANKS = ["#6b2915", "#8c3719", "#ad4820", "#c8602f", "#d9814f", "#e6a27a", "#f0c3a6"];
+const BANKS = ["#8f3a22", "#a9472a", "#c05836", "#d16f4c", "#de8b6b", "#e8a98f", "#f1c8b7"];
 
 /**
  * Income as a river: the full width enters, every cost leaves as a channel of its own width, and what is kept runs on.
@@ -22,7 +22,6 @@ export function RiverChart({ revenue, costs, net, revenueLabel, netLabel }: { re
 
 function River({ wide, revenue, costs, net, revenueLabel, netLabel }: { wide?: boolean; revenue: number; costs: RiverBranch[]; net: number; revenueLabel: string; netLabel: string }) {
   const { locale } = useI18n();
-  const id = useId();
   const [on, setOn] = useState<number | null>(null);
   const money = (v: number) => formatMoney(Math.round(v) as Paise, locale);
   // along = direction of flow, across = the side the channels leave on
@@ -47,11 +46,9 @@ function River({ wide, revenue, costs, net, revenueLabel, netLabel }: { wide?: b
   const dim = (i: number) => (on === null || on === i ? 1 : 0.32);
   return (
     <svg viewBox={`0 0 ${VW} ${VH}`} className={`chart river-${wide ? "wide" : "tall"}`} role="presentation" onMouseLeave={() => setOn(null)}>
-      <defs><clipPath id={`${id}-k`}><path d={keptD} /></clipPath></defs>
       {bands.map((b, i) => (
         <g key={b.label} onMouseEnter={() => setOn(i)} style={{ opacity: dim(i) }} className="river-band">
           <path d={b.d} fill={BANKS[i % BANKS.length]} stroke={BANKS[i % BANKS.length]} strokeWidth={0.6} />
-          <path d={b.flow} className="river-run" strokeWidth={Math.max(1.2, Math.min(5, b.w * 0.14))} style={{ animationDelay: `${-i * 0.7}s` }} />
           {wide ? (
             <><text x={b.cm} y={end + 34} textAnchor="middle" className="river-v">−{money(b.value)}</text><text x={b.cm} y={end + 60} textAnchor="middle" className="river-l">{b.label}</text></>
           ) : (
@@ -61,9 +58,6 @@ function River({ wide, revenue, costs, net, revenueLabel, netLabel }: { wide?: b
       ))}
       <g onMouseEnter={() => setOn(-1)} style={{ opacity: dim(-1) }} className="river-band">
         <path d={keptD} fill="var(--paddy)" />
-        <g clipPath={`url(#${id}-k)`}>
-          {[0.22, 0.5, 0.78].map((f, i) => <path key={f} d={`M${p(0, top + netW * f)} L${p(A, top + netW * f)}`} className="river-run" strokeWidth={Math.max(1.5, netW * 0.035)} style={{ animationDelay: `${-i * 1.3}s` }} />)}
-        </g>
       </g>
       {wide ? (
         <>

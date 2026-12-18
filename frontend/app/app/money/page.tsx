@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useCatalog, useReportingSeason } from "@/lib/data";
 import { useState } from "react";
 import { Camera, Plus } from "lucide-react";
@@ -58,11 +57,17 @@ export default function MoneyPage() {
           <TactileButton variant="quiet" size="sm" href="/app/inputs/documents">
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Camera aria-hidden />{d.money.scanReceipt}</span>
           </TactileButton>
-          <TactileButton variant="quiet" size="sm" href="/app/money/ledger">{d.money.viewLedger}</TactileButton>
-          <TactileButton variant="quiet" size="sm" href="/app/money/cashflow">{d.money.cashflow}</TactileButton>
-          <TactileButton variant="quiet" size="sm" href="/app/money/attribution">{d.money.attribution}</TactileButton>
         </div>
       </PageHeader>
+      <div className="plots td-row mny-row">
+        <section className="plot">
+          <h2 className="sh-t">{d.money.actualNet}</h2>
+          <p className="kpi"><RollMoney value={a.net} /></p>
+          <p className="plot-lead">{fmt(d.money.coverageBody, { n: a.recordedCategories, total: COST_CATEGORIES.length, v: a.verifiedShare.verified, e: a.verifiedShare.total })}</p>
+        </section>
+        <section className="plot"><h2 className="sh-t">{d.money.revenue}</h2><p className="kpi"><RollMoney value={a.revenue} /></p><p className="plot-lead">{d.money.cashBasis}</p></section>
+        <section className="plot"><h2 className="sh-t">{d.money.totalCosts}</h2><p className="kpi"><RollMoney value={a.totalCost} /></p><p className="plot-lead">{d.money.actual}</p></section>
+      </div>
       <div className="plots mny-top">
         <section className="plot mny-flow" aria-labelledby="wf-h">
           <SectionHead id="wf-h" title={`${d.money.netMargin}, ${basisLabel.toLowerCase()}`}
@@ -80,15 +85,6 @@ export default function MoneyPage() {
           )}
         </section>
       </div>
-      <div className="plots td-row mny-row">
-        <section className="plot">
-          <h2 className="sh-t">{d.money.actualNet}</h2>
-          <p className="kpi"><RollMoney value={a.net} /></p>
-          <p className="plot-lead">{fmt(d.money.coverageBody, { n: a.recordedCategories, total: COST_CATEGORIES.length, v: a.verifiedShare.verified, e: a.verifiedShare.total })}</p>
-        </section>
-        <section className="plot"><h2 className="sh-t">{d.money.revenue}</h2><p className="kpi"><RollMoney value={a.revenue} /></p><p className="plot-lead">{d.money.cashBasis}</p></section>
-        <section className="plot"><h2 className="sh-t">{d.money.totalCosts}</h2><p className="kpi"><RollMoney value={a.totalCost} /></p><p className="plot-lead">{d.money.actual}</p></section>
-      </div>
       <div className="wrap stack mny-rest">
         <Reveal delay={0.08}>
           <section className="surface surface-pad" aria-labelledby="fin-h">
@@ -105,11 +101,6 @@ export default function MoneyPage() {
           </section>
         </Reveal>
 
-        <div className="grid-3">
-          {[["/app/money/cashflow", d.money.cashflow, d.routes.cashflow.intro], ["/app/money/attribution", d.money.attribution, d.routes.attribution.intro], ["/app/money/outcomes", d.money.outcomes, d.routes.outcomes.intro]].map(([h, t, i]) => (
-            <Link key={h} href={h!} className="surface surface-pad link-card"><span className="dir-name">{t}</span><span className="meta">{i}</span></Link>
-          ))}
-        </div>
       </div>
     </>
   );

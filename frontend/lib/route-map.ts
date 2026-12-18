@@ -88,7 +88,7 @@ export function matchRoute(pathname: string): { def: RouteDef; params: string[] 
   return null;
 }
 
-/** Primary navigation (desktop ≥1280): 8 named destinations + More (M§2.2). */
+/** Primary navigation: six named destinations + More. Ask KAIROS is a header button that opens the assistant drawer. */
 export const PRIMARY_NAV = [
   { group: "today", href: "/app/today", icon: "Sun" },
   { group: "farm", href: "/app/farm", icon: "Sprout" },
@@ -96,8 +96,15 @@ export const PRIMARY_NAV = [
   { group: "markets", href: "/app/markets", icon: "LineChart" },
   { group: "money", href: "/app/money", icon: "Wallet" },
   { group: "inputs", href: "/app/inputs", icon: "ShoppingBasket" },
-  { group: "ask", href: "/app/ask", icon: "MessageCircle" },
 ] as const satisfies readonly { group: NavGroup; href: string; icon: string }[];
+
+/** Section tabs under the page title. The first tab is the section's overview. Detail pages keep breadcrumbs instead. */
+export const SECTION_TABS: Partial<Record<NavGroup, readonly RouteId[]>> = {
+  farm: ["farm", "fields", "tasks", "weather", "scenarios"],
+  markets: ["markets", "harvest", "supply"],
+  money: ["money", "ledger", "cashflow", "attribution", "outcomes"],
+  inputs: ["inputs", "check", "quotes", "groups", "documents"],
+};
 
 /** Mobile (<768) second row: Today, Farm, Maps + More. */
 export const COMPACT_NAV_GROUPS: NavGroup[] = ["today", "farm", "maps"];

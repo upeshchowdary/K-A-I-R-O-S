@@ -1,7 +1,9 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CloudRain, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { LiveSky } from "@/components/features/LiveSky";
+import { DayRanges, HourlyChart } from "@/components/data/WeatherCharts";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
 import { formatDay, formatDateTime, formatNumber } from "@/lib/format";
@@ -40,7 +42,6 @@ function Weather() {
   const past = data?.days.filter((x) => x.date < data.today) ?? [];
   const sel = ahead.find((x) => x.date === picked) ?? ahead[0];
   const computed = data ? advisories(data.days, data.today) : [];
-  const peak = Math.max(1, ...(data?.hourly.map((h) => h.rainMm ?? 0) ?? []));
 
   return (
     <>
@@ -59,30 +60,39 @@ function Weather() {
         )}
         {data && sel && (
           <>
-            <section className="surface surface-pad" aria-labelledby="w-now">
-              <SectionHead id="w-now" title={t.now}
-                sub={`${fmt(t.place, { lat: formatNumber(lat, "en", 3), lon: formatNumber(lon, "en", 3) })} · ${t.asOf} ${formatDateTime(data.current.time, "en")} IST`}
-                action={<TactileButton variant="secondary" size="sm" onClick={reload}><RefreshCw aria-hidden />{t.refresh}</TactileButton>} />
-              {data.station && (
-                <Notice tone="info" title={`${fmt(t.station, { km: data.station.distanceKm })}: ${n(data.station.tempC, "°C")}`}>
-                  <p className="meta" style={{ margin: 0 }}>{t.humidity} {n(data.station.humidity, "%", 0)} · {t.wind} {n(data.station.windKmh, "km/h", 0)} · {formatDateTime(data.station.time, "en")}</p>
-                </Notice>
-              )}
-              <p className="label">{t.estimate}</p>
-              <p className="kpi num">{n(data.current.tempC, "°C")}</p>
-              <dl className="kv">
-                <dt>{t.humidity}</dt><dd className="num">{n(data.current.humidity, "%", 0)}</dd>
-                <dt>{t.rain}</dt><dd className="num">{n(data.current.rainMm, d.units.mm)}</dd>
-                <dt>{t.wind}</dt><dd className="num">{n(data.current.windKmh, "km/h")} · {t.gust} {n(data.current.gustKmh, "km/h")}</dd>
-              </dl>
-              <p className="meta">{t.modelNote}</p>
-              <TactileButton variant="quiet" size="sm" href="/app/maps">{t.pickOnMap}</TactileButton>
-            </section>
+            <div className="wx-top">
+              <div className="wx-now">
+                <LiveSky point={{ lat, lon }} here />
+                <section className="wx-model" aria-labelledby="w-now">
+                  <div className="wx-model-head">
+                    <h2 id="w-now" className="wx-h">{t.estimate}</h2>
+                    <TactileButton variant="quiet" size="sm" onClick={reload}><RefreshCw aria-hidden />{t.refresh}</TactileButton>
+                  </div>
+                  <dl className="wx-kv">
+                    <div><dt>{t.temp}</dt><dd className="num">{n(data.current.tempC, "°C")}</dd></div>
+                    <div><dt>{t.humidity}</dt><dd className="num">{n(data.current.humidity, "%", 0)}</dd></div>
+                    <div><dt>{t.rain}</dt><dd className="num">{n(data.current.rainMm, d.units.mm)}</dd></div>
+                    <div><dt>{t.wind}</dt><dd className="num">{n(data.current.windKmh, "km/h", 0)} · {t.gust} {n(data.current.gustKmh, "km/h", 0)}</dd></div>
+                  </dl>
+                  <p className="meta">{fmt(t.place, { lat: formatNumber(lat, "en", 3), lon: formatNumber(lon, "en", 3) })} · {t.asOf} {formatDateTime(data.current.time, "en")} IST. {t.modelNote}</p>
+                  <TactileButton variant="quiet" size="sm" href="/app/maps">{t.pickOnMap}</TactileButton>
+                </section>
+              </div>
+              <section className="surface wx-week" aria-labelledby="w-fc">
+                <SectionHead id="w-fc" title={t.forecast} sub={`${t.fetched} ${formatDateTime(data.fetchedAt, "en")} · ${t.forecastSub}`} />
+                <DayRanges days={ahead} selected={sel.date} onSelect={setPicked} name="wxd" mmLabel={d.units.mm} rainLabel={t.chance} />
+                <dl className="wx-kv wx-sel">
+                  <div><dt>{formatDay(sel.date, "en")} · {t.rain}</dt><dd className="num">{n(sel.rainMm, d.units.mm)} · {t.chance} {n(sel.rainProb, "%", 0)}</dd></div>
+                  <div><dt>{t.temp}</dt><dd className="num">{n(sel.tMin, "°C")} – {n(sel.tMax, "°C")}</dd></div>
+                  <div><dt>{t.windMax}</dt><dd className="num">{n(sel.windKmh, "km/h")}</dd></div>
+                </dl>
+              </section>
+            </div>
 
-            <section aria-labelledby="w-warn">
+            <section aria-labelledby="w-warn" className="wx-warn">
               <SectionHead id="w-warn" title={t.warnings} sub={t.warningsSub} />
               {!data.alertsOk && <Notice tone="warn" title={t.alertsUnavailable} />}
-              {data.alertsOk && !data.alerts.length && <p className="meta">{t.noAlerts}</p>}
+              {data.alertsOk && !data.alerts.length && !computed.length && <p className="wx-clear"><span aria-hidden />{t.noAlerts}</p>}
               {data.alerts.map((a) => (
                 <div key={a.id} style={{ marginBottom: 10 }}>
                   <Notice tone={a.level === "Green" ? "info" : "warn"} title={`${a.title} · GDACS ${a.level}`}>
@@ -101,40 +111,10 @@ function Weather() {
 
             <section className="surface surface-pad" aria-labelledby="w-hr">
               <SectionHead id="w-hr" title={t.hourly} sub={t.hourlySub} />
-              <div style={{ display: "flex", gap: 2, overflowX: "auto", alignItems: "flex-end" }} tabIndex={0} role="group" aria-label={t.hourly}>
-                {data.hourly.map((h) => (
-                  <div key={h.time} style={{ minWidth: 46, textAlign: "center" }} title={`${formatDateTime(h.time, "en")}: ${n(h.tempC, "°C")}, ${n(h.rainMm, d.units.mm)}, ${n(h.rainProb, "%", 0)}`}>
-                    <div className="num">{h.tempC === null ? "—" : `${Math.round(h.tempC)}°`}</div>
-                    <div aria-hidden style={{ height: 40, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-                      <div style={{ width: 10, height: `${((h.rainMm ?? 0) / peak) * 100}%`, background: "#216B83" }} />
-                    </div>
-                    <div className="meta num">{h.rainProb ?? "—"}%</div>
-                    <div className="meta num">{h.time.slice(11, 13)}h</div>
-                  </div>
-                ))}
-              </div>
+              <HourlyChart hours={data.hourly} label={t.hourly} rainLabel={t.rainChance} mmLabel={d.units.mm} nowLabel={t.nowLabel} />
             </section>
 
-            <section className="surface surface-pad" aria-labelledby="w-fc">
-              <SectionHead id="w-fc" title={t.forecast} sub={`${t.fetched} ${formatDateTime(data.fetchedAt, "en")} · ${t.forecastSub}`} />
-              <div className="wx-days" role="radiogroup" aria-label={t.selectDay}>
-                {ahead.map((w) => (
-                  <label key={w.date} className="wx-day" data-checked={w.date === sel.date || undefined}>
-                    <input type="radio" name="wxd" className="sr-only" checked={w.date === sel.date} onChange={() => setPicked(w.date)} />
-                    <span className="wx-d">{formatDay(w.date, "en")}</span>
-                    <CloudRain aria-hidden width={20} style={{ opacity: Math.min(1, 0.25 + (w.rainProb ?? 0) / 100) }} />
-                    <span className="num">{n(w.rainMm, d.units.mm)}</span>
-                    <span className="meta num">{n(w.tMax, "°C", 0)}</span>
-                  </label>
-                ))}
-              </div>
-              <dl className="kv" style={{ marginTop: 16 }}>
-                <dt>{t.rain}</dt><dd className="num">{n(sel.rainMm, d.units.mm)} · {t.chance} {n(sel.rainProb, "%", 0)}</dd>
-                <dt>{t.temp}</dt><dd className="num">{n(sel.tMin, "°C")} – {n(sel.tMax, "°C")}</dd>
-                <dt>{t.windMax}</dt><dd className="num">{n(sel.windKmh, "km/h")}</dd>
-              </dl>
-            </section>
-
+            <div className="wx-two">
             <section className="surface surface-pad" aria-labelledby="w-mod">
               <SectionHead id="w-mod" title={t.agreement} sub={t.agreementSub} />
               {!data.modelsOk ? <p className="meta">{t.modelsUnavailable}</p> : (
@@ -157,19 +137,9 @@ function Weather() {
 
             <section className="surface surface-pad" aria-labelledby="w-ob">
               <SectionHead id="w-ob" title={t.past} sub={t.pastSub} />
-              <table className="table">
-                <thead><tr><th scope="col">{t.selectDay}</th><th scope="col" className="r">{t.rain}</th><th scope="col" className="r">{t.temp}</th></tr></thead>
-                <tbody>
-                  {past.map((w) => (
-                    <tr key={w.date}>
-                      <th scope="row">{formatDay(w.date, "en")}</th>
-                      <td className="r num">{n(w.rainMm, d.units.mm)}</td>
-                      <td className="r num">{n(w.tMin, "°C")} – {n(w.tMax, "°C")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DayRanges days={past} name="wxp" mmLabel={d.units.mm} rainLabel={t.chance} />
             </section>
+            </div>
             <p className="meta"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo.com</a> (CC BY 4.0) · <a href="https://www.gdacs.org/" target="_blank" rel="noreferrer">GDACS</a>, EC JRC / UN</p>
           </>
         )}

@@ -15,6 +15,8 @@ import { SearchDialog } from "./SearchDialog";
 import { useMotion } from "./Prefs";
 import { useDemo } from "@/lib/store";
 import { farmApi } from "@/lib/api/client";
+import { useAssistant } from "@/lib/assistant/store";
+import { FarmSwitcher } from "./FarmSwitcher";
 
 const ICONS: Record<string, LucideIcon> = {
   Sun, Sprout, Map: MapIcon, LineChart, Wallet, ShoppingBasket, MessageCircle, GitCompareArrows, ShieldCheck, Users, Layers,
@@ -75,6 +77,8 @@ export function AppHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [apiLive, setApiLive] = useState<boolean | null>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
+  const openAsk = useAssistant((s) => s.setDrawerOpen);
+  const onAsk = pathname === "/app/ask";
   const read = useDemo((s) => s.readNotifications);
   const unread = NOTIFICATIONS.filter((n) => !read.includes(n.id)).length;
   useHeaderHeight(headerRef);
@@ -148,7 +152,7 @@ export function AppHeader() {
       <a href="#main" className="skip-link">{d.common.skipToContent}</a>
       <header ref={headerRef} className="kh" data-compact={!fits || undefined} data-mode={mode} data-scrolled={scrolled || undefined}>
         <div className="kh-row1">
-          <Logo href="/app/today" />
+          <div className="kh-id"><Logo href="/app/today" /><span className="kh-slash" aria-hidden /><FarmSwitcher apiLive={apiLive} /></div>
           {fits && (
             <nav aria-label={d.common.mainNavigation} className="kn kn-inline">
               <ul>{PRIMARY_NAV.map((n) => navLink(n, false))}{moreButton}</ul>
@@ -160,15 +164,9 @@ export function AppHeader() {
               <span className="kh-search-label">{d.nav.search}</span>
               <kbd className="kh-kbd" aria-hidden>⌘K</kbd>
             </button>
-            <Link
-              href="/app/system"
-              className="kh-sys-pill"
-              data-live={apiLive === true || undefined}
-              title={apiLive ? "Backend connected — inspect health, jobs & consents" : "Demo runtime — inspect system & backend bridge"}
-            >
-              <span className="kh-dot" aria-hidden />
-              <span className="kh-sys-txt">{apiLive ? "API" : "Demo"}</span>
-            </Link>
+            {onAsk
+              ? <span className="kh-ask" data-active aria-current="page"><MessageCircle aria-hidden /><span>{d.nav.ask}</span></span>
+              : <button type="button" className="kh-ask" title={d.nav.ask} onClick={() => openAsk(true)}><MessageCircle aria-hidden /><span>{d.nav.ask}</span></button>}
             <Link href="/app/more/notifications" className="icon-btn kh-bell" aria-label={`${d.nav.notifications}${unread ? ` (${unread})` : ""}`}>
               <Bell aria-hidden />{unread > 0 && <span className="kh-badge" aria-hidden>{unread}</span>}
             </Link>
@@ -190,7 +188,7 @@ export function AppHeader() {
         {moreOpen && <MorePanel compact={mode === "compact"} onClose={(focusBack) => { setMoreOpen(false); if (focusBack) moreBtn.current?.focus(); }} />}
       </header>
       <div ref={probeRef} className="kn-probe" aria-hidden inert>
-        <div className="kh-row1"><Logo /><nav className="kn kn-inline"><ul>{PRIMARY_NAV.map((n) => <li key={n.group}><span className="kn-link"><span>{label(n.group)}</span></span></li>)}<li><span className="kn-link"><span>{d.nav.more}</span><ChevronDown className="kn-chev" /></span></li></ul></nav><div className="kh-utils"><span className="kh-search"><Search /><span className="kh-search-label">{d.nav.search}</span></span><span className="kh-sys-pill" /><span className="icon-btn" /><span className="kh-profile" /></div></div>
+        <div className="kh-row1"><div className="kh-id"><Logo /><span className="kh-slash" /><span className="fs-trigger fs-probe" /></div><nav className="kn kn-inline"><ul>{PRIMARY_NAV.map((n) => <li key={n.group}><span className="kn-link"><span>{label(n.group)}</span></span></li>)}<li><span className="kn-link"><span>{d.nav.more}</span><ChevronDown className="kn-chev" /></span></li></ul></nav><div className="kh-utils"><span className="kh-search"><Search /><span className="kh-search-label">{d.nav.search}</span></span><span className="kh-ask"><MessageCircle /><span>{d.nav.ask}</span></span><span className="icon-btn" /><span className="kh-profile" /></div></div>
       </div>
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
     </>

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { useState } from "react";
-import { ArrowUpRight, Map as MapIcon, Plus, CloudSun } from "lucide-react";
+import { ArrowUpRight, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo } from "@/lib/store";
@@ -44,33 +44,15 @@ export default function FarmPage() {
       <PageHeader
         actions={
           <>
-            <TactileButton variant="primary" href="/app/farm/fields">
-              {d.farm.viewFields}
-            </TactileButton>
-            <TactileButton variant="secondary" onClick={() => setAddOpen(true)}>
+            <TactileButton variant="primary" onClick={() => setAddOpen(true)}>
               <Plus aria-hidden />{d.farm.addField}
+            </TactileButton>
+            <TactileButton variant="secondary" onClick={() => setObsOpen(true)}>
+              {d.farm.addObservation}
             </TactileButton>
           </>
         }
-      >
-        <div className="ctx-bar">
-          <label className="fld" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <span className="label">{d.farm.switchSeason}</span>
-            <select className="select" style={{ width: "auto", minHeight: 40 }} value={st.seasonId} onChange={(e) => st.set("seasonId", e.target.value)} disabled={!seasons.length}>
-              {seasons.map((s) => <option key={s.id} value={s.id}>{lt(s.name, "en")}</option>)}
-            </select>
-          </label>
-          <TactileButton variant="quiet" size="sm" onClick={() => setObsOpen(true)}>
-            {d.farm.addObservation}
-          </TactileButton>
-          <TactileButton variant="quiet" size="sm" href="/app/farm/weather">
-            <CloudSun aria-hidden />{d.farm.weatherSoil}
-          </TactileButton>
-          <TactileButton variant="quiet" size="sm" href="/app/maps">
-            <MapIcon aria-hidden />{d.farm.openMaps}
-          </TactileButton>
-        </div>
-      </PageHeader>
+      />
       <div className={fields.length ? undefined : "wrap"}>
         {fields.length === 0 ? (
           <EmptyState

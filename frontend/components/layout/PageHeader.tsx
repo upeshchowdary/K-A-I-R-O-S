@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
-import { matchRoute, ROUTE_BY_ID, type RouteId } from "@/lib/route-map";
+import { matchRoute, ROUTE_BY_ID, SECTION_TABS, type RouteId } from "@/lib/route-map";
 
 /**
  * Title + one orienting sentence + primary action top-right (desktop) / below heading (mobile).
@@ -27,7 +27,9 @@ export function PageHeader({ title, intro, actions, crumbs, children }: {
     autoCrumbs.unshift({ label: d.routes[p as RouteId].title, href: def.path });
     p = def.parent;
   }
-  const list = crumbs ?? autoCrumbs;
+  const tabs = m ? SECTION_TABS[m.def.group] : undefined;
+  const onTab = !!id && !!tabs?.includes(id);
+  const list = crumbs ?? (onTab ? [] : autoCrumbs);
   return (
     <div className="ph wrap">
       {list.length > 0 && (
@@ -45,6 +47,17 @@ export function PageHeader({ title, intro, actions, crumbs, children }: {
         </div>
         {actions && <div className="ph-actions">{actions}</div>}
       </div>
+      {onTab && tabs && (
+        <nav aria-label={d.nav.sectionPages} className="ph-tabs">
+          <ul>
+            {tabs.map((t, i) => (
+              <li key={t}>
+                <Link href={ROUTE_BY_ID[t].path} aria-current={t === id ? "page" : undefined}>{i === 0 ? d.nav.overview : d.routes[t].title}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       {children}
     </div>
   );

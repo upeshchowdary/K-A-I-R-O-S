@@ -101,6 +101,9 @@ export const en = {
     addOwnFarm: "Add your own farm",
     ownFarmNote: "Your fields, money summary and ledger are your own. Other pages still show sample data.",
     systemVault: "System & vault",
+    apiLive: "Live API",
+    demoData: "Demo data",
+    sectionPages: "Pages in this section",
     currentFarm: "Current farm",
     currentSeason: "Season",
   },
@@ -599,6 +602,8 @@ export const en = {
   markets: {
     liveDownTitle: "No market report right now",
     liveDownBody: "The government price service did not answer. Retry, pick an earlier report date, or open a sample mandi to see how a report reads.",
+    sampleBoard: "Sample mandis",
+    sampleBoardSub: "Illustrative prices to show how a report reads while the live report is unavailable. Forecast ranges are statistics, not offers.",
     retry: "Retry",
     openSample: "Open a sample mandi",
     slow: "The government price service is slow to answer. Still waiting; meanwhile you can open a sample mandi.",

@@ -13,10 +13,10 @@ import { useMotion } from "@/components/layout/Prefs";
  * it; streaks fall only while rain is measured. Under the reading, the next 12 hours: temperature as a line,
  * rain chance as bars. The source and time stay on the card, as on every reading.
  */
-export function LiveSky() {
+export function LiveSky({ point = DEFAULT_POINT, here = false }: { point?: { lat: number; lon: number }; here?: boolean } = {}) {
   const { d } = useI18n();
   const t = d.farm.weather;
-  const { data, status } = useLiveWeather(DEFAULT_POINT.lat, DEFAULT_POINT.lon);
+  const { data, status } = useLiveWeather(point.lat, point.lon);
   const full = useMotion() === "full";
   if (!data) {
     return (
@@ -54,11 +54,11 @@ export function LiveSky() {
         <div><dt>{t.wind}</dt><dd className="num">{value(wind, "km/h")}</dd></div>
         <div><dt>{t.rain}</dt><dd className="num">{value(today?.rainMm ?? null, d.units.mm, 1)}</dd></div>
       </dl>
-      {hours.length > 3 && <Hours hours={hours} label={t.next12} nowLabel={t.nowLabel} rainLabel={t.rainChance} />}
+      {!here && hours.length > 3 && <Hours hours={hours} label={t.next12} nowLabel={t.nowLabel} rainLabel={t.rainChance} />}
       <p className="sky-meta">
         {status === "error" ? `${t.stale} ` : ""}
         {measured ? fmt(t.station, { km: measured.distanceKm }) : fmt(t.place, { lat: formatNumber(data.point.lat, "en", 3), lon: formatNumber(data.point.lon, "en", 3) })}
-        {" · "}<Link className="sky-link" href="/app/farm/weather">{d.maps.openWeather}</Link>
+        {!here && <>{" · "}<Link className="sky-link" href="/app/farm/weather">{d.maps.openWeather}</Link></>}
       </p>
       <p className="sr-only">{t.skyNote}</p>
       {first && <p className="sky-alert"><b>{formatDay(first.date, "en")}: {t.advisory[first.kind]} ({formatNumber(first.value, "en", 1)})</b> {t.computedNote}</p>}

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CloudOff } from "lucide-react";
+import { SampleMandiBoard } from "./SampleMandiBoard";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useMarketReport } from "@/lib/data/live";
 import { divRound, formatDate, formatDateTime, formatMoney, parseRupees, type Paise } from "@/lib/format";
@@ -101,9 +103,6 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
   return <>
     <PageHeader title={titles[view]} intro="Daily wholesale reports from Andhra Pradesh mandis."
       actions={<>
-        {view !== "markets" && <Link className="btn btn-secondary" href="/app/markets">Market prices</Link>}
-        {view !== "harvest" && <Link className="btn btn-secondary" href="/app/markets/harvest">Compare sale proceeds</Link>}
-        {view !== "supply" && <Link className="btn btn-secondary" href="/app/markets/supply">Regional reports</Link>}
         {openDemo && <button type="button" className="btn btn-secondary" onClick={openDemo}>Explore sample scenarios</button>}
       </>} />
     <div className="wrap stack">
@@ -120,7 +119,7 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
         <a className="link" href={dataset}>Variety-wise daily prices</a> · <a className="link" href="https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070">Current daily prices</a> ·{" "}
         <a className="link" href="https://data.gov.in/Godl">Government Open Data License – India</a> · <a className="link" href="https://www.enam.gov.in/web/dashboard/live_price">Compare e-NAM trade prices</a></p>
       <p aria-live="polite" className="mk-status" data-state={status}>{status === "loading" ? "Looking up the dated mandi report…" :
-        status === "error" ? (data ? "Refresh failed. Showing the previously retrieved report." : "The market report is unavailable. Retry or choose another date.") : ""}
+        status === "error" ? (data ? "Refresh failed. Showing the previously retrieved report." : "") : ""}
         {data && <> {data.coverage ? `Report window ${formatDate(data.coverage.from, locale)} – ${formatDate(data.coverage.to, locale)}` : `Reported ${formatDate(data.day, locale)}`} · last retrieval {formatDateTime(data.checked, locale)} IST.
           {!!data.coverage?.unavailable.length && <> Source unavailable for {data.coverage.unavailable.join(", ")}.</>}
           {data.rejected > 0 && <> {data.rejected} source rows excluded by validation.</>}
@@ -150,7 +149,16 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
         </div>
       {!data && slow && <p className="meta mk-slow">{d.markets.slow} <Link className="link" href="/app/markets/mkt-guntur">{d.markets.openSample}</Link></p>}
       {!data && status === "loading" && <div className="skel-table" aria-hidden>{Array.from({ length: 7 }, (_, i) => <div key={i} className="skel-row"><i /><i /><i /><i /></div>)}</div>}
-      {!data && status === "error" && <div className="empty"><p className="empty-t">{d.markets.liveDownTitle}</p><p className="meta">{d.markets.liveDownBody}</p><div className="empty-acts"><button type="button" className="btn btn-primary" onClick={reload}>{d.markets.retry}</button><Link className="btn btn-secondary" href="/app/markets/mkt-guntur">{d.markets.openSample}</Link></div></div>}
+      {!data && status === "error" && (
+        <>
+          <div className="mk-down" role="status">
+            <span className="mk-down-ico" aria-hidden><CloudOff /></span>
+            <div className="mk-down-txt"><p className="mk-down-t">{d.markets.liveDownTitle}</p><p className="meta">{d.markets.liveDownBody}</p></div>
+            <div className="mk-down-acts"><button type="button" className="btn btn-primary btn-sm" onClick={reload}>{d.markets.retry}</button></div>
+          </div>
+          <SampleMandiBoard />
+        </>
+      )}
       {data && <>
         {view === "supply" && <section className="surface surface-pad">
           <h2>Reporting coverage by district</h2>

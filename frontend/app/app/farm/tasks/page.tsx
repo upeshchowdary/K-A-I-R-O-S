@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Plus } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
@@ -99,8 +99,11 @@ export default function TasksPage() {
                             {t.reason && <details className="disclose tk-why"><summary>{d.farm.tasks.viewReason}</summary><p>{t.reason}</p>{t.source && <Evidence source={t.source} />}</details>}
                           </div>
                           {!done && !t.local && (
-                            <label className="tk-date"><span className="sr-only">{d.farm.tasks.reschedule}</span>
-                              <input type="date" className="input" value={t.due} min={TODAY} onChange={(e) => setResched({ ...resched, [t.id]: e.target.value })} aria-label={`${d.farm.tasks.reschedule}: ${t.title}`} /></label>
+                            <label className="tk-date" title={d.farm.tasks.reschedule}>
+                              <CalendarDays aria-hidden /><span aria-hidden className="num">{formatDate(t.due, "en")}</span>
+                              <input type="date" value={t.due} min={TODAY} onChange={(e) => setResched({ ...resched, [t.id]: e.target.value })}
+                                onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* picker needs a user gesture; the native control still works */ } }}
+                                aria-label={`${d.farm.tasks.reschedule}: ${t.title}`} /></label>
                           )}
                         </motion.li>
                       );
