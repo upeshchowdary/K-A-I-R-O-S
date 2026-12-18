@@ -14,7 +14,7 @@ import * as THREE from "three";
 import type { Store, EngineState, Channels } from "./store";
 import type { TierSettings } from "./tiers";
 import { stepDpr } from "./tiers";
-import { loadScene, type SceneAssets } from "./loadScene";
+import { loadScene, quiet, type SceneAssets } from "./loadScene";
 import { DepthPipeline, type FrameUniforms, type SceneSlot } from "./pipeline";
 import { ChapterRuntime } from "./chapterRuntime";
 import { OVERSCAN, imageToViewport, viewportToImage } from "./view";
@@ -114,6 +114,13 @@ function StoryEngine({ chapters, store, settings, econ }: StoryStageProps & { ec
         scene.add(slot.group);
         const title = c.title3d && c.title ? new TitlePlane(a, c.title, Math.min(8, gl.capabilities.getMaxAnisotropy())) : null;
         if (title) scene.add(title.mesh);
+        // compile this chapter's programs (and, with the first, the post passes) off the GPU thread before it can draw
+        if (i > 0) await quiet(); // a later chapter compiles only while the reader is not scrolling
+        if (dead) { slot.dispose(); title?.dispose(); a.dispose(); return; }
+        performance.mark(`scene ${c.sceneId} warm`);
+        await pipeline.warm(camera, slot.splash ? [scene, slot.splash] : [scene]);
+        performance.mark(`scene ${c.sceneId} warmed`);
+        if (dead) { slot.dispose(); title?.dispose(); a.dispose(); return; }
         res.current[i] = { assets: a, slot, runtime: new ChapterRuntime(a, settings), scene, title, drop: hint(a, "drop"), tip: hint(a, "tip") };
         store.state.debug[`loaded_${c.id}`] = 1;
         if (i === 0 && !store.state.ready) { store.state.ready = true; }
@@ -141,13 +148,18 @@ function StoryEngine({ chapters, store, settings, econ }: StoryStageProps & { ec
     const el = gl.domElement;
     let visible = true;
     const apply = () => setFrameloop(visible && !document.hidden ? "demand" : "never");
-    const io = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; apply(); if (visible) invalidate(); });
+    // off screen by more than a screen: give the frame-sized targets back to the GPU (rebuilt on the next frame)
+    let freeT: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting; apply(); clearTimeout(freeT);
+      if (visible) invalidate(); else freeT = setTimeout(() => { if (!visible) pipeline.releaseTargets(); }, 1200);
+    });
     io.observe(el);
     const onVis = () => { apply(); if (!document.hidden) invalidate(); };
     document.addEventListener("visibilitychange", onVis);
     const unsub = store.subscribe(() => invalidate());
-    return () => { io.disconnect(); document.removeEventListener("visibilitychange", onVis); unsub(); };
-  }, [gl, setFrameloop, invalidate, store]);
+    return () => { clearTimeout(freeT); io.disconnect(); document.removeEventListener("visibilitychange", onVis); unsub(); };
+  }, [gl, setFrameloop, invalidate, store, pipeline]);
 
   // ---- pointer: look-around, tap-to-focus (T2), ripples on the water (T4)
   const ripplePointer = useRef<Array<[number, number, number]>>([]);

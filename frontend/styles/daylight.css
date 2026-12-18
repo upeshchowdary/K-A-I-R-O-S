@@ -528,7 +528,7 @@ details.surface > summary { cursor: pointer; font-size: 17px; font-weight: 560; 
 @media (max-width: 1023px) { :is(.grid-3, .grid-2) > .link-card { padding-inline: 0; } :is(.grid-3, .grid-2) > .link-card + .link-card { border-left: 0; border-top: 1px solid var(--border); } }
 
 /* ======================================================================== public header: one white bar, like the workspace */
-.ph-head { padding: 0; background: rgba(255, 255, 255, 0.86); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); border-bottom: 1px solid transparent; pointer-events: auto; transition: transform 520ms var(--ease-expo), border-color 240ms var(--ease-out), background-color 240ms; }
+.ph-head { padding: 0; background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid transparent; pointer-events: auto; transition: transform 520ms var(--ease-expo), border-color 240ms var(--ease-out), background-color 240ms; }
 .ph-head[data-overlay] { position: fixed; left: 0; right: 0; top: 0; }
 .ph-head[data-scrolled] { border-bottom-color: var(--border); background: rgba(255, 255, 255, 0.92); }
 .ph-head[data-hidden] { transform: translateY(-100%); }
@@ -1168,7 +1168,7 @@ html[data-motion="full"] .page-enter .sys-caps li:nth-child(n+10) { animation-de
 .fd-map > :first-child { height: 100%; }
 .fd-nomap { display: grid; place-content: center; height: 100%; min-height: 440px; padding: 24px; text-align: center; }
 .fd-map-tools { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
-.fd-map-tools .btn { background: rgb(255 255 255 / 0.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 6px 18px -10px rgb(16 24 20 / 0.35); }
+.fd-map-tools .btn { background: rgb(255 255 255 / 0.96); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 6px 18px -10px rgb(16 24 20 / 0.35); }
 .fd-side { display: grid; grid-auto-rows: auto; align-content: start; border-radius: var(--r-outer); background: var(--paper); box-shadow: 0 0 0 1px var(--border); overflow: hidden; }
 .fd-cell { position: relative; display: grid; gap: 6px; padding: 20px 24px; color: inherit; text-decoration: none; }
 .fd-cell + .fd-cell { border-top: 1px solid var(--border); }
@@ -1813,3 +1813,11 @@ html:not([data-motion="full"]) .wg-depth { transform: none; }
 .wg-lines { max-width: none; max-height: none; }
 /* owner, 2026-12-18: the golden pass 25 % slower (sweep 52.5 % of the 7 s cycle) and 30 % more visible (wider bright core) */
 .wg-glint { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); }
+
+/* ======================================================================== no backdrop blur over live canvases (2026-12-18)
+   A backdrop-filter above a WebGL canvas (the overview film, the map) must re-blur whenever the canvas changes, and
+   while the film uploads a chapter that held the browser's GPU thread for 5–10 s: the "sticky" scroll on the deployed
+   site. The public header sits over the film, so it is a solid bar (0.96 white reads the same); the dark glass is
+   kept only over still photographs. */
+.ph-head, .ph-head[data-scrolled], .ph-head[data-dark] { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ph-head[data-scrolled], .ph-head[data-dark] { background: #fff; }

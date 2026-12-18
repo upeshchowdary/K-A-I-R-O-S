@@ -25,15 +25,16 @@ export interface SceneAssets {
 }
 
 const GRID_W = 384;
+const SKY_W = 1600;
 
-function bitmapLoader(): THREE.ImageBitmapLoader {
+function bitmapLoader(resizeWidth?: number): THREE.ImageBitmapLoader {
   const l = new THREE.ImageBitmapLoader();
-  l.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  l.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none", ...(resizeWidth ? { resizeWidth, resizeQuality: "high" as const } : {}) });
   return l;
 }
 
-function loadBitmap(url: string): Promise<ImageBitmap> {
-  return new Promise((res, rej) => bitmapLoader().load(url, res, undefined, (e) => rej(e instanceof Error ? e : new Error(`failed to load ${url}`))));
+function loadBitmap(url: string, resizeWidth?: number): Promise<ImageBitmap> {
+  return new Promise((res, rej) => bitmapLoader(resizeWidth).load(url, res, undefined, (e) => rej(e instanceof Error ? e : new Error(`failed to load ${url}`))));
 }
 function loadBuffer(url: string): Promise<ArrayBuffer> {
   const l = new THREE.FileLoader(); l.setResponseType("arraybuffer");
@@ -93,6 +94,9 @@ export function plateXf(plateAspect: number, sceneAspect: number, zoom: number, 
   return new THREE.Vector4(sx, sy, (1 - sx) / 2, 1 - mt - shift - sy);
 }
 
+/** loading-step marks (read by the perf scripts through performance.getEntriesByType("mark")) */
+const mark = (id: string, step: string) => { try { performance.mark(`scene ${id} ${step}`); } catch { /* marks are optional */ } };
+
 let workerSingleton: Worker | null | undefined;
 function getWorker(): Worker | null {
   if (workerSingleton !== undefined) return workerSingleton;
@@ -102,7 +106,11 @@ function getWorker(): Worker | null {
 }
 let reqId = 0;
 
-async function analyse(req: Omit<WorkerRequest, "id">): Promise<Extract<WorkerResponse, { ok: true }>> {
+async function analyse(
+  req: Omit<WorkerRequest, "id">,
+  /** the main-thread grids, only for the no-worker fallback */
+  grids: () => Promise<Pick<WorkerRequest, "fgRgba" | "masks" | "bgRgba">>,
+): Promise<Extract<WorkerResponse, { ok: true }>> {
   const w = getWorker();
   const id = ++reqId;
   if (w) {
@@ -121,6 +129,7 @@ async function analyse(req: Omit<WorkerRequest, "id">): Promise<Extract<WorkerRe
         // PNG buffers are copied (not transferred) so the main-thread fallback still has them
         const transfer: Transferable[] = [];
         if (req.guide) { transfer.push(req.guide.bg); if (req.guide.fg) transfer.push(req.guide.fg); }
+        if (req.gridSrc) { transfer.push(req.gridSrc.bg, req.gridSrc.masks); if (req.gridSrc.fg) transfer.push(req.gridSrc.fg); }
         w.postMessage({ ...req, id }, transfer);
       });
     } catch (e) {
@@ -131,7 +140,7 @@ async function analyse(req: Omit<WorkerRequest, "id">): Promise<Extract<WorkerRe
   // bilateral upsample (still correct; edges are slightly softer).
   const bg = await decodePng16(req.bgPng, inflateNative);
   const fg = req.fgPng ? await decodePng16(req.fgPng, inflateNative) : null;
-  const analysis = analyzeScene({ ...req, w: bg.width, h: bg.height, bg: bg.data, fg: fg?.data ?? null });
+  const analysis = analyzeScene({ ...req, ...(await grids()), w: bg.width, h: bg.height, bg: bg.data, fg: fg?.data ?? null });
   return { id, ok: true, bg: { w: bg.width, h: bg.height, data: bg.data }, fg: fg ? { w: fg.width, h: fg.height, data: fg.data } : null, analysis };
 }
 
@@ -142,14 +151,19 @@ if (typeof window !== "undefined") {
   const mark = () => { lastInput = performance.now(); };
   for (const t of ["wheel", "scroll", "touchmove", "keydown"]) window.addEventListener(t, mark, { passive: true, capture: true });
 }
-/** resolves once input has paused for `gapMs` and the main thread is idle; never waits longer than `maxMs` */
-function quiet(gapMs = 180, maxMs = 1500): Promise<void> {
-  const start = performance.now();
+/**
+ * resolves once input has paused for `gapMs` and the main thread is idle. While the reader keeps scrolling it
+ * keeps waiting (a chapter not yet resident shows its poster, which is invisible as a cost); `maxMs` only bounds
+ * the wait for an idle callback once input has stopped. Forcing work mid-scroll froze the page for seconds on
+ * the deployed site, where the plates arrive later than locally.
+ */
+export function quiet(gapMs = 260, maxMs = 1500): Promise<void> {
+  let start = performance.now();
   return new Promise((done) => {
     const check = () => {
       const now = performance.now();
+      if (now - lastInput < gapMs) { start = now; setTimeout(check, gapMs - (now - lastInput) + 10); return; }
       if (now - start > maxMs) return done();
-      if (now - lastInput < gapMs) { setTimeout(check, gapMs - (now - lastInput) + 10); return; }
       if ("requestIdleCallback" in window) requestIdleCallback(() => (performance.now() - lastInput < gapMs ? check() : done()), { timeout: 300 });
       else done();
     };
@@ -182,19 +196,31 @@ export async function loadScene(
     loadBitmap(base + json.masks),
     loadBuffer(base + geo(bgL).depth),
     fgL ? loadBuffer(base + geo(fgL).depth) : Promise.resolve(null),
-    json.skyPlates?.calm ? loadBitmap(tier(json.skyPlates.calm.color)) : Promise.resolve(null),
-    json.skyPlates?.storm ? loadBitmap(tier(json.skyPlates.storm.color)) : Promise.resolve(null),
+    // sky plates are soft cloud fields (20–75 KB files): 1600 px wide holds all their detail at a third of the GPU memory
+    json.skyPlates?.calm ? loadBitmap(tier(json.skyPlates.calm.color), SKY_W) : Promise.resolve(null),
+    json.skyPlates?.storm ? loadBitmap(tier(json.skyPlates.storm.color), SKY_W) : Promise.resolve(null),
   ]);
 
+  mark(sceneId, "fetched");
   await settle();
-  const [fgGrid, maskGrid, bgGrid] = await Promise.all([fgC ? grid(fgC, GRID_W) : null, grid(masksB, GRID_W), grid(bgC, GRID_W)]);
+  mark(sceneId, "analyse");
+  // the colour and mask files again as bytes (HTTP-cache hits by now): the worker decodes its grids and guides on
+  // its own CPU. Drawing the page's bitmaps into a canvas here was a GPU readback that held the browser's GPU
+  // thread (and with it scrolling) for seconds on a laptop GPU.
+  const bytes = (url: string) => loadBuffer(url);
+  const [bgBytes, fgBytes, maskBytes] = await Promise.all([bytes(tier(bgL.color)), fgL ? bytes(tier(fgL.color)) : Promise.resolve(null), bytes(base + json.masks)]);
   const res = await analyse({
     bgPng: bgD, fgPng: fgD, nearM: json.depth.nearM, farM: json.depth.farM, fovYDeg: json.fovYDeg,
-    aspect: json.width / json.height, gridW: GRID_W, fgRgba: fgGrid, masks: maskGrid, bgRgba: bgGrid,
+    aspect: json.width / json.height, gridW: GRID_W, fgRgba: null, masks: null, bgRgba: null,
     splashCount: opts.splashCount, seed: opts.seed ?? 1234,
-    guide: lite ? { bg: await createImageBitmap(bgC), fg: fgC ? await createImageBitmap(fgC) : null, upsampleLong: 2048 } : null,
+    gridSrc: { bg: bgBytes, fg: fgBytes, masks: maskBytes },
+    guide: lite ? { bg: bgBytes.slice(0), fg: fgBytes ? fgBytes.slice(0) : null, upsampleLong: 2048 } : null,
+  }, async () => {
+    const [fgRgba, masks, bgRgba] = await Promise.all([fgC ? grid(fgC, GRID_W) : null, grid(masksB, GRID_W), grid(bgC, GRID_W)]);
+    return { fgRgba, masks, bgRgba };
   });
 
+  mark(sceneId, "analysed");
   // in-scatter colour under the storm = the storm plate's own horizon band (linear)
   let stormFog: [number, number, number] | null = null;
   if (stormB) {
@@ -239,7 +265,9 @@ export async function loadScene(
   for (const t of textures) {
     await settle();
     if (disposed) break;
+    mark(sceneId, `upload ${(t.image as { width?: number })?.width ?? 0}`);
     opts.renderer.initTexture(t);
   }
+  mark(sceneId, "uploaded");
   return assets;
 }

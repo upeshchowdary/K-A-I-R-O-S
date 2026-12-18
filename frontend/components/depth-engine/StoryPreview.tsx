@@ -118,7 +118,8 @@ export default function StoryPreview({ copy, intro, after, footer, extras, skipT
     if (motion !== "full" || !matchMedia("(pointer: fine)").matches) return;
     // each wheel notch travels ~30 % further than native and is eased in over ~half a second (lerp 0.075 at
     // 60 fps): the film reads as one long glide, never a step, and still settles where the hand stops
-    const lenis = new Lenis({ autoRaf: false, lerp: 0.075, wheelMultiplier: 1.3 });
+    // (2026-12-18: lerp 0.075 → 0.1 — the owner found the glide "sticky"; this answers the hand sooner and still glides)
+    const lenis = new Lenis({ autoRaf: false, lerp: 0.1, wheelMultiplier: 1.2 });
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);

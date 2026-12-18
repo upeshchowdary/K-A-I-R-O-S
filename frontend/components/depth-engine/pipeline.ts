@@ -257,6 +257,24 @@ export class DepthPipeline {
     this.setSize(2, 2);
   }
 
+  /**
+   * Compile every program a frame can use (the post passes, rain, drops, and the given scenes' layers) without
+   * blocking: three's compileAsync issues the links and polls KHR_parallel_shader_compile, so the driver compiles
+   * on its own threads. On Windows (ANGLE → Direct3D) a first draw with an uncompiled DoF/final program held the
+   * browser's GPU thread for 2–4 s, which froze page scrolling as a new chapter came into view.
+   */
+  async warm(camera: THREE.Camera, objects: THREE.Object3D[] = []): Promise<void> {
+    const s = new THREE.Scene();
+    const geo = new THREE.PlaneGeometry(1, 1);
+    for (const m of [this.prefilter, this.gather, this.clear, this.final, this.rippleMat, this.transMat]) {
+      const q = new THREE.Mesh(geo, m); q.frustumCulled = false; s.add(q);
+    }
+    for (const m of [this.rain, this.drops]) { const c = m.clone(); c.frustumCulled = false; s.add(c); }
+    objects.forEach((o) => (o instanceof THREE.Scene ? o.children : [o]).forEach((c) => { const k = c.clone(); k.frustumCulled = false; s.add(k); }));
+    try { await this.gl.compileAsync(s, camera); } catch { /* a failed warm-up only means the first draw compiles */ }
+    geo.dispose();
+  }
+
   /** Make a resident slot for a scene (story mode keeps several). */
   createSlot(a: SceneAssets): SceneSlot { return new SceneSlot(a, this.settings, this.splashMat); }
 
@@ -272,7 +290,7 @@ export class DepthPipeline {
     w = Math.max(2, Math.floor(w)); h = Math.max(2, Math.floor(h));
     if (this.size.x === w && this.size.y === h && this.sceneRT) return;
     this.size.set(w, h);
-    [this.sceneRT, this.rainRT, this.halfA, this.halfB, this.dropRT, this.clearA, this.clearB, this.rippleA, this.rippleB, this.transA, this.transB].forEach((t) => t?.dispose());
+    [this.sceneRT, this.rainRT, this.halfA, this.halfB, this.dropRT, this.clearA, this.clearB, this.rippleA, this.rippleB, this.transA, this.transB].forEach((t) => { t?.depthTexture?.dispose(); t?.dispose(); });
     this.sceneRT = rt(w, h, { depthBuffer: true });
     const rs = 0.25; // ripple simulation at quarter resolution
     this.rippleA = rt(Math.ceil(w * rs), Math.ceil(h * rs)); this.rippleB = rt(Math.ceil(w * rs), Math.ceil(h * rs));
@@ -287,6 +305,18 @@ export class DepthPipeline {
     this.clearA = rt(Math.ceil(w * cs), Math.ceil(h * cs), { type: THREE.UnsignedByteType });
     this.clearB = rt(Math.ceil(w * cs), Math.ceil(h * cs), { type: THREE.UnsignedByteType });
     this.rainCleared = false; this.clearFieldInit = false;
+  }
+
+  /**
+   * Free the frame-sized render targets (≈125 MB at 2160×1350) while the canvas is off screen; the next setSize
+   * rebuilds them. Held after the reader scrolled past the film, they pushed a shared-memory laptop GPU over its
+   * budget, and the page below then stalled for seconds while the browser evicted.
+   */
+  releaseTargets(): void {
+    if (!this.sceneRT) return;
+    [this.sceneRT, this.rainRT, this.halfA, this.halfB, this.dropRT, this.clearA, this.clearB, this.rippleA, this.rippleB, this.transA, this.transB].forEach((t) => { t?.depthTexture?.dispose(); t?.dispose(); });
+    this.sceneRT = undefined as unknown as THREE.WebGLRenderTarget;
+    this.size.set(0, 0);
   }
 
   /** Add a ripple impulse (uv y-up, radius in frame heights, signed strength). */

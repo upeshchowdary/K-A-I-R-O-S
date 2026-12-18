@@ -49,6 +49,12 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "geolocation=(self), camera=(), payment=(), microphone=(self)" },
         ],
       },
+      // public/ is served with max-age=0, so every visit re-fetched the film's 20 MB of plates and the map
+      // layers from the free-tier host. They change only with a deploy: keep them a day, refresh in the background.
+      ...["/overview/:path*", "/regional/:path*", "/photos/:path*", "/fonts/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
     ];
   },
 };
