@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CloudOff } from "lucide-react";
+import { CloudOff, Star } from "lucide-react";
 import { SampleMandiBoard } from "./SampleMandiBoard";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useMarketReport } from "@/lib/data/live";
 import { divRound, formatDate, formatDateTime, formatMoney, parseRupees, type Paise } from "@/lib/format";
 import { usePageControl } from "@/lib/assistant/store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, fmt } from "@/lib/i18n";
 import { apDistrictNames, canonicalDistrict, marketDay } from "@/lib/market-report";
 import { useDemo } from "@/lib/store";
 
@@ -43,6 +43,8 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
   }, [status, day]);
   const slow = status === "loading" && slowFor === day;
   const all = data?.rows ?? [];
+  // the long report shows 30 rows at a time; any change of filters starts again from the top
+  const [limit, setLimit] = useState({ sig: "", n: 30 });
   usePageControl(view === "detail" ? "market_detail" : view, patch => {
     if (patch.viewMode === "sample" && openDemo) {
       openDemo();
@@ -90,7 +92,19 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
   const quantityHundredths = /^\d{1,5}(\.\d{1,2})?$/.test(quantity) ? parseRupees(quantity) : null;
   const costs = parseRupees(cost);
   const estimates = quantityHundredths !== null && quantityHundredths > 0 && costs !== null;
-  const money = (raw: string | null) => raw === null ? "—" : `₹${raw.replace(/(\.\d*?[1-9])0+$|\.0+$/, "$1")}`;
+  /** one price format everywhere: Indian grouping, paise only when the source has them */
+  const money = (raw: string | null) => {
+    if (raw === null) return "—";
+    const v = Number(raw);
+    if (!Number.isFinite(v)) return `₹${raw}`;
+    return `₹${v.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
+  };
+  const sig = JSON.stringify([day, filters, market, watchedOnly]);
+  const shownN = limit.sig === sig ? limit.n : 30;
+  // the spread strip: the chosen crop, or the farm's crop (paddy) when no crop filter is set
+  const focusCrop = filters.crop || all.find((r) => /paddy/i.test(r.crop ?? ""))?.crop || null;
+  const spread = rows.filter((r) => focusCrop && (r.crop === focusCrop || normalized(label(r.crop)) === normalized(label(focusCrop))))
+    .map((r) => ({ id: r.id, name: r.market, v: Number(r.modal) })).filter((x) => Number.isFinite(x.v) && x.v > 0);
   const regionCounts = new Map(apDistrictNames.filter(name => !filters.district || name === filters.district)
     .map(name => [name, new Set<string>()] as const));
   for (const r of rows) {
@@ -178,10 +192,11 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
           {!estimates && <p>Enter a positive quantity and a nonnegative cost, each with up to two decimal places.</p>}
         </details>
         <section className="surface surface-pad" style={{ overflowX: "auto" }}>
+          {spread.length >= 3 && <SpreadStrip crop={label(focusCrop)} points={spread} money={(v) => money(String(Math.round(v)))} />}
           <h2>Reported prices per quintal</h2>
           <p>{rows.length} observations · {new Set(rows.map(r => r.id)).size} mandis · {new Set(rows.map(r => r.district)).size} reported districts</p>
-          {rows.length ? <table className="table"><thead><tr>{["Mandi / district", "Crop / variety / grade", "Minimum", "Modal", "Maximum", "Estimated net", "Watch"].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>{rows.map(r => {
+          {rows.length ? <table className="table"><thead><tr>{["Mandi / district", "Crop / variety / grade", "Modal", d.markets.colRange, "Estimated net", "Watch"].map(h => <th key={h} scope="col">{h === "Watch" ? <span className="sr-only">{h}</span> : h}</th>)}</tr></thead>
+            <tbody>{rows.slice(0, shownN).map(r => {
               const rate = parseRupees(r.modal.replace(/(\.\d{2})0+$/, "$1"));
               const product = rate !== null && estimates ? rate * quantityHundredths : null;
               const transport = parseRupees(delivery[r.id] ?? "0");
@@ -190,12 +205,19 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
               return <tr key={JSON.stringify([r.id,r.crop,r.variety,r.grade])}>
                 <th scope="row">{view === "detail" ? r.market : <Link className="link" href={`/app/markets/${encodeURIComponent(r.id)}?day=${r.reportedDay ?? data.day}`}>{r.market}</Link>}<div className="meta">{r.district} · {formatDate(r.reportedDay ?? data.day, locale)}</div>
                   {r.reportedDistrict && r.reportedDistrict !== r.district && <div className="meta">Source district: {r.reportedDistrict}</div>}</th>
-                <td>{label(r.crop)}<div className="meta">{label(r.variety)} · {label(r.grade)}</div></td>
-                <td>{money(r.min)}</td><td>{money(r.modal)}<div className="meta">{r.release}</div></td><td>{money(r.max)}</td>
-                <td>{formatMoney(net as Paise | null, locale, { exact: true })}</td>
-                <td><button type="button" className="btn btn-secondary" aria-pressed={watching} onClick={() => update("bookmarks", watching ? watch.filter(id => id !== r.id) : [...watch,r.id])}>{watching ? d.markets.watching : d.markets.watch}</button></td>
+                <td><span className="mk-crop">{label(r.crop)}</span><div className="meta">{label(r.variety)} · {label(r.grade)}</div></td>
+                <td className="mk-modal num"><b>{money(r.modal)}</b><div className="meta">{r.release}</div></td>
+                <td className="mk-range num"><RangeCell min={Number(r.min)} modal={Number(r.modal)} max={Number(r.max)} /><span className="meta">{r.min === r.max ? money(r.min) : `${money(r.min)} – ${money(r.max)}`}</span></td>
+                <td className="num">{formatMoney(net as Paise | null, locale, { exact: net !== null && net % 100 !== 0 })}</td>
+                <td><button type="button" className="mk-star" aria-pressed={watching} aria-label={fmt(watching ? d.markets.watchOn : d.markets.watchOff, { name: r.market })} title={watching ? d.markets.watching : d.markets.watch} onClick={() => update("bookmarks", watching ? watch.filter(id => id !== r.id) : [...watch,r.id])}><Star aria-hidden /></button></td>
               </tr>;
             })}</tbody></table> : <p>{filters.district ? `No matching mandi price reports for ${filters.district} in this selection.` : all.length ? "No observations match these filters." : "No market observations were reported for this date."}</p>}
+          {rows.length > shownN && (
+            <div className="mk-more">
+              <span className="meta num">{fmt(d.markets.showing, { n: shownN, total: rows.length })}</span>
+              <button type="button" className="btn btn-secondary" onClick={() => setLimit({ sig, n: shownN + 30 })}>{fmt(d.markets.showMore, { n: Math.min(30, rows.length - shownN) })}</button>
+            </div>
+          )}
         </section>
         <p className="meta">This source publishes daily wholesale prices. Buyer bids, forecast prices and arrival quantities require separate sources.</p>
       </>}
@@ -204,4 +226,45 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
         <a className="link" href="https://data.gov.in/Godl">Government Open Data License – India</a> · <a className="link" href="https://www.enam.gov.in/web/dashboard/live_price">Compare e-NAM trade prices</a></p>
     </div>
   </>;
+}
+
+/** Where the modal sits between the day's minimum and maximum for one row (a hairline track, the modal as a tick). */
+function RangeCell({ min, modal, max }: { min: number; modal: number; max: number }) {
+  if (![min, modal, max].every(Number.isFinite) || max <= min) return <span className="mk-rbar" data-flat aria-hidden><i style={{ left: "50%" }} /></span>;
+  const at = Math.max(0, Math.min(1, (modal - min) / (max - min)));
+  return <span className="mk-rbar" aria-hidden><i style={{ left: `${at * 100}%` }} /></span>;
+}
+
+/**
+ * One crop across the report's mandis on one price axis: mandis at about the same price stack into a column (a dot
+ * histogram), the median is a tick. Shows at a glance whether a price is high or low for the day, before the table.
+ */
+function SpreadStrip({ crop, points, money }: { crop: string; points: { id: string; name: string; v: number }[]; money: (v: number) => string }) {
+  const { d } = useI18n();
+  const vs = points.map((p) => p.v).sort((a, b) => a - b);
+  const lo = vs[0]!, hi = vs.at(-1)!, mid = vs.length % 2 ? vs[(vs.length - 1) >> 1]! : (vs[vs.length / 2 - 1]! + vs[vs.length / 2]!) / 2;
+  const span = hi - lo || 1, BINS = 64;
+  const bins = Array.from({ length: BINS }, () => 0);
+  for (const v of vs) bins[Math.min(BINS - 1, Math.floor(((v - lo) / span) * BINS))]!++;
+  const most = Math.max(...bins), H = 56, unit = Math.min(8, H / most);
+  const x = (v: number) => `${(((v - lo) / span) * 100).toFixed(2)}%`;
+  return (
+    <figure className="mk-spread" aria-label={fmt(d.markets.spreadAria, { crop, n: points.length, lo: money(lo), hi: money(hi), mid: money(mid) })}>
+      <figcaption>
+        <b className="mk-spread-t">{fmt(d.markets.spreadTitle, { crop })}</b>
+        <span className="meta">{fmt(d.markets.spreadSub, { n: points.length })}</span>
+      </figcaption>
+      <div className="mk-spread-axis" aria-hidden>
+        {bins.map((c, i) => c > 0 && (
+          <i key={i} title={`${c} × ${money(lo + ((i + 0.5) / BINS) * span)}`} style={{ left: `${((i + 0.5) / BINS) * 100}%`, height: `${Math.max(7, c * unit)}px` }} />
+        ))}
+        <span className="mk-spread-mid" style={{ left: x(mid) }} />
+      </div>
+      <dl className="mk-spread-k num">
+        <div><dt>{d.markets.spreadLow}</dt><dd>{money(lo)}</dd></div>
+        <div data-mid><dt>{d.markets.spreadMedian}</dt><dd>{money(mid)}</dd></div>
+        <div><dt>{d.markets.spreadHigh}</dt><dd>{money(hi)}</dd></div>
+      </dl>
+    </figure>
+  );
 }

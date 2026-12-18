@@ -806,7 +806,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; backgr
 .wx-warn .wx-clear { display: flex; align-items: center; gap: 10px; margin: 0; font: 480 14.5px var(--font-ui); color: var(--ink-muted); }
 .wx-clear span { width: 8px; height: 8px; border-radius: 50%; background: var(--paddy); }
 .wx-two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 1023px) { .wx-top, .wx-two { grid-template-columns: 1fr; } }
+@media (max-width: 1023px) { .wx-top, .wx-two { grid-template-columns: minmax(0, 1fr); } }
 
 .dr { list-style: none; margin: 6px 0 0; padding: 0; }
 .dr li + li { border-top: 1px solid var(--border); }
@@ -1749,3 +1749,44 @@ html:not([data-motion="full"]) .wg-depth { transform: none; }
 }
 /* the river on paper: a chart this large reads better on white than over the relief */
 .mny-flow { background: #fff; border-radius: var(--r-outer); box-shadow: var(--lift-1); padding: clamp(22px, 2.4vw, 34px) clamp(22px, 2.6vw, 40px) clamp(22px, 2.4vw, 34px) !important; }
+
+/* ======================================================================== Markets, deep pass (2026-12-18)
+   The day's spread of one crop first (a dot per mandi on one axis, the median a tick), then the table with one
+   price format, the modal leading, the min–max as a range with the modal marked, a star to watch, 30 rows a page. */
+.mk-spread { margin: 4px 0 28px; padding: 0 0 24px; border-bottom: 1px solid var(--border); }
+.mk-spread figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.mk-spread-t { font: 560 clamp(19px, 1.5vw, 23px)/1.2 var(--font-display); letter-spacing: -0.025em; }
+.mk-spread-t::first-letter { text-transform: uppercase; }
+.mk-spread-axis { position: relative; height: 70px; margin: 12px 8px 0; border-bottom: 1px solid var(--border-strong); }
+.mk-spread-axis i { position: absolute; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: color-mix(in srgb, var(--paddy) 72%, #fff); box-shadow: 0 0 0 1.5px #fff; transition: transform 160ms var(--ease-out); }
+.mk-spread-axis i:hover { transform: scale(1.6); background: var(--paddy-deep); }
+.mk-spread-axis i[data-home] { background: var(--ink); }
+.mk-spread-mid { position: absolute; top: 4px; bottom: -6px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.mk-spread-k { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 0; }
+.mk-spread-k > div:nth-child(2) { text-align: center; } .mk-spread-k > div:last-child { text-align: right; }
+.mk-spread-k dt { font: 480 12.5px var(--font-ui); color: var(--ink-muted); }
+.mk-spread-k dd { margin: 2px 0 0; font: 600 17px var(--font-ui); letter-spacing: -0.01em; }
+.mk-crop { display: inline-block; } .mk-crop::first-letter { text-transform: uppercase; }
+.mk-modal b { font-weight: 620; font-size: 15.5px; }
+.mk-range .meta { white-space: nowrap; }
+.mk-rbar { position: relative; display: block; width: 120px; height: 6px; margin: 4px 0 7px; border-radius: 999px; background: var(--viz-band); box-shadow: inset 0 0 0 1px rgba(13, 122, 66, 0.22); }
+.mk-rbar i { position: absolute; top: -3px; width: 3px; height: 12px; margin-left: -1.5px; border-radius: 2px; background: var(--paddy-deep); }
+.mk-rbar[data-flat] { background: var(--stone-100); box-shadow: none; }
+.mk-star { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.mk-star svg { width: 18px; height: 18px; }
+.mk-star:hover { background: var(--stone-50); color: var(--ink); }
+.mk-star:active { transform: scale(0.92); }
+.mk-star[aria-pressed="true"] { color: var(--amber); }
+.mk-star[aria-pressed="true"] svg { fill: currentColor; }
+.table th.sr-only-th { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; }
+.mk-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding-top: 18px; }
+@media (max-width: 767px) { .mk-rbar { width: 84px; } .mk-spread-k dd { font-size: 15px; } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] .mk-spread-axis i { animation: td-rise 700ms var(--ease-expo) backwards; }
+}
+/* the spread as a dot histogram: columns of mandis at about the same price, rounded like stacked dots */
+.mk-spread-axis { height: 66px; }
+.mk-spread-axis i { bottom: 4px; width: 7px; margin-left: -3.5px; border-radius: 4px; box-shadow: none; transform-origin: bottom; }
+.mk-spread-axis i:hover { transform: scaleX(1.5); }
+.mk-spread-axis i { z-index: 1; }
+.mk-spread-mid { z-index: 0; top: -4px; width: 0; margin-left: 0; background: none; border-left: 1.5px dashed var(--ink); border-radius: 0; }

@@ -53,7 +53,7 @@
 .kh-profile { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-800); color: var(--paper); font: 500 12px var(--font-mono); letter-spacing: 0.04em; text-decoration: none; margin-left: 4px; transition: transform var(--t-quick) var(--ease-out); }
 .kh-profile:hover { transform: scale(1.06); }
 .kh[data-compact] .kh-profile, .kh[data-compact] .kh-bell { display: none; }
-.kn-probe { position: fixed; left: 0; right: 0; top: -400px; visibility: hidden; pointer-events: none; }
+.kn-probe { position: fixed; left: 0; right: 0; top: -400px; width: 100vw; max-width: 100vw; overflow: hidden; visibility: hidden; pointer-events: none; }
 .kn-probe .kh-row1 { overflow: hidden; }
 .kn-probe .kn-inline { overflow: hidden; display: block; }
 .kn-probe .kn-inline ul { width: max-content; }
