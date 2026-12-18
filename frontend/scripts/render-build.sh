@@ -4,6 +4,8 @@
 # Everything it installs stays inside the checkout, because Render keeps only the checkout for the running service.
 set -euo pipefail
 ROOT="$(cd .. && pwd)"
+# Render presets uv variables for its own Python; this build uses uv's managed 3.12 kept inside the checkout.
+unset UV_NO_MANAGED_PYTHON UV_PYTHON_PREFERENCE UV_PYTHON UV_SYSTEM_PYTHON
 export UV_INSTALL_DIR="$ROOT/.uv/bin" UV_PYTHON_INSTALL_DIR="$ROOT/.uv/python" UV_CACHE_DIR="$ROOT/.uv/cache" UV_NO_MODIFY_PATH=1
 
 # 1. Python for the live market report: /api/markets runs scripts/market_report.py, which uses the backend's reviewed
