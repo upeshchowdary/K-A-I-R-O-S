@@ -1591,3 +1591,32 @@ html[data-motion="full"] .page-enter .fl-grid > li:nth-child(n+4) { animation-de
 .td-stop:hover { transform: none; }
 .td-rail > li:hover > .td-stop { transform: translateY(-2px); box-shadow: var(--lift-2); }
 .td-rail > li > .td-stop:active { transform: scale(0.98); }
+
+/* ── Ground, round 8: more visible, and a little motion (components/ws/WsGround.tsx)
+   depth (pointer) > drift (scroll + slow pan) > land canvas + glint along the sun-facing ridges.
+   Every movement is transform-only; all of it is still unless motion is full. */
+.wg-depth { position: absolute; inset: 0;
+  transform: translate3d(calc(var(--px, 0) * -16px), calc(var(--py, 0) * -9px), 0); transition: transform 1400ms var(--ease-out);
+  -webkit-mask-image: linear-gradient(#000 26%, transparent 84%), linear-gradient(to right, rgb(0 0 0 / 0.55) 6%, #000 52%);
+  mask-image: linear-gradient(#000 26%, transparent 84%), linear-gradient(to right, rgb(0 0 0 / 0.55) 6%, #000 52%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.wg-drift { position: absolute; inset: -32px; transform: translate3d(0, var(--drift, 0px), 0); }
+.wg-depth .wg-land { inset: 0; transform: none; -webkit-mask-image: none; mask-image: none; }
+.wg-glint { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity 1400ms var(--ease-out);
+  -webkit-mask-image: var(--lines); mask-image: var(--lines); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.ws-ground[data-drawn] .wg-glint { opacity: 1; }
+.ws-ground[data-phase="night"] .wg-glint { display: none; }
+.wg-glint i { position: absolute; top: 0; bottom: 0; left: 0; width: 36%; transform: translateX(-110%);
+  background: linear-gradient(90deg, transparent, rgb(255 226 168 / 0.9) 42%, rgb(255 244 214) 50%, rgb(255 226 168 / 0.9) 58%, transparent); }
+.ws-ground[data-phase="low"] .wg-glint i { background: linear-gradient(90deg, transparent, rgb(255 196 140 / 0.9) 42%, rgb(255 224 180) 50%, rgb(255 196 140 / 0.9) 58%, transparent); }
+.wg-glint[data-from="right"] i { left: auto; right: 0; transform: translateX(110%); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] .wg-drift { animation: wg-pan 56s ease-in-out infinite alternate; }
+  html[data-motion="full"] .wg-glint i { animation: wg-glint 12s cubic-bezier(0.45, 0, 0.25, 1) 1.6s infinite; }
+  html[data-motion="full"] .wg-glint[data-from="right"] i { animation-name: wg-glint-r; }
+}
+html:not([data-motion="full"]) .wg-depth { transform: none; }
+@keyframes wg-pan { from { translate: 0 0; } to { translate: -28px -12px; } }
+@keyframes wg-glint { 0% { transform: translateX(-110%); } 42%, 100% { transform: translateX(300%); } }
+@keyframes wg-glint-r { 0% { transform: translateX(110%); } 42%, 100% { transform: translateX(-300%); } }
+@media (prefers-reduced-transparency: reduce) { .wg-depth { display: none; } }

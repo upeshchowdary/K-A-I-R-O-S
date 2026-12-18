@@ -42,8 +42,8 @@ const STOPS: [number, RGB][] = [
   [-14, [226, 231, 240]],
   [-5, [222, 230, 243]],
   [1, [248, 230, 210]],
-  [10, [236, 241, 246]],
-  [30, [232, 242, 250]],
+  [10, [232, 239, 246]],
+  [30, [225, 238, 249]],
 ];
 function skyAt(alt: number): RGB {
   let prev = STOPS[0]!;
@@ -102,14 +102,17 @@ const WINDOWS: Record<string, [number, number, number]> = {
 };
 
 /** Marching squares over the height field; every fifth level is an index contour. Lit by the sun (see above). */
-function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, number], sun: { alt: number; az: number }) {
+function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, number], sun: { alt: number; az: number }, lit?: HTMLCanvasElement): string | null {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = cv.clientWidth, h = cv.clientHeight;
-  if (!w || !h) return;
+  if (!w || !h) return null;
   cv.width = Math.round(w * dpr);
   cv.height = Math.round(h * dpr);
   const ctx = cv.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return null;
+  // the sun-facing lines alone, in opaque white at half resolution: the mask the glint runs through
+  const lc = lit?.getContext("2d") ?? null;
+  if (lit && lc) { lit.width = Math.round(w / 2); lit.height = Math.round(h / 2); lc.setTransform(0.5, 0, 0, 0.5, 0, 0); lc.clearRect(0, 0, w, h); lc.lineCap = "round"; lc.strokeStyle = "#fff"; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   const cell = 8, cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
@@ -153,8 +156,8 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
       const o = n * 4;
       // soft-clipped so a steep valley wall cannot turn into a smudge; shadow stays a whisper, light a little brighter
       const amt = Math.tanh(Math.abs(diff) * 2.2);
-      if (diff < 0) { img.data[o] = 20; img.data[o + 1] = 40; img.data[o + 2] = 31; img.data[o + 3] = amt * 0.055 * 255; }
-      else { img.data[o] = 255; img.data[o + 1] = 255; img.data[o + 2] = 255; img.data[o + 3] = amt * 0.42 * 255; }
+      if (diff < 0) { img.data[o] = 20; img.data[o + 1] = 40; img.data[o + 2] = 31; img.data[o + 3] = amt * 0.075 * 255; }
+      else { img.data[o] = 255; img.data[o + 1] = 255; img.data[o + 2] = 255; img.data[o + 3] = amt * 0.55 * 255; }
     }
     sg.putImageData(img, 0, 0);
     ctx.imageSmoothingEnabled = true;
@@ -207,12 +210,14 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
       const t = (b / (BINS - 1)) * 2 - 1; // -1 away … 1 facing
       const k = Math.abs(t) * strength;
       ctx.strokeStyle = t < 0
-        ? `rgba(28, 46, 36, ${((index ? 0.1 : 0.05) + k * (index ? 0.1 : 0.07)).toFixed(3)})`
-        : `rgba(255, 255, 255, ${((index ? 0.4 : 0.26) + k * 0.5).toFixed(3)})`;
-      ctx.lineWidth = (index ? 1.1 : 0.85) + (t > 0 ? 0.25 : 0);
+        ? `rgba(28, 46, 36, ${((index ? 0.15 : 0.08) + k * (index ? 0.13 : 0.09)).toFixed(3)})`
+        : `rgba(255, 255, 255, ${Math.min(1, (index ? 0.55 : 0.38) + k * 0.5).toFixed(3)})`;
+      ctx.lineWidth = (index ? 1.25 : 0.95) + (t > 0 ? 0.3 : 0);
       ctx.stroke(path);
+      if (lc && t > 0.2) { lc.lineWidth = index ? 3 : 2.2; lc.stroke(path); }
     });
   }
+  return lit && lc ? lit.toDataURL("image/png") : null;
 }
 
 export function WsGround() {
@@ -220,6 +225,7 @@ export function WsGround() {
   const group = matchRoute(pathname)?.def.group ?? "today";
   const ref = useRef<HTMLDivElement>(null);
   const land = useRef<HTMLCanvasElement>(null);
+  const glint = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState(false);
 
   // sky: follow the sun at the farm, re-checked every five minutes
@@ -248,7 +254,19 @@ export function WsGround() {
     let alive = true;
     const win = WINDOWS[group] ?? WINDOWS.today!;
     let dem: Height | null = null;
-    const draw = () => { if (dem) { drawContours(cv, dem, win, sunAt(new Date(), DEFAULT_POINT.lat, DEFAULT_POINT.lon)); setDrawn(true); } };
+    const lit = document.createElement("canvas");
+    const draw = () => {
+      if (!dem) return;
+      const sun = sunAt(new Date(), DEFAULT_POINT.lat, DEFAULT_POINT.lon);
+      const mask = drawContours(cv, dem, win, sun, lit);
+      const g = glint.current;
+      if (g && mask) {
+        g.style.setProperty("--lines", `url(${mask})`);
+        // the glint runs away from the sun: from the left in the morning, from the right in the afternoon
+        g.dataset.from = sun.az > 0 ? "right" : "left";
+      }
+      setDrawn(true);
+    };
     void loadDem().then((h) => { if (alive) { dem = h; draw(); } });
     const onResize = () => { window.clearTimeout(t); t = window.setTimeout(draw, 160); };
     window.addEventListener("resize", onResize);
@@ -274,10 +292,33 @@ export function WsGround() {
     return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
   }, []);
 
+  // depth: the relief shifts a few pixels against the pointer, as a layer under the page would (mouse, full motion)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    let raf = 0, x = 0, y = 0;
+    const onMove = (e: PointerEvent) => {
+      x = e.clientX / window.innerWidth - 0.5; y = e.clientY / window.innerHeight - 0.5;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (document.documentElement.dataset.motion !== "full") { el.style.removeProperty("--px"); el.style.removeProperty("--py"); return; }
+        el.style.setProperty("--px", x.toFixed(3)); el.style.setProperty("--py", y.toFixed(3));
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+  }, []);
+
   return (
     <div ref={ref} className="ws-ground" data-group={group} data-drawn={drawn || undefined} aria-hidden>
       <div className="wg-sky" />
-      <canvas ref={land} className="wg-land" />
+      <div className="wg-depth">
+        <div className="wg-drift">
+          <canvas ref={land} className="wg-land" />
+          <div ref={glint} className="wg-glint"><i /></div>
+        </div>
+      </div>
       <div className="wg-grain" />
     </div>
   );
