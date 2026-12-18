@@ -1,0 +1,62 @@
+# Licence register for external data sources (owner-accepted terms; records rights, never grants them).
+# Every quote was read from the cited page on the access date. NOT_FOUND = the pages read do not say;
+# it is never filled from memory. Owner acceptance does not replace AVIO authorization.
+schema_version: "1"
+sources:
+  - source_ids: [ogd_market_current]
+    dataset: Current Daily Price of Various Commodities from Various Markets (Mandi), resource 9ef84268-d588-465a-a308-a864a43d0070
+    licence: Government Open Data License - India (GODL)
+    owner_acceptance: {date: "2026-12-15", scope: "Owner-authorized Andhra Pradesh FarmMargin pilot market comparison, subject to dataset conditions"}
+    attribution: "AGMARKNET / Directorate of Marketing and Inspection via Open Government Data Platform India"
+    evidence: [https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070, https://data.gov.in/Godl]
+    accessed: "2026-12-15"
+  - source_ids: [ogd_market_prices]
+    dataset: AGMARKNET variety-wise daily prices via data.gov.in (resource 35985678-0d79-46b4-9ed6-6f13308a1d24)
+    licence: Government Open Data License - India (GODL)
+    owner_acceptance: {date: "2026-12-06", scope: "AVIO FarmMargin AI pilot, subject to dataset conditions and company authorization"}
+    attribution: "AGMARKNET / DMI via data.gov.in"
+    redistribution: UNKNOWN
+    accessed: "2026-12-06"
+  - source_ids: [nasa_power_daily]
+    dataset: NASA POWER Daily API (header api.version v2.10.5; "POWER Data v10" release notice on /docs/)
+    licence: NOT_FOUND  # no licence name on the pages read; the homepage calls the data "free"
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    attribution: >-
+      The data was obtained from National Aeronautics and Space Administration (NASA) Langley Research
+      Center's Prediction Of Worldwide Energy Resources (POWER) project funded through the NASA Earth
+      Science Division. Include the service name, version number and date accessed.
+    redistribution: "The Project requests notification if POWER data is transmitted to other researchers."
+    evidence: [https://power.larc.nasa.gov/docs/referencing/, https://power.larc.nasa.gov/docs/acknowledgements/]
+    resolution_stated: "Release 9 text: 1/2 deg latitude x 5/8 deg longitude (meteorology), 1 deg x 1 deg (radiation); Release 10 text gives no grid figures"
+    accessed: "2026-12-06"
+  - source_ids: [soilgrids]
+    dataset: SoilGrids250m version 2.0 (ISRIC)
+    licence: CC-BY 4.0  # ISRIC data policy: SoilGrids "may be freely distributed by ISRIC under a CC-BY 4.0 licence"
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    attribution: >-
+      Poggio, L., de Sousa, L. M., Batjes, N. H., Heuvelink, G. B. M., Kempen, B., Ribeiro, E., and
+      Rossiter, D.: SoilGrids 2.0: producing soil information for the globe with quantified spatial
+      uncertainty, SOIL, 7, 217-240, 2021. https://doi.org/10.5194/soil-7-217-2021
+    redistribution: "CC-BY 4.0: permitted with attribution"
+    evidence: [https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs.html, "ISRIC data policy (isric_data_policy_2023mar27doi_v2024-1.pdf)"]
+    resolution_stated: 250 m, six depth intervals
+    accessed: "2026-12-06"
+  - source_ids: [chirps]
+    dataset: CHIRPS v2 (CHC, UCSB); "Production of CHIRPS v2 will end after December 2026"; "CHIRPS v3 is now available"
+    licence: Public domain (CC0-style waiver)  # "CHIRPS data is in the public domain as registered with Creative Commons."
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    attribution: NOT_FOUND  # page links https://www.nature.com/articles/sdata201566; cite it once read
+    redistribution: "Public domain"
+    evidence: [https://www.chc.ucsb.edu/data/chirps]
+    resolution_stated: 0.05 deg
+    open_items: ["Choose v3 vs v2 before integrating (v2 ends Dec 2026)", "Final vs preliminary latency NOT_FOUND"]
+    accessed: "2026-12-06"
+  - source_ids: [noaa_gfs]
+    dataset: NOAA GFS 0.25 deg (NCEI/NODD; NOMADS v2.3.29)
+    licence: NOT_FOUND for GFS files  # NWS web pages: public domain unless noted otherwise
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    attribution: "Do not claim as own, imply NOAA/NWS endorsement, or present modified content as official (weather.gov disclaimer)"
+    redistribution: "NWS information may be used without charge for any lawful purpose (weather.gov disclaimer)"
+    evidence: [https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast, https://www.weather.gov/disclaimer]
+    usage_limits: "NOMADS limits NOT_FOUND; NWS guidance: request only needed data, retry at >= 1 minute intervals"
+    accessed: "2026-12-06"

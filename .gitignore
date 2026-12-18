@@ -44,3 +44,6 @@ data/raw/
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db
+
+# graphify knowledge graph (generated locally; rebuild with `graphify update .`)
+graphify-out/

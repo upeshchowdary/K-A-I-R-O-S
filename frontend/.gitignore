@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
+.env*
+public/vendor/
+public/_animatic/
+# depth-engine test scenes (pipeline/engine fixtures, not product assets)
+public/overview/scenes/test-*/
+public/regional/

@@ -1,0 +1,112 @@
+/* KAIROS "Daylight" design tokens (2026-12-17, owner request): pure white ground, neutral chrome, colour = meaning.
+   Ground and structure: White #ffffff, Ink #0b0c0b, Stone (tints of ink, never a new hue).
+   Brand: Paddy #0d7a42 (selection, focus, crop, "good", money kept) and Forest #08341f (the one deep panel a page may have).
+   Meaning only, never decoration: Water #1f6fb2 (rain, irrigation), Amber #c7820a (attention, warnings, planned),
+   Kumkum #d4381b (alerts, losses, money out). Photographs and satellite pictures bring the rest.
+   Names are kept from earlier systems so every route inherits the values. Contrast: scripts/contrast.mjs. */
+:root {
+  --white: #ffffff;
+  --ink-0: #0b0c0b;
+  --paddy: #0d7a42;
+  --paddy-deep: #09592f;
+  --paddy-wash: #eaf4ee;
+  --forest: #08341f;
+  --forest-2: #0c4429;
+  --mint: #8fe0ad;
+  --water-ink: #1f6fb2;
+  --water-wash: #eaf2fa;
+  --amber: #c7820a;
+  --amber-ink: #744500;
+  --amber-wash: #fdf3e1;
+  --kumkum: #d4381b;
+  --kumkum-wash: #fcece8;
+  --stone-50: #f6f6f5;
+  --stone-100: #efefed;
+  --stone-200: #e2e2df;
+
+  /* legacy names → the five colours */
+  --brand-950: var(--ink-0);
+  --brand-800: var(--ink-0);
+  --brand-700: var(--paddy);
+  --leaf-500: var(--paddy);
+  --leaf-200: #cfe6d8;
+  --leaf-50: var(--paddy-wash);
+  --obsidian: var(--ink-0);
+  --moss-900: var(--ink-0);
+
+  --gold: var(--paddy);
+  --gold-ink: var(--paddy-deep);
+  --brass-soft: var(--stone-200);
+  --water: var(--water-ink);
+  --water-surface: var(--water-wash);
+  --earth: var(--kumkum);
+
+  --paper: #ffffff;
+  --canvas: #ffffff;
+  --paper-recessed: var(--stone-50);
+  --warm-paper: var(--stone-50);
+  --bone: var(--stone-100);
+  --ink: var(--ink-0);
+  --ink-muted: #545753;
+  --ink-soft: #6c6f6b;
+  --border: rgba(11, 12, 11, 0.09);
+  --border-strong: rgba(11, 12, 11, 0.18);
+  --control-border: rgba(11, 12, 11, 0.22);
+  --on-dark: #ffffff;
+  --on-dark-muted: rgba(255, 255, 255, 0.72);
+  --line-dark: rgba(255, 255, 255, 0.16);
+
+  /* status (always icon + label): good = paddy, warning/bad = kumkum (outline vs filled), info/none = ink */
+  --success-ink: var(--paddy-deep); --success-surface: var(--paddy-wash);
+  --warning-ink: var(--amber-ink); --warning-surface: var(--amber-wash);
+  --danger-ink: #b02d15;  --danger-surface: var(--kumkum-wash); --danger: var(--kumkum);
+  --info-ink: #17578c;    --info-surface: var(--water-wash);
+  --nodata-ink: #545753;  --nodata-surface: var(--stone-50);
+
+  /* data viz: monochrome with one highlighted series */
+  --viz-actual: var(--ink-0);
+  --viz-forecast: var(--paddy);
+  --viz-band: rgba(13, 122, 66, 0.12);
+  --viz-planned: var(--amber);
+  --viz-committed: var(--water-ink);
+  --viz-cost: #bd5a2f;
+  --viz-grid: rgba(11, 12, 11, 0.07);
+
+  --focus: var(--paddy);
+  --selection: #cfe6d8;
+  --overlay: rgba(11, 12, 11, 0.32);
+  --shadow-card: none;
+  --shadow-card-hover: 0 1px 2px rgba(11, 12, 11, 0.04), 0 12px 32px -12px rgba(11, 12, 11, 0.14);
+  --shadow-pop: 0 0 0 1px rgba(11, 12, 11, 0.06), 0 2px 4px rgba(11, 12, 11, 0.04), 0 24px 64px -16px rgba(11, 12, 11, 0.22);
+  --shadow-tactile: none;
+  --shadow-tactile-active: none;
+
+  /* shape: every control is a pill; containers have a soft 14 px corner; media is square-cut */
+  --r-input: 14px;
+  --r-control: 999px;
+  --r-surface: 18px;
+  --r-outer: 22px;
+
+  /* motion: one family of curves */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --t-quick: 140ms;
+  --t-normal: 240ms;
+  --t-emphasis: 420ms;
+  --t-story: 900ms;
+
+  /* layout */
+  --header-h: 64px;
+  --header-total: 64px;
+  --content-max: 1440px;
+  --pad: clamp(20px, 4vw, 64px);
+
+  /* type: one family, Host Grotesk (OFL). Display and UI differ by size, weight and tracking only. */
+  --font-display: "Host Grotesk Variable", "Host Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: var(--font-display);
+  --font-mono: var(--font-display);
+}
+
+@media (max-width: 767px) { :root { --header-h: 58px; } }
