@@ -1647,8 +1647,8 @@ html:not([data-motion="full"]) .wg-depth { transform: none; }
   -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .wg-lines { position: absolute; top: 0; left: 0; width: var(--gw, 100vw); height: 100%; will-change: transform; transform: translateX(var(--bw, 0px)); }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-motion="full"] .wg-glint { animation: wg-win 10s cubic-bezier(0.45, 0, 0.25, 1) 1.6s infinite; }
-  html[data-motion="full"] .wg-glint .wg-lines { animation: wg-counter 10s cubic-bezier(0.45, 0, 0.25, 1) 1.6s infinite; }
+  html[data-motion="full"] .wg-glint { animation: wg-win 7s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite; }
+  html[data-motion="full"] .wg-glint .wg-lines { animation: wg-counter 7s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite; }
   html[data-motion="full"] .wg-glint[data-from="right"] { animation-name: wg-win-r; }
   html[data-motion="full"] .wg-glint[data-from="right"] .wg-lines { animation-name: wg-counter-r; }
   @supports (animation-timeline: scroll()) {
@@ -1808,3 +1808,6 @@ html:not([data-motion="full"]) .wg-depth { transform: none; }
 /* the page change fades (above); the entrance only rises a little, and the map never moves */
 @keyframes page-rise { from { transform: translateY(10px); } }
 .page-enter > .map-workspace-root { animation: none !important; }
+/* owner, 2026-12-18: the golden light runs at every hour (it used to rest at night), every 7 s */
+.ws-ground[data-phase="night"] .wg-glint { display: block; }
+.wg-lines { max-width: none; max-height: none; }
