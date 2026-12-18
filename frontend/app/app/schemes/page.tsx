@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { ArrowRight, Check, HelpCircle, X } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n } from "@/lib/i18n";
 import { useCatalog } from "@/lib/data";
@@ -14,14 +15,25 @@ function Row({ id }: { id: string }) {
   const { FACT_LABELS } = useCatalog();
   const { d, locale } = useI18n();
   const r = useSchemeResult(id);
+  const pass = r.clauses.filter((x) => x.v === true).length;
   return (
-    <li className="task-row">
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ margin: 0 }}><Link className="dir-name" href={`/app/schemes/${id}`}>{lt(r.s.title, locale)}</Link></p>
-        <p className="meta" style={{ margin: "2px 0" }}>{lt(r.s.kind, locale)} · {d.schemes.version} {r.s.version} · {d.schemes.expires} {formatDate(r.s.expires, locale)}</p>
-        {r.missing.length > 0 && <p className="meta" style={{ margin: 0 }}>{d.schemes.missing}: {r.missing.map((k) => lt(FACT_LABELS[k], locale)).join(", ")}</p>}
-      </div>
-      <div className="task-acts"><TriStatus v={r.overall} /><Link className="btn btn-secondary btn-sm" href={`/app/schemes/${id}`}>{d.schemes.open}</Link></div>
+    <li>
+      <Link className="sc-card" href={`/app/schemes/${id}`}>
+        <span className="sc-top">
+          <span className="sc-name">{lt(r.s.title, locale)}</span>
+          <TriStatus v={r.overall} />
+        </span>
+        <span className="meta">{lt(r.s.kind, locale)} · {d.schemes.version} {r.s.version} · {d.schemes.expires} <span className="num">{formatDate(r.s.expires, locale)}</span></span>
+        <span className="sc-track" aria-hidden>{r.clauses.map(({ c, v }) => <i key={c.id} data-v={String(v)} />)}</span>
+        <span className="sc-count num">{pass} / {r.clauses.length}</span>
+        <ul className="sc-rules">
+          {r.clauses.map(({ c, v }) => (
+            <li key={c.id} data-v={String(v)}>{v === true ? <Check aria-hidden /> : v === false ? <X aria-hidden /> : <HelpCircle aria-hidden />}<span>{lt(c.text, locale)}</span><span className="sr-only"> — {d.schemes.results[String(v) as "true"]}</span></li>
+          ))}
+        </ul>
+        {r.missing.length > 0 && <span className="sc-miss">{d.schemes.missing}: {r.missing.map((k) => lt(FACT_LABELS[k], locale)).join(", ")}</span>}
+        <span className="sc-open">{d.schemes.open}<ArrowRight aria-hidden /></span>
+      </Link>
     </li>
   );
 }
@@ -49,12 +61,11 @@ export default function SchemesPage() {
       <div className="wrap stack">
         <Notice tone="info" title={d.schemes.synthetic}>{d.schemes.disclaimer}</Notice>
         <div className="grid-main">
-          <section className="surface" style={{ padding: "6px 18px" }}>
-            <div className="toolbar" style={{ marginTop: 12 }}>
-              <label className="fld" style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><span className="label">{d.schemes.filterType}</span>
-                <select className="select" style={{ width: "auto" }} value={kind} onChange={(e) => setKind(e.target.value)}><option value="all">{d.schemes.all}</option>{kinds.map((k) => <option key={k}>{k}</option>)}</select></label>
+          <section className="sc-main">
+            <div className="sc-kinds" role="group" aria-label={d.schemes.filterType}>
+              {["all", ...kinds].map((k) => <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k === "all" ? d.schemes.all : k}</button>)}
             </div>
-            <ul className="row-list">{rows.map((s) => <Row key={s.id} id={s.id} />)}</ul>
+            <ul className="sc-list">{rows.map((s) => <Row key={s.id} id={s.id} />)}</ul>
           </section>
           <section className="surface surface-pad">
             <SectionHead title={d.schemes.known} action={<Link className="link" href={`/app/schemes/${SCHEMES[0]!.id}#facts`}>{d.schemes.editFacts}</Link>} />
