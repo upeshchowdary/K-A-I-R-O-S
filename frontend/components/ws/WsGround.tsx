@@ -6,6 +6,10 @@
  * - Land: contour lines of the real Krishna delta terrain (Copernicus DEM GLO-30, public/story/v2/delta-height.png),
  *   each section showing its own window of the delta, index lines heavier, the way a survey sheet is drawn.
  *   Fades out before the content; drifts with scroll only in full motion.
+ * - Light: the same terrain is lit by the sun where it stands at the farm right now. A soft hill-shade, and the
+ *   contours drawn as Tanaka's illuminated contours (1950): lines on slopes that face the sun are light, lines on
+ *   slopes turned away are dark, so the plain reads as relief. The light swings from east to west through the day
+ *   and drops to a faint moonless relief at night. Nothing in it is invented: DEM heights and solar position only.
  * - Grain: a fine print texture so the white never reads as flat screen.
  * Purely decorative and aria-hidden; nothing here carries data the page does not already show.
  */
@@ -97,8 +101,8 @@ const WINDOWS: Record<string, [number, number, number]> = {
   money: [0.18, 0.4, 0.5], inputs: [0.45, 0.42, 0.5], ask: [0.25, 0.05, 0.5], more: [0.0, 0.35, 0.6], public: [0.2, 0.2, 0.5],
 };
 
-/** Marching squares over the height field; every fifth level is an index contour. */
-function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, number]) {
+/** Marching squares over the height field; every fifth level is an index contour. Lit by the sun (see above). */
+function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, number], sun: { alt: number; az: number }) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
@@ -120,6 +124,50 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
   const v = new Float32Array(cols * rows);
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) v[j * cols + i] = f(i * cell, j * cell);
   const at = (i: number, j: number) => v[j * cols + i] ?? 0;
+
+  // ── light: the sun's side on screen matches the sky's light (west to the right); the light falls from above
+  const r = Math.PI / 180;
+  const night = sun.alt < -4;
+  const alt = Math.max(14, Math.min(55, sun.alt)) * r; // a low sun rakes, a high one flattens; clamp to keep relief legible
+  const lx = Math.sin(sun.az * r) * 0.9, ly = -0.62, ln = Math.hypot(lx, ly) || 1;
+  const L = [(lx / ln) * Math.cos(alt), (ly / ln) * Math.cos(alt), Math.sin(alt)] as const;
+  const strength = night ? 0.35 : sun.alt < 8 ? 1.15 : 1;
+  const gx = new Float32Array(cols * rows), gy = new Float32Array(cols * rows), mags: number[] = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = (at(Math.min(cols - 1, i + 1), j) - at(Math.max(0, i - 1), j)) / 2;
+    const y = (at(i, Math.min(rows - 1, j + 1)) - at(i, Math.max(0, j - 1))) / 2;
+    gx[j * cols + i] = x; gy[j * cols + i] = y; mags.push(Math.hypot(x, y));
+  }
+  mags.sort((a, b) => a - b);
+  const p90 = mags[Math.floor(mags.length * 0.9)] || 1e-6, p50 = mags[Math.floor(mags.length * 0.5)] || 1e-6;
+  const exag = Math.tan(32 * r) / p90; // the steepest tenth of this window tilts about 32 degrees
+  // hill-shade on a cell-sized image, scaled up smoothly
+  const shade = document.createElement("canvas");
+  shade.width = cols; shade.height = rows;
+  const sg = shade.getContext("2d");
+  if (sg) {
+    const img = sg.createImageData(cols, rows);
+    for (let n = 0; n < cols * rows; n++) {
+      const nx = -gx[n]! * exag, ny = -gy[n]! * exag, nl = Math.hypot(nx, ny, 1);
+      const diff = ((nx * L[0] + ny * L[1] + L[2]) / nl - L[2]) * strength;
+      const o = n * 4;
+      // soft-clipped so a steep valley wall cannot turn into a smudge; shadow stays a whisper, light a little brighter
+      const amt = Math.tanh(Math.abs(diff) * 2.2);
+      if (diff < 0) { img.data[o] = 20; img.data[o + 1] = 40; img.data[o + 2] = 31; img.data[o + 3] = amt * 0.055 * 255; }
+      else { img.data[o] = 255; img.data[o + 1] = 255; img.data[o + 2] = 255; img.data[o + 3] = amt * 0.42 * 255; }
+    }
+    sg.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(shade, 0, 0, cols * cell, rows * cell);
+  }
+  /** how squarely a slope faces the light, -1 to 1, damped on near-flat ground where the direction is noise */
+  const facing = (i: number, j: number) => {
+    const n = j * cols + i, x = gx[n]!, y = gy[n]!, m = Math.hypot(x, y);
+    if (m < 1e-9) return 0;
+    return ((-x / m) * (lx / ln) + (-y / m) * (ly / ln)) * Math.min(1, m / p50);
+  };
+  const BINS = 7;
   // levels at even quantiles of this window, so a flat stretch and a hilly one both get an even sheet of lines
   const sorted = Float32Array.from(v).sort();
   const q = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0;
@@ -129,7 +177,7 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
   for (let l = 1; l < levels; l++) {
     const th = q(0.02 + (l / levels) * 0.96);
     const index = l % 5 === 0;
-    ctx.beginPath();
+    const paths = Array.from({ length: BINS }, () => new Path2D());
     for (let j = 0; j < rows - 1; j++) {
       for (let i = 0; i < cols - 1; i++) {
         const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
@@ -140,7 +188,8 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
         const right: [number, number] = [x + cell, y + cell * ((th - b) / (c - b))];
         const bottom: [number, number] = [x + cell * ((th - d) / (c - d)), y + cell];
         const left: [number, number] = [x, y + cell * ((th - a) / (d - a))];
-        const seg = (p: [number, number], q: [number, number]) => { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); };
+        const path = paths[Math.round(((facing(i, j) + 1) / 2) * (BINS - 1))]!;
+        const seg = (p: [number, number], q: [number, number]) => { path.moveTo(p[0], p[1]); path.lineTo(q[0], q[1]); };
         switch (k) {
           case 1: case 14: seg(left, bottom); break;
           case 2: case 13: seg(bottom, right); break;
@@ -153,9 +202,16 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
         }
       }
     }
-    ctx.strokeStyle = index ? "rgba(28, 46, 36, 0.11)" : "rgba(28, 46, 36, 0.05)";
-    ctx.lineWidth = index ? 1 : 0.8;
-    ctx.stroke();
+    // Tanaka: away from the sun in ink, toward it in white; index lines a step heavier
+    paths.forEach((path, b) => {
+      const t = (b / (BINS - 1)) * 2 - 1; // -1 away … 1 facing
+      const k = Math.abs(t) * strength;
+      ctx.strokeStyle = t < 0
+        ? `rgba(28, 46, 36, ${((index ? 0.1 : 0.05) + k * (index ? 0.1 : 0.07)).toFixed(3)})`
+        : `rgba(255, 255, 255, ${((index ? 0.4 : 0.26) + k * 0.5).toFixed(3)})`;
+      ctx.lineWidth = (index ? 1.1 : 0.85) + (t > 0 ? 0.25 : 0);
+      ctx.stroke(path);
+    });
   }
 }
 
@@ -192,11 +248,13 @@ export function WsGround() {
     let alive = true;
     const win = WINDOWS[group] ?? WINDOWS.today!;
     let dem: Height | null = null;
-    const draw = () => { if (dem) { drawContours(cv, dem, win); setDrawn(true); } };
+    const draw = () => { if (dem) { drawContours(cv, dem, win, sunAt(new Date(), DEFAULT_POINT.lat, DEFAULT_POINT.lon)); setDrawn(true); } };
     void loadDem().then((h) => { if (alive) { dem = h; draw(); } });
     const onResize = () => { window.clearTimeout(t); t = window.setTimeout(draw, 160); };
     window.addEventListener("resize", onResize);
-    return () => { alive = false; window.removeEventListener("resize", onResize); window.clearTimeout(t); };
+    // the light moves with the sun: relight every five minutes, as the sky does
+    const relight = window.setInterval(() => { if (!document.hidden) draw(); }, 300000);
+    return () => { alive = false; window.removeEventListener("resize", onResize); window.clearTimeout(t); window.clearInterval(relight); };
   }, [group]);
 
   // scroll: the land drifts at a third of the scroll speed (full motion only)

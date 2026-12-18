@@ -8,6 +8,17 @@ import { marketReport } from "@/lib/market-report";
 
 export type LiveState<T> = { status: "loading" | "ready" | "error"; data: T | null; reload: () => void };
 
+/** Two readers of the same path within a few seconds share one request (Today's brief and its sky card). */
+const shared = new Map<string, { at: number; text: Promise<string> }>();
+function fetchShared(path: string): Promise<string> {
+  const hit = shared.get(path);
+  if (hit && Date.now() - hit.at < 5_000) return hit.text;
+  const text = getLocal(path).then((r) => r.text());
+  text.catch(() => shared.delete(path));
+  shared.set(path, { at: Date.now(), text });
+  return text;
+}
+
 function useJson<T>(path: string, schema: z.ZodType<T>, everyMs: number): LiveState<T> {
   const [state, setState] = useState<{ path: string; status: LiveState<T>["status"]; data: T | null; text?: string }>({ path, status: "loading", data: null });
   const [revision, setRevision] = useState(0);
@@ -16,7 +27,7 @@ function useJson<T>(path: string, schema: z.ZodType<T>, everyMs: number): LiveSt
     const controller = new AbortController();
     const load = async () => {
       try {
-        const text = await (await getLocal(path, controller.signal)).text();
+        const text = await fetchShared(path);
         const data = schema.parse(JSON.parse(text));
         // an unchanged file keeps the same object, so the map is not rebuilt on every poll
         if (!controller.signal.aborted) setState((s) => (s.path === path && s.text === text ? { ...s, status: "ready" } : { path, status: "ready", data, text }));

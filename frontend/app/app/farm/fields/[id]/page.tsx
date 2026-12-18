@@ -16,9 +16,8 @@ import { Evidence, Notice, Status, SectionHead, EmptyState } from "@/components/
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { ObservationDialog, FieldDraftDialog, mappedAcres } from "@/components/features/farm";
 import { usePageControl } from "@/lib/assistant/store";
+import { StageTrack } from "@/components/features/TodayParts";
 
-/** The paddy season in order; the field's stage is marked on this path. */
-const STAGE_PATH: CropStage[] = ["nursery", "transplanting", "tillering", "panicle", "flowering", "grain-fill", "mature", "harvested"];
 
 export default function FieldDetail() {
   const { id } = useParams<{ id: string }>();
@@ -91,7 +90,6 @@ function FieldView({ field: f }: { field: Field }) {
   const water = obs.find((o) => o.type === lt(OBSERVATIONS[0]!.type, "en"));
   const task = TASKS.find((t) => t.fieldId === f.id && t.status === "todo");
 
-  const at = STAGE_PATH.indexOf(f.stage);
   const ndviSeries = idx.filter((i) => i.index === "NDVI");
   const ndviLast = ndviSeries.filter((i) => i.value !== null).at(-1);
   const overview = (
@@ -137,13 +135,7 @@ function FieldView({ field: f }: { field: Field }) {
             {d.farm.stages[f.stage]}
             {dat !== null && f.stage === "tillering" ? <span className="fd-day num">{fmt(d.farm.dayN, { n: dat })}</span> : null}
           </span>
-          <ol className="fd-track" aria-label={d.farm.stagePath}>
-            {STAGE_PATH.map((s, i) => (
-              <li key={s} data-state={at < 0 ? "next" : i < at ? "done" : i === at ? "now" : "next"} aria-current={i === at ? "step" : undefined}>
-                <span className="sr-only">{d.farm.stages[s]}</span>
-              </li>
-            ))}
-          </ol>
+          <StageTrack stage={f.stage} />
           <span className="fd-ends"><span>{d.farm.stages.nursery}</span><span>{d.farm.stages.harvested}</span></span>
         </div>
         {ndviLast && ndviLast.value !== null ? (

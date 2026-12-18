@@ -54,3 +54,21 @@ export function skyFor(elevation: number, rain: number): Sky {
   bottom = mix(bottom, rb, r);
   return { top: css(top), bottom: css(bottom), night, elevation, rain: Math.max(0, Math.min(1, rain)) };
 }
+
+/**
+ * Sunrise and sunset (sun's centre crossing -0.833°, the usual refraction allowance) on the calendar day of `at`
+ * in India Standard Time, found by stepping the same solar model every two minutes. Null at the poles' extremes.
+ */
+export function sunTimes(at: Date, lat: number, lon: number): { rise: Date; set: Date } | null {
+  const IST = 5.5 * 36e5;
+  const midnight = Math.floor((at.getTime() + IST) / 864e5) * 864e5 - IST;
+  let rise: Date | null = null, set: Date | null = null;
+  let prev = solarElevation(new Date(midnight), lat, lon);
+  for (let t = midnight + 12e4; t <= midnight + 864e5; t += 12e4) {
+    const e = solarElevation(new Date(t), lat, lon);
+    if (!rise && prev < -0.833 && e >= -0.833) rise = new Date(t);
+    if (rise && prev >= -0.833 && e < -0.833) { set = new Date(t); break; }
+    prev = e;
+  }
+  return rise && set ? { rise, set } : null;
+}

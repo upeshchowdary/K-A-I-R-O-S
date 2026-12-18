@@ -139,3 +139,18 @@ Owner feedback: "the looks and design of the pages are as it is". Round 5 had ch
 | Money | 8.5 | 8.5 |
 
 Next round: Money sub-pages (cash flow, profit breakdown, outcomes), Harvest and Supply, Check purchase, Quotes, Groups and Documents with the same card language; an axe pass.
+
+## Round 7: Today deep pass (2026-12-18)
+Owner asked for the Today page to match the top 10 sites in design, effects and background, using the taste and impeccable skills. Benchmarks for a "today" surface: Apple Weather (sun path, sky as data), Mercury and Stripe (scrubbable figures), Linear (one status line under the title), Things (the day ahead), Arc (a briefing tone).
+
+| Gap before | Change |
+|---|---|
+| Greeting and hero title at the same display size, two competing primaries | Greeting smaller; a three-chip brief carries the day's summary |
+| Trend lines ended short of their end dot (bug) | Fixed; charts wipe in on view and can be scrubbed |
+| Dead space in Money and Field cards | Receipts meter, money in/out, NDVI scale and NDVI trend |
+| Forecast range and bid as text only | One range bar with last price and bid marked |
+| Sky card had empty space below the hours | Sun path with sunrise/sunset; the focal arrival moment |
+| Coming up: empty left column, past-looking dates | Rail of cards with relative days; data note to the foot |
+| Ground contours flat | Sun-lit relief: hill-shade plus Tanaka contours |
+
+Score: Today 9 → 9.5; ground 9 → 9.5. Tests: unit 297/297, typecheck and lint clean, `live.spec` 5/6. The failing mobile check is "/app/farm/weather scrolls sideways": the overflow is the header's inline nav (`.kn-inline`, right edge 890 px at 390 px wide), which this round did not touch; /app/today passes. Next: fix that header overflow; run the same deep pass on Money.

@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useI18n, fmt } from "@/lib/i18n";
 import { useLiveWeather } from "@/lib/data/live";
 import { advisories, DEFAULT_POINT, type LiveWeather } from "@/lib/weather";
-import { formatDateTime, formatDay, formatNumber } from "@/lib/format";
-import { skyFor, solarElevation } from "@/lib/sky";
+import { formatDateTime, formatDay, formatNumber, formatTime } from "@/lib/format";
+import { skyFor, solarElevation, sunTimes } from "@/lib/sky";
 import { useMotion } from "@/components/layout/Prefs";
 
 /**
@@ -55,6 +56,7 @@ export function LiveSky({ point = DEFAULT_POINT, here = false }: { point?: { lat
         <div><dt>{t.rain}</dt><dd className="num">{value(today?.rainMm ?? null, d.units.mm, 1)}</dd></div>
       </dl>
       {!here && hours.length > 3 && <Hours hours={hours} label={t.next12} nowLabel={t.nowLabel} rainLabel={t.rainChance} />}
+      {!here && <SunPath full={full} at={new Date(nowMs)} lat={data.point.lat} lon={data.point.lon} rise={t.sunrise} set={t.sunset} label={t.sunPath} />}
       <p className="sky-meta">
         {status === "error" ? `${t.stale} ` : ""}
         {measured ? fmt(t.station, { km: measured.distanceKm }) : fmt(t.place, { lat: formatNumber(data.point.lat, "en", 3), lon: formatNumber(data.point.lon, "en", 3) })}
@@ -93,6 +95,46 @@ function Hours({ hours, label, nowLabel, rainLabel }: { hours: LiveWeather["hour
           <text key={`h${i}`} x={x(i)} y={H + 10} textAnchor="middle" className="sky-hl">{i === 0 ? nowLabel : hourOf(h.time)}</text>
         ))}
       </svg>
+    </figure>
+  );
+}
+
+/**
+ * The sun's path today over the reading's point: sunrise to sunset as one arc, travelled so far in solid white, the
+ * sun where it stands at the reading's time. Computed from the same solar model as the sky's colour (lib/sky.ts).
+ */
+function SunPath({ at, lat, lon, rise, set, label, full }: { at: Date; lat: number; lon: number; rise: string; set: string; label: string; full: boolean }) {
+  const s = sunTimes(at, lat, lon);
+  const target = s ? (at.getTime() - s.rise.getTime()) / (s.set.getTime() - s.rise.getTime()) : 0;
+  // on arrival the sun travels its path from sunrise to where it stands now, once (full motion only)
+  const [k, setK] = useState<number | null>(null);
+  useEffect(() => {
+    if (!full || target <= 0) { setK(null); return; }
+    const goal = Math.min(1, target), t0 = performance.now(), dur = 1500;
+    let raf = requestAnimationFrame(function step(now) {
+      const p = Math.min(1, (now - t0 - 250) / dur);
+      setK(p <= 0 ? 0 : goal * (1 - Math.pow(2, -10 * p)));
+      if (p < 1) raf = requestAnimationFrame(step); else setK(null);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [full, target]);
+  if (!s) return null;
+  const W = 300, base = 40, lift = 30, x0 = 8, x1 = W - 8;
+  const f = k ?? target;
+  const day = target >= 0 && target <= 1;
+  const pt = (k: number) => [x0 + k * (x1 - x0), base - Math.sin(Math.PI * k) * lift] as const;
+  const arc = (to: number) => Array.from({ length: 41 }, (_, i) => pt((i / 40) * to)).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const [sx, sy] = pt(Math.max(0, Math.min(1, f)));
+  const r = formatTime(s.rise, "en"), st = formatTime(s.set, "en");
+  return (
+    <figure className="sky-sun">
+      <svg viewBox={`0 0 ${W} 48`} role="img" aria-label={label.replace("{rise}", r).replace("{set}", st)}>
+        <line x1={0} x2={W} y1={base} y2={base} className="sky-base" />
+        <polyline points={arc(1)} className="sky-sun-path" />
+        {day && <polyline points={arc(f)} className="sky-sun-done" />}
+        {day && <circle cx={sx} cy={sy} r={5} className="sky-sun-dot" />}
+      </svg>
+      <figcaption><span>{rise} <b className="num">{r}</b></span><span>{set} <b className="num">{st}</b></span></figcaption>
     </figure>
   );
 }

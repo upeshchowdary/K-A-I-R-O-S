@@ -105,6 +105,9 @@ export const formatDay = (iso: string | Date, locale: Locale = "en") =>
 /** "6 Dec, 09:00" */
 export const formatDateTime = (iso: string | Date, locale: Locale = "en") =>
   df(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+/** "06:35" */
+export const formatTime = (iso: string | Date, locale: Locale = "en") =>
+  df(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 export const formatShort = (iso: string | Date, locale: Locale = "en") =>
   df(locale, { day: "numeric", month: "short" }).format(new Date(iso));
 

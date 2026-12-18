@@ -90,3 +90,14 @@ Pure white background. Few colours, never a rainbow; colour is allowed where it 
 | Workspace page change | | | about 1,000 → 80–160 ms |
 
 axe found no serious or critical issues after the grey text tones were darkened. Remaining work on the film is render cost (DOF and rain on integrated GPUs).
+
+## Today, deep pass (2026-12-18)
+Benchmarked against Apple Weather, Mercury, Stripe, Linear, Things and Arc (see DAYLIGHT_EVAL.md, round 7). Checked with the installed taste and impeccable skills (craft floor, animate).
+- **Masthead.** Greeting and date on one baseline (no label above the heading), then a one-line brief of three chips: open tasks (amber when one is high priority), the next 12 hours from the live reading (water when rain is likely), and the market's direction over the last 14 reports (paddy up, kumkum down). Each chip opens its page.
+- **Hero.** A crop-stage track (nursery → harvest, "Tillering, day 34") on the photograph. The photograph drifts slower than the scroll (CSS scroll-driven, compositor only, full motion only).
+- **Sky card.** The sun's path today: sunrise to sunset as an arc, travelled part solid, the sun at the reading's time (`sunTimes` in `lib/sky.ts`). **Focal moment:** on arrival the sun travels its path from sunrise to now, once (1.5 s, full motion only).
+- **Cards.** Trends can be scrubbed (pointer, touch drag, arrow keys, Home/End, Escape): the headline rolls to the value at that date and the caption names the date; a negative margin turns kumkum. Money adds a receipts meter (one segment per entry) and money in/out; Market adds the 7-day forecast range as one bar with the last price and the bid marked; Field adds NDVI on its 0–1 scale (the gradient is the scale's legend) and the field's NDVI over its passes.
+- **Coming up.** A rail of the next days (Things-like), relative to the sample date ("In 2 days"); the sample-data note moved to the page foot.
+- **Arrival.** Cards below the fold rise 28 px as they enter (never faded), and their charts and bars wipe in. Hover: the hovered element stays put and its surface moves.
+- **Ground (all workspace pages).** The DEM relief is now lit by the sun where it stands at the farm: a soft hill-shade plus Tanaka illuminated contours (light on slopes facing the sun, ink on those turned away). The light swings east to west through the day and fades to a faint relief at night; redrawn every 5 minutes.
+- **Fix.** Trend lines stopped short of their end dot (`pathLength` dashes with `non-scaling-stroke`); the line now draws whole and the chart wipes in with a clip.

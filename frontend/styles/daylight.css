@@ -1442,3 +1442,152 @@ html[data-motion="full"] .page-enter .fl-grid > li:nth-child(n+4) { animation-de
 :root:not([data-motion="full"])::view-transition-old(*),
 :root:not([data-motion="full"])::view-transition-new(*) { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* ======================================================================== Today, deep pass (2026-12-18)
+   Benchmarks: Apple Weather (sun path, the sky as data), Mercury and Stripe (a figure you can scrub), Things (the day
+   ahead as a rail), Linear (one quiet line of status under the title). Nothing here is decoration without a source. */
+.td-mast { display: block; padding-bottom: clamp(20px, 2.2vw, 32px); }
+.td-mast .td-date { margin: 0 0 10px; font: 520 14.5px/1.3 var(--font-ui); }
+.td-greet { font-size: clamp(32px, 3.6vw, 54px); line-height: 1.02; }
+.td-brief { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; }
+.td-chip { display: inline-flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 15px 0 6px; border-radius: 999px; background: #fff; box-shadow: var(--lift-1);
+  color: var(--ink); font: 520 14.5px/1.2 var(--font-ui); letter-spacing: -0.005em; text-decoration: none; transition: box-shadow 220ms var(--ease-out), transform 220ms var(--ease-out); }
+.td-chip > svg { box-sizing: content-box; width: 15px; height: 15px; padding: 5px; border-radius: 50%; flex: none; color: var(--ink-muted); background: var(--stone-100); }
+.td-chip[data-tone="paddy"] > svg { color: var(--paddy-deep); background: var(--paddy-wash); }
+.td-chip[data-tone="water"] > svg { color: var(--info-ink); background: var(--water-wash); }
+.td-chip[data-tone="amber"] > svg { color: var(--amber-ink); background: var(--amber-wash); }
+.td-chip[data-tone="kumkum"] > svg { color: var(--danger-ink); background: var(--kumkum-wash); }
+.td-chip:hover { box-shadow: var(--lift-2); transform: translateY(-1px); }
+.td-chip:active { transform: scale(0.97); }
+.td-chip-wait { width: 210px; background: var(--stone-100); box-shadow: none; }
+
+/* hero: the crop's place in its season, on the photograph */
+.td-stage { width: min(440px, 100%); margin: 0 0 16px; }
+.td-stage-t { display: block; margin-bottom: 8px; font: 560 13.5px/1.2 var(--font-ui); color: #fff; }
+.td-track li { background: rgba(255, 255, 255, 0.26); }
+.td-track li[data-state="done"] { background: #fff; }
+.td-track li[data-state="now"] { background: linear-gradient(to right, #fff 50%, rgba(255, 255, 255, 0.26) 50%); }
+.td-track li[data-state="now"]::after { background: var(--paddy); box-shadow: 0 0 0 3px #fff, 0 1px 4px rgb(0 0 0 / 0.35); }
+/* the photograph sits a little deeper than the page: it drifts slower than the scroll (compositor only) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-motion="full"] .td-next > .wphoto { animation: td-drift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  }
+}
+@keyframes td-drift { from { transform: translateY(-3%) scale(1.07); } to { transform: translateY(5%) scale(1.07); } }
+
+/* trends that can be read point by point */
+.tspark[data-scrub] { cursor: crosshair; touch-action: pan-y; border-radius: 10px; }
+.tspark[data-scrub]:focus-visible { outline: 2px solid var(--paddy); outline-offset: 6px; }
+.tspark-line { stroke-dasharray: none !important; animation: none !important; }
+.tspark-cursor { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.tspark-dot { transition: cx 140ms var(--ease-out), cy 140ms var(--ease-out); }
+.tspark[data-active] .tspark-dot { fill: var(--paddy-deep); }
+.td-read { min-height: 1.45em; transition: color 160ms linear; }
+.td-read[data-reading] { color: var(--paddy-deep); }
+.td-row .plot > .tspark { margin: 10px 0 12px; }
+.td-row .plot-lead { margin-bottom: 0; }
+
+/* receipts: one segment per entry */
+.vmeter { display: grid; grid-template-columns: repeat(var(--vm-n), minmax(0, 1fr)); gap: 3px; margin: 6px 0 8px; }
+.vmeter i { height: 8px; border-radius: 3px; background: var(--stone-200); }
+.vmeter i[data-on] { background: var(--paddy); }
+.vmeter[data-bar] { display: block; position: relative; height: 8px; border-radius: 4px; background: var(--stone-200); overflow: hidden; }
+.vmeter[data-bar]::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--vm-k) * 100%); background: var(--paddy); }
+
+/* forecast range with the last price and the bid on it */
+.rbar { margin: 16px 0 6px; }
+.rbar figcaption { margin-bottom: 10px; font: 520 13.5px/1.3 var(--font-ui); color: var(--ink-muted); }
+.rbar-track { position: relative; height: 10px; border-radius: 999px; background: var(--stone-100); }
+.rbar-range { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--viz-band); box-shadow: inset 0 0 0 1px rgba(13, 122, 66, 0.28); }
+.rbar-last { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px var(--ink); }
+.rbar-bid { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--paddy-deep); }
+.rbar-ends { position: relative; height: 18px; margin-top: 7px; font: 520 12.5px/18px var(--font-ui); color: var(--ink-muted); }
+.rbar-ends span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-25%); }
+.rbar-ends span + span { transform: translateX(-75%); }
+.rbar-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font: 480 12.5px var(--font-ui); color: var(--ink-muted); }
+.rbar-key span { display: inline-flex; align-items: center; gap: 6px; }
+.rbar-k-last { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--ink); }
+.rbar-k-bid { width: 3px; height: 12px; border-radius: 2px; background: var(--paddy-deep); }
+.td-row .mini-dl { margin-top: 8px; }
+
+/* NDVI on its own scale; the gradient is the scale's legend (bare soil to dense canopy) */
+.ndvi { margin: 12px 0 4px; }
+.ndvi-bar { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #c9b48a, #ddd3a6 28%, #a9d293 58%, var(--paddy) 100%); }
+.ndvi-mark { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px var(--ink), 0 1px 3px rgb(0 0 0 / 0.2); }
+.ndvi-ends { display: flex; justify-content: space-between; margin-top: 8px; font: 480 12.5px var(--font-ui); color: var(--ink-muted); }
+
+/* the live sky: the sun's path today */
+.sky-sun { margin: 8px 0 0; }
+.sky-sun svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sky-sun-path { fill: none; stroke: rgba(255, 255, 255, 0.42); stroke-width: 1.4; stroke-dasharray: 1 5; stroke-linecap: round; }
+.sky-sun-done { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sky-sun-dot { fill: #fff; }
+.sky-sun figcaption { display: flex; justify-content: space-between; margin-top: 4px; font: 480 12.5px var(--font-ui); }
+.sky-sun figcaption b { margin-left: 4px; font-weight: 600; }
+
+/* coming up: the next days as a rail */
+.td-up { display: block; padding-bottom: 28px; }
+.td-up-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 22px; }
+.td-up-h .td-h2 { margin: 0; }
+.td-all { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; box-shadow: var(--lift-1); color: var(--ink); font: 540 15px var(--font-ui); text-decoration: none; transition: box-shadow 220ms var(--ease-out); }
+.td-all svg { width: 16px; height: 16px; transition: transform 360ms var(--ease-out); }
+.td-all:hover { box-shadow: var(--lift-2); } .td-all:hover svg { transform: translate(2px, -2px); }
+.td-rail { position: relative; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 0; padding: 0; }
+.td-rail::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 1px; background: var(--border-strong); }
+.td-rail > li { position: relative; padding-top: 30px; }
+.td-rail > li::before { content: ""; position: absolute; top: 1px; left: 24px; width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--ink-muted); }
+.td-rail > li:first-child::before { background: var(--ink); box-shadow: 0 0 0 3px #fff; }
+.td-stop { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 20px 22px; border-radius: var(--r-outer); background: #fff; box-shadow: var(--lift-1); color: var(--ink); text-decoration: none;
+  transition: box-shadow 240ms var(--ease-out), transform 240ms var(--ease-out); }
+.td-stop:hover { box-shadow: var(--lift-2); transform: translateY(-2px); }
+.td-stop:active { transform: scale(0.98); }
+.td-when { display: flex; align-items: baseline; gap: 8px; font: 500 13.5px var(--font-ui); color: var(--ink-muted); }
+.td-when b { font: 620 15px var(--font-ui); color: var(--ink); }
+.td-stop .status { align-self: flex-start; margin-top: auto; }
+.td-foot { padding-top: 8px; padding-bottom: 64px; max-width: 72ch; margin-left: max(0px, calc((100% - var(--content-max)) / 2)); }
+@media (max-width: 767px) {
+  .td-acts .btn { flex: 1 1 0; min-width: 0; }
+  .td-rail { grid-template-columns: 1fr; gap: 12px; }
+  .td-rail::before { left: 5px; right: auto; top: 8px; bottom: 8px; width: 1px; height: auto; }
+  .td-rail > li { padding: 0 0 0 26px; }
+  .td-rail > li::before { top: 24px; left: 0; }
+  .td-stop { padding: 16px 18px; }
+  .td-chip { font-size: 14px; }
+}
+
+/* arrival: the brief follows the greeting; cards below the fold rise as they come into view (never faded) */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] .page-enter .td-brief > li { animation: td-rise 800ms var(--ease-expo) backwards; }
+  html[data-motion="full"] .page-enter .td-brief > li:nth-child(1) { animation-delay: 120ms; }
+  html[data-motion="full"] .page-enter .td-brief > li:nth-child(2) { animation-delay: 180ms; }
+  html[data-motion="full"] .page-enter .td-brief > li:nth-child(3) { animation-delay: 240ms; }
+  html[data-motion="full"] [data-reveal="wait"] > * { transform: translateY(28px); }
+  html[data-motion="full"] [data-reveal="in"] > * { animation: td-rise 900ms var(--ease-expo) backwards; }
+  html[data-motion="full"] [data-reveal="in"] > :nth-child(2) { animation-delay: 70ms; }
+  html[data-motion="full"] [data-reveal="in"] > :nth-child(3) { animation-delay: 140ms; }
+  html[data-motion="full"] [data-reveal="wait"] .tspark-ink { clip-path: inset(-10% 100% -10% -2%); }
+  html[data-motion="full"] [data-reveal="in"] .tspark-ink { animation: draw-in 1400ms 220ms var(--ease-expo) backwards; }
+  html[data-motion="full"] [data-reveal="wait"] :is(.vmeter, .rbar-track, .ndvi-bar) { clip-path: inset(0 100% 0 0 round 999px); }
+  html[data-motion="full"] [data-reveal="in"] :is(.vmeter, .rbar-track, .ndvi-bar) { animation: dr-grow 1000ms 320ms var(--ease-expo) backwards; }
+}
+@keyframes td-rise { from { transform: translateY(28px); } }
+/* money in and out under the receipts meter */
+.td-flow { display: grid; gap: 0; margin: 14px 0 0; border-top: 1px solid var(--border); }
+.td-flow > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.td-flow dt { display: inline-flex; align-items: center; gap: 8px; font: 480 14.5px var(--font-ui); color: var(--ink-muted); }
+.td-flow dt i { width: 8px; height: 8px; border-radius: 50%; background: var(--paddy); }
+.td-flow dt i[data-k="out"] { background: var(--kumkum); }
+.td-flow dd { margin: 0; font: 600 15.5px var(--font-ui); }
+.td-row .plot > .tspark:last-of-type { margin-bottom: 4px; }
+.td-row .kpi { transition: color 200ms linear; } .td-row .kpi[data-neg] { color: var(--danger-ink); }
+/* masthead: greeting and the date on one baseline (no label above the heading), the brief under both */
+.td-mast { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 32px; }
+.td-mast .td-date { margin: 0; grid-column: 2; grid-row: 1; }
+.td-mast .td-brief { grid-column: 1 / -1; }
+@media (max-width: 767px) { .td-mast { grid-template-columns: 1fr; } .td-mast .td-date { grid-column: 1; grid-row: 2; } }
+/* hover: the hovered element stays put and its surface moves, so the pointer never slips off an edge */
+.td-chip:hover { transform: none; }
+.td-stop:hover { transform: none; }
+.td-rail > li:hover > .td-stop { transform: translateY(-2px); box-shadow: var(--lift-2); }
+.td-rail > li > .td-stop:active { transform: scale(0.98); }
