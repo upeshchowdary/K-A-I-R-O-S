@@ -160,8 +160,8 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
       const o = n * 4;
       // soft-clipped so a steep valley wall cannot turn into a smudge; shadow stays a whisper, light a little brighter
       const amt = Math.tanh(Math.abs(diff) * 2.2);
-      if (diff < 0) { img.data[o] = 20; img.data[o + 1] = 40; img.data[o + 2] = 31; img.data[o + 3] = amt * 0.075 * 255; }
-      else { img.data[o] = 255; img.data[o + 1] = 255; img.data[o + 2] = 255; img.data[o + 3] = amt * 0.55 * 255; }
+      if (diff < 0) { img.data[o] = 20; img.data[o + 1] = 40; img.data[o + 2] = 31; img.data[o + 3] = amt * 0.094 * 255; }
+      else { img.data[o] = 255; img.data[o + 1] = 255; img.data[o + 2] = 255; img.data[o + 3] = amt * 0.69 * 255; }
     }
     sg.putImageData(img, 0, 0);
     ctx.imageSmoothingEnabled = true;
@@ -214,8 +214,8 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
       const t = (b / (BINS - 1)) * 2 - 1; // -1 away … 1 facing
       const k = Math.abs(t) * strength;
       ctx.strokeStyle = t < 0
-        ? `rgba(28, 46, 36, ${((index ? 0.15 : 0.08) + k * (index ? 0.13 : 0.09)).toFixed(3)})`
-        : `rgba(255, 255, 255, ${Math.min(1, (index ? 0.55 : 0.38) + k * 0.5).toFixed(3)})`;
+        ? `rgba(28, 46, 36, ${((index ? 0.19 : 0.1) + k * (index ? 0.16 : 0.11)).toFixed(3)})`
+        : `rgba(255, 255, 255, ${Math.min(1, (index ? 0.69 : 0.48) + k * 0.6).toFixed(3)})`;
       ctx.lineWidth = (index ? 1.25 : 0.95) + (t > 0 ? 0.3 : 0);
       ctx.stroke(path);
       if (lc && t > 0.2) { lc.lineWidth = index ? 3 : 2.2; lc.stroke(path); }
