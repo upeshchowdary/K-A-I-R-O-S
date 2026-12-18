@@ -113,3 +113,18 @@ Benchmarked against Apple Weather, Mercury, Stripe, Linear, Things and Arc (see 
 - **Maps fit and page change (owner: gaps, headings jumping, no background on Maps).** The old page used to fade over the new one for 160 ms, so the Today greeting showed over the map; now the old page is gone in 120 ms and the new one fades in after it. The shared page entrance rises 10 px without a fade, and the map never moves. The ground shows on Maps. The map and panel fill the screen exactly (14 px above and below, no page scroll; the 96 px bottom padding is for phones only), and the panel's last 36 px fade to show that it scrolls.
 - **Golden light, owner 2026-12-18.** Ground 25 % stronger; the sunlight glint runs every 7 s at every hour (it used to rest at night). Fixed: a global `canvas { max-width: 100% }` squeezed the glint's lines canvas into its 511 px window, so the gold lines were compressed and misplaced (`.wg-lines { max-width: none }`).
 - **Render build (`frontend/scripts/render-build.sh`).** Installs uv's managed Python 3.12 inside the checkout (clearing Render's `UV_*` presets) so /api/markets can run `scripts/market_report.py`, refreshes `public/regional/` with the CDSE keys from the service environment (the build continues if it fails), then builds the site.
+
+## Round 11 (2026-12-18): smooth film online, phone shell
+
+**Overview film, deployed.** The owner found the overview "sticky" online. A Chrome trace showed the browser's GPU
+thread held for seconds: the scene worker read pixels back from GPU-held bitmaps, later chapters were forced to load
+mid-scroll, and blur sat over the live canvas. Rules now: the worker decodes its grids and guides from file bytes on
+its own CPU; later chapters load, upload and compile only while the reader is still (the poster stands in); the
+film's frame-sized targets are released off screen; no `backdrop-filter` over any live canvas (film, map); `public/`
+plates are cached a day. Measure with `scripts/.ovfps.tmp.mjs` / `.ovbisect.tmp.mjs` (untracked).
+
+**Phones (< 768 px, header `data-mode="compact"`).** One solid header bar (no see-through text); the four section
+tabs are a bar at the foot of the screen with the active tab marked on its top edge; More opens as a sheet above it;
+the Ask button and the page end clear the bar. Markets reports become two-line rows; financing rows keep their text
+full width; the 48 h chart scrolls at true size; map credits start folded; the ground's contour window stays inside
+the heightmap on tall screens (it used to streak).

@@ -831,7 +831,7 @@ html[data-motion="full"] .page-enter .dr-track i { animation: dr-grow 700ms var(
 .hc { position: relative; margin-top: 6px; }
 .hc-scroll { overflow-x: auto; scrollbar-width: thin; border-radius: 12px; outline: none; }
 .hc-scroll:focus-visible { outline: 2px solid var(--paddy); outline-offset: 2px; }
-.hc-scroll svg { display: block; overflow: visible; touch-action: pan-x; }
+.hc-scroll svg { display: block; overflow: visible; touch-action: pan-x; max-width: none; } /* the global img/svg max-width squeezed the 48 h chart to an unreadable line on phones: it scrolls sideways at true size */
 .hc-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 html[data-motion="full"] .page-enter .hc-line { stroke-dasharray: 1; animation: hc-draw 1.4s 120ms var(--ease-expo) backwards; }
 @keyframes hc-draw { from { stroke-dashoffset: 1; } }
@@ -1821,3 +1821,60 @@ html:not([data-motion="full"]) .wg-depth { transform: none; }
    kept only over still photographs. */
 .ph-head, .ph-head[data-scrolled], .ph-head[data-dark] { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .ph-head[data-scrolled], .ph-head[data-dark] { background: #fff; }
+
+/* ======================================================================== phone shell (2026-12-18, owner: "mobile is also important")
+   Phones (header data-mode="compact", < 768 px): the header is one solid bar (the translucent one let scrolled text
+   show through as ghost lines), and the four section tabs move to a bar at the foot of the screen, under the thumb,
+   as in a native app. The More panel opens as a sheet above that bar; the Ask button and the page end clear it. */
+.kh[data-mode="compact"] { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom-color: var(--border); }
+.kh[data-mode="compact"] .kn-compact {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; border-top: 1px solid var(--border); background: #fff;
+  padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -10px 30px -24px rgba(11, 12, 11, 0.28);
+}
+.kh[data-mode="compact"] .kn-compact .kn-link { height: 58px; min-height: 58px; font-size: 12px; font-weight: 540; gap: 5px; }
+.kh[data-mode="compact"] .kn-compact .kn-ico { width: 22px; height: 22px; }
+/* the active tab is marked at the top edge of the bar (the edge facing the page), with the icon in paddy green */
+.kh[data-mode="compact"] .kn-compact .kn-link::after { top: -1px; bottom: auto; left: 30%; right: 30%; height: 2.5px; border-radius: 0 0 3px 3px; }
+.kh[data-mode="compact"] .mp {
+  position: fixed; top: auto; bottom: calc(59px + env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 58px - 59px - env(safe-area-inset-bottom, 0px) - 12px);
+  border: 0; border-top: 1px solid var(--border); border-radius: 22px 22px 0 0; box-shadow: 0 -24px 60px -30px rgba(11, 12, 11, 0.35);
+  animation: mp-sheet 300ms var(--ease-expo);
+}
+@keyframes mp-sheet { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (max-width: 767px) {
+  .kairos-fab { bottom: calc(59px + 14px + env(safe-area-inset-bottom, 0px)); }
+  [data-ws] .ws-main { padding-bottom: calc(59px + 96px + env(safe-area-inset-bottom, 0px)); }
+  [data-ws]:has(.map-shell) .ws-main { padding-bottom: calc(59px + 96px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .kh[data-mode="compact"] .mp { animation: none; } }
+
+/* phone: each mandi report is a two-line row (mandi and crop on the left, modal price on the right, range under
+   them) instead of a six-column table whose dates ran into the crop column and whose prices sat off screen */
+@media (max-width: 767px) {
+  .mk-table, .mk-table tbody { display: block; width: 100%; }
+  .mk-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .mk-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; grid-template-areas: "mandi modal star" "crop modal star" "range net net"; column-gap: 12px; row-gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .mk-table tr > * { padding: 0; border: 0; min-width: 0; text-align: left; }
+  /* beats the phone tables' sticky first column (a framed 46vw cell) and the no-wrap row names */
+  [data-ws] .mk-table.table tbody > tr > th[scope="row"] { grid-area: mandi; font-weight: 580; position: static; background: none; box-shadow: none; border: 0; white-space: normal; max-width: none; min-width: 0; padding: 0; }
+  [data-ws] .mk-table.table tbody tr > :is(th, td:not(.mk-modal):not(.mk-net):not(.mk-range)), [data-ws] .mk-table.table tbody tr > :is(th, td:nth-child(2)) .meta { white-space: normal; }
+  .mk-table tr > td.mk-modal .meta { font-size: 12px; }
+  .mk-table tr > td:nth-child(2) { grid-area: crop; }
+  .mk-table tr > td.mk-modal { grid-area: modal; text-align: right; align-self: center; font-size: 17px; }
+  .mk-table tr > td.mk-range { grid-area: range; display: flex; align-items: center; gap: 10px; padding-top: 6px; }
+  .mk-table tr > td.mk-range .mk-rbar { flex: 1; }
+  .mk-table tr > td.mk-net { grid-area: net; align-self: center; text-align: right; padding-top: 6px; font-size: 13px; color: var(--ink-muted); white-space: nowrap; }
+  .mk-table tr > td.mk-net::before { content: attr(data-label) " "; }
+  .mk-table tr > td:last-child { grid-area: star; align-self: center; justify-self: end; }
+  .mk-table .meta { overflow-wrap: anywhere; }
+}
+
+/* phone: a financing row keeps its text the full width; amount and status drop under it, so a long description
+   ("Input subsidy applied — not received, not counted") no longer stacks one word per line */
+@media (max-width: 767px) {
+  .fin-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "ic txt amt" "ic st st"; align-items: start; column-gap: 12px; row-gap: 8px; }
+  .fin-row > .fin-ic { grid-area: ic; }
+  .fin-row > span:first-of-type { grid-area: txt; }
+  .fin-row > .num, .fin-row > span:has(> .num), .fin-row > [class*="money"] { grid-area: amt; text-align: right; }
+  .fin-row > .status, .fin-row > [class*="status"] { grid-area: st; justify-self: start; }
+}

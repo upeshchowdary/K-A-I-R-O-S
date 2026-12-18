@@ -195,7 +195,7 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
           {spread.length >= 3 && <SpreadStrip crop={label(focusCrop)} points={spread} money={(v) => money(String(Math.round(v)))} />}
           <h2>Reported prices per quintal</h2>
           <p>{rows.length} observations · {new Set(rows.map(r => r.id)).size} mandis · {new Set(rows.map(r => r.district)).size} reported districts</p>
-          {rows.length ? <table className="table"><thead><tr>{["Mandi / district", "Crop / variety / grade", "Modal", d.markets.colRange, "Estimated net", "Watch"].map(h => <th key={h} scope="col">{h === "Watch" ? <span className="sr-only">{h}</span> : h}</th>)}</tr></thead>
+          {rows.length ? <table className="table mk-table"><thead><tr>{["Mandi / district", "Crop / variety / grade", "Modal", d.markets.colRange, "Estimated net", "Watch"].map(h => <th key={h} scope="col">{h === "Watch" ? <span className="sr-only">{h}</span> : h}</th>)}</tr></thead>
             <tbody>{rows.slice(0, shownN).map(r => {
               const rate = parseRupees(r.modal.replace(/(\.\d{2})0+$/, "$1"));
               const product = rate !== null && estimates ? rate * quantityHundredths : null;
@@ -208,7 +208,7 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
                 <td><span className="mk-crop">{label(r.crop)}</span><div className="meta">{label(r.variety)} · {label(r.grade)}</div></td>
                 <td className="mk-modal num"><b>{money(r.modal)}</b><div className="meta">{r.release}</div></td>
                 <td className="mk-range num"><RangeCell min={Number(r.min)} modal={Number(r.modal)} max={Number(r.max)} /><span className="meta">{r.min === r.max ? money(r.min) : `${money(r.min)} – ${money(r.max)}`}</span></td>
-                <td className="num">{formatMoney(net as Paise | null, locale, { exact: net !== null && net % 100 !== 0 })}</td>
+                <td className="num mk-net" data-label="Estimated net">{formatMoney(net as Paise | null, locale, { exact: net !== null && net % 100 !== 0 })}</td>
                 <td><button type="button" className="mk-star" aria-pressed={watching} aria-label={fmt(watching ? d.markets.watchOn : d.markets.watchOff, { name: r.market })} title={watching ? d.markets.watching : d.markets.watch} onClick={() => update("bookmarks", watching ? watch.filter(id => id !== r.id) : [...watch,r.id])}><Star aria-hidden /></button></td>
               </tr>;
             })}</tbody></table> : <p>{filters.district ? `No matching mandi price reports for ${filters.district} in this selection.` : all.length ? "No observations match these filters." : "No market observations were reported for this date."}</p>}

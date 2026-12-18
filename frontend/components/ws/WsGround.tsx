@@ -121,7 +121,11 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
   ctx.clearRect(0, 0, w, h);
   const cell = 8, cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
   // map the band onto its window of the heightmap, keeping the terrain's aspect, and sample bilinearly
-  const wx = win[0] * dem.w, wy = win[1] * dem.h, ww = win[2] * dem.w, k = ww / w;
+  // A tall phone screen ran the window past the heightmap's bottom edge, where every row repeated the last one and
+  // drew vertical streaks: keep it inside, sliding it up first and only then widening the view (scale k).
+  const wx = win[0] * dem.w, ww = win[2] * dem.w;
+  let wy = win[1] * dem.h, k = ww / w;
+  if (wy + h * k > dem.h - 2) { wy = Math.max(0, dem.h - 2 - h * k); if (wy === 0) k = (dem.h - 2) / h; }
   const f = (x: number, y: number) => {
     const fx = Math.min(dem.w - 1.001, wx + x * k), fy = Math.min(dem.h - 1.001, wy + y * k);
     const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, i = y0 * dem.w + x0;

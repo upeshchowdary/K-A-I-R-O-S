@@ -795,6 +795,9 @@ export function LiveMap() {
         m.getCanvas().setAttribute("aria-label", "FarmMargin interactive agricultural map");
         m.addControl(new ml.AttributionControl({ compact: true, customAttribution: "© Esri, Maxar, Earthstar Geographics · © OpenStreetMap contributors · Copernicus Sentinel" }), "bottom-right");
         m.addControl(new ml.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
+        // phones: the credits start folded to their (i) button; opened by default they spread over three lines across
+        // the foot of the map and under the Mark a field / Measure buttons. One tap still opens them.
+        if (window.innerWidth < 768) m.once("load", () => mapRef.current?.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
 
         m.on("webglcontextlost", () => setMapFailed(true));
         m.on("error", (ev) => {
