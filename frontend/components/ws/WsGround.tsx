@@ -1,6 +1,6 @@
 "use client";
 /**
- * The workspace ground: the band of sky behind the top of every page.
+ * The workspace ground: a fixed layer of sky and land behind every page, visible from top to bottom.
  * - Sky: its tint follows the sun at the farm right now (night, blue hour, sunrise/sunset warmth, day), so the
  *   page quietly tells the time of day; the light sits where the sun is (east on the left, west on the right).
  * - Land: contour lines of the real Krishna delta terrain (Copernicus DEM GLO-30, public/story/v2/delta-height.png),
@@ -275,7 +275,7 @@ export function WsGround() {
     return () => { alive = false; window.removeEventListener("resize", onResize); window.clearTimeout(t); window.clearInterval(relight); };
   }, [group]);
 
-  // scroll: the land drifts at a third of the scroll speed (full motion only)
+  // scroll: the ground is fixed behind the page; the land rises a little as you scroll, like a far layer (full motion only)
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -285,7 +285,7 @@ export function WsGround() {
       raf = requestAnimationFrame(() => {
         raf = 0;
         if (document.documentElement.dataset.motion !== "full") { el.style.removeProperty("--drift"); return; }
-        el.style.setProperty("--drift", `${Math.min(window.scrollY, 700) * 0.33}px`);
+        el.style.setProperty("--drift", `${(-Math.min(window.scrollY, 1600) * 0.04).toFixed(1)}px`);
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });

@@ -1620,3 +1620,18 @@ html:not([data-motion="full"]) .wg-depth { transform: none; }
 @keyframes wg-glint { 0% { transform: translateX(-110%); } 42%, 100% { transform: translateX(300%); } }
 @keyframes wg-glint-r { 0% { transform: translateX(110%); } 42%, 100% { transform: translateX(-300%); } }
 @media (prefers-reduced-transparency: reduce) { .wg-depth { display: none; } }
+
+/* ── Ground, round 9: behind the whole page, not only its top (owner, 2026-12-18).
+   The layer is fixed to the viewport, so the lit relief stays behind the cards while scrolling. The sky keeps
+   a faint tint all the way down (the white lines of the lit relief need a ground to show on); cards stay pure
+   white and now read as paper on it. */
+.ws-ground { position: fixed; top: 0; left: 0; right: 0; bottom: auto; height: 100lvh; }
+.wg-sky { background:
+    radial-gradient(52% 70% at var(--sun-x, 72%) -12%, rgb(255 236 204 / calc(var(--sun-a, 0.6) * 0.62)), transparent 72%),
+    linear-gradient(to bottom, var(--sky, #e8f2fa) 0%, color-mix(in srgb, var(--sky, #e8f2fa) 62%, #fff) 38%, color-mix(in srgb, var(--sky, #e8f2fa) 42%, #fff) 100%); }
+.wg-depth {
+  -webkit-mask-image: linear-gradient(#000 0%, rgb(0 0 0 / 0.72) 50%, rgb(0 0 0 / 0.82) 100%), linear-gradient(to right, rgb(0 0 0 / 0.6) 4%, #000 46%);
+  mask-image: linear-gradient(#000 0%, rgb(0 0 0 / 0.72) 50%, rgb(0 0 0 / 0.82) 100%), linear-gradient(to right, rgb(0 0 0 / 0.6) 4%, #000 46%); }
+.wg-drift { inset: -32px -32px -96px; }
+.wg-grain { -webkit-mask-image: linear-gradient(#000 0%, rgb(0 0 0 / 0.55) 100%); mask-image: linear-gradient(#000 0%, rgb(0 0 0 / 0.55) 100%); }
+@media (max-width: 767px) { .ws-ground { height: 100lvh; } }
