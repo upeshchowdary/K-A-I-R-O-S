@@ -106,7 +106,8 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
         {openDemo && <button type="button" className="btn btn-secondary" onClick={openDemo}>Explore sample scenarios</button>}
       </>} />
     <div className="wrap stack">
-      <div className="toolbar">
+      <section className="mk-panel">
+      <div className="toolbar mk-bar">
         <label className="fld"><span className="label">Report date (IST)</span>
           <select aria-label="Report date (IST)" className="select" value={day} onChange={e => { setDay(e.target.value); setFilters({ ...initialFilters, district: filters.district }); setMarket(marketId ?? ""); }}>
             <option value="latest">Latest per mandi, crop and grade · last 4 days</option>
@@ -115,9 +116,6 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
         </label>
         <button type="button" className="btn btn-secondary" onClick={reload}>Refresh</button>
       </div>
-      <p className="meta mk-src">Source: AGMARKNET, Directorate of Marketing and Inspection, Open Government Data Platform India ·{" "}
-        <a className="link" href={dataset}>Variety-wise daily prices</a> · <a className="link" href="https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070">Current daily prices</a> ·{" "}
-        <a className="link" href="https://data.gov.in/Godl">Government Open Data License – India</a> · <a className="link" href="https://www.enam.gov.in/web/dashboard/live_price">Compare e-NAM trade prices</a></p>
       <p aria-live="polite" className="mk-status" data-state={status}>{status === "loading" ? "Looking up the dated mandi report…" :
         status === "error" ? (data ? "Refresh failed. Showing the previously retrieved report." : "") : ""}
         {data && <> {data.coverage ? `Report window ${formatDate(data.coverage.from, locale)} – ${formatDate(data.coverage.to, locale)}` : `Reported ${formatDate(data.day, locale)}`} · last retrieval {formatDateTime(data.checked, locale)} IST.
@@ -125,7 +123,7 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
           {data.rejected > 0 && <> {data.rejected} source rows excluded by validation.</>}
           {!!data.disagreements && <> {data.disagreements} same-day price comparisons withheld because the releases disagree.</>}</>}
       </p>
-        <div className="toolbar">
+        <div className="toolbar mk-filters">
           <label className="fld"><span className="label">{filterLabels.district}</span>
             <select aria-label={filterLabels.district} className="select" value={filters.district} onChange={e => {
               setFilters({ ...filters, district: e.target.value });
@@ -147,6 +145,7 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
           </select></label>}
           <label className="chip"><input type="checkbox" className="sr-only" checked={watchedOnly} onChange={e => setWatchedOnly(e.target.checked)} /> Watchlist</label>
         </div>
+      </section>
       {!data && slow && <p className="meta mk-slow">{d.markets.slow} <Link className="link" href="/app/markets/mkt-guntur">{d.markets.openSample}</Link></p>}
       {!data && status === "loading" && <div className="skel-table" aria-hidden>{Array.from({ length: 7 }, (_, i) => <div key={i} className="skel-row"><i /><i /><i /><i /></div>)}</div>}
       {!data && status === "error" && (
@@ -200,6 +199,9 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
         </section>
         <p className="meta">This source publishes daily wholesale prices. Buyer bids, forecast prices and arrival quantities require separate sources.</p>
       </>}
+      <p className="meta mk-src">Source: AGMARKNET, Directorate of Marketing and Inspection, Open Government Data Platform India ·{" "}
+        <a className="link" href={dataset}>Variety-wise daily prices</a> · <a className="link" href="https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070">Current daily prices</a> ·{" "}
+        <a className="link" href="https://data.gov.in/Godl">Government Open Data License – India</a> · <a className="link" href="https://www.enam.gov.in/web/dashboard/live_price">Compare e-NAM trade prices</a></p>
     </div>
   </>;
 }

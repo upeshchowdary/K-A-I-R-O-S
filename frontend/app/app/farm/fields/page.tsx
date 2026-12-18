@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, ViewTransition } from "react";
 import { Map as MapIcon, Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n } from "@/lib/i18n";
@@ -128,50 +128,46 @@ function FieldsInner() {
             </div>
           </div>
         ) : (
-          <div className="ct-table surface">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">{d.routes.fieldDetail.title}</th>
-                  <th scope="col" className="r">{d.farm.recordedArea}</th>
-                  <th scope="col" className="r">{d.farm.mappedArea}</th>
-                  <th scope="col">{d.farm.crop}</th>
-                  <th scope="col">{d.farm.stage}</th>
-                  <th scope="col">{d.farm.satellite.ndvi}</th>
-                  <th scope="col">{d.farm.dataQuality}</th>
-                  <th scope="col"><span className="sr-only">{d.common.open}</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((f) => {
-                  const ix = ixQ(f.id);
-                  const m = mappedAcres(f.id);
-                  return (
-                    <tr key={f.id}>
-                      <th scope="row"><Link className="link" href={`/app/farm/fields/${f.id}`}>{lt(f.name, "en")}</Link></th>
-                      <td className="r num">{formatNumber(f.areaAcres, "en")} {d.units.acre}</td>
-                      <td className="r num">{m !== null ? `${formatNumber(m, "en", 3)} ${d.units.acre}` : d.common.notRecorded}</td>
-                      <td>{f.crop ? `${lt(f.crop, "en")}${f.variety ? ` · ${lt(f.variety, "en")}` : ""}` : d.farm.noCrop}</td>
-                      <td>{d.farm.stages[f.stage]}</td>
-                      <td>
-                        {ix ? (
-                          <Status tone={qualTone[ix.quality]}>
-                            {ix.value !== null ? ix.value.toFixed(2) : d.farm.satellite.q[ix.quality].split(" —")[0]} · {formatShort(ix.date, "en")}
-                          </Status>
-                        ) : d.common.notRecorded}
-                      </td>
-                      <td><Status tone={qTone[f.quality]}>{d.farm.quality[f.quality]}</Status></td>
-                      <td>
-                        <TactileButton variant="quiet" size="sm" href={`/app/farm/fields/${f.id}`}>
-                          {d.common.open}
-                        </TactileButton>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ul className="fl-grid">
+            {shown.map((f) => {
+              const ix = ixQ(f.id);
+              const m = mappedAcres(f.id);
+              return (
+                <li key={f.id}>
+                  <Link className="fl-card" href={`/app/farm/fields/${f.id}`}>
+                    <ViewTransition name={`field-${f.id}`} share="morph" default="none">
+                    <div className="fl-thumb">
+                      {f.id in FIELD_GEOMETRY ? (
+                        <FieldMap focusField={f.id} fills={{ [f.id]: { fill: STAGE_FILL[f.stage] ?? "#ccc" } }} height={168} showLabels={false} ariaLabel={lt(f.name, "en")} idPrefix={`fl-${f.id}`} />
+                      ) : (
+                        <span className="fl-nomap num">{formatNumber(f.areaAcres, "en")} {d.units.acre}</span>
+                      )}
+                    </div>
+                    </ViewTransition>
+                    <div className="fl-body">
+                      <div className="fl-top">
+                        <h3>{lt(f.name, "en")}</h3>
+                        <Status tone={qTone[f.quality]}>{d.farm.quality[f.quality]}</Status>
+                      </div>
+                      <p className="meta">{f.crop ? `${lt(f.crop, "en")}${f.variety ? ` · ${lt(f.variety, "en")}` : ""}` : d.farm.noCrop} · {d.farm.stages[f.stage]}</p>
+                      <dl className="fl-figs">
+                        <div><dt>{d.farm.recordedArea}</dt><dd className="num">{formatNumber(f.areaAcres, "en")} {d.units.acre}</dd></div>
+                        <div><dt>{d.farm.mappedArea}</dt><dd className="num">{m !== null ? `${formatNumber(m, "en", 3)} ${d.units.acre}` : d.common.notRecorded}</dd></div>
+                        <div className="fl-ndvi">
+                          <dt>{d.farm.satellite.ndvi}</dt>
+                          <dd>{ix ? (
+                            <Status tone={qualTone[ix.quality]}>
+                              {ix.value !== null ? ix.value.toFixed(2) : d.farm.satellite.q[ix.quality].split(" —")[0]} · {formatShort(ix.date, "en")}
+                            </Status>
+                          ) : d.common.notRecorded}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
       <FieldDraftDialog open={addOpen} onOpenChange={setAddOpen} />

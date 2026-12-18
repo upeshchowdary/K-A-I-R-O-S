@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCatalog, useField } from "@/lib/data";
 import { notFound, useParams } from "next/navigation";
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import { ArrowUpRight, GitCompareArrows, PenLine, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n, fmt } from "@/lib/i18n";
@@ -96,6 +96,7 @@ function FieldView({ field: f }: { field: Field }) {
   const ndviLast = ndviSeries.filter((i) => i.value !== null).at(-1);
   const overview = (
     <div className="fd">
+      <ViewTransition name={`field-${f.id}`} share="morph" default="none">
       <section className="fd-map" aria-label={lt(f.name, "en")}>
         {hasGeo ? (
           <FieldMap
@@ -122,6 +123,7 @@ function FieldView({ field: f }: { field: Field }) {
           </TactileButton>
         </div>
       </section>
+      </ViewTransition>
 
       <aside className="fd-side">
         <div className="fd-cell">

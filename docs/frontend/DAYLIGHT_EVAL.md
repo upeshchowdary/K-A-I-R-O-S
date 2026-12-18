@@ -116,3 +116,26 @@ Owner asked for "a little" background effect and a push to top-10 level.
 | Plan comparison | 8 | 8.5 |
 
 Next round: view transitions from list to detail (React `ViewTransition`, Next `experimental.viewTransition`); Farm, Inputs and Tasks from 8 to 8.5; an axe pass on the new pages.
+
+## Round 6 (2026-12-18)
+Owner feedback: "the looks and design of the pages are as it is". Round 5 had changed only the ground and four inner pages, so this round makes the change visible on every page.
+- Every page: a raised mark tile with the section's icon beside the title (Linear and Notion page icons). Surfaces are raised paper (layered soft shadow, no outline) over the ground, and lift on hover. Table cells share one centre line and row names never break. Table buttons are compact, and disclosures get a turning chevron.
+- Today and Money: figure rows become three raised cards. Quick actions get icon tiles. "Coming up" is a raised list with date tiles.
+- Fields: a listing grid. Each field is a card with its own outline thumbnail (zooms slightly on hover), quality, crop and stage, areas and NDVI; the table is gone.
+- Tasks: a two-week day strip (today in ink, dots for open tasks, red when overdue; tap to jump). Day headings say "Tomorrow" or the weekday, with an open count. Each day is a raised list; there is a "High priority" tag and the "Why this task" disclosure has a chevron.
+- Inputs: one card per product, leading with the amount still to buy in amber, a 12 px coverage bar and a two-by-two figure grid. Recent checks become a document list with kind icons and states (possible duplicate, needs a look, read cleanly).
+- Markets: report date, status and filters sit in one raised panel; the source line moves to the foot.
+- View transitions (React `ViewTransition`): the old page fades out (160 ms) when you switch sections, and a field's card thumbnail morphs into the field page's map. Off when motion is reduced or off.
+- Tests: unit 297/297; lint and typecheck clean; assistant e2e desktop 6/6; maps e2e desktop 3/4. The failing test signs in through the local Postgres on :5434, which is not running (`ECONNREFUSED`); it is backend infrastructure, untouched.
+
+| Page | Round 5 | Round 6 |
+|---|---|---|
+| Shell (mast, surfaces, transitions) | 9 | 9.5 |
+| Today | 8.5 | 9 |
+| Fields | 8 | 9 |
+| Tasks | 8 | 9 |
+| Inputs | 8 | 9 |
+| Markets | 8 | 8.5 |
+| Money | 8.5 | 8.5 |
+
+Next round: Money sub-pages (cash flow, profit breakdown, outcomes), Harvest and Supply, Check purchase, Quotes, Groups and Documents with the same card language; an axe pass.

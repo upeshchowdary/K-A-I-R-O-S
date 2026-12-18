@@ -2,8 +2,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import {
+  Activity, Bell, BookOpen, ClipboardCheck, GitCompareArrows, Landmark, Layers, LifeBuoy, LineChart, Map as MapIcon,
+  MessageCircle, Settings, ShieldCheck, ShoppingBasket, Sprout, Sun, Users, Wallet, type LucideIcon,
+} from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { matchRoute, ROUTE_BY_ID, SECTION_TABS, type RouteId } from "@/lib/route-map";
+
+/** The page's mark: the route's own icon where it has one (the More menu), else its section's nav icon. */
+const ROUTE_ICON: Partial<Record<string, LucideIcon>> = {
+  scenarios: GitCompareArrows, scenarioDetail: GitCompareArrows, scenarioNew: GitCompareArrows, check: ShieldCheck, groups: Users, supply: Layers,
+  knowledge: BookOpen, knowledgeDetail: BookOpen, schemes: Landmark, schemeDetail: Landmark, actions: ClipboardCheck, actionDetail: ClipboardCheck,
+  system: Activity, ask: MessageCircle,
+};
+const GROUP_ICON: Record<string, LucideIcon> = {
+  today: Sun, farm: Sprout, maps: MapIcon, markets: LineChart, money: Wallet, inputs: ShoppingBasket, ask: MessageCircle, more: LifeBuoy, public: Sun,
+};
+const MORE_ICON: Record<string, LucideIcon> = { notifications: Bell, settings: Settings, help: LifeBuoy };
 
 /**
  * Title + one orienting sentence + primary action top-right (desktop) / below heading (mobile).
@@ -28,6 +43,7 @@ export function PageHeader({ title, intro, actions, crumbs, children }: {
     p = def.parent;
   }
   const tabs = m ? SECTION_TABS[m.def.group] : undefined;
+  const Mark = (id && ROUTE_ICON[id]) || (m?.params[0] && MORE_ICON[m.params[0]]) || (m ? GROUP_ICON[m.def.group] : undefined);
   const onTab = !!id && !!tabs?.includes(id);
   const list = crumbs ?? (onTab ? [] : autoCrumbs);
   return (
@@ -41,7 +57,8 @@ export function PageHeader({ title, intro, actions, crumbs, children }: {
         </nav>
       )}
       <div className="ph-row">
-        <div style={{ minWidth: 0, flex: "1 1 420px" }}>
+        <div className="ph-main">
+          {Mark ? <span className="ph-mark" data-group={m?.def.group} aria-hidden><Mark /></span> : null}
           <h1 data-long={t.length > 22 || undefined}>{t}</h1>
           {(intro ?? r?.intro) && <p className="ph-intro">{intro ?? r?.intro}</p>}
         </div>

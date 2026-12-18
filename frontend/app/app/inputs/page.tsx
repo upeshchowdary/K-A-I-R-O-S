@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCatalog } from "@/lib/data";
-import { Camera, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Camera, ReceiptText, ShieldCheck, Tag } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
@@ -26,26 +26,60 @@ export default function InputsHub() {
       </>} />
       <div className="wrap stack">
         <Reveal>
-          <section id="inventory" className="surface" style={{ overflowX: "auto" }} tabIndex={0} aria-label={d.inputs.inventory}>
-            <div style={{ padding: "18px 20px 0" }}><SectionHead title={d.inputs.inventory} sub={d.inputs.needFormula} /></div>
-            <table className="table">
-              <thead><tr><th scope="col">{d.inputs.product}</th><th scope="col">{d.inputs.coverage}</th><th scope="col" className="r">{d.inputs.required}</th><th scope="col" className="r">{d.inputs.onHand}</th><th scope="col" className="r">{d.inputs.committed}</th><th scope="col" className="r">{d.inputs.additional}</th><th scope="col">{d.common.asOf}</th></tr></thead>
-              <tbody>{INVENTORY.filter((i) => i.requiredG > 0).map((i) => { const p = PRODUCTS.find((x) => x.id === i.productId)!; const need = additionalNeedG(i); return (
-                <tr key={i.productId}><th scope="row">{lt(p.name, locale)}</th>
-                  <td><Coverage req={i.requiredG} have={i.onHandG} committed={i.committedG} need={need} /></td><td className="r num">{kg(i.requiredG, locale)}</td><td className="r num">{kg(i.onHandG, locale)}</td><td className="r num">{kg(i.committedG, locale)}</td>
-                  <td className="r num" style={{ fontWeight: 800 }}>{need === 0 ? <Status tone="ok">0 kg</Status> : kg(need, locale)}</td><td className="num">{formatDate(i.asOf, locale)}</td></tr>); })}</tbody>
-            </table>
-            <div className="legend cov-legend">
-              <span><i className="sw" style={{ background: "var(--paddy)", borderRadius: 999 }} />{d.inputs.onHand}</span>
-              <span><i className="sw" style={{ background: "var(--water-ink)", borderRadius: 999 }} />{d.inputs.committed}</span>
-              <span><i className="sw" style={{ background: "var(--amber)", borderRadius: 999 }} />{d.inputs.additional}</span>
-            </div>
+          <section id="inventory" className="inv" aria-labelledby="inv-h">
+            <SectionHead id="inv-h" title={d.inputs.inventory} sub={d.inputs.needFormula} />
+            <ul className="inv-grid">
+              {INVENTORY.filter((i) => i.requiredG > 0).map((i) => {
+                const p = PRODUCTS.find((x) => x.id === i.productId)!;
+                const need = additionalNeedG(i);
+                return (
+                  <li key={i.productId} className="inv-card" data-covered={need === 0 || undefined}>
+                    <div className="inv-top">
+                      <h3>{lt(p.name, locale)}</h3>
+                      <span className="meta num">{d.common.asOf} {formatDate(i.asOf, locale)}</span>
+                    </div>
+                    <p className="inv-fig">
+                      {need === 0
+                        ? <Status tone="ok">{d.inputs.covered}</Status>
+                        : <><span className="inv-big num">{kg(need, locale)}</span><span className="inv-lbl">{d.inputs.toBuy}</span></>}
+                    </p>
+                    <Coverage req={i.requiredG} have={i.onHandG} committed={i.committedG} need={need} />
+                    <dl className="inv-parts">
+                      <div data-k="have"><dt>{d.inputs.onHand}</dt><dd className="num">{kg(i.onHandG, locale)}</dd></div>
+                      <div data-k="committed"><dt>{d.inputs.committed}</dt><dd className="num">{kg(i.committedG, locale)}</dd></div>
+                      <div data-k="need"><dt>{d.inputs.additional}</dt><dd className="num">{kg(need, locale)}</dd></div>
+                      <div data-k="req"><dt>{d.inputs.required}</dt><dd className="num">{kg(i.requiredG, locale)}</dd></div>
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         </Reveal>
         <Reveal delay={0.08}>
           <section className="surface surface-pad">
             <SectionHead title={d.inputs.recentChecks} />
-            <ul className="row-list">{SAMPLE_DOCS.map((doc) => <li key={doc.id}><Link className="row-item" href={`/app/inputs/check?sample=${doc.id}`}><span style={{ flex: 1 }}>{lt(doc.title, locale)}</span><span className="meta num">{formatDate(doc.date, locale)}</span></Link></li>)}</ul>
+            <ul className="doc-list">
+              {SAMPLE_DOCS.map((doc) => {
+                const dup = !!doc.duplicateOf;
+                const look = doc.fields.some((f) => f.confidence === "low");
+                const Icon = doc.kind === "receipt" ? ReceiptText : Tag;
+                return (
+                  <li key={doc.id}>
+                    <Link className="doc-row" href={`/app/inputs/check?sample=${doc.id}`}>
+                      <span className="doc-ico" data-kind={doc.kind}><Icon aria-hidden /></span>
+                      <span className="doc-main">
+                        <span className="doc-t">{lt(doc.title, locale)}</span>
+                        <span className="meta">{doc.kind === "receipt" ? d.inputs.kindReceipt : d.inputs.kindLabel} · {doc.seller}</span>
+                      </span>
+                      <Status tone={dup ? "bad" : look ? "warn" : "ok"}>{dup ? d.inputs.docDup : look ? d.inputs.docLook : d.inputs.docClear}</Status>
+                      <span className="meta num doc-date">{formatDate(doc.date, locale)}</span>
+                      <ArrowUpRight aria-hidden className="doc-go" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         </Reveal>
       </div>
