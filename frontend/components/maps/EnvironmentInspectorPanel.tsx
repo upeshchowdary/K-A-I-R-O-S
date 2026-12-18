@@ -1,7 +1,9 @@
 "use client";
 import type { ReactNode } from "react";
 import { fmt, useI18n } from "@/lib/i18n";
-import { SPRAY_LIMITS, findSprayWindow, isStale, sumKnown, type SprayHour } from "@/lib/maps/agro";
+import { SPRAY_LIMITS, findSprayWindow, isStale, sprayOkHours, sumKnown, type SprayHour } from "@/lib/maps/agro";
+import { skyFor, solarElevation } from "@/lib/sky";
+import { DayRanges } from "@/components/data/WeatherCharts";
 import type { AirQualityStation, GroundwaterStation, SoilProfile } from "@/lib/maps/types";
 
 export interface WeatherResponsePayload {
@@ -90,18 +92,23 @@ function Weather({ weather, loading }: { weather: WeatherResponsePayload | null;
   if (!weather) return <p className="meta" role="status">{t.none}</p>;
 
   const today = weather.current.time.slice(0, 10);
-  const at = Math.max(0, weather.days.findIndex((x) => x.date === today));
-  const week = weather.days.slice(at, at + 7);
-  const past = sumKnown(weather.days.slice(Math.max(0, at - 7), at).map((x) => x.rainMm));
+  const from = Math.max(0, weather.days.findIndex((x) => x.date === today));
+  const week = weather.days.slice(from, from + 7);
+  const past = sumKnown(weather.days.slice(Math.max(0, from - 7), from).map((x) => x.rainMm));
   const rain = sumKnown(week.map((x) => x.rainMm));
   const et0 = sumKnown(week.map((x) => x.et0Mm));
   const maxRain = Math.max(10, ...week.map((x) => x.rainMm ?? 0));
   const spray = findSprayWindow(weather.hours ?? [], weather.current.time);
   const c = weather.current;
+  // the reading's sky: the sun's height over this spot at the reading's local time (India Standard Time), greyed by rain
+  const at = new Date(`${c.time.length === 16 ? `${c.time}:00` : c.time}${weather.timezone === "Asia/Kolkata" || /^Asia\/(Kolkata|Calcutta)$/.test(weather.timezone) ? "+05:30" : "Z"}`);
+  const sky = skyFor(solarElevation(at, weather.lat, weather.lon), (c.precipitationMm ?? 0) > 0.05 ? 1 : 0);
+  const dayRows = week.map((x) => ({ date: x.date, tMin: x.tMinC, tMax: x.tMaxC, rainMm: x.rainMm, rainProb: x.rainProbPct, windKmh: x.windMaxKmh }));
+  const hot = week.filter((x) => x.heatStress).map((x) => dayName(x.date));
 
   return (
     <div className="stack" style={{ gap: 12 }}>
-      <section className="card">
+      <section className="card mp-sky" data-night={sky.night || undefined} style={{ ["--sky-top" as string]: sky.top, ["--sky-bottom" as string]: sky.bottom }}>
         <div className="now">
           <span className="now-temp num">{n(c.tempC, "°C", 1)}</span>
           <span className="meta">
@@ -123,34 +130,14 @@ function Weather({ weather, loading }: { weather: WeatherResponsePayload | null;
             ? fmt(t.sprayFound, { day: dayName(spray.start.slice(0, 10)), from: spray.start.slice(11, 16), to: spray.end.slice(11, 16) })
             : t.sprayNone}
         </p>
+        <SprayStrip hours={weather.hours ?? []} now={c.time} window={spray} />
         <p className="fine">{fmt(t.sprayRule, { min: SPRAY_LIMITS.minWindKmh, wind: SPRAY_LIMITS.maxWindKmh, temp: SPRAY_LIMITS.maxTempC, dry: SPRAY_LIMITS.dryHoursAfter })}</p>
       </section>
 
       <section className="card">
         <h3 className="card-h">{t.week}</h3>
-        <table className="week">
-          <caption className="sr-only">{t.week}</caption>
-          <tbody>
-            {week.map((x) => (
-              <tr key={x.date}>
-                <th scope="row">
-                  {dayName(x.date)}
-                  {x.heatStress && <span className="week-hot">{t.hot}</span>}
-                </th>
-                <td className="num week-temp">
-                  {n(x.tMinC, "°")} / <b>{n(x.tMaxC, "°")}</b>
-                </td>
-                <td className="week-bar" aria-hidden>
-                  <span style={{ width: `${((x.rainMm ?? 0) / maxRain) * 100}%` }} />
-                </td>
-                <td className="num week-rain">
-                  {n(x.rainMm, " mm", 1)}
-                  <small>{x.rainProbPct === null ? "" : fmt(t.chance, { pct: x.rainProbPct })}</small>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DayRanges days={dayRows} name="mp-week" mmLabel={d.units.mm} rainLabel={t.chance.replace("{pct}% ", "")} />
+        {hot.length > 0 && <p className="week-hot-line">{t.hot}: {hot.join(", ")}</p>}
         {et0 !== null && rain !== null && (
           <div className="balance">
             <Stat label={t.et0} value={n(et0, " mm")} />
@@ -341,6 +328,32 @@ function Air({
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/**
+ * The next 48 hours as one strip, an hour a cell: night is shaded, the hours that pass the spray rule of thumb are
+ * green, and the first window found is outlined. "Now" is the left edge.
+ */
+function SprayStrip({ hours, now, window: w }: { hours: SprayHour[]; now: string; window: { start: string; end: string } | null }) {
+  const ok = sprayOkHours(hours, now);
+  const start = hours.findIndex((h) => h.time.slice(0, 13) >= now.slice(0, 13));
+  if (start < 0) return null;
+  const span = hours.slice(start, start + 48);
+  if (span.length < 6) return null;
+  const inWin = (t: string) => !!w && t >= w.start && t < w.end;
+  return (
+    <div className="mp-spray" aria-hidden>
+      <div className="mp-spray-cells">
+        {span.map((h, i) => {
+          const hr = Number(h.time.slice(11, 13));
+          return <i key={h.time} data-night={hr < 6 || hr >= 18 || undefined} data-ok={ok[start + i] || undefined} data-win={inWin(h.time) || undefined} />;
+        })}
+      </div>
+      <div className="mp-spray-ticks">
+        {span.map((h, i) => (Number(h.time.slice(11, 13)) % 12 === 0 ? <span key={h.time} style={{ left: `${(i / span.length) * 100}%` }}>{h.time.slice(11, 13) === "00" ? dayName(h.time.slice(0, 10)) : "12:00"}</span> : null))}
+      </div>
     </div>
   );
 }

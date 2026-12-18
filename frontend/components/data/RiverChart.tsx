@@ -5,7 +5,7 @@ import { useI18n } from "@/lib/i18n";
 
 export interface RiverBranch { label: string; value: number }
 /** money out leaves in one warm family, deepest first; what is kept runs on in the brand green */
-const BANKS = ["#8f3a22", "#a9472a", "#c05836", "#d16f4c", "#de8b6b", "#e8a98f", "#f1c8b7"];
+export const BANKS = ["#8f3a22", "#a9472a", "#c05836", "#d16f4c", "#de8b6b", "#e8a98f", "#f1c8b7"];
 
 /**
  * Income as a river: the full width enters, every cost leaves as a channel of its own width, and what is kept runs on.
@@ -21,7 +21,7 @@ export function RiverChart({ revenue, costs, net, revenueLabel, netLabel }: { re
 }
 
 function River({ wide, revenue, costs, net, revenueLabel, netLabel }: { wide?: boolean; revenue: number; costs: RiverBranch[]; net: number; revenueLabel: string; netLabel: string }) {
-  const { locale } = useI18n();
+  const { locale, d } = useI18n();
   const [on, setOn] = useState<number | null>(null);
   const money = (v: number) => formatMoney(Math.round(v) as Paise, locale);
   // along = direction of flow, across = the side the channels leave on
@@ -44,8 +44,14 @@ function River({ wide, revenue, costs, net, revenueLabel, netLabel }: { wide?: b
   const keptD = `M${p(0, top)} L${p(A, top)} L${p(A, top + netW)} L${p(0, top + netW)} Z`;
   const VW = wide ? A : B, VH = wide ? B : A;
   const dim = (i: number) => (on === null || on === i ? 1 : 0.32);
+  const pct = (v: number) => ((v / revenue) * 100).toLocaleString("en-IN", { maximumFractionDigits: 1 });
+  const read = on === null ? null : on === -1 ? { label: netLabel, value: net } : bands[on] ? { label: bands[on]!.label, value: bands[on]!.value } : null;
   return (
-    <svg viewBox={`0 0 ${VW} ${VH}`} className={`chart river-${wide ? "wide" : "tall"}`} role="presentation" onMouseLeave={() => setOn(null)}>
+    <div className={`river-box river-${wide ? "wide" : "tall"}`}>
+    <p className="river-read" aria-live="polite" data-on={read ? "" : undefined} data-kept={on === -1 || undefined}>
+      {read ? d.money.riverShare.replace("{label}", read.label).replace("{amount}", money(read.value)).replace("{pct}", pct(read.value)) : d.money.riverHint}
+    </p>
+    <svg viewBox={`0 0 ${VW} ${VH}`} className="chart river-svg" role="presentation" onMouseLeave={() => setOn(null)}>
       {bands.map((b, i) => (
         <g key={b.label} onMouseEnter={() => setOn(i)} style={{ opacity: dim(i) }} className="river-band">
           <path d={b.d} fill={BANKS[i % BANKS.length]} stroke={BANKS[i % BANKS.length]} strokeWidth={0.6} />
@@ -71,5 +77,6 @@ function River({ wide, revenue, costs, net, revenueLabel, netLabel }: { wide?: b
         </>
       )}
     </svg>
+    </div>
   );
 }

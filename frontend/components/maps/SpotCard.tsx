@@ -33,7 +33,7 @@ export function SpotCard({ spot, elevationM, gpsAccuracyM, tempC }: { spot: [num
 
   return (
     <section className="spot" aria-live="polite">
-      <p className="spot-kicker">{t.label}</p>
+      <p className="sr-only">{t.label}</p>
       <h2 className="spot-name">
         {title}
         {tempC !== null && <span className="spot-temp num">{Math.round(tempC)}°C</span>}

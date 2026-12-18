@@ -46,17 +46,22 @@ export interface SprayHour {
 
 export const SPRAY_LIMITS = { minWindKmh: 3, maxWindKmh: 15, maxTempC: 35, maxRainProbPct: 30, dryHoursAfter: 3, firstHour: 6, lastHour: 18 };
 
-/** First run of 2+ daylight hours that are calm, not too hot and dry for the following hours. */
-export function findSprayWindow(hours: SprayHour[], nowLocal: string): { start: string; end: string } | null {
+/** Per hour: daylight, calm, not too hot, and dry for the hours after (the spray rule of thumb). */
+export function sprayOkHours(hours: SprayHour[], nowLocal: string): boolean[] {
   const L = SPRAY_LIMITS;
   const dry = (h: SprayHour | undefined) => !!h && h.rainMm === 0 && h.rainProbPct !== null && h.rainProbPct < L.maxRainProbPct;
-  const ok = hours.map((h, i) => {
+  return hours.map((h, i) => {
     const hr = Number(h.time.slice(11, 13));
     if (h.time < nowLocal.slice(0, 13) || hr < L.firstHour || hr >= L.lastHour) return false;
     if (h.windKmh === null || h.windKmh < L.minWindKmh || h.windKmh > L.maxWindKmh || h.tempC === null || h.tempC > L.maxTempC) return false;
     for (let k = 0; k <= L.dryHoursAfter; k++) if (!dry(hours[i + k])) return false;
     return true;
   });
+}
+
+/** First run of 2+ daylight hours that are calm, not too hot and dry for the following hours. */
+export function findSprayWindow(hours: SprayHour[], nowLocal: string): { start: string; end: string } | null {
+  const ok = sprayOkHours(hours, nowLocal);
   for (let i = 0; i < hours.length - 1; i++) {
     if (!ok[i] || !ok[i + 1]) continue;
     let j = i + 1;
