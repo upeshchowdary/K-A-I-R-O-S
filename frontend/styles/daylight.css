@@ -934,3 +934,59 @@ html[data-motion="full"] .page-enter .hc-line { stroke-dasharray: 1; animation: 
 .table :is(th, td) .link-btn:hover, .table :is(th, td) .link-btn:focus-visible { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .table tbody tr { transition: background-color 120ms var(--ease-out); }
 .table tbody tr:hover { background: var(--stone-50); }
+
+/* ───────── Detail pass (2026-12-18): type rendering, press, hover previews, hit areas, outlines ───────── */
+[data-ws] body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+[data-ws] :is(h1, h2, h3, .sh-t, .td-greet, .mk-down-t) { text-wrap: balance; }
+[data-ws] :is(p, li, dd, .meta, .ph-intro, .plot-lead) { text-wrap: pretty; }
+[data-ws] :is(.num, .kpi, td.r, .table td, .smb-price, .sky-temp, .dr-row, .hc-read) { font-variant-numeric: tabular-nums; }
+
+/* press: one value everywhere (0.96), on a short curve so a held press settles and a release springs back */
+[data-ws] :is(.btn, .chip, .kh-ask, .icon-btn, .fs-trigger, .tk-date, .seg-opt span, .kn-link) { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: 180ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+[data-ws] :is(.btn:not(:disabled):not([aria-disabled="true"]), .chip, button.kh-ask, .icon-btn, .fs-trigger, .tk-date):active { transform: scale(0.96); }
+[data-ws] .seg-opt:active span { transform: scale(0.96); }
+.btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; }
+.chip { cursor: pointer; }
+
+/* section tabs: hovering a tab previews its underline in stone; the current one is ink */
+.ph-tabs a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: transparent; transition: background-color 180ms var(--ease-out); }
+.ph-tabs a:hover::after { background: var(--stone-200); }
+.ph-tabs a[aria-current="page"]::after { background: var(--ink); }
+
+/* hit areas: every small control reaches 40 px without growing visually */
+.tk-date::after, .fs-trigger::after { content: ""; position: absolute; inset: -4px -2px; }
+.fs-trigger { position: relative; }
+
+/* photographs: a hairline of pure black at low opacity keeps the edge crisp on white */
+[data-ws] :is(.td-next, .doc-img, .wphoto) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
+
+/* the farm switcher's chevron answers the open state */
+.fs-trigger[data-state="open"] .fs-chev { color: var(--ink); }
+.fs-item[aria-pressed="true"] { font-weight: 560; }
+
+/* row lists: the whole row is the target, with a gentle hover and no jump */
+[data-ws] .row-item { transition: background-color 140ms var(--ease-out); border-radius: 12px; }
+[data-ws] a.row-item:hover { background: var(--stone-50); }
+
+/* skeleton shimmer stays calm and stops when motion is reduced */
+@media (prefers-reduced-motion: reduce) { [data-ws] :is(.btn, .chip, .kh-ask, .icon-btn, .fs-trigger, .tk-date):active { transform: none; } }
+
+/* assistant drawer: on tablet and desktop it opens from the header button, so it hangs from the top right */
+@media (min-width: 768px) {
+  .kairos-drawer { top: calc(var(--header-total, 64px) + 10px); bottom: auto; right: max(16px, calc((100vw - var(--content-max, 1440px)) / 2 + var(--pad) - 8px)); height: min(680px, calc(100vh - var(--header-total, 64px) - 28px)); border-radius: 22px; transform-origin: top right;
+    box-shadow: 0 0 0 1px rgba(11, 12, 11, 0.06), 0 30px 80px -30px rgba(11, 12, 11, 0.35), 0 8px 20px -12px rgba(11, 12, 11, 0.12); }
+  html[data-motion="full"] .kairos-drawer { animation: drawer-in 260ms cubic-bezier(0.2, 0, 0, 1); }
+}
+@keyframes drawer-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.kh-ask[aria-expanded="true"] { background: var(--paddy-deep); }
+/* account menu (shares the switcher's popover) */
+.am-pop { width: 260px; }
+.am-who { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.am-who b { display: block; font: 560 14.5px var(--font-ui); }
+.am-who small { font: 460 12.5px var(--font-ui); color: var(--ink-muted); }
+.am-av { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font: 560 12.5px var(--font-ui); }
+.am-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--kumkum); color: #fff; font: 600 11px var(--font-ui); }
+.kh-profile { border: 0; cursor: pointer; transition: box-shadow 160ms var(--ease-out), transform 180ms cubic-bezier(0.2, 0, 0, 1); }
+.kh-profile:hover, .kh-profile[data-state="open"] { box-shadow: 0 0 0 3px var(--stone-200); }
+.kh-profile:active { transform: scale(0.96); }
+.mny-row.td-row { margin-top: 20px; }

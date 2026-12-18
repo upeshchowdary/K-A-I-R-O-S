@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Maximize2, MessageCircle, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { matchRoute, type RouteId } from "@/lib/route-map";
 import { useAssistant } from "@/lib/assistant/store";
 import { AssistantPanel } from "./AssistantPanel";
 
@@ -15,6 +16,7 @@ export function AssistantDrawer() {
   const setOpen = useAssistant((s) => s.setDrawerOpen);
   const msgCount = useAssistant((s) => s.messages.length);
   const busy = useAssistant((s) => s.busy);
+  const route = matchRoute(pathname);
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +56,7 @@ export function AssistantDrawer() {
             <div>
               <p className="label" style={{ margin: 0 }}>{d.routes.ask.title}</p>
               <p className="meta" style={{ margin: 0 }}>
-                {busy ? "Working…" : pathname}
+                {busy ? "Working…" : (route ? d.routes[route.def.id as RouteId].title : "")}
               </p>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>

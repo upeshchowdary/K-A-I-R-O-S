@@ -17,6 +17,7 @@ import { useDemo } from "@/lib/store";
 import { farmApi } from "@/lib/api/client";
 import { useAssistant } from "@/lib/assistant/store";
 import { FarmSwitcher } from "./FarmSwitcher";
+import { AccountMenu } from "./AccountMenu";
 
 const ICONS: Record<string, LucideIcon> = {
   Sun, Sprout, Map: MapIcon, LineChart, Wallet, ShoppingBasket, MessageCircle, GitCompareArrows, ShieldCheck, Users, Layers,
@@ -78,6 +79,7 @@ export function AppHeader() {
   const [apiLive, setApiLive] = useState<boolean | null>(null);
   const moreBtn = useRef<HTMLButtonElement>(null);
   const openAsk = useAssistant((s) => s.setDrawerOpen);
+  const askOpen = useAssistant((s) => s.drawerOpen);
   const onAsk = pathname === "/app/ask";
   const read = useDemo((s) => s.readNotifications);
   const unread = NOTIFICATIONS.filter((n) => !read.includes(n.id)).length;
@@ -166,13 +168,11 @@ export function AppHeader() {
             </button>
             {onAsk
               ? <span className="kh-ask" data-active aria-current="page"><MessageCircle aria-hidden /><span>{d.nav.ask}</span></span>
-              : <button type="button" className="kh-ask" title={d.nav.ask} onClick={() => openAsk(true)}><MessageCircle aria-hidden /><span>{d.nav.ask}</span></button>}
+              : <button type="button" className="kh-ask" title={d.nav.ask} aria-expanded={askOpen} onClick={() => openAsk(!askOpen)}><MessageCircle aria-hidden /><span>{d.nav.ask}</span></button>}
             <Link href="/app/more/notifications" className="icon-btn kh-bell" aria-label={`${d.nav.notifications}${unread ? ` (${unread})` : ""}`}>
               <Bell aria-hidden />{unread > 0 && <span className="kh-badge" aria-hidden>{unread}</span>}
             </Link>
-            <Link href="/app/more/settings" className="kh-profile" aria-label={`${d.nav.profile}: ${d.nav.profileName}`}>
-              <span aria-hidden>UC</span>
-            </Link>
+            <AccountMenu unread={unread} />
           </div>
         </div>
         {mode === "tworow" && (
