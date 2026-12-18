@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCatalog } from "@/lib/data";
-import { Camera, Scale, ShieldCheck, Users } from "lucide-react";
+import { Camera, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
@@ -41,13 +41,6 @@ export default function InputsHub() {
               <span><i className="sw" style={{ background: "var(--amber)", borderRadius: 999 }} />{d.inputs.additional}</span>
             </div>
           </section>
-        </Reveal>
-        <Reveal delay={0.05}>
-          <div className="grid-3">
-            <Link href="/app/inputs/quotes" className="surface surface-pad link-card"><Scale aria-hidden /><span className="dir-name">{d.inputs.compareQuotes}</span><span className="meta">{d.routes.quotes.intro}</span></Link>
-            <Link href="/app/inputs/groups" className="surface surface-pad link-card"><Users aria-hidden /><span className="dir-name">{d.inputs.groupBuying}</span><span className="meta">{d.routes.groups.intro}</span></Link>
-            <Link href="/app/inputs/documents" className="surface surface-pad link-card"><Camera aria-hidden /><span className="dir-name">{d.inputs.scanReceipt}</span><span className="meta">{d.routes.documents.intro}</span></Link>
-          </div>
         </Reveal>
         <Reveal delay={0.08}>
           <section className="surface surface-pad">

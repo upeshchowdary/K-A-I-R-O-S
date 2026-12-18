@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Bell, CheckCheck, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CheckCheck, ClipboardCheck, Landmark, LineChart, Map as MapIcon, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useI18n } from "@/lib/i18n";
 import { useDemo, useHydrated, type MotionPref, type QualityPref } from "@/lib/store";
@@ -246,22 +246,34 @@ function Settings() {
 
 function Help() {
   const { d } = useI18n();
-  const where: [string, string][] = [
-    [d.features.F04.name, "/app/markets"], [d.features.F07.name, "/app/money"], [d.features.F03.name, "/app/inputs/check"],
-    [d.features.F11.name, "/app/schemes"], [d.features.MAPS.name, "/app/maps"], [d.features.F10.name, "/app/actions"],
+  const where: [keyof typeof d.features, string, LucideIcon][] = [
+    ["F04", "/app/markets", LineChart], ["F07", "/app/money", Wallet], ["F03", "/app/inputs/check", ShieldCheck],
+    ["F11", "/app/schemes", Landmark], ["MAPS", "/app/maps", MapIcon], ["F10", "/app/actions", ClipboardCheck],
   ];
   return (
-    <div className="two-col" style={{ alignItems: "start" }}>
-      <section className="surface surface-pad">
-        <SectionHead title={d.help.howTitle} />
-        <ul className="bullets"><li>{d.help.how1}</li><li>{d.help.how2}</li><li>{d.help.how3}</li></ul>
-        <Link className="link" href="/about">{d.settings.aboutLink}</Link>
+    <div className="help">
+      <section className="help-how" aria-labelledby="help-how">
+        <h2 id="help-how" className="sh-t">{d.help.howTitle}</h2>
+        <ol className="help-steps">{[d.help.how1, d.help.how2, d.help.how3].map((x, i) => <li key={i}><span className="num" aria-hidden>{String(i + 1).padStart(2, "0")}</span><p>{x}</p></li>)}</ol>
+        <Link className="plot-go" href="/about">{d.settings.aboutLink}<ArrowUpRight aria-hidden /></Link>
       </section>
-      <section className="surface surface-pad">
-        <SectionHead title={d.help.findTitle} />
-        <ul className="bullets">{where.map(([l, h]) => <li key={h}><Link className="link" href={h}>{l}</Link></li>)}</ul>
-        <h3 className="label" style={{ marginTop: 18 }}>{d.help.contactTitle}</h3>
-        <p className="meta">{d.help.contactBody}</p>
+      <section aria-labelledby="help-find">
+        <h2 id="help-find" className="sh-t">{d.help.findTitle}</h2>
+        <ul className="help-where">
+          {where.map(([f, h, Icon]) => {
+            const feat = d.features[f] as { name: string; desc: string };
+            return (
+              <li key={h}>
+                <Link href={h} className="help-row">
+                  <span className="help-ico" aria-hidden><Icon /></span>
+                  <span className="help-txt"><b>{feat.name}</b><span className="meta">{feat.desc}</span></span>
+                  <ArrowRight aria-hidden className="help-go" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="help-contact"><h3>{d.help.contactTitle}</h3><p className="meta">{d.help.contactBody}</p></div>
       </section>
     </div>
   );

@@ -901,3 +901,36 @@ html[data-motion="full"] .page-enter .hc-line { stroke-dasharray: 1; animation: 
 /* links inside tables read as names, not as underlined prose (Stripe-style); the underline returns on hover/focus */
 .table :is(th, td) a.link { text-decoration: none; color: var(--ink); font-weight: 540; }
 .table :is(th, td) a.link:hover, .table :is(th, td) a.link:focus-visible { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* settings: one column, like every benchmark settings page */
+@media (min-width: 1100px) { .settings { grid-template-columns: minmax(0, 1fr); max-width: 880px; } }
+.settings .form-actions { display: flex; align-items: center; gap: 14px; }
+
+/* help: numbered principles beside a destination list */
+.help { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+@media (max-width: 899px) { .help { grid-template-columns: 1fr; } }
+.help-steps { list-style: none; margin: 18px 0 22px; padding: 0; display: grid; gap: 0; }
+.help-steps li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 18px 0; border-top: 1px solid var(--border); }
+.help-steps li:last-child { border-bottom: 1px solid var(--border); }
+.help-steps .num { font: 560 14px var(--font-ui); color: var(--paddy); padding-top: 3px; }
+.help-steps p { margin: 0; font: 500 clamp(17px, 1.35vw, 20px)/1.4 var(--font-ui); letter-spacing: -0.012em; color: var(--ink); }
+.help-where { list-style: none; margin: 14px 0 0; padding: 0; }
+.help-row { display: grid; grid-template-columns: 40px 1fr 18px; align-items: center; gap: 14px; padding: 14px 12px; margin: 0 -12px; border-radius: 16px; color: var(--ink); text-decoration: none; transition: background-color 160ms var(--ease-out); }
+.help-where li + li .help-row { box-shadow: 0 -1px 0 var(--border); }
+.help-row:hover { background: var(--stone-50); box-shadow: none; }
+.help-row:focus-visible { outline: 2px solid var(--paddy); outline-offset: -2px; }
+.help-ico { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--stone-50); color: var(--ink); }
+.help-row:hover .help-ico { background: #fff; color: var(--paddy); }
+.help-ico svg { width: 18px; height: 18px; }
+.help-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.help-txt b { font: 560 15.5px var(--font-ui); }
+.help-txt .meta { margin: 0; }
+.help-go { width: 16px; height: 16px; color: var(--ink-soft); transition: transform 200ms var(--ease-out), color 200ms; }
+.help-row:hover .help-go { transform: translateX(3px); color: var(--ink); }
+.help-contact { margin-top: 26px; padding: 18px 20px; border-radius: 18px; background: var(--stone-50); }
+.help-contact h3 { margin: 0 0 4px; font: 560 15px var(--font-ui); }
+.help-contact .meta { margin: 0; }
+.table :is(th, td) .link-btn { text-decoration: none; color: var(--ink); font-weight: 540; text-align: left; }
+.table :is(th, td) .link-btn:hover, .table :is(th, td) .link-btn:focus-visible { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.table tbody tr { transition: background-color 120ms var(--ease-out); }
+.table tbody tr:hover { background: var(--stone-50); }
