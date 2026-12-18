@@ -102,17 +102,21 @@ const WINDOWS: Record<string, [number, number, number]> = {
 };
 
 /** Marching squares over the height field; every fifth level is an index contour. Lit by the sun (see above). */
-function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, number], sun: { alt: number; az: number }, lit?: HTMLCanvasElement): string | null {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, number], sun: { alt: number; az: number }, lit?: HTMLCanvasElement | null): boolean {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // a soft background: 1.5x is sharp enough and a third lighter
   const w = cv.clientWidth, h = cv.clientHeight;
-  if (!w || !h) return null;
+  if (!w || !h) return false;
   cv.width = Math.round(w * dpr);
   cv.height = Math.round(h * dpr);
   const ctx = cv.getContext("2d");
-  if (!ctx) return null;
-  // the sun-facing lines alone, in opaque white at half resolution: the mask the glint runs through
+  if (!ctx) return false;
+  // the sun-facing lines alone, in warm sunlight at half resolution: the glint layer (a window slides over it)
   const lc = lit?.getContext("2d") ?? null;
-  if (lit && lc) { lit.width = Math.round(w / 2); lit.height = Math.round(h / 2); lc.setTransform(0.5, 0, 0, 0.5, 0, 0); lc.clearRect(0, 0, w, h); lc.lineCap = "round"; lc.strokeStyle = "#fff"; }
+  if (lit && lc) {
+    lit.width = Math.round(w / 2); lit.height = Math.round(h / 2);
+    lc.setTransform(0.5, 0, 0, 0.5, 0, 0); lc.clearRect(0, 0, w, h); lc.lineCap = "round";
+    lc.strokeStyle = sun.alt < 8 ? "rgb(255, 206, 150)" : "rgb(255, 234, 186)";
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   const cell = 8, cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
@@ -217,7 +221,20 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
       if (lc && t > 0.2) { lc.lineWidth = index ? 3 : 2.2; lc.stroke(path); }
     });
   }
-  return lit && lc ? lit.toDataURL("image/png") : null;
+  // the fade is baked into the pixels (no live CSS mask, which cost frames while scrolling): stronger at the top,
+  // lighter down the page and towards the left, where the page's headings start
+  const fade = (g: CanvasRenderingContext2D) => {
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "destination-in";
+    const W = g.canvas.width, H = g.canvas.height;
+    const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, "#000"); v.addColorStop(0.5, "rgba(0,0,0,0.72)"); v.addColorStop(1, "rgba(0,0,0,0.82)");
+    g.fillStyle = v; g.fillRect(0, 0, W, H);
+    const x = g.createLinearGradient(0, 0, W, 0); x.addColorStop(0.04, "rgba(0,0,0,0.6)"); x.addColorStop(0.46, "#000");
+    g.fillStyle = x; g.fillRect(0, 0, W, H);
+    g.restore();
+  };
+  fade(ctx);
+  if (lc) fade(lc);
+  return true;
 }
 
 export function WsGround() {
@@ -226,6 +243,8 @@ export function WsGround() {
   const ref = useRef<HTMLDivElement>(null);
   const land = useRef<HTMLCanvasElement>(null);
   const glint = useRef<HTMLDivElement>(null);
+  const lines = useRef<HTMLCanvasElement>(null);
+  const depth = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState(false);
 
   // sky: follow the sun at the farm, re-checked every five minutes
@@ -254,14 +273,17 @@ export function WsGround() {
     let alive = true;
     const win = WINDOWS[group] ?? WINDOWS.today!;
     let dem: Height | null = null;
-    const lit = document.createElement("canvas");
     const draw = () => {
       if (!dem) return;
       const sun = sunAt(new Date(), DEFAULT_POINT.lat, DEFAULT_POINT.lon);
-      const mask = drawContours(cv, dem, win, sun, lit);
+      const ok = drawContours(cv, dem, win, sun, lines.current);
       const g = glint.current;
-      if (g && mask) {
-        g.style.setProperty("--lines", `url(${mask})`);
+      if (g && ok) {
+        // the window and the lines move in opposite directions by the same pixels, so the lines stay put and only
+        // the lit window travels: two transform animations, nothing repainted per frame
+        const gw = cv.clientWidth;
+        g.style.setProperty("--gw", `${gw}px`);
+        g.style.setProperty("--bw", `${Math.round(gw * 0.34)}px`);
         // the glint runs away from the sun: from the left in the morning, from the right in the afternoon
         g.dataset.from = sun.az > 0 ? "right" : "left";
       }
@@ -275,26 +297,24 @@ export function WsGround() {
     return () => { alive = false; window.removeEventListener("resize", onResize); window.clearTimeout(t); window.clearInterval(relight); };
   }, [group]);
 
-  // scroll: the ground is fixed behind the page; the land rises a little as you scroll, like a far layer (full motion only)
+  // while the page is scrolling the decorative loops hold still, so every frame goes to the scroll; they resume
+  // 200 ms after the last scroll event (two attribute writes per gesture, nothing per frame)
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let raf = 0;
+    let t = 0;
     const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        if (document.documentElement.dataset.motion !== "full") { el.style.removeProperty("--drift"); return; }
-        el.style.setProperty("--drift", `${(-Math.min(window.scrollY, 1600) * 0.04).toFixed(1)}px`);
-      });
+      if (!el.dataset.scrolling) el.dataset.scrolling = "";
+      window.clearTimeout(t);
+      t = window.setTimeout(() => { delete el.dataset.scrolling; }, 200);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+    return () => { window.removeEventListener("scroll", onScroll); window.clearTimeout(t); };
   }, []);
 
   // depth: the relief shifts a few pixels against the pointer, as a layer under the page would (mouse, full motion)
   useEffect(() => {
-    const el = ref.current;
+    const el = depth.current;
     if (!el || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     let raf = 0, x = 0, y = 0;
     const onMove = (e: PointerEvent) => {
@@ -313,10 +333,10 @@ export function WsGround() {
   return (
     <div ref={ref} className="ws-ground" data-group={group} data-drawn={drawn || undefined} aria-hidden>
       <div className="wg-sky" />
-      <div className="wg-depth">
+      <div ref={depth} className="wg-depth">
         <div className="wg-drift">
           <canvas ref={land} className="wg-land" />
-          <div ref={glint} className="wg-glint"><i /></div>
+          <div ref={glint} className="wg-glint"><canvas ref={lines} className="wg-lines" /></div>
         </div>
       </div>
       <div className="wg-grain" />

@@ -1635,3 +1635,39 @@ html:not([data-motion="full"]) .wg-depth { transform: none; }
 .wg-drift { inset: -32px -32px -96px; }
 .wg-grain { -webkit-mask-image: linear-gradient(#000 0%, rgb(0 0 0 / 0.55) 100%); mask-image: linear-gradient(#000 0%, rgb(0 0 0 / 0.55) 100%); }
 @media (max-width: 767px) { .ws-ground { height: 100lvh; } }
+
+/* ── Ground, round 10: smooth scrolling (measured on Intel UHD: slow frames 2.8 % → see DAYLIGHT.md).
+   No live masks over the full screen, no blend modes, no per-scroll JavaScript: the fade is baked into the canvas,
+   the scroll rise is a CSS scroll timeline, the glint is a window and its lines moving in opposite directions. */
+.wg-depth { -webkit-mask-image: none; mask-image: none; will-change: transform; }
+.wg-drift { transform: none; will-change: transform; }
+.wg-grain { mix-blend-mode: normal; opacity: 0.05; }
+.wg-glint { inset: 0 auto 0 0; width: var(--bw, 34%); overflow: hidden; will-change: transform; transform: translateX(-110%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); mask-image: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.wg-lines { position: absolute; top: 0; left: 0; width: var(--gw, 100vw); height: 100%; will-change: transform; transform: translateX(var(--bw, 0px)); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] .wg-glint { animation: wg-win 12s cubic-bezier(0.45, 0, 0.25, 1) 1.6s infinite; }
+  html[data-motion="full"] .wg-glint .wg-lines { animation: wg-counter 12s cubic-bezier(0.45, 0, 0.25, 1) 1.6s infinite; }
+  html[data-motion="full"] .wg-glint[data-from="right"] { animation-name: wg-win-r; }
+  html[data-motion="full"] .wg-glint[data-from="right"] .wg-lines { animation-name: wg-counter-r; }
+  @supports (animation-timeline: scroll()) {
+    html[data-motion="full"] .wg-drift { animation: wg-pan 56s ease-in-out infinite alternate, wg-rise linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 1600px; }
+  }
+}
+@keyframes wg-win { 0% { transform: translateX(calc(-1 * var(--bw))); } 42%, 100% { transform: translateX(var(--gw)); } }
+@keyframes wg-counter { 0% { transform: translateX(var(--bw)); } 42%, 100% { transform: translateX(calc(-1 * var(--gw))); } }
+@keyframes wg-win-r { 0% { transform: translateX(var(--gw)); } 42%, 100% { transform: translateX(calc(-1 * var(--bw))); } }
+@keyframes wg-counter-r { 0% { transform: translateX(calc(-1 * var(--gw))); } 42%, 100% { transform: translateX(var(--bw)); } }
+@keyframes wg-rise { to { transform: translate3d(0, -64px, 0); } }
+.ws-ground[data-scrolling] :is(.wg-glint, .wg-lines) { animation-play-state: paused; }
+.ws-ground[data-scrolling] .wg-drift { animation-play-state: paused, running; }
+/* reveal without main-thread paints while scrolling (measured: the clip-path wipes cost most of the slow frames):
+   cards still rise (transform), the receipts meter grows by transform; chart lines and range bars are simply there */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] [data-reveal] .tspark-ink,
+  html[data-motion="full"] [data-reveal] :is(.vmeter, .rbar-track, .ndvi-bar) { clip-path: none; animation: none; }
+  html[data-motion="full"] [data-reveal="wait"] .vmeter { transform: scaleX(0.001); transform-origin: left; }
+  html[data-motion="full"] [data-reveal="in"] .vmeter { transform-origin: left; animation: td-grow 1000ms 300ms var(--ease-expo) backwards; }
+}
+@keyframes td-grow { from { transform: scaleX(0.001); } }
