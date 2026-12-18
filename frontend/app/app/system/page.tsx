@@ -143,7 +143,10 @@ export default function SystemPage() {
   };
 
   const sysState = connected ? "ok" : API_BASE ? "bad" : "demo";
-  const checks = ready?.checks ? Object.entries(ready.checks) : [];
+  const rawChecks = ready?.checks;
+  const checks: [string, { ok?: boolean; detail?: string }][] = Array.isArray(rawChecks)
+    ? rawChecks.map((c) => [c.dependency, { ok: String(c.status).toUpperCase() === "OK", detail: c.detail }])
+    : rawChecks ? Object.entries(rawChecks) : [];
   return (
     <>
       <PageHeader

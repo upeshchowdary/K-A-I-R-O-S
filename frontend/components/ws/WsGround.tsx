@@ -115,7 +115,7 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
   if (lit && lc) {
     lit.width = Math.round(w / 2); lit.height = Math.round(h / 2);
     lc.setTransform(0.5, 0, 0, 0.5, 0, 0); lc.clearRect(0, 0, w, h); lc.lineCap = "round";
-    lc.strokeStyle = sun.alt < 8 ? "rgb(255, 206, 150)" : "rgb(255, 234, 186)";
+    lc.strokeStyle = sun.alt < 8 ? "rgb(255, 196, 128)" : "rgb(255, 222, 150)";
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
@@ -218,7 +218,7 @@ function drawContours(cv: HTMLCanvasElement, dem: Height, win: [number, number, 
         : `rgba(255, 255, 255, ${Math.min(1, (index ? 0.69 : 0.48) + k * 0.6).toFixed(3)})`;
       ctx.lineWidth = (index ? 1.25 : 0.95) + (t > 0 ? 0.3 : 0);
       ctx.stroke(path);
-      if (lc && t > 0.2) { lc.lineWidth = index ? 3 : 2.2; lc.stroke(path); }
+      if (lc && t > 0.2) { lc.lineWidth = index ? 3.9 : 2.9; /* 30 % heavier, owner 2026-12-18 */ lc.stroke(path); }
     });
   }
   // the fade is baked into the pixels (no live CSS mask, which cost frames while scrolling): stronger at the top,

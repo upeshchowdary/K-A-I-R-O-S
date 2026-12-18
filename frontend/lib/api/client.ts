@@ -18,7 +18,8 @@ export interface HealthLive {
 
 export interface HealthReady {
   status: string;
-  checks?: Record<string, { ok?: boolean; detail?: string }>;
+  /** the FastAPI backend sends a list ({dependency, status: "OK"}); older builds sent a keyed object */
+  checks?: Record<string, { ok?: boolean; detail?: string }> | { dependency: string; status: string; detail?: string }[];
 }
 
 export interface Capabilities {
