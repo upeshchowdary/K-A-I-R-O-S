@@ -63,3 +63,28 @@ Round 1, shell (multiplies across all pages):
 Round 2, pages: Markets never empty (sample board with a clear banner when the live report fails); Weather hourly chart and daily range bars; Money KPIs first and a calmer river; Maps full height; quieter table links.
 
 Round 3: the phone pass (390 × 844), motion audit, axe, then re-score. Repeat until every page scores at least 8.5 and the shell scores 9.
+
+## Rounds 1–3 done (2026-12-18, commits 7e7fa1d, 7c71fa2, 4201e3c and the phone-table commit)
+- Shell: one header row; farm and season switcher; section tabs (hover previews their underline); header Ask toggles a drawer that hangs under it; avatar opens an account menu; the floating Ask button is phone-only.
+- Weather: live sky hero, day ranges on one shared scale (colour carries temperature), one 48-hour chart with an hour readout.
+- Money: key figures first; the river without moving dashes. Markets: a calm status row and the sample mandi board when the live report is down. Tasks: due dates as quiet chips. Help: numbered principles and destination rows. Settings: one column.
+- Details: one press scale (0.96) on one curve, balanced headings, pretty body text, tabular figures, antialiased text, 40 px hit areas, photo hairlines, quiet links in tables, row hover.
+- Phones: tables keep rows on one line and scroll with the first column pinned; header actions wrap instead of clipping; switcher shows farm over season.
+- Tests: unit 297/297. Assistant e2e 10/12 on the first run; the 2 failures wait on live-model replies and pass on rerun, while a different live-model test failed once, so they are flaky and do not touch the changed UI.
+
+| Page | Round 0 | Round 3 |
+|---|---|---|
+| Shell | 6 | 9 |
+| Today | 7.5 | 8.5 |
+| Money | 6.5 | 8.5 |
+| Weather | 5 | 9 |
+| Markets | 4 | 8 |
+| Tasks | 6.5 | 8 |
+| Ledger | 7.5 | 8.5 |
+| Help | 5 | 8.5 |
+| Settings | 6.5 | 8 |
+| Farm, Inputs, Actions | 7–7.5 | 8 |
+| Knowledge, Schemes | 6.5 | 7.5 |
+| System, Maps | 6–6.5 | 7 |
+
+Next round: Knowledge and Schemes (evidence strength as a visual scale, eligibility as a checklist), System (status-page polish), Maps (full-height canvas, floating panel), the field, scenario and action detail pages, and the phone filter toolbars (pills that scroll sideways).

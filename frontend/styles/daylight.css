@@ -990,3 +990,12 @@ html[data-motion="full"] .page-enter .hc-line { stroke-dasharray: 1; animation: 
 .kh-profile:hover, .kh-profile[data-state="open"] { box-shadow: 0 0 0 3px var(--stone-200); }
 .kh-profile:active { transform: scale(0.96); }
 .mny-row.td-row { margin-top: 20px; }
+
+/* phones: data tables keep each row on one line and scroll sideways, with the first column pinned (Stripe-style) */
+@media (max-width: 767px) {
+  [data-ws] .table :is(th, td) { white-space: nowrap; }
+  [data-ws] .table :is(th, td) .meta { white-space: nowrap; }
+  [data-ws] .table :is(thead th:first-child, tbody > tr > :first-child) { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: inset -1px 0 0 var(--border); max-width: 46vw; white-space: normal; min-width: 132px; }
+  [data-ws] .table tbody tr:hover > :first-child { background: var(--stone-50); }
+  [data-ws] .ph-actions .btn { flex: 1 1 auto; white-space: nowrap; }
+}
