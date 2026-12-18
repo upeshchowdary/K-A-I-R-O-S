@@ -54,6 +54,22 @@ Pure white background. Few colours, never a rainbow; colour is allowed where it 
   - Past the DPR floor, the pipeline lightens: fewer DoF samples and rain streaks, one sky sample.
   - Slow frames fell from 12.9% to 8.6% (three A/B rounds on this laptop). The opening sky shot is still the heaviest moment on integrated GPUs.
 
+## Workspace redesign (2026-12-17/18)
+- **Today.**
+  - The live weather card sits in a computed sky (`lib/sky.ts`): the sun's elevation at the reading's time and place sets the colour, and rain greys it. Streaks fall only while rain is measured.
+  - Every sky stop keeps white text at AA, enforced by `tests/unit/sky.test.ts`. This is the one sanctioned gradient, because it carries data.
+  - A next-12-hours strip shows temperature as a line and rain chance as bars.
+  - The money and market cards carry `TrendSpark` lines: the season margin path, and 14 days of price followed by the forecast band.
+- **Tasks.** Grouped by due day. A round check draws its tick and the row slides out (motion `AnimatePresence`).
+- **Actions.** A two-pane inbox with a preview of the exact terms and the status trail.
+- **System.** A status-page layout.
+- **Inputs.** A coverage bar per product: on hand (green), committed (water), still needed (amber).
+- **Ask.** A centred suggestion grid and a composer with a focus ring.
+- **Shared.**
+  - Filter groups use `PillGroup`, a sliding white pill like Tabs.
+  - `RouteProgress` shows a thin green line when a page change takes more than 150 ms.
+- **Imagery.** No rendered or generated images inside the workspace: real data and real photos only, by choice.
+
 ## Rules
 - Never bring back: cream grounds, serif display, mono capitals, dye-per-section colour, slanted parcels, cloth textures, or a blocking page-change animation.
 - No glow, particles, neon or decorative gradients. Decoration needs a source, for example contours from the DEM.

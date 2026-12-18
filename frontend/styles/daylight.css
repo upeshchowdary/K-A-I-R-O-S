@@ -702,3 +702,19 @@ html[data-motion="full"] .ask-grid .ask-chips .chip:nth-child(4) { animation-del
 .ask-grid .ask-composer .textarea { border: 0; box-shadow: none; padding: 8px 6px; min-height: 64px; resize: none; background: transparent; font-size: 16px; }
 .ask-grid .ask-composer .textarea:focus { outline: none; box-shadow: none; }
 @media (max-width: 700px) { .ask-grid .ask-panel:not(.ask-panel-compact) .ask-chips { grid-template-columns: 1fr; } }
+/* Inputs: how much of the season's need is covered (on hand, committed, still to buy) */
+.cov { display: flex; width: clamp(120px, 14vw, 220px); height: 8px; border-radius: 999px; overflow: hidden; background: var(--stone-100); }
+.cov i { display: block; height: 100%; transform-origin: left; }
+.cov i[data-k="have"] { background: var(--paddy); }
+.cov i[data-k="committed"] { background: var(--water-ink); }
+.cov i[data-k="need"] { background: var(--amber); }
+html[data-motion="full"] .cov i { animation: cov-grow 900ms var(--ease-expo) backwards; }
+html[data-motion="full"] .cov i[data-k="committed"] { animation-delay: 120ms; } html[data-motion="full"] .cov i[data-k="need"] { animation-delay: 240ms; }
+@keyframes cov-grow { from { transform: scaleX(0); } }
+.cov-legend { padding: 12px 20px 18px; margin: 0; }
+/* page on its way (components/ws/RouteProgress.tsx): delayed 150 ms so instant changes never show it */
+.route-progress { position: fixed; top: 0; left: 0; right: 0; z-index: 90; height: 2px; background: var(--paddy); transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; }
+.route-progress[data-state="run"] { opacity: 1; transition: opacity 0s 150ms, transform 2.4s 150ms cubic-bezier(0.1, 0.7, 0.2, 1); transform: scaleX(0.82); }
+.route-progress[data-state="done"] { opacity: 0; transform: scaleX(1); transition: transform 200ms var(--ease-out), opacity 260ms 160ms; }
+@media (prefers-reduced-motion: reduce) { .route-progress { display: none; } }
+html[data-motion="off"] .route-progress { display: none; }

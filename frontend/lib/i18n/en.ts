@@ -952,6 +952,7 @@ export const en = {
     compareQuotes: "Compare quotes",
     groupBuying: "Group buying",
     inventory: "Inventory and need",
+    coverage: "Covered",
     product: "Product",
     required: "Needed this season",
     onHand: "On hand",
