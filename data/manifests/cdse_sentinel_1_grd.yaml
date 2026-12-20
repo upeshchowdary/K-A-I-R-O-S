@@ -9,7 +9,7 @@ owner: data-engineering
 license_ref: "Copernicus Sentinel Data Legal Notice accepted by owner 2026-12-07; see data/reference/licences.yaml"
 redistribution: PERMITTED
 permitted_purposes: [all_weather_crop_monitoring, inundation_flood_signals]
-egress_hosts: [identity.dataspace.copernicus.eu, catalogue.dataspace.copernicus.eu]
+egress_hosts: [identity.dataspace.copernicus.eu, stac.dataspace.copernicus.eu]
 media_types: [application/json]
 max_bytes: 8388608
 fields:

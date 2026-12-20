@@ -1,5 +1,12 @@
 # Agent State
 
+## 2026-12-20 CDSE public catalogue search and regional map refresh
+
+- Committed the uncommitted 12-12 work: CDSE STAC moved to `stac.dataspace.copernicus.eu/v1`, client credentials optional (both or neither), `clear_pixel_fraction` left null (scene cloud is not field cloud), `scripts/refresh_regional_map_weather.py` feeds the frontend's `public/regional` snapshots.
+- Gates: ruff, mypy, traceability, 1942 unit passed; 108 DB tests skipped (Docker down; no DB change).
+- Open: the script reads roads from OSM's editing API (`api.openstreetmap.org/api/0.6/map`) outside the manifest/egress pattern; move to Overpass or a local extract before scheduling it.
+- **P08 state lives on `feat/farmmargin-p08`** (not merged: its readiness report says decide the `.gitleaksignore` and `observations` consent first). The 2026-12-10 'Next' list below is already done there.
+
 ## 2026-12-10 Production skills: signed-approval system, remediation, runtime gate (NOTHING APPROVED)
 
 - Owner decisions applied (A: tool-budget, field-weather; B: 13; C hold: aggregate-rfq, regional-balance, localize-response). No approval record, reviewer key or activation exists; agents must never run `keygen`/`sign` or write `.agents/skill-approvals/`.

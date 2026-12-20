@@ -1,7 +1,7 @@
 # Reviewed CDSE Sentinel-2 L2A config (Copernicus Open Data, authenticated OAuth2 + STAC).
 source_id: cdse_sentinel_2_l2a
 token_url: https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token
-stac_url: https://catalogue.dataspace.copernicus.eu/stac/search
+stac_url: https://stac.dataspace.copernicus.eu/v1/search
 collection: sentinel-2-l2a
 resolution_m: "10"
 lookback_days: 30

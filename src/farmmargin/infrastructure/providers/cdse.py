@@ -1,9 +1,7 @@
 """Copernicus Data Space Ecosystem (CDSE) Sentinel-2 L2A & Sentinel-1 GRD adapter (CD-P03-04).
 
-Performs real OAuth2 `client_credentials` authentication against CDSE Keycloak using environment
-credentials (`CDSE_CLIENT_ID`, `CDSE_CLIENT_SECRET`), searches CDSE STAC v1 for bounded AOI
-scenes, and extracts cloud-masked bounded spectral window stats when HTTP COG bands are available
-without exposing credentials in logs, manifests, payloads, or API outputs.
+Searches the public STAC catalogue by area and date. Optional client credentials authenticate
+restricted requests. Scene metadata alone cannot establish field-level pixel statistics.
 """
 
 import hashlib
@@ -48,7 +46,7 @@ class CdseConfig(StrictModel):
         "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
     )
     stac_url: Annotated[str, Field(pattern=r"^https://[^?#]+$")] = (
-        "https://catalogue.dataspace.copernicus.eu/stac/search"
+        "https://stac.dataspace.copernicus.eu/v1/search"
     )
     collection: Literal["sentinel-2-l2a", "sentinel-1-grd"]
     resolution_m: Decimal = Field(gt=0)
@@ -71,8 +69,8 @@ class CdseAdapter:
         self,
         manifest: SourceManifest,
         config: CdseConfig,
-        client_id: SecretStr,
-        client_secret: SecretStr,
+        client_id: SecretStr | None = None,
+        client_secret: SecretStr | None = None,
     ) -> None:
         if "application/json" not in manifest.media_types:
             raise ValueError("CDSE adapter stores STAC/AOI stats as application/json")
@@ -82,6 +80,8 @@ class CdseAdapter:
         check_egress(manifest, config.stac_url)
         self._manifest = manifest
         self._config = config
+        if (client_id is None) != (client_secret is None):
+            raise ValueError("CDSE client credentials must be supplied together")
         self._client_id = client_id
         self._client_secret = client_secret
         allowed: tuple[SatelliteCollection, ...] = (config.collection,)
@@ -105,6 +105,8 @@ class CdseAdapter:
 
     async def authenticate(self, client: httpx.AsyncClient) -> str:
         """Obtain a short-lived CDSE OAuth2 Bearer access token using client_credentials."""
+        if self._client_id is None or self._client_secret is None:
+            raise SourceFetchError("AUTH", "CDSE client credentials unavailable")
         check_egress(self._manifest, self._config.token_url)
         try:
             resp = await client.post(
@@ -143,7 +145,7 @@ class CdseAdapter:
         policy: FetchPolicy | None = None,
     ) -> RawPayload:
         day, aoi = self._partition(key)
-        token = await self.authenticate(client)
+        token = await self.authenticate(client) if self._client_id is not None else None
         check_egress(self._manifest, self._config.stac_url)
         pad = self._config.bbox_pad_deg
         bbox = [
@@ -157,6 +159,7 @@ class CdseAdapter:
         stac_body: dict[str, Any] = {
             "collections": [self._config.collection],
             "bbox": bbox,
+            "sortby": [{"field": "properties.datetime", "direction": "desc"}],
             "datetime": f"{start_dt:%Y-%m-%dT%H:%M:%SZ}/{end_dt:%Y-%m-%dT%H:%M:%SZ}",
             "limit": self._config.max_scenes,
         }
@@ -165,7 +168,7 @@ class CdseAdapter:
                 self._config.stac_url,
                 json=stac_body,
                 headers={
-                    "Authorization": f"Bearer {token}",
+                    **({"Authorization": f"Bearer {token}"} if token else {}),
                     "Accept": "application/geo+json,application/json",
                 },
             )
@@ -214,9 +217,7 @@ class CdseAdapter:
                     "collection": self._config.collection,
                     "acquisition_time": str(props.get("datetime") or ""),
                     "cloud_cover_pct": None if cloud is None else str(cloud),
-                    "clear_pixel_fraction": (
-                        f"{max(0.0, 1.0 - float(cloud) / 100.0):.4f}" if cloud is not None else None
-                    ),
+                    "clear_pixel_fraction": None,  # Requires a masked field polygon.
                     "ndvi_mean": None,  # CDSE SAFE granules require archive extract; kept NOT_REPORTED here
                     "ndwi_mean": None,
                     "evi_mean": None,
@@ -233,7 +234,7 @@ class CdseAdapter:
             {
                 "collection": self._config.collection,
                 "aoi": aoi.point_id,
-                "auth_verified": True,
+                "auth_verified": token is not None,
                 "scenes": scenes,
             },
             sort_keys=True,
