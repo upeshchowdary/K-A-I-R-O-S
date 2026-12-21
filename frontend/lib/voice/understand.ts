@@ -65,7 +65,7 @@ export const isPlain = (text: string) => !BLOCKED_EN.test(norm(text)) && !BLOCKE
 /** A space the speech model put before a vowel sign ("చూప ించు") is not a word break. */
 const norm = (s: string) => s.normalize("NFKC").replace(/\s+(\p{M})/gu, "$1").toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?।&;:"()]+/gu, " ").replace(/\s+/g, " ").trim();
 
-function editDistance(a: string, b: string): number {
+export function editDistance(a: string, b: string): number {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     let prev = row[0]!;

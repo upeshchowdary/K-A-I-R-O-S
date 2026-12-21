@@ -14,7 +14,7 @@ import {
   type TaskPlanItem,
 } from "@/lib/assistant/types";
 
-import { buildVoiceSystemPrompt, guardSpokenClaims, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
+import { buildVoiceSystemPrompt, guardSpokenClaims, keepFarmerWords, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
 
 const VOICE_TOOLS = voiceTools(ASSISTANT_TOOLS);
 
@@ -422,6 +422,7 @@ export async function POST(request: Request): Promise<Response> {
 
   // Read aloud, "వరి (paddy)" sounds like a stutter: drop English glosses in brackets.
   if (voice && replyLocale === "te") finalReply = finalReply.replace(/\s*\([A-Za-z][A-Za-z .,'/-]*\)/g, "");
+  if (voice) finalReply = keepFarmerWords(finalReply, message);
   if (voice) finalReply = guardSpokenClaims(finalReply, replyLocale, ctx.confirmations?.length || (ctx.confirmation ? 1 : 0));
   if (!finalReply && voice) {
     finalReply = replyLocale === "te"

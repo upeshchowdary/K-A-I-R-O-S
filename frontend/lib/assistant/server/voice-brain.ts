@@ -10,7 +10,7 @@
 import type { AssistantTurnRequest, SessionContext } from "../types";
 import { ACTION_REGISTRY } from "../registry";
 import type { GroqToolDefinition } from "./groq";
-import { cropsIn, districtsIn, repairTranscript, teluguDistrict } from "@/lib/voice/understand";
+import { cropsIn, districtsIn, editDistance, phonetic, repairTranscript, teluguDistrict } from "@/lib/voice/understand";
 import lexicon from "@/lib/voice/lexicon.json";
 
 /** Sample-scenario and service-health tools are never what a caller means. */
@@ -112,4 +112,31 @@ export function guardSpokenClaims(reply: string, locale: "en" | "te" | "hi", pro
   const te = locale === "te";
   if (proposals > 0) return te ? "సరేనండి, అది స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి Confirm నొక్కండి." : "Okay, it's on screen. Have a look and tap Confirm.";
   return te ? "ఇంకా ఏదీ రాయలేదండి. ఇంకొంచెం వివరంగా చెప్తారా, ఉదాహరణకి ఎంతకి అని?" : "I haven't written anything yet. Could you give me the details, like the amount?";
+}
+
+const FARM_WORDS = [...new Set([...Object.values(lexicon.districts).flat(), ...Object.values(lexicon.crops).flat()]
+  .filter(w => /^\p{Script=Telugu}+$/u.test(w) && [...w].length >= 4))];
+const ENDING = /(?:లోనే|లోని|లోకి|లో|కి|కు|ని|ను|లు|ల)$/u;
+
+/**
+ * The model's Telugu sometimes bends the farmer's own crop or place word ("వడ్లు" came
+ * back as "పడ్డి"). A reply word close to a farm word the farmer said this turn is put
+ * back to their word; brackets ("(₹/బస్తా)") are dropped because they read badly aloud.
+ */
+export function keepFarmerWords(reply: string, heard: string): string {
+  const theirs = FARM_WORDS.filter(w => heard.includes(w));
+  let out = reply.replace(/\s*\([^)]{0,40}\)/gu, "");
+  if (!theirs.length) return out;
+  out = out.replace(/\p{Script=Telugu}+/gu, word => {
+    if (theirs.some(w => word.startsWith(w))) return word;
+    const ending = ENDING.exec(word)?.[0] ?? "";
+    const stem = ending && [...word].length - [...ending].length >= 3 ? word.slice(0, word.length - ending.length) : word;
+    for (const w of theirs) {
+      const limit = [...w].length >= 5 ? 3 : 2;
+      const a = phonetic(stem), b = phonetic(w);
+      if (a !== b && Math.abs([...a].length - [...b].length) <= 1 && editDistance(a, b) <= limit && editDistance(a, b) < [...b].length / 1.5) return w + (stem === word ? "" : ending);
+    }
+    return word;
+  });
+  return out;
 }

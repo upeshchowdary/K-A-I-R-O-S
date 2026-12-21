@@ -21,3 +21,16 @@ describe("KAIROS hearing itself", () => {
     expect(isEcho("sure opening live weather", 13_000)).toBe(false);
   });
 });
+
+import { keepFarmerWords } from "@/lib/assistant/server/voice-brain";
+describe("the reply keeps the farmer's own words", () => {
+  it("puts back a bent crop word and drops brackets", () => {
+    expect(keepFarmerWords("పది బస్తాల పడ్డి అమ్మకానికి ఎంత ధర (₹/బస్తా) చెల్లించారు?", "పది బస్తాల వడ్లు అమ్మాను నమోదు చేయి"))
+      .toBe("పది బస్తాల వడ్లు అమ్మకానికి ఎంత ధర చెల్లించారు?");
+  });
+  it("leaves correct and unrelated words alone", () => {
+    const ok = "గుంటూరులో మొక్కజొన్న క్వింటాల్‌కి ₹2,450 పలికింది.";
+    expect(keepFarmerWords(ok, "గుంటూరు మొక్కజొన్న రేటు")).toBe(ok);
+    expect(keepFarmerWords("పది బస్తాల ధర ఎంత?", "పది బస్తాల వడ్లు అమ్మాను")).toBe("పది బస్తాల ధర ఎంత?");
+  });
+});
