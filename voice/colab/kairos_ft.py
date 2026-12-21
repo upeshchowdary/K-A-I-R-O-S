@@ -13,7 +13,9 @@ import argparse, json, random, shutil, urllib.request
 from pathlib import Path
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--stage", choices=["data", "train"], required=True)
+ap.add_argument("--stage", choices=["data", "synth", "train"], required=True)
+ap.add_argument("--shard", type=int, default=0)   # synth: which GPU's share of the jobs
+ap.add_argument("--shards", type=int, default=1)
 ap.add_argument("--work", required=True)
 ap.add_argument("--lexicon")
 ap.add_argument("--smoke", action="store_true")
@@ -63,44 +65,26 @@ def stage_data():
             a=random.choice(amounts), q=random.choice(qty), f=random.choice(fields), t=random.choice(tasks), day=random.choice(day))
         return " ".join(s.split())
 
-    from parler_tts import ParlerTTSForConditionalGeneration
-    from transformers import AutoTokenizer
-    dev = "cuda"
-    tts = ParlerTTSForConditionalGeneration.from_pretrained("ai4bharat/indic-parler-tts", torch_dtype=torch.float16).to(dev)
-    tok = AutoTokenizer.from_pretrained("ai4bharat/indic-parler-tts")
-    dtok = AutoTokenizer.from_pretrained(tts.config.text_encoder._name_or_path)
-    sr_tts = tts.config.sampling_rate
-    pace = ["slowly", "at a moderate pace", "quickly"]; pitch = ["low-pitched", "moderate-pitched", "high-pitched"]
-    room = ["a close-sounding environment with clear audio", "a slightly noisy environment", "a distant-sounding, slightly echoey room"]
-
-    def synth(texts, voices, out_dir, batch=8):
-        out_dir.mkdir(exist_ok=True); rows = []
-        for i in range(0, len(texts), batch):
-            chunk = texts[i:i + batch]
-            descs = [f"{random.choice(voices)} speaks {random.choice(pace)} with a {random.choice(pitch)}, expressive voice, recorded in {random.choice(room)}." for _ in chunk]
-            d = dtok(descs, return_tensors="pt", padding=True).to(dev)
-            p = tok(chunk, return_tensors="pt", padding=True).to(dev)
-            with torch.no_grad():
-                gen = tts.generate(input_ids=d.input_ids, attention_mask=d.attention_mask, prompt_input_ids=p.input_ids,
-                                   prompt_attention_mask=p.attention_mask, do_sample=True, return_dict_in_generate=True)
-            for j, text in enumerate(chunk):
-                audio = gen.sequences[j, :gen.audios_length[j]].float().cpu().numpy()
-                audio = librosa.resample(audio, orig_sr=sr_tts, target_sr=16000)
-                # The farmer's phone or laptop mic: gain, a little hiss, sometimes a thin band.
-                audio = audio * random.uniform(0.3, 1.0) + np.random.randn(len(audio)) * random.uniform(0, 0.006)
-                if random.random() < 0.3:
-                    audio = librosa.effects.preemphasis(audio, coef=0.5)
-                if len(audio) < 4000:
-                    continue
-                path = out_dir / f"{i + j:05d}.wav"; sf.write(path, np.clip(audio, -1, 1), 16000)
-                rows.append({"audio_filepath": str(path), "duration": len(audio) / 16000, "text": text, "lang": "te"})
-            print(f"{out_dir.name}: {i + len(chunk)}/{len(texts)}", flush=True)
-        return rows
-
     # Telugu voices of Indic Parler-TTS; Kiran is never trained on, so the test is a new speaker.
-    synth_train = synth([sentence() for _ in range(N_TRAIN)], ["Prakash", "Lalitha"], WORK / "synth_train")
-    synth_test = synth([sentence() for _ in range(N_TEST)], ["Kiran"], WORK / "synth_test")
-    del tts; torch.cuda.empty_cache()
+    jobs = [{"text": sentence(), "voices": ["Prakash", "Lalitha"], "split": "synth_train", "idx": i} for i in range(N_TRAIN)]
+    jobs += [{"text": sentence(), "voices": ["Kiran"], "split": "synth_test", "idx": i} for i in range(N_TEST)]
+    (WORK / "jobs.json").write_text(json.dumps(jobs, ensure_ascii=False), encoding="utf-8")
+    gpus = max(1, torch.cuda.device_count())
+    if gpus > 1:
+        # One speech-generation process per GPU (Kaggle gives two T4s): about twice as fast.
+        import os, subprocess, sys
+        procs = [subprocess.Popen([sys.executable, __file__, "--stage", "synth", "--work", str(WORK), "--shard", str(k), "--shards", str(gpus)]
+                                  + (["--smoke"] if args.smoke else []), env={**os.environ, "CUDA_VISIBLE_DEVICES": str(k)}) for k in range(gpus)]
+        if any(p.wait() != 0 for p in procs):
+            raise SystemExit("speech generation failed on a GPU")
+    else:
+        args.shard, args.shards = 0, 1
+        stage_synth()
+    made = [r for k in range(gpus) for r in json.loads((WORK / f"rows_{k}.json").read_text(encoding="utf-8"))]
+    synth_train = sorted((r for r in made if r["split"] == "synth_train"), key=lambda r: r["idx"])
+    synth_test = sorted((r for r in made if r["split"] == "synth_test"), key=lambda r: r["idx"])
+    for r in made:
+        r.pop("split"); r.pop("idx")
 
     from datasets import load_dataset
 
@@ -122,6 +106,46 @@ def stage_data():
                        ("synth_test", synth_test), ("fleurs_test", fleurs_test)):
         (WORK / f"{name}.json").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8")
         print(name, len(rows), "clips")
+
+
+def stage_synth():
+    """This process's share of jobs.json, spoken by Indic Parler-TTS on its GPU."""
+    import numpy as np, soundfile as sf, librosa, torch
+    from parler_tts import ParlerTTSForConditionalGeneration
+    from transformers import AutoTokenizer
+    random.seed(20261222 + 1000 * args.shard); np.random.seed(20261222 + args.shard)
+    jobs = json.loads((WORK / "jobs.json").read_text(encoding="utf-8"))[args.shard::args.shards]
+    dev = "cuda"
+    tts = ParlerTTSForConditionalGeneration.from_pretrained("ai4bharat/indic-parler-tts", torch_dtype=torch.float16).to(dev)
+    tok = AutoTokenizer.from_pretrained("ai4bharat/indic-parler-tts")
+    dtok = AutoTokenizer.from_pretrained(tts.config.text_encoder._name_or_path)
+    sr_tts = tts.config.sampling_rate
+    pace = ["slowly", "at a moderate pace", "quickly"]; pitch = ["low-pitched", "moderate-pitched", "high-pitched"]
+    room = ["a close-sounding environment with clear audio", "a slightly noisy environment", "a distant-sounding, slightly echoey room"]
+    out, batch = [], 8
+    for i in range(0, len(jobs), batch):
+        chunk = jobs[i:i + batch]
+        descs = [f"{random.choice(j['voices'])} speaks {random.choice(pace)} with a {random.choice(pitch)}, expressive voice, recorded in {random.choice(room)}." for j in chunk]
+        d = dtok(descs, return_tensors="pt", padding=True).to(dev)
+        p = tok([j["text"] for j in chunk], return_tensors="pt", padding=True).to(dev)
+        with torch.no_grad():
+            gen = tts.generate(input_ids=d.input_ids, attention_mask=d.attention_mask, prompt_input_ids=p.input_ids,
+                               prompt_attention_mask=p.attention_mask, do_sample=True, return_dict_in_generate=True)
+        for k, job in enumerate(chunk):
+            audio = gen.sequences[k, :gen.audios_length[k]].float().cpu().numpy()
+            audio = librosa.resample(audio, orig_sr=sr_tts, target_sr=16000)
+            # The farmer's phone or laptop mic: gain, a little hiss, sometimes a thin band.
+            audio = audio * random.uniform(0.3, 1.0) + np.random.randn(len(audio)) * random.uniform(0, 0.006)
+            if random.random() < 0.3:
+                audio = librosa.effects.preemphasis(audio, coef=0.5)
+            if len(audio) < 4000:
+                continue
+            folder = WORK / job["split"]; folder.mkdir(exist_ok=True)
+            path = folder / f"{job['idx']:05d}.wav"; sf.write(path, np.clip(audio, -1, 1), 16000)
+            out.append({"audio_filepath": str(path), "duration": len(audio) / 16000, "text": job["text"], "lang": "te",
+                        "split": job["split"], "idx": job["idx"]})
+        print(f"GPU {args.shard}: {min(i + batch, len(jobs))}/{len(jobs)}", flush=True)
+    (WORK / f"rows_{args.shard}.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
 
 
 def rows(name):
@@ -236,4 +260,4 @@ def stage_train():
     print("PACKAGED", out, flush=True)
 
 
-stage_data() if args.stage == "data" else stage_train()
+{"data": stage_data, "synth": stage_synth, "train": stage_train}[args.stage]()
