@@ -4,14 +4,25 @@
  * from the client except our own /api routes.
  */
 
-/** Esri World Imagery: the sharpest free global imagery (Maxar/Airbus mosaics, 0.3–1 m over AP towns). */
+/**
+ * Esri World Imagery: the sharpest free global imagery. Over the Krishna delta it is Vantor (Maxar) "Vivid Mosaic
+ * Metro", 0.34 m per pixel, captured 18 Apr 2026, real detail to zoom 19 (checked 2026-12-21; beyond 19 Esri
+ * serves a "no data" placeholder). The capture date and resolution for the view come from /api/maps/imagery.
+ */
 export const IMAGERY = {
   tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-  tileSize: 256,
-  // Esri answers z19 over most of AP but serves "no data" placeholders over some villages; z18 is everywhere.
-  maxzoom: 18,
-  attribution: "Imagery © Esri, Maxar, Earthstar Geographics",
+  maxzoom: 19,
+  attribution: "Imagery © Esri, Vantor (Maxar), Earthstar Geographics",
 } as const;
+
+/**
+ * MapLibre picks a raster's zoom from CSS pixels, so on a 1.5× or 2× screen every picture is stretched. Telling it
+ * the tiles are half size makes it fetch one zoom deeper: one image pixel per screen pixel again.
+ */
+export function imageryTileSize(): number {
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+  return dpr >= 1.3 ? 128 : 256;
+}
 
 /** OpenFreeMap: OpenMapTiles-schema vector tiles of OpenStreetMap, free, no key, weekly builds. */
 export const VECTOR = {

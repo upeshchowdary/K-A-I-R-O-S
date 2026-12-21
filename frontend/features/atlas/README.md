@@ -16,6 +16,20 @@ itself worked badly, 3D was wrong, and the user's location had to be accurate an
 | Location was one shot | `getCurrentPosition` once, a fixed blue circle | `watchPosition`, filtered fixes, follow and compass modes, a gliding puck, an accuracy circle in true metres |
 | Search hit the wrong Amaravati | Nominatim with no bias, and used while typing (against its policy) | Photon suggestions biased to the map centre, AP first; Nominatim (with outlines) on Enter, AP-preferred |
 
+## Sharpness (2026-12-21, owner: "the maps look blurry")
+
+- Esri has real 0.34 m imagery to zoom 19 over the delta (Vantor Vivid Mosaic Metro, Apr–May 2026, ±8.5 m); the
+  first Atlas capped it at 18. Now 19.
+- MapLibre chooses raster zoom from CSS pixels, so on a 1.5× or 2× screen each picture was stretched. On such
+  screens the imagery source declares 128 px tiles, which makes MapLibre fetch one zoom deeper.
+- Tilted views keep detail further toward the horizon (`setSourceTileLodParams`, `LOD` in engine/overlays.ts;
+  MapLibre's default is 9.3 levels / 3× tiles). More distant tiles take longer to fill on slow connections.
+- In 3D a light relief shade sits on the photograph at far-out zooms only (gone by z13: stronger made it muddy).
+- The footer says which picture is on screen: capture date, pixel size, position accuracy (`/api/maps/imagery`,
+  Esri's citation layer). A picture two or more years old gets an amber edge.
+- The ceiling is the photograph itself: 34 cm per pixel. True 3D buildings and trees need Google's Photorealistic
+  3D Tiles (a Google Maps Platform key with billing), not done.
+
 ## Structure
 
 ```

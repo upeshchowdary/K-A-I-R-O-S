@@ -133,7 +133,7 @@
 
 /* ---------- camera rail ---------- */
 .atl-rail { position: absolute; z-index: 4; top: var(--atl-gap); right: calc(var(--atl-panel-w) + var(--atl-gap) * 2); display: grid; gap: 10px; }
-.atl[data-panel="closed"] .atl-rail { right: var(--atl-gap); }
+.atl[data-panel="closed"] .atl-rail { right: var(--atl-gap); top: calc(var(--atl-gap) + 58px); }
 .atl-rail-group { display: grid; border-radius: 22px; overflow: hidden; }
 .atl-rail-btn {
   position: relative; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: #fff; cursor: pointer;
@@ -178,6 +178,13 @@
 .atl-cursor:empty { visibility: hidden; }
 .atl[data-view="map"] .atl-cursor { color: var(--atl-ink); background: rgb(255 255 255 / 0.86); box-shadow: 0 0 0 1px var(--atl-line); }
 
+.atl-imgchip {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0; height: 30px; padding: 0 12px; border-radius: 999px; white-space: nowrap;
+  font: 500 12.5px/1 var(--font-ui); color: #fff; background: rgb(12 16 13 / 0.62);
+}
+.atl-imgchip > span + span::before { content: "·"; margin-right: 8px; opacity: 0.6; }
+.atl-imgchip-k { font-weight: 620; }
+.atl-imgchip[data-old] { box-shadow: inset 0 0 0 1.5px var(--amber, #c7820a); }
 .atl-fix { white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; cursor: pointer; font-size: 13.5px !important; font-weight: 540 !important; }
 .atl-fix-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--atl-blue); box-shadow: 0 0 0 2.5px #fff, 0 0 0 4px rgb(31 111 178 / 0.25); }
 .atl-fix[data-quality="approximate"] .atl-fix-dot { background: #7aa7cf; }
@@ -314,7 +321,7 @@
   .atl-pill { height: 40px; }
   .atl-toasts { top: 112px; max-width: calc(100% - 2 * var(--atl-gap)); }
   .atl-rail { top: 112px; right: var(--atl-gap); gap: 8px; }
-  .atl[data-panel="closed"] .atl-rail { right: var(--atl-gap); }
+  .atl[data-panel="closed"] .atl-rail { right: var(--atl-gap); top: 112px; }
   .atl-rail-btn { width: 42px; height: 42px; }
   /* phones pinch to zoom and are already full screen: the rail keeps only compass, 3D and location */
   .atl-rail-zoom, .atl-rail-fs { display: none; }
@@ -322,6 +329,8 @@
   .atl[data-panel="closed"] .atl-foot { bottom: calc(var(--atl-gap) + 26px); }
   .atl-foot-left { order: 2; justify-self: start; padding-bottom: 0; }
   .atl-cursor { display: none; }
+  .atl-imgchip { height: 26px; font-size: 11.5px; gap: 6px; }
+  .atl-imgchip > span + span::before { margin-right: 6px; }
   .atl-action { height: 42px; padding: 0 16px 0 14px; font-size: 14px !important; }
   .atl-hud { width: 100%; }
   .atl .maplibregl-ctrl-bottom-left { bottom: calc(var(--atl-peek) + 10px); display: none; }

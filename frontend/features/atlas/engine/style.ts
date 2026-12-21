@@ -5,7 +5,7 @@ import type {
   SkySpecification,
   StyleSpecification,
 } from "maplibre-gl";
-import { DEM_PRIMARY, FONT, IMAGERY, NAME, VECTOR } from "./sources";
+import { DEM_PRIMARY, FONT, IMAGERY, NAME, VECTOR, imageryTileSize } from "./sources";
 
 /**
  * The Atlas keeps ONE style for its whole life. The satellite and the road map are both in it and a view change
@@ -331,6 +331,22 @@ export function buildAtlasStyle(view: AtlasView): StyleSpecification {
       source: "imagery",
       paint: { "raster-fade-duration": 180, "raster-contrast": 0.04, "raster-saturation": 0.04, "raster-resampling": "linear" },
     }),
+    // in 3D the photograph gets a light relief shade (sun from the north-west, shadows only): slopes read as slopes
+    g("sat", {
+      id: "sat-relief",
+      type: "hillshade",
+      source: "dem",
+      layout: { visibility: "none" },
+      paint: {
+        "hillshade-method": "igor",
+        // the photograph already has the real sun's shadows: this only helps far-out views read as relief, and is
+        // gone by zoom 13 (any stronger and the distance turned grey and muddy in tests)
+        "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 8, 0.24, 11, 0.12, 13, 0],
+        "hillshade-shadow-color": "rgba(10, 18, 12, 0.5)",
+        "hillshade-highlight-color": "rgba(255, 250, 235, 0.1)",
+        "hillshade-accent-color": "rgba(10, 18, 12, 0.15)",
+      },
+    } as LayerSpecification),
     ...mapLayers(),
     anchor(ANCHOR.raster),
     ...satRoads(),
@@ -341,7 +357,7 @@ export function buildAtlasStyle(view: AtlasView): StyleSpecification {
   ];
   for (const l of layers) {
     const grp = (l.metadata as { "atlas:group"?: Group } | undefined)?.["atlas:group"];
-    if (grp && grp !== "both" && l.id !== "map-building-3d") {
+    if (grp && grp !== "both" && l.id !== "map-building-3d" && l.id !== "sat-relief") {
       l.layout = { ...(l.layout ?? {}), visibility: grp === (view === "satellite" ? "sat" : "map") ? "visible" : "none" } as never;
     }
     const paint = LABEL_PAINT[view][l.id];
@@ -353,7 +369,7 @@ export function buildAtlasStyle(view: AtlasView): StyleSpecification {
     projection: { type: "globe" },
     sky: skyFor(view),
     sources: {
-      imagery: { type: "raster", tiles: [...IMAGERY.tiles], tileSize: IMAGERY.tileSize, maxzoom: IMAGERY.maxzoom, attribution: IMAGERY.attribution },
+      imagery: { type: "raster", tiles: [...IMAGERY.tiles], tileSize: imageryTileSize(), maxzoom: IMAGERY.maxzoom, attribution: IMAGERY.attribution },
       omt: { type: "vector", url: VECTOR.url, attribution: VECTOR.attribution },
       dem: { ...DEM_PRIMARY },
       "dem-terrain": { ...DEM_PRIMARY },
@@ -363,12 +379,13 @@ export function buildAtlasStyle(view: AtlasView): StyleSpecification {
 }
 
 /** Switches the view in place: no style reload, overlays and drawings stay. */
-export function applyView(m: MLMap, view: AtlasView, opts: { buildings3d: boolean }) {
+export function applyView(m: MLMap, view: AtlasView, opts: { buildings3d: boolean; threeD: boolean }) {
   const want = view === "satellite" ? "sat" : "map";
   for (const l of m.getStyle().layers) {
     const grp = (l.metadata as { "atlas:group"?: Group } | undefined)?.["atlas:group"];
     if (!grp || grp === "both" || l.id === "map-building-3d") continue;
-    m.setLayoutProperty(l.id, "visibility", grp === want ? "visible" : "none");
+    const on = grp === want && (l.id !== "sat-relief" || opts.threeD);
+    m.setLayoutProperty(l.id, "visibility", on ? "visible" : "none");
   }
   if (m.getLayer("map-building-3d")) m.setLayoutProperty("map-building-3d", "visibility", opts.buildings3d && view === "map" ? "visible" : "none");
   // 2D building footprints hide under the extrusions

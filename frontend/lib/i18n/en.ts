@@ -753,6 +753,7 @@ export const en = {
     height: "{m} m above sea level",
     compare: "Two satellite passes side by side",
     loadingLayer: "Loading the satellite picture\u2026",
+    imagery: { label: "Picture", taken: "taken {date}", cm: "{n} cm detail", m: "{n} m detail", accuracy: "\u00b1{m} m" },
     tilesDown: "Some map pictures did not load. The network may be slow; the map keeps trying.",
     noWebgl: {
       title: "This browser cannot draw the live map",

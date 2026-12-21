@@ -26,8 +26,9 @@ import { EnvironmentInspectorPanel, type LandSubTab } from "@/components/maps/En
 import { useAtlasMap } from "./engine/useAtlasMap";
 import { useOverlays } from "./engine/useOverlays";
 import { applyView, setLabelsVisible, type AtlasView } from "./engine/style";
-import { applyTerrain } from "./engine/overlays";
-import { DEFAULT_CENTER } from "./engine/sources";
+import { applyDetail, applyTerrain } from "./engine/overlays";
+import { DEFAULT_CENTER, imageryTileSize } from "./engine/sources";
+import type { ImageryInfo } from "@/app/api/maps/imagery/route";
 import { useLiveLocation } from "./location/useLiveLocation";
 import { LocationPuck } from "./location/puck";
 import { useSpotData } from "./data/useSpotData";
@@ -117,7 +118,10 @@ export function Atlas() {
   const { mapRef, map, ml, ready, failed, move } = useAtlasMap(canvasRef, webgl, "satellite", {
     onClick: (ev, m) => clickRef.current(ev, m),
     onUserGesture: () => loc.release(),
-    onLoad: (m) => draw.attach(m),
+    onLoad: (m) => {
+      applyDetail(m);
+      draw.attach(m);
+    },
     onTileError: (sourceId, url) => {
       if (sourceId === "atlas-sat-image") setOverlayFailed(new URL(url || "/", window.location.origin).searchParams.get("date") ?? "any");
       if (sourceId === "imagery" || sourceId === "omt") setTilesDown(true);
@@ -204,7 +208,7 @@ export function Atlas() {
   // ── view, names, relief
   useEffect(() => {
     if (!map) return;
-    applyView(map, view, { buildings3d: threeD });
+    applyView(map, view, { buildings3d: threeD, threeD });
   }, [map, view, threeD]);
 
   useEffect(() => {
@@ -308,6 +312,22 @@ export function Atlas() {
     () => ({ type: "FeatureCollection", features: [...refWater, ...(((water as { features?: unknown[] } | null)?.features) ?? [])] }),
     [refWater, water],
   );
+
+  // ── which photograph is on screen: its date, pixel size and position accuracy (satellite views only)
+  const [imagery, setImagery] = useState<ImageryInfo | null>(null);
+  const imgKey = view === "satellite" ? `${move.center[1].toFixed(2)},${move.center[0].toFixed(2)},${Math.min(19, Math.round(move.zoom + (imageryTileSize() === 128 ? 1 : 0)))}` : "";
+  useEffect(() => {
+    if (!imgKey) return;
+    const [lat, lon, z] = imgKey.split(",");
+    let live = true;
+    const t = window.setTimeout(() => {
+      void localJson<ImageryInfo>(`/api/maps/imagery?lat=${lat}&lon=${lon}&z=${z}`).then((r) => live && setImagery(r.ok ? r.data : null));
+    }, 500);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [imgKey]);
 
   // ── Copernicus picture box (Earth Engine off): the middle of the view, snapped so small pans reuse it
   useEffect(() => {
@@ -688,6 +708,14 @@ export function Atlas() {
               </span>
             </button>
           )}
+          {view === "satellite" && imagery?.resolutionM && (
+            <p className="atl-imgchip" data-old={imageryAgeYears(imagery.date) >= 2 || undefined} title={[imagery.product, imagery.provider].filter(Boolean).join(" · ")}>
+              <span className="atl-imgchip-k">{a.imagery.label}</span>
+              {imagery.date && <span>{fmt(a.imagery.taken, { date: fmtDate(imagery.date) })}</span>}
+              <span className="num">{fmtDetail(imagery.resolutionM, a.imagery)}</span>
+              {imagery.accuracyM !== null && <span className="num">{fmt(a.imagery.accuracy, { m: Math.round(imagery.accuracyM) })}</span>}
+            </p>
+          )}
           <CursorReadout map={map} ready={ready} exaggeration={exaggeration} threeD={threeD} heightLabel={a.height} />
         </div>
 
@@ -950,4 +978,19 @@ function locationNote(
   if (loc.fix && loc.fix.quality === "approximate" && (loc.mode === "follow" || loc.mode === "compass") && !stale)
     return { text: t.approxNote.replace("{d}", fmtMeters(loc.fix.accuracyM)), tone: "info", dismiss: false };
   return null;
+}
+
+function fmtDate(iso: string) {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function imageryAgeYears(iso: string | null) {
+  if (!iso) return 0;
+  const t = new Date(`${iso}T00:00:00`).getTime();
+  return Number.isNaN(t) ? 0 : (Date.now() - t) / (365.25 * 86_400_000);
+}
+
+function fmtDetail(m: number, t: { cm: string; m: string }) {
+  return m < 1 ? t.cm.replace("{n}", String(Math.round(m * 100))) : t.m.replace("{n}", m < 10 ? m.toFixed(1) : String(Math.round(m)));
 }

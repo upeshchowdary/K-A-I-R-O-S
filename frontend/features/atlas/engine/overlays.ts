@@ -90,13 +90,34 @@ export function applyTerrain(m: MLMap, on: boolean, exaggeration: number) {
 export function swapToFallbackDem(m: MLMap, terrainOn: boolean, exaggeration: number) {
   if ((m as unknown as { __atlasDemFallback?: boolean }).__atlasDemFallback) return;
   (m as unknown as { __atlasDemFallback?: boolean }).__atlasDemFallback = true;
+  // every layer drawn from the DEM must go before its source can be swapped, then come back in place
   const style = m.getStyle();
-  const hill = style.layers.find((l) => l.id === "map-hillshade");
+  const shades = ["sat-relief", "map-hillshade"].map((id) => {
+    const i = style.layers.findIndex((l) => l.id === id);
+    return i < 0 ? null : { layer: style.layers[i]!, before: style.layers[i + 1]?.id };
+  });
   m.setTerrain(null);
-  if (m.getLayer("map-hillshade")) m.removeLayer("map-hillshade");
+  for (const sh of shades) if (sh && m.getLayer(sh.layer.id)) m.removeLayer(sh.layer.id);
   for (const id of ["dem", "dem-terrain"]) if (m.getSource(id)) m.removeSource(id);
   m.addSource("dem", { ...DEM_FALLBACK });
   m.addSource("dem-terrain", { ...DEM_FALLBACK });
-  if (hill) m.addLayer(hill, "map-water");
+  for (const sh of shades.reverse()) if (sh) m.addLayer(sh.layer, sh.before && m.getLayer(sh.before) ? sh.before : undefined);
+  applyDetail(m);
   applyTerrain(m, terrainOn, exaggeration);
+}
+
+/**
+ * Detail in tilted views. MapLibre's default (9.3 zoom levels on screen, 3× tiles) lets the picture fall to coarse
+ * tiles quickly toward the horizon, which is what made 3D look smeared. The photograph and the relief keep detail
+ * further out; the tile budget is capped so a weak laptop GPU still keeps up.
+ */
+export const LOD = { imagery: [6, 4.5], terrain: [6, 4] } as const;
+
+export function applyDetail(m: MLMap) {
+  try {
+    if (m.getSource("imagery")) m.setSourceTileLodParams(LOD.imagery[0], LOD.imagery[1], "imagery");
+    for (const id of ["dem", "dem-terrain"]) if (m.getSource(id)) m.setSourceTileLodParams(LOD.terrain[0], LOD.terrain[1], id);
+  } catch {
+    // older MapLibre without per-source level of detail: the defaults stay
+  }
 }
