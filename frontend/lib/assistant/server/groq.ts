@@ -114,6 +114,8 @@ export async function callGroqChat(params: {
   maxTokens?: number;
   /** gpt-oss reasoning depth; spoken turns use "low" to answer within about a second. */
   reasoningEffort?: "low" | "medium" | "high";
+  /** Longest wait for a rate-limit window; a live call would rather hear "busy" than silence. */
+  maxWaitMs?: number;
   signal?: AbortSignal;
 }): Promise<GroqCompletionResult> {
   const cfg = getGroqRuntimeConfig();
@@ -179,7 +181,7 @@ export async function callGroqChat(params: {
           }
           continue;
         }
-        if (waitMs > 0 && waitMs <= 3000) {
+        if (waitMs > 0 && waitMs <= Math.min(3000, params.maxWaitMs ?? 3000)) {
           await new Promise((r) => setTimeout(r, waitMs + 100));
         } else if (waitMs > 3000 && pass === 0) {
           if (entry.reason === "rate") {
@@ -295,6 +297,7 @@ export async function callGroqChat(params: {
     if (!waitedAfterBurst && (lastErrorCode === "GROQ_RATE_LIMITED" || sawRateCooldown) && !params.signal?.aborted) {
       waitedAfterBurst = true;
       const delay = process.env.VITEST ? 10 : Math.min(Math.max(4000, soonestRateWaitMs === Infinity ? 6000 : soonestRateWaitMs), 8000);
+      if (params.maxWaitMs !== undefined && delay > params.maxWaitMs) break;
       await new Promise((r) => setTimeout(r, delay));
       continue;
     }

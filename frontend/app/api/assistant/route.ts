@@ -338,7 +338,7 @@ export async function POST(request: Request): Promise<Response> {
       tools: useTools ? (voice ? VOICE_TOOLS : ASSISTANT_TOOLS) : undefined,
       temperature: 0.15,
       maxTokens: voice ? 900 : 1600,
-      ...(voice ? { reasoningEffort: "low" as const } : {}),
+      ...(voice ? { reasoningEffort: "low" as const, maxWaitMs: 2500 } : {}),
     });
 
     if (!completion.ok || !completion.message) {
@@ -347,9 +347,9 @@ export async function POST(request: Request): Promise<Response> {
           ? "Assistant AI service is not configured on the server (missing GROQ_API_KEY)."
           : completion.errorCode === "GROQ_RATE_LIMITED"
             ? replyLocale === "te"
-              ? "AI సర్వీస్ ఇప్పుడు బిజీగా ఉందండి. ఒక్క నిమిషం తర్వాత మళ్ళీ అడగండి."
+              ? "ఒకేసారి చాలా ప్రశ్నలు వచ్చాయండి. కొన్ని సెకన్లు ఆగి మళ్ళీ అడగండి."
               : voice
-                ? "I'm a bit swamped right now. Give it a minute and ask me again?"
+                ? "I'm getting a lot of questions at once. Ask me again in a few seconds?"
                 : "The AI service is currently busy across configured API keys. Please try again in a moment."
             : replyLocale === "te"
               ? "క్షమించండి, ఇది ఇప్పుడు పూర్తి చేయలేకపోయా. ఏదీ మారలేదు. ఇంకోసారి అడగండి."

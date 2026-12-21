@@ -3,6 +3,29 @@
 ChatGPT's agent built the first slice (commits 18fed21…51576ce). Claude then verified it,
 fixed what failed, extended it, and merged it into `feat/kairos-white` (Daylight).
 
+## Doing what was said (2026-12-22, fourth pass)
+The owner said replies were slow, it hallucinated, and it kept doing its own thing even
+when they said something else, in Telugu and English. Causes found in the call code:
+- **It heard itself.** On laptop speakers its reply leaked into the mic, passed the 260 ms
+  barge-in bar, was transcribed and answered. Now: barge-in needs 450 ms well above the
+  room (and for 350 ms after it stops talking), and `lib/voice/echo.ts` drops a heard turn
+  that near-copies what it said in the last 12 s.
+- **Corrections came too late.** Speech during a running turn was queued behind it, so the
+  wrong action finished first. Now the newest request cancels the old one (no late page
+  change or reply); "ఆగు"/"stop" drops it.
+- **It acted on unclear speech.** The prompt said "act on the most plausible meaning". Now
+  unclear speech is never acted on: Telugu CTC confidence (real speech 0.90–0.99 on 60
+  FLEURS clips, noise 0.07, English-as-Telugu median 0.75; floor 0.80,
+  `KAIROS_TE_MIN_CONFIDENCE`) and Whisper log-prob/no-speech checks make the call ask to
+  repeat. The prompt says: exactly what was asked, nothing more; ask when unsure; follow
+  corrections.
+- **Speed:** screen-only turns (open, filter, map, proposal, memory) reply in fixed words
+  without a second model call; the filler only plays after 0.9 s and is cut when the
+  answer arrives; voice turns wait at most 2.5 s for a Groq rate-limit window and then say
+  so. Eval median 1.1 s → 0.6 s.
+- `keepFarmerWords` puts the farmer's own crop/place word back when the model bends it
+  ("వడ్లు" came back as "పడ్డి") and drops bracketed text before it is read aloud.
+
 ## Conversation, slips and voice (2026-12-22, third pass)
 The owner rated call mode ~30%: no follow-ups or complex tasks, weak memory, weak Telugu,
 small recognition slips misleading it, robotic voice, English STT also inaccurate.
