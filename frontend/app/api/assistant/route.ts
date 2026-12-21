@@ -316,8 +316,16 @@ export async function POST(request: Request): Promise<Response> {
         completion.errorCode === "GROQ_UNCONFIGURED"
           ? "Assistant AI service is not configured on the server (missing GROQ_API_KEY)."
           : completion.errorCode === "GROQ_RATE_LIMITED"
-            ? "The AI service is currently busy across configured API keys. Please try again in a moment."
-            : "The AI service could not complete this request right now. No data was modified.";
+            ? replyLocale === "te"
+              ? "AI సర్వీస్ ఇప్పుడు బిజీగా ఉందండి. ఒక్క నిమిషం తర్వాత మళ్ళీ అడగండి."
+              : voice
+                ? "I'm a bit swamped right now. Give it a minute and ask me again?"
+                : "The AI service is currently busy across configured API keys. Please try again in a moment."
+            : replyLocale === "te"
+              ? "క్షమించండి, ఇది ఇప్పుడు పూర్తి చేయలేకపోయా. ఏదీ మారలేదు. ఇంకోసారి అడగండి."
+              : voice
+                ? "Sorry, I couldn't finish that just now. Nothing was changed. Try asking again?"
+                : "The AI service could not complete this request right now. No data was modified.";
 
       const errOut: AssistantTurnResponse = {
         ok: false,

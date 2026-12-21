@@ -116,7 +116,9 @@ const telugu = (w: string) => /\p{Script=Telugu}/u.test(w);
 function nearTelugu(words: readonly string[], alias: string): boolean {
   if (alias.length < 6 || alias.includes(" ")) return false;
   const limit = Math.floor(alias.length / 3);
-  return words.some(w => {
+  // Also try each word joined to the next: the ASR splits words ("మొక్క చొన్న").
+  const joined = words.slice(0, -1).map((w, i) => w + words[i + 1]);
+  return [...words, ...joined].some(w => {
     if (!telugu(w)) return false;
     const stem = w.replace(TELUGU_SUFFIX, "");
     return [w, stem].some(c => Math.abs(c.length - alias.length) <= limit && editDistance(c, alias) <= limit);

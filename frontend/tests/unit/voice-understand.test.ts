@@ -11,6 +11,7 @@ describe("spoken Telugu, English and Tenglish understanding", () => {
     expect(voiceIntent("గుంటూరులో మొక్కజొన్న వేటు ఎంత")).toMatchObject({ kind: "market", district: "Guntur", crop: "maize" });
     expect(voiceIntent("గుూరులో మొక్కజొన్న రేటు ఎంతో")).toMatchObject({ kind: "market", district: "Guntur", crop: "maize" });
     expect(voiceIntent("కాకినాడ మొక్కజున్న ధర")).toMatchObject({ kind: "market", district: "Kakinada", crop: "maize" });
+    expect(voiceIntent("మొక్క చొన్న రేటు ఎంతో")).toEqual({ kind: "need_district", period: "latest", crop: "maize" });
     expect(voiceIntent("మార్కెట్ తెరు")).toMatchObject({ kind: "navigate", route: "/app/markets" });
     expect(voiceIntent("ఓపెన్ మార్కెట్స్")).toMatchObject({ kind: "navigate", route: "/app/markets" });
     expect(voiceIntent("వాతావరణం చూపించు")).toMatchObject({ kind: "navigate", route: "/app/farm/weather" });
