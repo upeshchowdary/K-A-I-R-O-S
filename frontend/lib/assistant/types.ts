@@ -253,5 +253,8 @@ export interface AssistantTurnResponse {
     tools?: string[];
     /** Prompt tokens across the turn's model calls (each Groq key allows ~8k a minute). */
     promptTokens?: number;
+    /** Time in model calls and per tool, for finding slow turns. */
+    llmMs?: number;
+    toolMs?: Record<string, number>;
   };
 }

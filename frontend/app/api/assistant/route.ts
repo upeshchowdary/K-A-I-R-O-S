@@ -307,10 +307,13 @@ export async function POST(request: Request): Promise<Response> {
   let finalReply = "";
   const toolNames: string[] = [];
   let promptTokens = 0;
+  let llmMs = 0;
+  const toolMs: Record<string, number> = {};
 
   // 3. Bounded multi-step tool-calling loop
   for (let step = 0; step <= MAX_TOOL_STEPS; step++) {
     const useTools = step < MAX_TOOL_STEPS;
+    const llmStarted = Date.now();
     const completion = await callGroqChat({
       messages,
       tools: useTools ? (voice ? VOICE_TOOLS : ASSISTANT_TOOLS) : undefined,
@@ -358,6 +361,7 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json(errOut, { status: 503, headers: { "cache-control": "no-store" } });
     }
 
+    llmMs += Date.now() - llmStarted;
     promptTokens += completion.usage?.promptTokens ?? 0;
     finalModel = completion.model ?? finalModel;
     finalKeySlot = completion.keySlot ?? finalKeySlot;
@@ -379,7 +383,9 @@ export async function POST(request: Request): Promise<Response> {
 
     for (const tc of toolCalls.slice(0, 8)) {
       toolNames.push(tc.function.name);
+      const toolStarted = Date.now();
       const toolOutput = await executeTool(tc.function.name, tc.function.arguments, ctx);
+      toolMs[tc.function.name] = (toolMs[tc.function.name] ?? 0) + Date.now() - toolStarted;
       messages.push({
         role: "tool",
         tool_call_id: tc.id,
@@ -389,6 +395,8 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  // Read aloud, "వరి (paddy)" sounds like a stutter: drop English glosses in brackets.
+  if (voice && replyLocale === "te") finalReply = finalReply.replace(/\s*\([A-Za-z][A-Za-z .,'/-]*\)/g, "");
   if (!finalReply && voice) {
     finalReply = replyLocale === "te"
       ? ctx.confirmations?.length || ctx.confirmation ? "సరేనండి, స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి ఓకే నొక్కండి." : ctx.uiActions.length ? "సరేనండి, స్క్రీన్ మీద చూపిస్తున్నా." : "క్షమించండి, సరిగ్గా అర్థం కాలేదు. ఇంకోసారి చెప్తారా?"
@@ -424,6 +432,8 @@ export async function POST(request: Request): Promise<Response> {
       durationMs: Date.now() - started,
       tools: toolNames,
       promptTokens,
+      llmMs,
+      toolMs,
     },
   };
 

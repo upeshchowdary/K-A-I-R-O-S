@@ -117,7 +117,7 @@ async function runScenario(sc) {
       ...(state.pending ? { pending: state.pending } : {}),
       ...(HISTORY === "full" && state.last ? { last: state.last } : {}),
     });
-    let reply = "", actions = [], tools = [], confirmations = [], path = "quick", ms = quick.ms, error, tokens = 0;
+    let reply = "", actions = [], tools = [], confirmations = [], path = "quick", ms = quick.ms, error, tokens = 0, timing;
     const CROPS = { tomato: 1, paddy: 1, maize: 1, cotton: 1, onion: 1, chilli: 1 };
     if (quick.json.handoff === true || quick.status !== 200) {
       path = "assistant";
@@ -132,6 +132,7 @@ async function runScenario(sc) {
       actions = res.json.uiActions ?? [];
       tools = res.json.meta?.tools ?? [];
       tokens = res.json.meta?.promptTokens ?? 0;
+      timing = { llm: res.json.meta?.llmMs, tools: res.json.meta?.toolMs };
       const d = res.json.contextPatch?.lastDistrict, c = res.json.contextPatch?.lastCrop?.toLowerCase();
       state.last = tools.includes("reported_market_prices") && d ? { district: d, period: "latest", ...(CROPS[c] ? { crop: c } : {}) } : undefined;
       confirmations = res.json.confirmations ?? (res.json.confirmation ? [res.json.confirmation] : []);
@@ -174,7 +175,7 @@ async function runScenario(sc) {
     if (e.ask && !/[?？]\s*$|ఏ జిల్లా|which/u.test(reply.trim())) fails.push("did not ask");
     if (locale === "te" && reply && !te(reply)) fails.push("reply not in Telugu");
     if (!reply.trim()) fails.push("empty reply");
-    out.push({ say: turn.say, path, ms, tokens, act, tools, confirmations: confirmations.map(c => c.operation), reply, pass: fails.length === 0, fails });
+    out.push({ say: turn.say, path, ms, tokens, timing, act, tools, confirmations: confirmations.map(c => c.operation), reply, pass: fails.length === 0, fails });
   }
   return out;
 }
@@ -186,7 +187,7 @@ for (const sc of SCENARIOS) {
   const turns = await runScenario(sc);
   results.push({ id: sc.id, title: sc.title, turns });
   for (const [i, t] of turns.entries()) {
-    console.log(`${t.pass ? "PASS" : "FAIL"} ${sc.id}.${i + 1} [${t.path} ${t.ms}ms${t.tokens ? ` ${t.tokens}tok` : ""}] ${t.say}`);
+    console.log(`${t.pass ? "PASS" : "FAIL"} ${sc.id}.${i + 1} [${t.path} ${t.ms}ms${t.tokens ? ` ${t.tokens}tok` : ""}${t.ms > 2500 && t.timing ? ` llm ${t.timing.llm}ms tools ${JSON.stringify(t.timing.tools)}` : ""}] ${t.say}`);
     if (!t.pass) console.log(`     ${t.fails.join("; ")}\n     act: ${t.act || "-"} | tools: ${t.tools.join(",") || "-"}\n     reply: ${t.reply.slice(0, 160)}`);
   }
 }
