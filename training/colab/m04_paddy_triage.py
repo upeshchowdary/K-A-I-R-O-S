@@ -4,20 +4,24 @@
 # MASTER_SPEC §10.2 and CD-P06-02/03. This notebook trains a **supported-class triage classifier
 # with abstention**. It is not a diagnosis model, and it gives no treatment or dosage.
 #
-# **Data:** Paddy Doctor (Petchiammal et al., IEEE DataPort, DOI 10.21227/hz4v-af08). Licence
-# field on the DataPort page: "Creative Commons Attribution", linked to CC BY 4.0. Images come
-# from fields near Tirunelveli, Tamil Nadu (Feb–Apr 2021, crop 40–80 days old). That is not
-# Andhra Pradesh, so **no AP field claim** follows from these metrics. An AP field test with
-# agronomist labels is still required before `ACCEPTED_TRIAGE` may be served.
+# **Data (DATA_SOURCE = "mendeley", default):** three rice leaf datasets from Mendeley Data, each
+# licensed CC BY 4.0 (licence field read from the Mendeley public API on 2026-12-22):
+# - RiceLeafDiseaseBD (86s4jzj2m4 v3): 9,769 smartphone field photos, Gazipur, Bangladesh, 2025.
+#   Only "Original images" are used; the "visuals" copies have boxes drawn on them.
+# - Rice Leaf Disease Image Dataset for Multi-Class Classification (n8jpkpfz5p v1): 6,758 photos.
+# - Rice Leaf Disease Image Samples, Sethy et al. 2020 (fwcj7stb8r v1): 5,932 photos, Odisha, India.
+# Mixing three sources, places and phones is deliberate: a model that only ever saw one farm learns
+# that farm's light and camera. None of this is Andhra Pradesh data, so **no AP field claim**
+# follows from these metrics; an AP field test with agronomist labels is still required before
+# `ACCEPTED_TRIAGE` may be served. Paddy Doctor (IEEE DataPort) needs a paid subscription, and its
+# Kaggle copy is limited to "Competition and Academic Research", so neither is used.
 #
-# **Before you run:**
-# 1. Runtime → Change runtime type → GPU (T4 is enough).
-# 2. Download the Paddy Doctor zip from IEEE DataPort (free account). The "small" or "medium"
-#    version is enough. Put it in Google Drive at the path in `IEEE_ZIP` below.
-# 3. Optional: put 100+ of **your own** photos that are *not* paddy leaves (other crops, soil,
-#    hands, walls, documents) in `OOD_DIR`. They measure how often the model wrongly accepts
-#    something it has never seen. Without them, that number is reported as NOT_EVALUATED.
-# 4. Run all cells. Training resumes from Drive if Colab disconnects: run all cells again.
+# **Before you run:** Runtime -> Change runtime type -> T4 GPU. Run all cells. Training resumes
+# from Drive if Colab disconnects: run all cells again.
+#
+# **Out-of-distribution check:** PlantDoc (CC BY 4.0, github.com/pratikkayal/PlantDoc-Dataset),
+# leaves of 13 *other* crops, measures how often the model wrongly accepts a non-rice leaf. It is
+# used for evaluation only, never for training. Your own non-rice photos in `OOD_DIR` are added.
 #
 # **Bring back:** the file `m04_bundle.zip` from `OUT_DIR` (model, calibration, thresholds,
 # metrics, model card, parity cases, split list). No secrets or private photos go in it, except
@@ -26,11 +30,29 @@
 # %%
 # ---- Configuration (edit here only) ----
 RUN_NAME = "m04-paddy-2026-12"
-DATA_SOURCE = "ieee_zip"  # "ieee_zip" (licence verified) or "kaggle" (competition terms NOT verified)
+DATA_SOURCE = "mendeley"  # "mendeley" (CC BY 4.0, default), "ieee_zip" (paid), "kaggle" (academic only)
+MENDELEY = {  # source name -> (dataset id, version, origin)
+    "riceleafdiseasebd": ("86s4jzj2m4", 3, "Gazipur, Bangladesh; smartphone field photos, 2025"),
+    "multiclass": ("n8jpkpfz5p", 1, "not stated by the authors"),
+    "sethy2020": ("fwcj7stb8r", 1, "Odisha, India (Sethy et al. 2020)"),
+}
+PLANTDOC_ZIP = "https://github.com/pratikkayal/PlantDoc-Dataset/archive/refs/heads/master.zip"
+OOD_MAX = 800  # PlantDoc images sampled for the out-of-distribution check
 IEEE_ZIP = "/content/drive/MyDrive/kairos/paddy_doctor/paddy_doctor.zip"
 OOD_DIR = "/content/drive/MyDrive/kairos/ood"  # optional, your own non-paddy photos
 OUT_DIR = f"/content/drive/MyDrive/kairos/runs/{RUN_NAME}"
-ARCHS = ["efficientnet_b0.ra_in1k"]  # add "convnext_tiny.fb_in1k" to train the challenger too
+# Champion is picked on validation macro-F1 only. DINOv2 (self-supervised ViT-B/14 with registers)
+# is the challenger: on in-the-wild plant photos its features handle lesion texture better than
+# ImageNet CNNs (see training/colab/README.md, "Why these models"). EfficientNet-B0 stays as the
+# fast baseline. Drop the DINOv2 line on a CPU-only runtime.
+ARCHS = ["efficientnet_b0.ra_in1k", "vit_base_patch14_reg4_dinov2.lvd142m"]
+# Per-architecture fine-tuning: a pretrained ViT needs a far lower learning rate than a CNN, and
+# lower layers move less than upper ones (layer-wise decay) so the pretrained features survive.
+ARCH_CFG = {
+    "efficientnet_b0.ra_in1k": {"lr": 3e-4, "layer_decay": None, "batch": 32},
+    "vit_base_patch14_reg4_dinov2.lvd142m": {"lr": 6e-5, "layer_decay": 0.75, "batch": 32, "epochs": 12,
+                                             "kwargs": {"dynamic_img_size": True, "dynamic_img_pad": True}},
+}
 IMG_SIZE = 320
 BATCH = 32
 MAX_EPOCHS = 25
@@ -54,16 +76,44 @@ LABEL_MAP = {
     "hispa": ("hispa", "pest_damage"),
     "normal": ("healthy", "healthy"),
     "tungro": ("tungro", "disease"),
+    # Mendeley sources (folder names as published, normalised)
+    "bacterialblight": ("bacterial_leaf_blight", "disease"),
+    "leaf_blast": ("blast", "disease"),
+    "brownspot": ("brown_spot", "disease"),
+    "rice_tungro": ("tungro", "disease"),
+    "healthy": ("healthy", "healthy"),
+    "sheath_blight": ("sheath_blight", "disease"),
+    "leaf_smut": ("leaf_smut", "disease"),
+    "rice_hispa": ("hispa", "pest_damage"),
+    "leaf_scald": ("leaf_scald", "disease"),
+    "narrow_brown_spot": ("narrow_brown_spot", "disease"),
+    "neck_blast": ("neck_blast", "disease"),
+    # The full IEEE DataPort release has 13 classes; the Kaggle subset has the first 10.
+    "black_stem_borer": ("black_stem_borer", "pest_damage"),
+    "leaf_roller": ("leaf_roller", "pest_damage"),
+    "white_stem_borer": ("white_stem_borer", "pest_damage"),
+    "yellow_stem_borer": ("yellow_stem_borer", "pest_damage"),
 }
-EXCLUDE_FOLDERS = {"test_images"}  # Kaggle's unlabelled test folder; add folders to skip here
+# Kaggle's unlabelled test folder; RiceLeafDiseaseBD's box-drawn copies ("visuals").
+EXCLUDE_FOLDERS = {"test_images", "visuals", "annotated_images_visual_with_labels"}
+# Images whose own folder is one of these are skipped (e.g. diagrams in a dataset's root folder).
+EXCLUDE_PARENTS = {"riceleafdiseasebd_a_field_based_annotated_smartpho"}
 
 # %%
 import os, sys, subprocess, json, hashlib, random, time, zipfile, re, math, platform
 from pathlib import Path
 
-from google.colab import drive
+ON_KAGGLE = Path("/kaggle/working").exists()
+if ON_KAGGLE:  # Kaggle background job: no Drive; outputs are the notebook's saved output files
+    OUT_DIR = f"/kaggle/working/{RUN_NAME}"
+    Path("/content").mkdir(exist_ok=True)  # the data paths below live under /content
+    # this run trains the DINOv2 challenger only (EfficientNet trained in Colab); a longer schedule fits Kaggle's 12 h
+    ARCHS = ["vit_base_patch14_reg4_dinov2.lvd142m"]
+    ARCH_CFG["vit_base_patch14_reg4_dinov2.lvd142m"]["epochs"] = 15
+else:
+    from google.colab import drive
 
-drive.mount("/content/drive")
+    drive.mount("/content/drive")
 Path(OUT_DIR).mkdir(parents=True, exist_ok=True)
 subprocess.run(
     [sys.executable, "-m", "pip", "install", "-q", "timm>=1.0", "onnx", "onnxruntime",
@@ -89,9 +139,40 @@ random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
 
 # %%
 # ---- Get the data ----
+def mendeley_zip(ds, ver, dest, tries=120):
+    """Mendeley's zip service sometimes answers 502 (JSON, not a zip): wait and retry, then check the zip."""
+    for i in range(tries):
+        subprocess.run(["wget", "-q", "-O", str(dest), f"https://data.mendeley.com/public-api/zip/{ds}/download/{ver}"])
+        if Path(dest).exists() and Path(dest).stat().st_size > 1_000_000 and open(dest, "rb").read(2) == b"PK":
+            return True
+        print(f"Mendeley {ds} not ready (try {i + 1}); waiting 90 s"); time.sleep(90)
+    return False
 RAW = Path("/content/data/raw")
 if not RAW.exists() or not any(RAW.iterdir()):
     RAW.mkdir(parents=True, exist_ok=True)
+    if DATA_SOURCE == "mendeley":
+        for name, (ds, ver, _) in MENDELEY.items():
+            z = RAW / f"{name}.zip"
+            assert mendeley_zip(ds, ver, z), f"Mendeley {name} unavailable"
+            (RAW / name).mkdir()
+            subprocess.run(["unzip", "-q", "-o", str(z), "-d", str(RAW / name)], check=True)
+            z.unlink()
+        subprocess.run("apt-get -qq install -y p7zip-full > /dev/null", shell=True, check=True)
+        for _ in range(3):  # archives nest (zip in zip, 7z in zip)
+            for inner in [*RAW.rglob("*.zip"), *RAW.rglob("*.7z")]:
+                subprocess.run(["7z", "x", "-y", "-bd", f"-o{inner.parent}", str(inner)],
+                               check=True, stdout=subprocess.DEVNULL)
+                inner.unlink()
+        for f in RAW.rglob("*"):  # refuse anything an archive placed outside RAW (symlinks too)
+            assert f.resolve().is_relative_to(RAW.resolve()), f"unsafe path {f}"
+    if DATA_SOURCE == "ieee_zip" and not Path(IEEE_ZIP).exists():
+        # The IEEE DataPort "download" link (signed, short-lived; copied while logged in) fetched
+        # straight into Drive so the zip never passes through a laptop. Same file, same licence.
+        from google.colab import userdata
+        url = userdata.get("PADDY_DOCTOR_URL")
+        Path(IEEE_ZIP).parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["wget", "-q", "--show-progress", "-O", IEEE_ZIP + ".part", url], check=True)
+        os.replace(IEEE_ZIP + ".part", IEEE_ZIP)
     if DATA_SOURCE == "ieee_zip":
         assert Path(IEEE_ZIP).exists(), f"Put the IEEE DataPort zip at {IEEE_ZIP}"
         with zipfile.ZipFile(IEEE_ZIP) as z:
@@ -114,9 +195,11 @@ if not RAW.exists() or not any(RAW.iterdir()):
             with zipfile.ZipFile(z) as zz:
                 zz.extractall(RAW)
             z.unlink()
-    else:
+    elif DATA_SOURCE != "mendeley":
         raise ValueError(DATA_SOURCE)
 DATA_LICENCE = {
+    "mendeley": "CC BY 4.0 each (Mendeley Data licence field): "
+                + "; ".join(f"{n} = data.mendeley.com/datasets/{d}/{v}" for n, (d, v, _) in MENDELEY.items()),
     "ieee_zip": "CC BY 4.0 (IEEE DataPort licence field 'Creative Commons Attribution' -> "
                 "creativecommons.org/licenses/by/4.0/); DOI 10.21227/hz4v-af08",
     "kaggle": "UNVERIFIED (Kaggle competition rules not reviewed)",
@@ -127,7 +210,8 @@ DATA_LICENCE = {
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 norm = lambda s: re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
 files = [p for p in RAW.rglob("*") if p.suffix.lower() in IMG_EXT
-         and not any(norm(part) in EXCLUDE_FOLDERS for part in p.parts)]
+         and not any(norm(part) in EXCLUDE_FOLDERS for part in p.parts)
+         and norm(p.parent.name) not in EXCLUDE_PARENTS]
 folders = {}
 for p in files:
     folders.setdefault(norm(p.parent.name), []).append(p)
@@ -168,11 +252,19 @@ def inspect(p):
     except Exception as e:  # corrupt files are reported, never trained on
         return {"path": str(p), "ok": False, "error": repr(e)}
     small = np.asarray(im.resize((256, int(256 * im.height / im.width))).convert("L"))
+    th = im.copy(); th.thumbnail((256, 256))  # pHash works on 32x32: hashing a thumbnail is the same, faster
     return {
         "path": str(p), "ok": True, "sha256": hashlib.sha256(b).hexdigest(),
-        "w": im.width, "h": im.height, "phash": int(str(imagehash.phash(im)), 16),
+        "w": im.width, "h": im.height, "phash": int(str(imagehash.phash(th)), 16),
         "lap_var": float(cv2.Laplacian(small, cv2.CV_64F).var()), "luma": float(small.mean()),
         "label": LABEL_MAP[norm(p.parent.name)][0], **meta.get(p.name, {}),
+        "source": p.relative_to(RAW).parts[0] if DATA_SOURCE == "mendeley" else DATA_SOURCE,
+        # pHash of the 7 other rotations/flips: some published sets contain rotated copies of
+        # one photo, which an ordinary pHash does not match and which would leak into the test split.
+        "phash_dihedral": [int(str(imagehash.phash(th.transpose(t))), 16) for t in (
+            Image.Transpose.ROTATE_90, Image.Transpose.ROTATE_180, Image.Transpose.ROTATE_270,
+            Image.Transpose.FLIP_LEFT_RIGHT, Image.Transpose.FLIP_TOP_BOTTOM,
+            Image.Transpose.TRANSPOSE, Image.Transpose.TRANSVERSE)],
     }
 
 with ThreadPoolExecutor(16) as ex:
@@ -190,19 +282,21 @@ recs = [rs[0] for s, rs in by_sha.items() if s not in conflict_sha]  # one copy,
 print("exact duplicate copies removed:", exact_dupes, "| conflicting-label hashes dropped:",
       len(conflict_sha))
 
-# Union-find over pHash Hamming distance <= NEAR_DUP_BITS: near-identical photos share a group,
-# so they always land in the same split (the data has no farm or session id).
+# Union-find over pHash Hamming distance <= NEAR_DUP_BITS, comparing each photo with every other
+# photo in all 8 orientations: near-identical photos share a group, so they always land in the
+# same split (the data has no farm or session id).
 N = len(recs)
 H = np.array([r["phash"] for r in recs], dtype=np.uint64)
+H8 = np.array([[r["phash"], *r["phash_dihedral"]] for r in recs], dtype=np.uint64)  # (N, 8)
 POP = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
 parent = np.arange(N)
 def find(i):
     while parent[i] != i:
         parent[i] = parent[parent[i]]; i = parent[i]
     return i
-for s in range(0, N, 512):
-    x = (H[s:s + 512, None] ^ H[None, :]).view(np.uint8).reshape(-1, N, 8)
-    d = POP[x].sum(-1)
+for s in range(0, N, 64):
+    x = (H[s:s + 64, None, None] ^ H8[None, :, :]).view(np.uint8).reshape(-1, N, 8, 8)
+    d = POP[x].sum(-1).min(-1)
     for a, b in zip(*np.nonzero(d <= NEAR_DUP_BITS)):
         a += s
         if a < b:
@@ -220,9 +314,12 @@ print("near-duplicate groups:", len(np.unique(groups)), "for", N, "images;",
 from sklearn.model_selection import StratifiedGroupKFold
 
 y_all = np.array([CLASSES.index(r["label"]) for r in recs])
+SOURCES = sorted({r["source"] for r in recs})
+strata = np.array([CLASSES.index(r["label"]) * len(SOURCES) + SOURCES.index(r["source"]) for r in recs])
+print("images per source:", {s: sum(r["source"] == s for r in recs) for s in SOURCES})
 fold = np.empty(N, dtype=int)
-for k, (_, idx) in enumerate(
-        StratifiedGroupKFold(n_splits=10, shuffle=True, random_state=SEED).split(np.zeros(N), y_all, groups)):
+for k, (_, idx) in enumerate(  # every class x source combination reaches every split
+        StratifiedGroupKFold(n_splits=10, shuffle=True, random_state=SEED).split(np.zeros(N), strata, groups)):
     fold[idx] = k
 SPLIT = np.where(fold <= 6, "train", np.where(fold == 7, "val", np.where(fold == 8, "calib", "test")))
 for g in np.unique(groups):  # leakage guard
@@ -301,8 +398,8 @@ class Pix(Dataset):
         return (x - MEAN_T) / STD_T, int(y_all[i])
 
 idx = {s: np.nonzero(SPLIT == s)[0] for s in ("train", "val", "calib", "test")}
-loader = lambda s, train=False: DataLoader(Pix(idx[s], train), batch_size=BATCH, shuffle=train,
-                                           num_workers=2, pin_memory=True, drop_last=train)
+loader = lambda s, train=False, bs=None: DataLoader(Pix(idx[s], train), batch_size=bs or BATCH, shuffle=train,
+                                                    num_workers=2, pin_memory=True, drop_last=train)
 
 # %%
 # ---- Train with resume ----
@@ -326,9 +423,22 @@ def val_scores(model):
 
 def train(arch):
     d = Path(OUT_DIR) / arch; d.mkdir(exist_ok=True)
-    model = timm.create_model(arch, pretrained=True, num_classes=C).to(DEVICE)
+    cfg = ARCH_CFG.get(arch, {"lr": 3e-4, "layer_decay": None, "batch": BATCH})
+    model = timm.create_model(arch, pretrained=True, num_classes=C, **cfg.get("kwargs", {})).to(DEVICE)
     head = set(id(p) for p in model.get_classifier().parameters())
-    opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.05)
+    groups = []
+    if cfg["layer_decay"] and hasattr(model, "blocks"):  # ViT: per-block learning-rate scale
+        depth = len(model.blocks) + 1
+        def layer_of(name):
+            if name.startswith("blocks."):
+                return int(name.split(".")[1]) + 1
+            return 0 if name.startswith(("cls_token", "reg_token", "pos_embed", "patch_embed")) else depth
+        for n, prm in model.named_parameters():
+            groups.append({"params": [prm], "scale": cfg["layer_decay"] ** (depth - layer_of(n)),
+                           "weight_decay": 0.0 if prm.ndim == 1 else 0.05})
+    else:
+        groups = [{"params": list(model.parameters()), "scale": 1.0, "weight_decay": 0.05}]
+    opt = torch.optim.AdamW(groups, lr=cfg["lr"])
     scaler = torch.amp.GradScaler(enabled=DEVICE == "cuda")
     state = {"epoch": 0, "best": -1.0, "best_epoch": -1, "history": []}
     if (d / "last.pt").exists():
@@ -337,15 +447,16 @@ def train(arch):
         scaler.load_state_dict(ck["scaler"]); state = ck["state"]
         print(f"resumed {arch} at epoch {state['epoch']}")
     crit = nn.CrossEntropyLoss(weight=CLASS_W.to(DEVICE), label_smoothing=0.1)
-    while state["epoch"] < MAX_EPOCHS and state["epoch"] - state["best_epoch"] <= PATIENCE:
+    E = cfg.get("epochs", MAX_EPOCHS)  # a free Colab session lasts about 4 h: the ViT gets a shorter schedule
+    while state["epoch"] < E and state["epoch"] - state["best_epoch"] <= PATIENCE:
         ep = state["epoch"]; t0 = time.time(); model.train()
         for p in model.parameters():  # epoch 0 trains the new head only
             p.requires_grad = ep > 0 or id(p) in head
-        lr = 3e-4 * 0.5 * (1 + math.cos(math.pi * ep / MAX_EPOCHS)) * (3.0 if ep == 0 else 1.0)
+        lr = cfg["lr"] * 0.5 * (1 + math.cos(math.pi * ep / E)) * (3.0 if ep == 0 else 1.0)
         for g in opt.param_groups:  # cosine per epoch, set directly so resume is exact
-            g["lr"] = lr
+            g["lr"] = lr * g["scale"]
         total = 0.0
-        for x, y in loader("train", True):
+        for x, y in loader("train", True, cfg["batch"]):
             x, y = x.to(DEVICE, non_blocking=True), y.to(DEVICE, non_blocking=True)
             opt.zero_grad(set_to_none=True)
             with torch.autocast(DEVICE, enabled=DEVICE == "cuda"):
@@ -449,7 +560,7 @@ ci = lambda v: [float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))]
 
 subgroups = {}
 test_recs = [recs[i] for i in idx["test"]]
-for key in ("variety", "age"):
+for key in ("source", "variety", "age"):
     vals = [r.get(key) for r in test_recs]
     if any(vals):
         if key == "age":
@@ -486,10 +597,26 @@ stress_res = {
     "dark_x0.25_accept_rate": stress(lambda im: Image.fromarray((np.asarray(im) * 0.25).astype(np.uint8))),
 }
 
-ood = {"status": "NOT_EVALUATED", "reason": f"no images in {OOD_DIR}"}
+ood = {"status": "NOT_EVALUATED", "reason": f"no images in {OOD_DIR} and PlantDoc unavailable"}
 ood_files = [p for p in Path(OOD_DIR).rglob("*") if p.suffix.lower() in IMG_EXT] if Path(OOD_DIR).exists() else []
-if len(ood_files) >= 30:
-    z = run_np(np.stack([to_input(letterbox(Image.open(p))) for p in ood_files])); po, eo = softmax(z / TEMP, 1), -TEMP * logsumexp(z / TEMP, 1)
+PD = Path("/content/plantdoc")
+try:  # leaves of other crops (no rice in PlantDoc), evaluation only
+    if not PD.exists():
+        subprocess.run(["wget", "-q", "-O", "/content/plantdoc.zip", PLANTDOC_ZIP], check=True)
+        subprocess.run(["unzip", "-q", "/content/plantdoc.zip", "-d", str(PD)], check=True)
+    pd_files = sorted(p for p in PD.rglob("*") if p.suffix.lower() in IMG_EXT)
+    ood_files += list(np.random.default_rng(SEED).choice(pd_files, min(OOD_MAX, len(pd_files)), replace=False))
+except Exception as e:
+    print("PlantDoc not used:", repr(e))
+def ood_load(p):
+    try:
+        return to_input(letterbox(Image.open(p)))
+    except Exception:
+        return None
+ood_x = [x for x in map(ood_load, ood_files) if x is not None]
+if len(ood_x) >= 30:
+    ood_files = ood_x
+    z = np.concatenate([run_np(np.stack(ood_files[i:i + 64])) for i in range(0, len(ood_files), 64)]); po, eo = softmax(z / TEMP, 1), -TEMP * logsumexp(z / TEMP, 1)
     lab = np.r_[np.zeros(len(energy["test"])), np.ones(len(eo))]
     ood = {"status": "EVALUATED", "n_ood": len(eo),
            "auroc_energy": float(roc_auc_score(lab, np.r_[energy["test"], eo])),
@@ -569,17 +696,23 @@ bundle = {
     },
     "metrics": metrics, "parity": parity,
     "training": {"seed": SEED, "img_size": IMG_SIZE, "batch": BATCH, "max_epochs": MAX_EPOCHS,
-                 "patience": PATIENCE, "optimizer": "AdamW lr 3e-4 wd 0.05, cosine; epoch 0 head only at 3x lr",
+                 "patience": PATIENCE, "arch_cfg": {a: {k: v for k, v in ARCH_CFG.get(a, {}).items() if k != "kwargs"} for a in runs},
+                 "optimizer": "AdamW wd 0.05 (0 on 1-D params for ViT), cosine per epoch from arch_cfg lr; "
+                              "epoch 0 head only at 3x lr; ViT layer-wise lr decay per arch_cfg",
                  "loss": "cross-entropy, label smoothing 0.1, inverse-sqrt class weights",
                  "augmentation": "RandomResizedCrop(0.7-1), flips, rotation 15, brightness/contrast 0.2, "
                                  "saturation 0.1, no hue, blur p=0.1",
                  "history": {a: runs[a][1]["history"] for a in runs},
                  "peak_gpu_mb": train_state.get("peak_gpu_mb")},
     "data": {"source": DATA_SOURCE, "licence": DATA_LICENCE,
-             "attribution": "Petchiammal, Kiruba B., Murugan, Arjunan P. Paddy Doctor: A Visual Image "
-                            "Dataset for Automated Paddy Disease Classification and Benchmarking. "
-                            "IEEE DataPort, doi:10.21227/hz4v-af08",
-             "geography": "Tirunelveli district, Tamil Nadu, India; Feb-Apr 2021", "images_used": N,
+             "attribution": ({n: f"data.mendeley.com/datasets/{d}/{v} (CC BY 4.0)" for n, (d, v, _) in MENDELEY.items()}
+                             if DATA_SOURCE == "mendeley" else
+                             "Petchiammal, Kiruba B., Murugan, Arjunan P. Paddy Doctor: A Visual Image "
+                             "Dataset for Automated Paddy Disease Classification and Benchmarking. "
+                             "IEEE DataPort, doi:10.21227/hz4v-af08"),
+             "geography": ({n: o for n, (_, _, o) in MENDELEY.items()} if DATA_SOURCE == "mendeley"
+                           else "Tirunelveli district, Tamil Nadu, India; Feb-Apr 2021"),
+             "images_per_source": {s_: sum(r["source"] == s_ for r in recs) for s_ in SOURCES}, "images_used": N,
              "corrupt": len(bad), "exact_duplicates_removed": exact_dupes,
              "conflicting_label_hashes_dropped": len(conflict_sha),
              "near_duplicate_bits": NEAR_DUP_BITS, "near_duplicate_groups": int(len(np.unique(groups))),
@@ -600,3 +733,112 @@ with zipfile.ZipFile(Path(OUT_DIR) / "m04_bundle.zip", "w", zipfile.ZIP_DEFLATED
     for name in ("m04_model.onnx", "m04_bundle.json", "m04_parity_cases.npz", "splits.csv"):
         z.write(Path(OUT_DIR) / name, name)
 print("DONE. Bring back:", Path(OUT_DIR) / "m04_bundle.zip", "| model sha256", model_sha)
+
+# %% [markdown]
+# ## External test: datasets the model never saw
+#
+# Five more CC BY 4.0 rice leaf datasets from other farms, phones and years. None of them is used for
+# training, calibration or model choice. Any photo that is a near-copy (pHash, all 8 orientations) of
+# a training photo is removed first, so this measures how the model does on genuinely new fields.
+
+# %%
+from collections import Counter
+model.to(DEVICE)  # the export step moved it to the CPU
+EXTERNAL = {  # name -> (Mendeley id, version)
+    "bd5": ("sjkptpgv79", 1),            # RiceLeafDisease-BD5, field smartphone photos
+    "dhanshomadhan": ("znsxdctwtt", 1),  # Dhan-Shomadhan, field + white background
+    "riceleafbd": ("kx9rx8p2mz", 1),     # RiceLeafBD, Sylhet and Dhaka fields
+    "riceleaf06": ("4sdw6gstgs", 1),     # RiceLeaf-06-2777
+    "bactfungal": ("hx6f852hw4", 2),     # Rice Leaf Bacterial and Fungal Disease Dataset
+}
+EXT_ALIASES = {  # normalised folder name -> canonical label; anything else is reported and skipped
+    "blast": "blast", "leaf_blast": "blast", "rice_blast": "blast", "riceblast": "blast",
+    "brown_spot": "brown_spot", "brownspot": "brown_spot", "brown_spots": "brown_spot",
+    "narrow_brown_spot": "narrow_brown_spot", "narrow_brown_leaf_spot": "narrow_brown_spot",
+    "sheath_blight": "sheath_blight", "steath_blight": "sheath_blight", "sheath_blight_rhizoctonia_solani": "sheath_blight",
+    "tungro": "tungro", "rice_tungro": "tungro", "rice_turngo": "tungro", "turngo": "tungro",
+    "leaf_scald": "leaf_scald", "leaf_scaled": "leaf_scald",
+    "bacterial_leaf_blight": "bacterial_leaf_blight", "bacterial_blight": "bacterial_leaf_blight", "blb": "bacterial_leaf_blight",
+    "bacterialblight": "bacterial_leaf_blight",
+    "healthy": "healthy", "normal": "healthy", "normal_leaf": "healthy", "healthy_leaf": "healthy",
+    "healthy_rice_leaf": "healthy", "leaf_smut": "leaf_smut", "hispa": "hispa", "rice_hispa": "hispa",
+}
+EXT = Path("/content/external")
+if not EXT.exists():
+    EXT.mkdir()
+    for name, (ds, ver) in EXTERNAL.items():
+        z = EXT / f"{name}.zip"
+        if not mendeley_zip(ds, ver, z):
+            print("download failed:", name); continue
+        (EXT / name).mkdir()
+        subprocess.run(["7z", "x", "-y", "-bd", f"-o{EXT / name}", str(z)], stdout=subprocess.DEVNULL)
+        z.unlink()
+    for _ in range(3):
+        for inner in [*EXT.rglob("*.zip"), *EXT.rglob("*.7z"), *EXT.rglob("*.rar")]:
+            subprocess.run(["7z", "x", "-y", "-bd", f"-o{inner.parent}", str(inner)], stdout=subprocess.DEVNULL)
+            inner.unlink()
+
+ext_files, skipped = [], {}
+for p in EXT.rglob("*"):
+    if p.suffix.lower() not in IMG_EXT or any(norm(x) in EXCLUDE_FOLDERS for x in p.parts):
+        continue
+    lab = EXT_ALIASES.get(norm(p.parent.name)) or next((EXT_ALIASES[norm(x)] for x in reversed(p.parts[:-1]) if norm(x) in EXT_ALIASES), None)
+    if lab is None or lab not in CLASSES:
+        key = f"{p.relative_to(EXT).parts[0]}/{norm(p.parent.name)}"
+        skipped[key] = skipped.get(key, 0) + 1
+        continue
+    ext_files.append((p, lab, p.relative_to(EXT).parts[0]))
+print("external images by source:", {s: sum(1 for _, _, x in ext_files if x == s) for s in EXTERNAL})
+print("skipped folders (not a class this model has):", skipped)
+
+def ext_inspect(item):
+    p, lab, src = item
+    try:
+        im = ImageOps.exif_transpose(Image.open(p)).convert("RGB")
+    except Exception:
+        return None
+    th = im.copy(); th.thumbnail((256, 256))
+    return {"path": str(p), "label": lab, "source": src, "phash": int(str(imagehash.phash(th)), 16),
+            "u8": letterbox(im)}
+with ThreadPoolExecutor(8) as ex:
+    ext = [r for r in ex.map(ext_inspect, ext_files) if r]
+# drop near-copies of anything the model was trained, calibrated or tested on
+EH = np.array([r["phash"] for r in ext], dtype=np.uint64)
+near = np.zeros(len(ext), bool)
+for s0 in range(0, len(ext), 64):
+    x = (EH[s0:s0 + 64, None, None] ^ H8[None, :, :]).view(np.uint8).reshape(-1, N, 8, 8)
+    near[s0:s0 + 64] = (POP[x].sum(-1).min(-1) <= NEAR_DUP_BITS).any(1)
+print("external photos that copy training photos (removed):", int(near.sum()), "of", len(ext))
+ext = [r for r, n_ in zip(ext, near) if not n_]
+
+ze = np.concatenate([run_np(np.stack([to_input(r["u8"]) for r in ext[i:i + 64]])) for i in range(0, len(ext), 64)])
+pe, ee = softmax(ze / TEMP, 1), -TEMP * logsumexp(ze / TEMP, 1)
+ye = np.array([CLASSES.index(r["label"]) for r in ext]); pred_e = pe.argmax(1)
+dec_e = [decide(a, b)[0] for a, b in zip(pe, ee)]
+acc_e = np.array([d_ == "ACCEPTED_TRIAGE" for d_ in dec_e])
+present = sorted(set(ye))
+ext_report = {
+    "n": int(len(ye)), "removed_near_copies": int(near.sum()),
+    "top1_accuracy": float((pred_e == ye).mean()),
+    "macro_f1_present_classes": float(f1_score(ye, pred_e, labels=present, average="macro")),
+    "accepted_coverage": float(acc_e.mean()),
+    "accepted_precision": float((pred_e[acc_e] == ye[acc_e]).mean()) if acc_e.any() else None,
+    "unsupported_rate": float(np.mean([d_ == "UNSUPPORTED" for d_ in dec_e])),
+    "per_source": {}, "per_class": {},
+}
+for s in sorted({r["source"] for r in ext}):
+    m = np.array([r["source"] == s for r in ext])
+    ext_report["per_source"][s] = {"n": int(m.sum()), "top1": float((pred_e[m] == ye[m]).mean()),
+                                   "accepted_coverage": float(acc_e[m].mean()),
+                                   "accepted_precision": float((pred_e[m & acc_e] == ye[m & acc_e]).mean()) if (m & acc_e).any() else None}
+for c in present:
+    m = ye == c
+    ext_report["per_class"][CLASSES[c]] = {"n": int(m.sum()), "recall": float((pred_e[m] == c).mean()),
+                                           "accepted_precision": float((pred_e[m & acc_e] == c).mean()) if (m & acc_e).any() else None,
+                                           "top_confusions": {CLASSES[k]: int(v) for k, v in
+                                                              sorted(Counter(pred_e[m][pred_e[m] != c]).items(), key=lambda kv: -kv[1])[:3]}}
+print(json.dumps({k: v for k, v in ext_report.items() if k not in ("per_class",)}, indent=1))
+print(json.dumps(ext_report["per_class"], indent=1))
+Path(OUT_DIR, "m04_external_eval.json").write_text(json.dumps(ext_report, indent=1))
+with zipfile.ZipFile(Path(OUT_DIR) / "m04_bundle.zip", "a", zipfile.ZIP_DEFLATED) as z:
+    z.write(Path(OUT_DIR) / "m04_external_eval.json", "m04_external_eval.json")

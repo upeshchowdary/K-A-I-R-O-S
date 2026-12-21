@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
-SOURCES = ("m04_paddy_triage.py", "m01_price_forecast.py")
+SOURCES = ("m04_paddy_triage.py", "m01_price_forecast.py", "eye_router_ocr_eval.py", "hf_candidates_eval.py")
 
 
 def cells(text: str) -> list[dict]:
