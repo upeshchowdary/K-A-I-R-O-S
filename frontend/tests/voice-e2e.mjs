@@ -68,11 +68,17 @@ await withMic("te-maize-no-district", async (page) => {
   await page.getByRole("button", { name: "Speak", exact: true }).click();
   await page.waitForTimeout(4600);
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("textbox", { name: "Check what I heard" }).waitFor({ timeout: 30000 });
+  const review = page.getByRole("textbox", { name: "Check what I heard" });
+  await review.waitFor({ timeout: 30000 });
+  const heard = await review.inputValue();
   await page.getByRole("button", { name: "Go", exact: true }).click();
-  await page.getByText(/ఏ జిల్లా/).first().waitFor({ timeout: 15000 });
+  try {
+    await page.getByText(/ఏ జిల్లా/).first().waitFor({ timeout: 15000 });
+  } catch {
+    throw new Error(`no district question; heard "${heard}"`);
+  }
   assert.match(new URL(page.url()).pathname, /^\/app\/ask$/);
-  return {};
+  return { heard };
 });
 
 // 4. A spoken write goes to the assistant and must not be saved without a tap.
