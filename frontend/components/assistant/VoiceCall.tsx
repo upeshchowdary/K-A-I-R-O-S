@@ -36,6 +36,7 @@ export function AskChoice({ place }: { place: "header" | "dock" }) {
   const onAsk = pathname === "/app/ask";
   const onCall = call.status !== "off";
   const cls = place === "header" ? "kh-ask" : "ask-dock-btn";
+  if (place === "dock" && onCall) return null; // on phones the call bar has its own End button
 
   return (
     <div className={place === "header" ? "ask-choice" : "ask-dock"} role="group" aria-label={d.nav.ask}>
