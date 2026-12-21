@@ -1,0 +1,215 @@
+"""KAIROS Telugu speech fine-tune, run by voice/colab/telugu_asr_finetune.ipynb inside a
+Python 3.10 environment (AI4Bharat's NeMo fork does not build on newer Pythons).
+
+  python kairos_ft.py --stage data  --work DIR --lexicon lexicon.json [--smoke]
+  python kairos_ft.py --stage train --work DIR [--smoke] [--steps N] [--lr X]
+
+data:  farm commands from the lexicon spoken by Indic Parler-TTS in varied voices and
+       rooms (one voice held out for testing) + real Telugu speech from FLEURS.
+train: measure IndicConformer before, fine-tune, measure after, refuse a model that got
+       worse, export the CTC head in the onnx-asr layout KAIROS loads, and check the ONNX.
+"""
+import argparse, json, random, shutil, urllib.request
+from pathlib import Path
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--stage", choices=["data", "train"], required=True)
+ap.add_argument("--work", required=True)
+ap.add_argument("--lexicon")
+ap.add_argument("--smoke", action="store_true")
+ap.add_argument("--steps", type=int, default=2500)
+ap.add_argument("--lr", type=float, default=3e-5)
+ap.add_argument("--batch", type=int, default=16)
+args = ap.parse_args()
+WORK = Path(args.work); WORK.mkdir(parents=True, exist_ok=True)
+random.seed(20261222)
+N_TRAIN, N_TEST, F_TRAIN, F_TEST = (24, 12, 48, 24) if args.smoke else (900, 150, 1500, 300)
+STEPS = 30 if args.smoke else args.steps
+
+TE = lambda words: [w for w in words if any("\u0c00" <= c <= "\u0c7f" for c in w) and " " not in w]
+PAGES = ["మార్కెట్", "మ్యాప్", "వాతావరణం", "వెదర్", "లెడ్జర్", "ఖర్చులు", "పనులు", "పొలాలు", "డబ్బు", "పథకాలు", "ఎరువులు", "హోమ్", "సెట్టింగ్స్"]
+
+
+def vocabulary():
+    lex = json.loads(Path(args.lexicon or WORK / "lexicon.json").read_text(encoding="utf-8"))
+    districts = [TE(v)[0] for v in lex["districts"].values() if TE(v)]
+    crops = [TE(v)[0] for v in lex["crops"].values() if TE(v)] + ["వేరుశనగ", "కంది", "పసుపు", "అరటి", "కొబ్బరి", "చెరకు"]
+    return districts, crops
+
+
+def stage_data():
+    import numpy as np, soundfile as sf, librosa, torch
+    shutil.copy(args.lexicon, WORK / "lexicon.json")
+    districts, crops = vocabulary()
+    amounts = ["ఐదు వందల", "వెయ్యి", "పదిహేను వందల", "రెండు వేల", "మూడు వేల", "ఐదు వేల", "పది వేల"]
+    qty = ["పది", "ఇరవై", "ముప్పై", "యాభై"]
+    fields = ["తూర్పు పొలం", "పడమర పొలం", "కాలువ పక్క పొలం", "ఉత్తరం పొలం"]
+    tasks = ["కలుపు తీయాలి", "నీళ్లు పెట్టాలి", "ఎరువు చల్లాలి", "కోత కోయాలి"]
+    day = ["ఈరోజు", "నిన్న", "ఇవాళ", ""]
+    templates = [
+        "{d} {c} రేటు ఎంత", "{d} లో {c} ధర చెప్పు", "{day} {d} మార్కెట్ లో {c} ఎంత పలికింది", "{c} రేటు చూపించు",
+        "{d} జిల్లా {c} ధరలు", "మరి {d} లో", "నిన్న ఎంత ఉంది", "{c} ధర ఎలా ఉంది", "{d} లో {c} రేట్లు చూపించండి",
+        "{p} తెరువు", "{p} చూపించు", "{p} పేజీ ఓపెన్ చెయ్యి", "{p} కి వెళ్ళు", "ఇప్పుడు {p} పేజీ",
+        "రేపు {d} లో వర్షం పడుతుందా", "{d} లో వాతావరణం ఎలా ఉంది", "మరి ఎల్లుండి సంగతి ఏంటి",
+        "ఈ సీజన్ లో నా లాభం ఎంత వచ్చింది", "ఎక్కువ ఖర్చు దేనికి అయింది", "ఈరోజు కూలీలకు {a} రూపాయలు ఖర్చు అయింది రాసుకో",
+        "{q} క్వింటాళ్ల {c} అమ్మాను", "ఎరువులకి {a} రూపాయలు ఖర్చు పెట్టా", "రేపు {f} లో {t} అని గుర్తు పెట్టు",
+        "మ్యాప్ లో నా పొలం చూపించు", "ఎన్ డి వి ఐ లేయర్ పెట్టు", "శాటిలైట్ వ్యూ కి మార్చు", "నా ఫీల్డ్స్ లో ఏ ఫీల్డ్ కి నీటి కొరత ఉంది",
+        "పీఎం కిసాన్ కి నేను అర్హుడినా", "యూరియా ఎక్కడ తక్కువ ధరకి దొరుకుతుంది", "వెనక్కి వెళ్ళు", "ఆపు", "మళ్ళీ చెప్పు",
+        "కాదు {d} జిల్లా", "అది కాదు {c} రేటు", "{d} లో {c} రేటు ఎంత ఉందో చూపించు",
+    ]
+
+    def sentence():
+        s = random.choice(templates).format(d=random.choice(districts), c=random.choice(crops), p=random.choice(PAGES),
+            a=random.choice(amounts), q=random.choice(qty), f=random.choice(fields), t=random.choice(tasks), day=random.choice(day))
+        return " ".join(s.split())
+
+    from parler_tts import ParlerTTSForConditionalGeneration
+    from transformers import AutoTokenizer
+    dev = "cuda"
+    tts = ParlerTTSForConditionalGeneration.from_pretrained("ai4bharat/indic-parler-tts", torch_dtype=torch.float16).to(dev)
+    tok = AutoTokenizer.from_pretrained("ai4bharat/indic-parler-tts")
+    dtok = AutoTokenizer.from_pretrained(tts.config.text_encoder._name_or_path)
+    sr_tts = tts.config.sampling_rate
+    pace = ["slowly", "at a moderate pace", "quickly"]; pitch = ["low-pitched", "moderate-pitched", "high-pitched"]
+    room = ["a close-sounding environment with clear audio", "a slightly noisy environment", "a distant-sounding, slightly echoey room"]
+
+    def synth(texts, voices, out_dir, batch=8):
+        out_dir.mkdir(exist_ok=True); rows = []
+        for i in range(0, len(texts), batch):
+            chunk = texts[i:i + batch]
+            descs = [f"{random.choice(voices)} speaks {random.choice(pace)} with a {random.choice(pitch)}, expressive voice, recorded in {random.choice(room)}." for _ in chunk]
+            d = dtok(descs, return_tensors="pt", padding=True).to(dev)
+            p = tok(chunk, return_tensors="pt", padding=True).to(dev)
+            with torch.no_grad():
+                gen = tts.generate(input_ids=d.input_ids, attention_mask=d.attention_mask, prompt_input_ids=p.input_ids,
+                                   prompt_attention_mask=p.attention_mask, do_sample=True, return_dict_in_generate=True)
+            for j, text in enumerate(chunk):
+                audio = gen.sequences[j, :gen.audios_length[j]].float().cpu().numpy()
+                audio = librosa.resample(audio, orig_sr=sr_tts, target_sr=16000)
+                # The farmer's phone or laptop mic: gain, a little hiss, sometimes a thin band.
+                audio = audio * random.uniform(0.3, 1.0) + np.random.randn(len(audio)) * random.uniform(0, 0.006)
+                if random.random() < 0.3:
+                    audio = librosa.effects.preemphasis(audio, coef=0.5)
+                if len(audio) < 4000:
+                    continue
+                path = out_dir / f"{i + j:05d}.wav"; sf.write(path, np.clip(audio, -1, 1), 16000)
+                rows.append({"audio_filepath": str(path), "duration": len(audio) / 16000, "text": text, "lang": "te"})
+            print(f"{out_dir.name}: {i + len(chunk)}/{len(texts)}", flush=True)
+        return rows
+
+    # Telugu voices of Indic Parler-TTS; Kiran is never trained on, so the test is a new speaker.
+    synth_train = synth([sentence() for _ in range(N_TRAIN)], ["Prakash", "Lalitha"], WORK / "synth_train")
+    synth_test = synth([sentence() for _ in range(N_TEST)], ["Kiran"], WORK / "synth_test")
+    del tts; torch.cuda.empty_cache()
+
+    from datasets import load_dataset
+
+    def fleurs(split, limit):
+        ds = load_dataset("google/fleurs", "te_in", split=split, trust_remote_code=True)
+        rows, d = [], WORK / f"fleurs_{split}"; d.mkdir(exist_ok=True)
+        for k, ex in enumerate(ds.select(range(min(limit, len(ds))))):
+            a = ex["audio"]
+            audio = librosa.resample(np.asarray(a["array"], dtype=np.float32), orig_sr=a["sampling_rate"], target_sr=16000)
+            p = d / f"{k:05d}.wav"; sf.write(p, audio, 16000)
+            rows.append({"audio_filepath": str(p), "duration": len(audio) / 16000, "text": ex["transcription"].strip(), "lang": "te"})
+        return rows
+
+    fleurs_train, fleurs_test = fleurs("train", F_TRAIN), fleurs("test", F_TEST)
+    train_rows = synth_train + fleurs_train
+    random.shuffle(train_rows)
+    keep = lambda rows: [r for r in rows if 0.3 < r["duration"] < 20]
+    for name, rows in (("train", keep(train_rows)), ("val", keep(synth_test[:60] + fleurs_test[:60])),
+                       ("synth_test", synth_test), ("fleurs_test", fleurs_test)):
+        (WORK / f"{name}.json").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8")
+        print(name, len(rows), "clips")
+
+
+def rows(name):
+    return [json.loads(l) for l in (WORK / f"{name}.json").read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def stage_train():
+    import jiwer
+    import nemo.collections.asr as nemo_asr
+    from omegaconf import open_dict
+    try:
+        import lightning.pytorch as pl
+    except ImportError:
+        import pytorch_lightning as pl
+    districts, crops = vocabulary()
+    keywords = set(districts + crops + PAGES)
+    synth_test, fleurs_test = rows("synth_test"), rows("fleurs_test")
+
+    asr = nemo_asr.models.ASRModel.from_pretrained("ai4bharat/indicconformer_stt_te_hybrid_ctc_rnnt_large")
+    asr.cur_decoder = "ctc"
+    print("model:", type(asr).__name__, "| train_ds keys:", list(asr.cfg.train_ds.keys()), flush=True)
+
+    def transcribe(rs):
+        try:
+            out = asr.transcribe([r["audio_filepath"] for r in rs], batch_size=16, logprobs=False, language_id="te")
+        except TypeError:
+            out = asr.transcribe([r["audio_filepath"] for r in rs], batch_size=16)
+        out = out[0] if isinstance(out, tuple) else out
+        return [o.text if hasattr(o, "text") else o for o in out]
+
+    def score(rs, hyps):
+        refs = [r["text"] for r in rs]
+        hit = sum(k in h for r, h in zip(refs, hyps) for k in keywords if k in r)
+        tot = sum(k in r for r in refs for k in keywords)
+        return {"wer": round(100 * jiwer.wer(refs, hyps), 2), "cer": round(100 * jiwer.cer(refs, hyps), 2), "keywords": f"{hit}/{tot}"}
+
+    def measure():
+        return {"farm (held-out voice)": score(synth_test, transcribe(synth_test)), "FLEURS test": score(fleurs_test, transcribe(fleurs_test))}
+
+    before = measure()
+    print("BEFORE", json.dumps(before, ensure_ascii=False), flush=True)
+
+    with open_dict(asr.cfg):
+        for key, name, shuffle in (("train_ds", "train", True), ("validation_ds", "val", False)):
+            c = asr.cfg[key]
+            c.manifest_filepath = str(WORK / f"{name}.json"); c.batch_size = args.batch; c.shuffle = shuffle; c.num_workers = 2
+            c.is_tarred = False; c.tarred_audio_filepaths = None; c.max_duration = 20; c.min_duration = 0.3
+        asr.cfg.optim.lr = args.lr
+        asr.cfg.optim.sched = {"name": "CosineAnnealing", "warmup_steps": min(150, STEPS // 5), "min_lr": 1e-6}
+    asr.setup_training_data(asr.cfg.train_ds)
+    asr.setup_multiple_validation_data(asr.cfg.validation_ds)
+    asr.setup_optimization(asr.cfg.optim)
+    trainer = pl.Trainer(devices=1, accelerator="gpu", max_steps=STEPS, precision="16-mixed", val_check_interval=min(500, STEPS),
+                         log_every_n_steps=25, enable_checkpointing=False, logger=False, gradient_clip_val=1.0)
+    asr.set_trainer(trainer)
+    trainer.fit(asr)
+    asr.cur_decoder = "ctc"
+
+    after = measure()
+    print("AFTER ", json.dumps(after, ensure_ascii=False), flush=True)
+    better = after["farm (held-out voice)"]["wer"] < before["farm (held-out voice)"]["wer"]
+    kept = after["FLEURS test"]["wer"] <= before["FLEURS test"]["wer"] + 1.0
+    ship = better and kept
+    if args.smoke:
+        print("SMOKE RUN: packaging anyway to test the export; do not deploy it"); ship = True
+    if not ship:
+        raise SystemExit("NOT SHIPPING: no gain on farm speech, or general Telugu got worse by more than 1 point.")
+
+    import onnx_asr
+    out = WORK / "indicconformer-te-kairos"; shutil.rmtree(out, ignore_errors=True); out.mkdir()
+    asr.eval(); asr.set_export_config({"decoder_type": "ctc"})
+    asr.export(str(out / "model.onnx"))
+    ref = "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-te-onnx/resolve/main/"
+    for name in ("config.json", "vocab.txt"):
+        urllib.request.urlretrieve(ref + name, out / name)
+    ref_tokens = [l.rsplit(" ", 1)[0] for l in (out / "vocab.txt").read_text(encoding="utf-8").splitlines()]
+    mine = [asr.tokenizer.ids_to_tokens([i])[0] for i in range(asr.tokenizer.vocab_size)] + ["<blk>"]
+    if mine != ref_tokens:
+        raise SystemExit(f"Tokenizer differs from the deployed export ({len(mine)} vs {len(ref_tokens)} tokens)")
+    model = onnx_asr.load_model("nemo-conformer-ctc", str(out))
+    onnx_score = score(synth_test, [model.recognize(r["audio_filepath"]) for r in synth_test])
+    print("ONNX on held-out farm speech:", onnx_score, flush=True)
+    if abs(onnx_score["wer"] - after["farm (held-out voice)"]["wer"]) >= 3:
+        raise SystemExit("ONNX output does not match the trained model")
+    (out / "TRAINING.json").write_text(json.dumps({"before": before, "after": after, "onnx": onnx_score, "steps": STEPS, "lr": args.lr,
+        "smoke": args.smoke, "train_clips": len(rows("train")),
+        "data": "FLEURS te_in (CC BY 4.0) + Indic Parler-TTS (Apache-2.0) synthetic farm commands"}, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("PACKAGED", out, flush=True)
+
+
+stage_data() if args.stage == "data" else stage_train()
