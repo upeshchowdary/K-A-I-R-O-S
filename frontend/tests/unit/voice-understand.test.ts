@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { voiceIntent } from "@/lib/voice/policy";
-import { districtsIn, looseIntent } from "@/lib/voice/understand";
+import { districtsIn, looseIntent, teluguDistrict } from "@/lib/voice/understand";
 
 describe("spoken Telugu, English and Tenglish understanding", () => {
   it("reads what IndicConformer writes for Telugu commands", () => {
@@ -38,5 +38,7 @@ describe("spoken Telugu, English and Tenglish understanding", () => {
     expect(districtsIn("guntakal")).toEqual([]);
     expect(districtsIn("NTR district rates")).toEqual(["NTR"]);
     expect(looseIntent("eluru")).toBeUndefined();
+    expect(teluguDistrict("Guntur")).toBe("గుంటూరు");
+    expect(teluguDistrict("Bapatla")).toBe("బాపట్ల");
   });
 });

@@ -136,6 +136,11 @@ function findAll<K extends string>(text: string, table: Record<K, readonly strin
   return keys.filter(key => table[key].some(alias => telugu(alias) && nearTelugu(words, alias)));
 }
 
+/** The district's Telugu name for spoken Telugu replies (falls back to the English name). */
+export function teluguDistrict(name: string): string {
+  return DISTRICT_ALIASES[name]?.find(alias => /\p{Script=Telugu}/u.test(alias)) ?? name;
+}
+
 export function districtsIn(text: string): string[] {
   const t = norm(text);
   const named = findAll(t, DISTRICT_ALIASES);

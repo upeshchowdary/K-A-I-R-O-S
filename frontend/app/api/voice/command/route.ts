@@ -6,6 +6,7 @@ import { ACTION_REGISTRY } from "@/lib/assistant/registry";
 import { periods, voiceIntent } from "@/lib/voice/policy";
 import { reportedVoiceCrop, voiceCrops, type VoiceCrop } from "@/lib/voice/market";
 import type { AssistantUiAction } from "@/lib/assistant/types";
+import { teluguDistrict } from "@/lib/voice/understand";
 
 const schema=z.object({text:z.string().trim().min(1).max(1000),locale:z.enum(["en","te","hi"]),currentRoute:z.string().max(180),prior:z.enum(periods).optional(),priorCrop:z.enum(voiceCrops).optional(),pending:z.object({period:z.enum(periods),crop:z.enum(voiceCrops).optional()}).optional(),planOnly:z.boolean().default(false)});
 const json=(reply:string, extra:object={})=>Response.json({reply,...extra},{headers:{"cache-control":"no-store"}});
@@ -52,7 +53,7 @@ export async function POST(req:Request) {
     return json(te?"సరేనండి, ఓపెన్ చేస్తున్నా.":`Sure, opening ${page?.title ?? "that page"}.`,{uiActions});
   }
   if(intent.kind!=="market") return json("",{handoff:true});
-  const {district,period,crop}=intent; const region=district==="all"?(te?"ఆంధ్రప్రదేశ్":"Andhra Pradesh"):district;
+  const {district,period,crop}=intent; const region=district==="all"?(te?"ఆంధ్రప్రదేశ్":"Andhra Pradesh"):te?teluguDistrict(district):district;
   const cropName=crop?(te?CROP_TE[crop]:crop):"";
   const day=period==="today"?marketDay():period==="yesterday"?marketDay(1):undefined;
   uiActions.push({type:"navigate",route:"/app/markets",query:{district,day:day??"latest",...(crop?{crop}:{})},label:"Opened Markets"},{type:"set_ui_control",target:"markets",label:`Filtered to ${district}`, patch:{district,day:day??"latest",crop:crop??"all",variety:"all",grade:"all",market:"all",viewMode:"reported",watchedOnly:false}});
