@@ -1,7 +1,7 @@
 import { apDistrictNames, canonicalDistrict } from "@/lib/market-report";
 import { voiceCrop, type VoiceCrop } from "./market";
 import { ROUTES, type RouteDef } from "@/lib/route-map";
-import { looseIntent } from "./understand";
+import { districtsIn, isPlain, looseIntent } from "./understand";
 export const periods = ["latest","today","yesterday"] as const;
 export type Period = typeof periods[number];
 export type Intent = {kind:"navigate"; route:string} | {kind:"market"; district:string; period:Period; crop?:VoiceCrop}
@@ -33,7 +33,8 @@ export function voiceIntent(transcript:string, prior?:Period, priorCrop?:VoiceCr
   if(cmd&&!raw) return {kind:"need_district",period:cmd[1]?.startsWith("yesterday")?"yesterday":cmd[1]?.startsWith("today")?"today":"latest",crop:cmd[2]?voiceCrop(cmd[2]):undefined};
   if(!raw&&pending){
     const candidate=canonicalDistrict(districtAliases[s]??s);
-    const district=/^(?:andhra pradesh|ap|statewide|entire state)$/u.test(s)?"all":apDistrictNames.find(n=>simple(n)===simple(candidate));
+    const heard=districtsIn(s);
+    const district=/^(?:andhra pradesh|ap|statewide|entire state)$/u.test(s)?"all":apDistrictNames.find(n=>simple(n)===simple(candidate))??(heard.length===1&&isPlain(s)&&s.split(" ").length<=3?heard[0]:undefined);
     if(district)return {kind:"market",district,period:pending.period,crop:pending.crop};
   }
   if (raw) {

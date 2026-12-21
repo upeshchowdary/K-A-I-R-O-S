@@ -47,17 +47,29 @@ ENGINES = {"te": "indicconformer-te" if TELUGU else f"whisper-{MODEL}", "en": f"
 RNG = np.random.default_rng(20261221)
 
 
-def prepare_for_conformer(audio):
-    """Trim dead air and add faint dither (about -80 dBFS, as NeMo trains with).
+NOISE_FLOOR = 0.01  # about -40 dBFS, a quiet room
 
-    Exact digital silence, which browser noise suppression can produce, skews the
-    model's feature normalisation and it drops the first syllables ("గుంటూరులో" -> "ూరులో").
+
+def prepare_for_conformer(audio):
+    """Trim dead air, normalise, and top the background up to a quiet-room noise floor.
+
+    IndicConformer-Telugu (int8) is unstable at the start of an utterance that follows
+    near-digital silence: on the same recording it returned "గుంటూరులో", "ూరులో" or nothing
+    for the first word. Measured on browser captures, a floor of 0.01 RMS gave 10/10 full
+    transcripts against 0-8/10 with faint or no noise. Recordings that are already noisier
+    get nothing added.
     """
     loud = np.flatnonzero(np.abs(audio) > 0.01)
     if loud.size:
         pad = 4000  # 0.25 s either side
         audio = audio[max(0, loud[0] - pad): loud[-1] + pad]
-    return (normalise(audio) + RNG.normal(0, 1e-4, audio.shape)).astype(np.float32)
+    audio = normalise(audio)
+    frames = audio[: len(audio) // 480 * 480].reshape(-1, 480) if len(audio) >= 480 else audio.reshape(1, -1)
+    rms = np.sqrt(np.mean(frames ** 2, axis=1))
+    floor = float(np.sqrt(np.mean(np.sort(rms)[: max(1, len(rms) // 5)] ** 2)))
+    if floor < NOISE_FLOOR:
+        audio = audio + RNG.normal(0, np.sqrt(NOISE_FLOOR ** 2 - floor ** 2), audio.shape)
+    return audio.astype(np.float32)
 
 
 def normalise(audio):

@@ -81,6 +81,9 @@ const PAGES: readonly [string, RegExp][] = [
   ["/app/today", /\b(?:today page|dashboard|home|home page)\b|హోమ్|డాష్‌బోర్డ్|డాష్బోర్డ్/iu],
 ];
 
+/** No compound, negated or write-like words. */
+export const isPlain = (text: string) => !BLOCKED_EN.test(norm(text)) && !BLOCKED_TE.test(norm(text));
+
 const norm = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?।&;:"()]+/gu, " ").replace(/\s+/g, " ").trim();
 
 function editDistance(a: string, b: string): number {
