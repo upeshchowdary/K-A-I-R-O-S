@@ -105,9 +105,30 @@ function hasAlias(text: string, words: readonly string[], alias: string): boolea
   return words.some(w => w === alias || (alias.length >= 6 && Math.abs(w.length - alias.length) <= 1 && editDistance(w, alias) <= 1));
 }
 
+const TELUGU_SUFFIX = /(?:లోనే|లోని|లోకి|లో|కి|కు|నుండి|నుంచి|దగ్గర|ల|ని|ను)$/u;
+const telugu = (w: string) => /\p{Script=Telugu}/u.test(w);
+
+/**
+ * Telugu ASR slips drop or swap a letter or two ("గుంటూరులో" heard as "గుూరులో"). A word,
+ * minus a case ending, matches a Telugu name of six or more letters within one edit per
+ * three letters. Exact and space-insensitive hits are tried first.
+ */
+function nearTelugu(words: readonly string[], alias: string): boolean {
+  if (alias.length < 6 || alias.includes(" ")) return false;
+  const limit = Math.floor(alias.length / 3);
+  return words.some(w => {
+    if (!telugu(w)) return false;
+    const stem = w.replace(TELUGU_SUFFIX, "");
+    return [w, stem].some(c => Math.abs(c.length - alias.length) <= limit && editDistance(c, alias) <= limit);
+  });
+}
+
 function findAll<K extends string>(text: string, table: Record<K, readonly string[]>): K[] {
   const words = text.split(" ");
-  return (Object.keys(table) as K[]).filter(key => table[key].some(alias => hasAlias(text, words, alias)));
+  const keys = Object.keys(table) as K[];
+  const exact = keys.filter(key => table[key].some(alias => hasAlias(text, words, alias)));
+  if (exact.length) return exact;
+  return keys.filter(key => table[key].some(alias => telugu(alias) && nearTelugu(words, alias)));
 }
 
 export function districtsIn(text: string): string[] {

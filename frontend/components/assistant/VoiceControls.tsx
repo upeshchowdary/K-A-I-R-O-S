@@ -96,7 +96,8 @@ export function VoiceControls({ locale, onRun }: { locale: "en" | "te" | "hi"; o
   if (!status?.asr) return null;
 
   const transcribe = async (data: Blob, signal: AbortSignal, retryWhenBusy = false): Promise<Transcript> => {
-    for (let attempt = 0; attempt < 7; attempt++) {
+    // A live preview may still hold the single local worker; the final transcript waits up to ~10 s.
+    for (let attempt = 0; attempt < (retryWhenBusy ? 40 : 1); attempt++) {
       const resp = await voiceTranscribe(data, lang, signal);
       if (resp.ok) return await resp.json() as Transcript;
       if (resp.status !== 429 || !retryWhenBusy) break;
@@ -202,7 +203,8 @@ export function VoiceControls({ locale, onRun }: { locale: "en" | "te" | "hi"; o
       if (again && endpoint) {
         window.setTimeout(() => { if (capture.current === c && !c.finishing && !endpoint.heard) cancelCapture(); }, NO_SPEECH_MS);
       }
-      c.poll = window.setInterval(() => {
+      // Live preview only when someone is watching the text; hands-free keeps the worker free.
+      if (!handsFree) c.poll = window.setInterval(() => {
         if (c.finishing || c.polling || !c.frames.length || capture.current !== c) return;
         c.polling = true;
         void transcribe(wav16(c.frames, c.context.sampleRate), c.abort.signal)
