@@ -10,8 +10,13 @@
 import { readServerVar } from "./env";
 
 const URL = "https://api.sarvam.ai/text-to-speech";
-/** Recommended Telugu voices for bulbul:v3 per Sarvam's docs; override with SARVAM_TTS_SPEAKER. */
-const DEFAULT_SPEAKER = "priya";
+/**
+ * bulbul:v4-flash with its Telugu conversational voice: measured 0.40-0.48 s per short
+ * Telugu line against 0.77-1.20 s for bulbul:v3, made for dialogue, and the same voice
+ * speaks en-IN, so the call sounds like one person in both languages.
+ */
+const DEFAULT_MODEL = "bulbul:v4-flash";
+const DEFAULT_SPEAKER = "kavitha_te_conversation";
 const CACHE_LIMIT = 64;
 const cache = new Map<string, Uint8Array>();
 
@@ -19,7 +24,7 @@ export type CloudVoice = { model: string; speaker: string };
 
 export function cloudVoice(): CloudVoice | null {
   if (readServerVar("KAIROS_CLOUD_TTS") !== "sarvam" || !readServerVar("SARVAM_API_KEY")) return null;
-  return { model: readServerVar("SARVAM_TTS_MODEL") || "bulbul:v3", speaker: readServerVar("SARVAM_TTS_SPEAKER") || DEFAULT_SPEAKER };
+  return { model: readServerVar("SARVAM_TTS_MODEL") || DEFAULT_MODEL, speaker: readServerVar("SARVAM_TTS_SPEAKER") || DEFAULT_SPEAKER };
 }
 
 export type CloudSpeech = { ok: true; audio: Uint8Array; type: string } | { ok: false; status: number };

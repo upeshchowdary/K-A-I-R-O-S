@@ -24,7 +24,7 @@ describe("Sarvam cloud voice", () => {
     expect(first.ok && first.type).toBe("audio/mpeg");
     const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
     const body = JSON.parse(String(init.body));
-    expect(body).toMatchObject({ text: "సరేనండి, ఓపెన్ చేశా.", language_code: "te-IN", model: "bulbul:v3", output_audio_codec: "mp3" });
+    expect(body).toMatchObject({ text: "సరేనండి, ఓపెన్ చేశా.", language_code: "te-IN", model: "bulbul:v4-flash", speaker: "kavitha_te_conversation", output_audio_codec: "mp3" });
     expect(Object.keys(body).sort()).toEqual(["enable_preprocessing", "language_code", "model", "output_audio_codec", "pace", "speaker", "speech_sample_rate", "text"]);
     expect((init.headers as Record<string, string>)["api-subscription-key"]).toBe("test-key");
     await sarvamSpeak("సరేనండి, ఓపెన్ చేశా.", "te");
