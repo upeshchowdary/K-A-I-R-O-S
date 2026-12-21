@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: csp },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Permissions-Policy", value: "geolocation=(self), camera=(), payment=(), microphone=(self)" },
+          { key: "Permissions-Policy", value: "geolocation=(self), camera=(self), payment=(), microphone=(self)" },
         ],
       },
       // public/ is served with max-age=0, so every visit re-fetched the film's 20 MB of plates and the map

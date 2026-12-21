@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Activity, Bell, BookOpen, ChevronDown, ClipboardCheck, GitCompareArrows, Landmark, Layers, LifeBuoy, LineChart, Map as MapIcon,
-  MessageCircle, Phone, Search, Settings, ShieldCheck, ShoppingBasket, Sprout, Sun, Undo2, Users, Wallet, LayoutGrid, type LucideIcon,
+  MessageCircle, Phone, Search, Settings, ShieldCheck, ShoppingBasket, ScanEye, Sprout, Sun, Undo2, Users, Wallet, LayoutGrid, type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useI18n } from "@/lib/i18n";
@@ -20,7 +20,7 @@ import { FarmSwitcher } from "./FarmSwitcher";
 import { AccountMenu } from "./AccountMenu";
 
 const ICONS: Record<string, LucideIcon> = {
-  Sun, Sprout, Map: MapIcon, LineChart, Wallet, ShoppingBasket, MessageCircle, GitCompareArrows, ShieldCheck, Users, Layers,
+  Sun, Sprout, Map: MapIcon, LineChart, Wallet, ShoppingBasket, ScanEye, MessageCircle, GitCompareArrows, ShieldCheck, Users, Layers,
   BookOpen, Landmark, ClipboardCheck, Bell, Settings, LifeBuoy, Undo2, Activity,
 };
 

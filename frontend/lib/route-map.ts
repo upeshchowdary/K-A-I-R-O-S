@@ -4,7 +4,7 @@
  * 38 templates: 3 public + 35 workspace (M§3).
  */
 
-export type NavGroup = "today" | "farm" | "maps" | "markets" | "money" | "inputs" | "ask" | "more" | "public";
+export type NavGroup = "today" | "farm" | "maps" | "markets" | "money" | "inputs" | "eye" | "ask" | "more" | "public";
 export type FeatureId = "F01" | "F02" | "F03" | "F04" | "F05" | "F06" | "F07" | "F08" | "F09" | "F10" | "F11" | "MAPS";
 
 export interface RouteDef {
@@ -56,6 +56,7 @@ export const ROUTES = [
   { id: "groupDetail", path: "/app/inputs/groups/:id", group: "inputs", features: ["F05"], parent: "groups", seeded: ["/app/inputs/groups/grp-urea-kothapalli", "/app/inputs/groups/grp-seed-bpt"], keywords: ["allocation", "withdraw"] },
   { id: "knowledge", path: "/app/knowledge", group: "more", features: ["F06"], keywords: ["guidance", "evidence", "advice"] },
   { id: "knowledgeDetail", path: "/app/knowledge/:id", group: "more", features: ["F06"], parent: "knowledge", seeded: ["/app/knowledge/kn-awd-irrigation", "/app/knowledge/kn-split-nitrogen", "/app/knowledge/kn-zinc-nursery"], keywords: ["study", "cohort"] },
+  { id: "eye", path: "/app/eye", group: "eye", features: ["F03", "F06"], keywords: ["photo", "camera", "leaf", "disease", "pest", "pesticide", "fertilizer", "fertiliser", "label", "scan"] },
   { id: "ask", path: "/app/ask", group: "ask", features: ["F09"], keywords: ["assistant", "voice", "chat", "photo"] },
   { id: "schemes", path: "/app/schemes", group: "more", features: ["F11"], keywords: ["subsidy", "government", "eligibility"] },
   { id: "schemeDetail", path: "/app/schemes/:id", group: "more", features: ["F11"], parent: "schemes", seeded: ["/app/schemes/sch-demo-income-support", "/app/schemes/sch-demo-crop-insurance", "/app/schemes/sch-demo-farm-mechanisation"], keywords: ["rule", "documents"] },
@@ -96,6 +97,7 @@ export const PRIMARY_NAV = [
   { group: "markets", href: "/app/markets", icon: "LineChart" },
   { group: "money", href: "/app/money", icon: "Wallet" },
   { group: "inputs", href: "/app/inputs", icon: "ShoppingBasket" },
+  { group: "eye", href: "/app/eye", icon: "ScanEye" },
 ] as const satisfies readonly { group: NavGroup; href: string; icon: string }[];
 
 /** Section tabs under the page title. The first tab is the section's overview. Detail pages keep breadcrumbs instead. */
@@ -106,8 +108,8 @@ export const SECTION_TABS: Partial<Record<NavGroup, readonly RouteId[]>> = {
   inputs: ["inputs", "check", "quotes", "groups", "documents"],
 };
 
-/** Mobile (<768) second row: Today, Farm, Maps + More. */
-export const COMPACT_NAV_GROUPS: NavGroup[] = ["today", "farm", "maps"];
+/** Mobile (<768) second row: Today, Farm, Eye (the camera), Maps + More. */
+export const COMPACT_NAV_GROUPS: NavGroup[] = ["today", "farm", "eye", "maps"];
 
 /** More panel content (M§2.2 "More menu"). Each item: route id + icon + group label key. */
 export const MORE_MENU = {

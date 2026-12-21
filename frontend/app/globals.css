@@ -4,6 +4,7 @@
 @import "../styles/shell-head.css";
 @import "../styles/shell.css";
 @import "../styles/daylight.css";
+@import "../styles/eye.css";
 
 @theme inline {
   --color-brand-950: var(--brand-950);
