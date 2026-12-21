@@ -1,0 +1,13 @@
+# Neural voice replies — local preview
+Date: 2026-12-21. The browser system voice was the prior default; the neural worker now tries preset English (Lessac) and Telugu (Venkatesh) first when the user enables spoken replies. Replies are split at sentence boundaries without splitting decimals, buffered ahead, and cancelled on mic start. Spoken-only formatting keeps exact price, currency, date and units. If the worker is absent or slow, only a matching device-local voice can be used; otherwise leave text visible. No remote voice requests, voice cloning, training, or transcript retention.
+
+## Setup
+In the existing isolated worktree update the voice venv with `uv pip install --python voice/.venv/Scripts/python.exe -r voice/requirements.txt`. Keep the model and matching .onnx.json under ignored `voice/artifacts/tts/piper-en` and `voice/artifacts/tts/piper-te`. The tested machine has the assets installed. Start with `.\voice\.venv\Scripts\python.exe voice/start.py` and open `http://127.0.0.1:3400/app/ask`. The speaker button opts in. Piper worker is loopback only on 8792; the frontend is on 3400 and ASR on 8791.
+
+## Tests and subjectivity
+Synthetic worker clips: English 435 ms for 6.59 s of output; Telugu 853 ms for 6.06 s of output. Verified full English Chromium mic-to-action test selected neural (not system fallback), scheduling first audio 749 ms after explicit approval; final transcript took 1,916 ms from Stop. Also verified both languages produced non-silent audio decoded and scheduled via Chromium. These are browser scheduling events, not physical speaker measurements or a p95 guarantee. No perceptual listening score was available from the tool; compare the synthetic A/B clips by ear. The translated/final market response is queued separately when the actual source returns.
+
+## Model and software provenance
+- Piper v1.9.2, GPL-3.0-or-later: https://github.com/OHF-Voice/piper1-gpl ; optional standalone local runtime, not bundled/distributed here.
+- Rhasspy preset voice distribution is published MIT: https://huggingface.co/rhasspy/piper-voices . Source records: https://huggingface.co/rhasspy/piper-voices/tree/main/te/te_IN/venkatesh/medium and https://huggingface.co/rhasspy/piper-voices/raw/main/en/en_US/lessac/medium/MODEL_CARD . The Lessac card links a separate research licence for the underlying recordings; those recordings were not downloaded. Confirm model/data/voice rights before redistributing or making a production/commercial deployment; this is a local preview, weights and sample files are not committed.
+- Indic Parler-TTS (Apache 2.0; English/Telugu) is a heavier optional comparison, not implemented: https://huggingface.co/ai4bharat/indic-parler-tts . No need for Colab training until listening tests justify it.

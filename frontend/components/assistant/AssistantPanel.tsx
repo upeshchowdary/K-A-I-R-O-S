@@ -136,7 +136,7 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
 
   const voicePrior = useRef<"today" | "yesterday" | "latest" | undefined>(undefined);
   const voiceUndo = useRef<string | null>(null);
-  const voiceRun = async (query: string): Promise<string | undefined> => {
+  const voiceRun = async (query: string, onFollowUp?: (reply: string) => void): Promise<string | undefined> => {
     if (busy) return;
     const response = await fetch("/api/voice/command", {
       method: "POST",
@@ -166,7 +166,10 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
         headers:{"content-type":"application/json"},
         body:JSON.stringify({text:query,locale,currentRoute:pathname,prior:voicePrior.current}),
       }).then(r=>r.ok?r.json():null).then(report=>{
-        if(typeof report?.reply==="string") addMessage({id:crypto.randomUUID(),who:"kairos",ephemeral:true,text:report.reply,createdAt:new Date().toISOString()});
+        if(typeof report?.reply==="string") {
+          addMessage({id:crypto.randomUUID(),who:"kairos",ephemeral:true,text:report.reply,createdAt:new Date().toISOString()});
+          onFollowUp?.(report.reply);
+        }
       }).catch(()=>{});
     }
     return text;

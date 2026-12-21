@@ -3,6 +3,7 @@ import { useEffect,useRef,useState } from "react";
 import { Mic, Square, Volume2 } from "lucide-react";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { wav16 } from "@/lib/voice/audio";
+import { prepareVoiceReply, sayVoiceReply, stopVoiceReply } from "@/lib/voice/playback";
 type SpeechLang="auto"|"te"|"en";
 type Phase="idle"|"opening"|"listening"|"transcribing"|"review";
 type Capture={context:AudioContext;media:MediaStream;node:AudioWorkletNode;frames:Float32Array[];timer:number;poll:number;abort:AbortController;polling:boolean};
@@ -15,7 +16,7 @@ function release(c:Capture){
   c.node.port.onmessage=null;c.node.disconnect();
   c.media.getTracks().forEach(t=>t.stop());void c.context.close().catch(()=>{});
 }
-export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:string)=>Promise<string|undefined>}){
+export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:string,onFollowUp?:(reply:string)=>void)=>Promise<string|undefined>}){
  const l=labels[locale==="te"?"te":"en"];
  const [phase,setPhase]=useState<Phase>("idle"),[lang,setLang]=useState<SpeechLang>(locale==="te"?"te":"auto");
  const [draft,setDraft]=useState(""),[status,setStatus]=useState(""),[speak,setSpeak]=useState(false);
@@ -51,7 +52,7 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
  async function begin(){
    if(phase==="opening"||phase==="transcribing"||capture.current)return;
    const token=++epoch.current;
-   globalThis.speechSynthesis?.cancel();
+   stopVoiceReply();
    setPhase("opening");setStatus("");setDraft("");
    let media:MediaStream|undefined, context:AudioContext|undefined;
    try {
@@ -84,13 +85,9 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
    if(running||phase!=="review"||!draft.trim())return;
    setRunning(true);
    try{
-     const reply=await onRun(draft);
-     if(reply&&speak&&globalThis.speechSynthesis){
-       const voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(locale));
-       if(voice){speechSynthesis.cancel();performance.clearMarks("kairos-voice-first-audio");let first=true;for(const sentence of reply.match(/[^.!?]+[.!?]?/gu)??[reply]){
-         const u=new SpeechSynthesisUtterance(sentence.trim());u.voice=voice;u.lang=voice.lang;if(first){u.onstart=()=>performance.mark("kairos-voice-first-audio");first=false;}speechSynthesis.speak(u);
-       }}
-     }
+     const replyTurn=speak?await prepareVoiceReply():stopVoiceReply();
+     const reply=await onRun(draft,speak?(followUp)=>sayVoiceReply(followUp,locale,replyTurn):undefined);
+     if(reply&&speak)sayVoiceReply(reply,locale,replyTurn);
      if(reply){setPhase("idle");setDraft("");setStatus("");}
    }catch{setStatus(l.unavailable);}
    finally{setRunning(false);}
@@ -103,7 +100,7 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
       <select aria-label={l.language} value={lang} onChange={e=>setLang(e.target.value as SpeechLang)} disabled={phase==="opening"||phase==="listening"||phase==="transcribing"} style={{borderRadius:24,padding:"4px 8px"}}>
         <option value="auto">{l.mixed}</option><option value="te">తెలుగు</option><option value="en">English</option>
       </select>
-      <button aria-label={l.read} title={l.read} aria-pressed={speak} type="button" className={speak?"btn btn-secondary btn-sm":"btn btn-quiet btn-sm"} onClick={()=>setSpeak(v=>!v)}><Volume2 width={15} aria-hidden/></button>
+      <button aria-label={l.read} title={l.read} aria-pressed={speak} type="button" className={speak?"btn btn-secondary btn-sm":"btn btn-quiet btn-sm"} onClick={()=>{if(speak)stopVoiceReply();setSpeak(!speak);}}><Volume2 width={15} aria-hidden/></button>
     </div>
     {status&&<span role="status" className="meta">{status}</span>}
     {phase==="listening"&&draft&&<p className="meta">{draft}</p>}

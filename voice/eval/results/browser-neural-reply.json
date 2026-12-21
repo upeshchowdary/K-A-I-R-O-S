@@ -1,0 +1,33 @@
+{
+  "browserMicToReply": {
+    "input": "synthetic-fake-microphone",
+    "command": "open markets",
+    "transcript": "Open markets",
+    "corrected": false,
+    "districtApplied": null,
+    "reply": "Opening the page.",
+    "destination": "/app/markets",
+    "stopToEditableTranscriptMs": 1916,
+    "approvalToRouteMs": 754,
+    "reportMs": null,
+    "firstAudioMs": 749,
+    "neuralAudio": true,
+    "reportReply": null,
+    "localVoices": 3,
+    "writeDenied": true
+  },
+  "browserAudioDecode": [
+    {
+      "locale": "te",
+      "firstAudioScheduledMs": 143,
+      "durationSeconds": 1.6718333333333333,
+      "peak": 0.8832661509513855
+    },
+    {
+      "locale": "en",
+      "firstAudioScheduledMs": 849,
+      "durationSeconds": 1.8111458333333332,
+      "peak": 0.8812102675437927
+    }
+  ]
+}

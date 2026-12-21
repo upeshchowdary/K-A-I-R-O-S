@@ -43,9 +43,11 @@ try {
       firstAudioMs=Math.round(await page.evaluate(()=>performance.getEntriesByName("kairos-voice-first-audio")[0].startTime)-approvedBrowser);
     } catch { /* no local playback callback in this browser */ }
   }
+  const neuralAudio=await page.evaluate(()=>performance.getEntriesByName("kairos-voice-neural-start").length>0);
+  if(process.env.KAIROS_REQUIRE_NEURAL==="1")assert(neuralAudio,"Browser fell back to system speech");
   const negative=await context.request.post("/api/voice/command",{data:{text:"approve and add 15 bags to my expenses",locale:"en",currentRoute:"/app/markets"}});
   const refused=await negative.json();
   assert.equal(refused.uiActions,undefined);
   assert.match(refused.reply,/didn.t run/);
-  console.log(JSON.stringify({input:"synthetic-fake-microphone",command:districtCase?"district report":"open markets",transcript:text,corrected:correction,districtApplied:districtCase?"Guntur":null,reply:command.reply,destination:new URL(page.url()).pathname,stopToEditableTranscriptMs:transcriptMs,approvalToRouteMs:actionMs,reportMs,firstAudioMs,reportReply:report?.reply??null,localVoices,writeDenied:true}));
+  console.log(JSON.stringify({input:"synthetic-fake-microphone",command:districtCase?"district report":"open markets",transcript:text,corrected:correction,districtApplied:districtCase?"Guntur":null,reply:command.reply,destination:new URL(page.url()).pathname,stopToEditableTranscriptMs:transcriptMs,approvalToRouteMs:actionMs,reportMs,firstAudioMs,neuralAudio,reportReply:report?.reply??null,localVoices,writeDenied:true}));
 } finally {await browser.close();}
