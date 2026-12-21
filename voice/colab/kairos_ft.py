@@ -133,13 +133,15 @@ def stage_synth():
                                prompt_attention_mask=p.attention_mask, do_sample=True, return_dict_in_generate=True)
         for k, job in enumerate(chunk):
             audio = gen.sequences[k, :gen.audios_length[k]].float().cpu().numpy()
+            if len(audio) < 2000:  # a failed generation; skip before any filtering
+                continue
             audio = librosa.resample(audio, orig_sr=sr_tts, target_sr=16000)
+            if len(audio) < 4000:
+                continue
             # The farmer's phone or laptop mic: gain, a little hiss, sometimes a thin band.
             audio = audio * random.uniform(0.3, 1.0) + np.random.randn(len(audio)) * random.uniform(0, 0.006)
             if random.random() < 0.3:
                 audio = librosa.effects.preemphasis(audio, coef=0.5)
-            if len(audio) < 4000:
-                continue
             folder = WORK / job["split"]; folder.mkdir(exist_ok=True)
             path = folder / f"{job['idx']:05d}.wav"; sf.write(path, np.clip(audio, -1, 1), 16000)
             out.append({"audio_filepath": str(path), "duration": len(audio) / 16000, "text": job["text"], "lang": "te",
@@ -217,6 +219,25 @@ def stage_train():
     # AI4Bharat's model shares one multilingual tokenizer (22 x 256 tokens) but its heads only
     # emit the chosen language's 256 tokens + blank ("multisoftmax"): size the loss to Telugu.
     asr.loss = RNNTLoss(num_classes=te_vocab_size(), loss_name="pytorch")
+    # NeMo's "pytorch" RNN-T loss loops in Python (far too slow for 2,500 steps); torchaudio's is a
+    # fused CUDA kernel with the same maths. NeMo calls it per utterance (reduction None).
+    import torch, torchaudio.functional as taf
+    offset = getattr(asr.tokenizer, "token_id_offset", {}).get("te", 0) if hasattr(asr.tokenizer, "tokenizers_dict") else 0
+
+    class TorchaudioRNNT(torch.nn.Module):
+        def __init__(self, blank):
+            super().__init__(); self.blank = blank; self.reduction = None; self.seen = False
+
+        def forward(self, acts, labels, act_lens, label_lens):
+            labels = labels.long()
+            if labels.max() >= self.blank and offset:  # aggregate ids -> this language's ids
+                labels = (labels - offset).clamp(min=0)
+            if not self.seen:
+                print(f"rnnt: acts {tuple(acts.shape)} labels {int(labels.min())}..{int(labels.max())} blank {self.blank}", flush=True)
+                self.seen = True
+            return taf.rnnt_loss(acts.float(), labels.int(), act_lens.int(), label_lens.int(), blank=self.blank, reduction="none")
+
+    asr.loss._loss = TorchaudioRNNT(te_vocab_size())
     if getattr(asr.joint, "fuse_loss_wer", False):
         asr.joint.set_loss(asr.loss)
     asr.setup_training_data(asr.cfg.train_ds)
