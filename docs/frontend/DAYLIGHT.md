@@ -128,3 +128,8 @@ tabs are a bar at the foot of the screen with the active tab marked on its top e
 the Ask button and the page end clear the bar. Markets reports become two-line rows; financing rows keep their text
 full width; the 48 h chart scrolls at true size; map credits start folded; the ground's contour window stays inside
 the heightmap on tall screens (it used to streak).
+
+## Maps rebuilt as "Atlas" (2026-12-21, owner: "cheap UI, the map inside does not work, 3D wrong, make it a separate project")
+- The Maps page is now its own module, `frontend/features/atlas/` (README there is canonical): one MapLibre style with Esri imagery and an OpenFreeMap vector map (views switch layer visibility, never `setStyle`), vector names that stay upright in 3D, Copernicus GLO-30 relief (Mapterhorn) with sky, fog, a globe and 3D buildings, idempotent per-overlay effects, and live location (watchPosition, filtered fixes, follow and compass modes, true-metre accuracy).
+- Full-bleed map under the header; floating white pills; a camera rail with a compass that turns and tilts every frame; a pass strip that lists only passes suited to the layer; a bottom sheet on phones. `components/maps/LiveMap.tsx` was removed; the data panels are reused.
+- Search: Photon suggestions while typing (Nominatim forbids autocomplete), Nominatim with AP preferred on Enter.

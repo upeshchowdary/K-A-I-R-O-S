@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedAccount } from "@/lib/maps/server/auth";
 import { ensureMapSchema } from "@/lib/maps/server/db";
-import { isInsideAndhraPradesh, searchLocations } from "@/lib/maps/server/geo";
+import { isInsideAndhraPradesh, searchLocations, suggestLocations } from "@/lib/maps/server/geo";
 import type { SearchPlaceResult } from "@/lib/maps/types";
 
 export const runtime = "nodejs";
@@ -64,7 +64,11 @@ export async function GET(req: Request) {
     // Non-fatal if DB is unreachable during anonymous geo search.
   }
 
-  const geoResults = await searchLocations(q);
+  // ?suggest=1 while typing (Photon, biased to the map's centre); a plain search on Enter (Nominatim, with outlines)
+  const lat = Number(searchParams.get("lat"));
+  const lon = Number(searchParams.get("lon"));
+  const near: [number, number] | null = Number.isFinite(lat) && Number.isFinite(lon) && searchParams.has("lat") ? [lon, lat] : null;
+  const geoResults = searchParams.get("suggest") === "1" ? await suggestLocations(q, near) : await searchLocations(q);
   results.push(...geoResults);
 
   return NextResponse.json(

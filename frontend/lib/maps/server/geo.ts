@@ -61,7 +61,10 @@ export async function searchLocations(query: string): Promise<SearchPlaceResult[
     url.searchParams.set("polygon_geojson", "1");
     url.searchParams.set("polygon_threshold", "0.005");
     url.searchParams.set("addressdetails", "1");
-    url.searchParams.set("limit", "6");
+    url.searchParams.set("limit", "8");
+    url.searchParams.set("countrycodes", "in");
+    // a preferred area, not a limit: Andhra Pradesh ranks first, the rest of India still matches
+    url.searchParams.set("viewbox", "76.7,19.95,84.8,12.6");
 
     try {
       const res = await fetch(url.toString(), {
@@ -135,7 +138,7 @@ export async function searchLocations(query: string): Promise<SearchPlaceResult[
       }
     }
 
-    return out;
+    return [...out.filter((r) => r.inAgriculturalCoverage), ...out.filter((r) => !r.inAgriculturalCoverage)];
   });
 }
 
@@ -339,5 +342,66 @@ export async function fetchIndiaDistrictBoundaries(): Promise<{
         licence: "CC BY 4.0",
       };
     }
+  });
+}
+
+/**
+ * Suggestions while the user types, from Photon (komoot; OpenStreetMap data, ODbL). Nominatim's usage policy
+ * forbids search-as-you-type, Photon is built for it. Ranked toward the point the map is looking at, India only,
+ * Andhra Pradesh first. The full Nominatim search (with outlines) still runs when the user presses Enter.
+ */
+export async function suggestLocations(query: string, near: [number, number] | null): Promise<SearchPlaceResult[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  if (COORD_RE.exec(q)) return searchLocations(q);
+  const key = `suggest:${q.toLowerCase()}:${near ? near.map((v) => v.toFixed(1)).join(",") : ""}`;
+  return cached(key, 10 * 60_000, async () => {
+    const url = new URL("https://photon.komoot.io/api/");
+    url.searchParams.set("q", q);
+    url.searchParams.set("limit", "12");
+    url.searchParams.set("lang", "en");
+    if (near) {
+      url.searchParams.set("lon", near[0].toFixed(3));
+      url.searchParams.set("lat", near[1].toFixed(3));
+    }
+    const out: SearchPlaceResult[] = [];
+    try {
+      const res = await fetch(url.toString(), { headers: { "User-Agent": "FarmMargin/1.0 (https://farmmargin.local)" }, signal: AbortSignal.timeout(6000) });
+      if (!res.ok) return [];
+      const body = (await res.json()) as {
+        features?: {
+          geometry?: { coordinates?: [number, number] };
+          properties?: { osm_id?: number; osm_type?: string; name?: string; county?: string; district?: string; city?: string; state?: string; countrycode?: string; osm_key?: string; osm_value?: string; extent?: [number, number, number, number] };
+        }[];
+      };
+      const seen = new Set<string>();
+      for (const f of body.features ?? []) {
+        const p = f.properties ?? {};
+        const c = f.geometry?.coordinates;
+        if (!p.name || !c || p.countrycode !== "IN") continue;
+        const where = [p.city && p.city !== p.name ? p.city : null, p.county ?? p.district, p.state].filter(Boolean).join(", ");
+        const dedupe = `${p.name.toLowerCase()}|${where.toLowerCase()}`;
+        if (seen.has(dedupe)) continue;
+        seen.add(dedupe);
+        const [lon, lat] = c;
+        const e = p.extent;
+        out.push({
+          id: `photon:${p.osm_type ?? ""}${p.osm_id ?? dedupe}`,
+          kind: p.osm_key === "boundary" && p.osm_value === "administrative" ? "district" : "place",
+          label: p.name,
+          subtitle: where,
+          center: [lon, lat],
+          // Photon's extent is [west, north, east, south]
+          bbox: e ? [Math.min(e[0], e[2]), Math.min(e[1], e[3]), Math.max(e[0], e[2]), Math.max(e[1], e[3])] : undefined,
+          geojson: null,
+          source: "Photon (komoot) · OpenStreetMap (ODbL)",
+          inAgriculturalCoverage: isInsideAndhraPradesh(lon, lat),
+        });
+      }
+    } catch {
+      return [];
+    }
+    // places in Andhra Pradesh first, keeping Photon's own order inside each group
+    return [...out.filter((r) => r.inAgriculturalCoverage), ...out.filter((r) => !r.inAgriculturalCoverage)].slice(0, 7);
   });
 }

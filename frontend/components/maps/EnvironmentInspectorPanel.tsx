@@ -10,6 +10,7 @@ export interface WeatherResponsePayload {
   lat: number;
   lon: number;
   timezone: string;
+  elevationM?: number | null;
   source: string;
   resolutionNote: string;
   current: {

@@ -2,7 +2,7 @@
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import { usePageControl } from "@/lib/assistant/store";
-import { LiveMap } from "./LiveMap";
+import { Atlas } from "@/features/atlas/Atlas";
 
 export function MapsExplorer() {
   const params = useSearchParams();
@@ -24,7 +24,7 @@ export function MapsExplorer() {
   return (
     <div className="map-workspace-root">
       <h1 className="sr-only">{d.routes.maps.title}</h1>
-      <LiveMap />
+      <Atlas />
     </div>
   );
 }

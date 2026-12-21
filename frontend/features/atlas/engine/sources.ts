@@ -1,0 +1,58 @@
+/**
+ * Every outside source the Atlas draws from, in one place, with what it is and who to credit.
+ * The browser fetches these directly (they are listed in the CSP in next.config.ts); nothing else is fetched
+ * from the client except our own /api routes.
+ */
+
+/** Esri World Imagery: the sharpest free global imagery (Maxar/Airbus mosaics, 0.3–1 m over AP towns). */
+export const IMAGERY = {
+  tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+  tileSize: 256,
+  // Esri answers z19 over most of AP but serves "no data" placeholders over some villages; z18 is everywhere.
+  maxzoom: 18,
+  attribution: "Imagery © Esri, Maxar, Earthstar Geographics",
+} as const;
+
+/** OpenFreeMap: OpenMapTiles-schema vector tiles of OpenStreetMap, free, no key, weekly builds. */
+export const VECTOR = {
+  url: "https://tiles.openfreemap.org/planet",
+  attribution: '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+} as const;
+
+/** One font per stack: OpenFreeMap serves single fonts only (a comma stack returns 404). */
+export const FONT = {
+  regular: ["Noto Sans Regular"],
+  bold: ["Noto Sans Bold"],
+  italic: ["Noto Sans Italic"],
+} as const;
+
+/**
+ * Elevation. Mapterhorn builds terrarium tiles from Copernicus GLO-30 (30 m, 2011–2015 TanDEM-X), which has far
+ * fewer voids over the Krishna delta than the SRTM-based AWS tiles. AWS stays as the fallback if Mapterhorn fails.
+ */
+export const DEM_PRIMARY = {
+  type: "raster-dem" as const,
+  tiles: ["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],
+  tileSize: 512,
+  encoding: "terrarium" as const,
+  minzoom: 0,
+  maxzoom: 12,
+  attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> · Copernicus DEM GLO-30',
+};
+
+export const DEM_FALLBACK = {
+  type: "raster-dem" as const,
+  tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+  tileSize: 256,
+  encoding: "terrarium" as const,
+  minzoom: 0,
+  maxzoom: 14,
+  attribution: "Elevation: Mapzen Terrain Tiles (SRTM, AWS Open Data)",
+};
+
+/** English first (the deferred Telugu/Hindi pass will add a script-aware stack); then the romanised name, then local. */
+export const NAME = ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]] as const;
+
+export const DEFAULT_CENTER: [number, number] = [80.62, 16.46];
+export const DEFAULT_ZOOM = 11;

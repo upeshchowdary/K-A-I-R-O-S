@@ -23,11 +23,11 @@ test("Maps 1-3: Geographical map, boundaries, satellite styles, and geolocation"
   await page.screenshot({ path: path.join(SHOTS, "01-standard-map.png") });
 
   // Search Andhra Pradesh & Guntur and verify crisp map labels
-  const searchInput = page.getByPlaceholder("Search village or town");
+  // names are drawn in the map itself now (vector labels), so the check is that the panel moved to Guntur
+  const searchInput = page.getByRole("combobox", { name: /Search a village/ });
   await searchInput.fill("Guntur, Andhra Pradesh");
-  await page.getByRole("button", { name: "Go", exact: true }).click();
-  await page.waitForTimeout(2500);
-  await expect(page.locator(".map-label-district, .map-label-place").first()).toBeVisible({ timeout: 8000 });
+  await searchInput.press("Enter");
+  await expect(page.locator(".spot-sub")).toContainText(/Guntur/, { timeout: 15_000 });
   await page.screenshot({ path: path.join(SHOTS, "02-district-boundaries-guntur.png") });
 
   // Switch to Satellite style and back to Standard via Layers panel
@@ -42,7 +42,7 @@ test("Maps 1-3: Geographical map, boundaries, satellite styles, and geolocation"
   // Current location simulation (granted)
   await context.grantPermissions(["geolocation"], { origin: new URL(page.url()).origin });
   await context.setGeolocation({ latitude: 16.489, longitude: 80.625, accuracy: 25 });
-  await page.getByRole("button", { name: "My Location" }).click();
+  await page.getByRole("button", { name: "Show my location" }).click();
   await expect(page.getByText(/GPS ±/)).toBeVisible({ timeout: 10_000 });
 });
 
@@ -61,7 +61,7 @@ test("Maps 4-5: Draw field polygon, validate, save to PostgreSQL, reload, logout
   // on a phone the page may have scrolled; tap the map, not the header over it
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(400);
-  const canvasBox = await page.locator(".map-frame").boundingBox();
+  const canvasBox = await page.locator(".atl-canvas").boundingBox();
   expect(canvasBox).toBeTruthy();
   const cx = canvasBox!.x + canvasBox!.width * 0.45;
   const cy = canvasBox!.y + canvasBox!.height * 0.48;
@@ -72,7 +72,7 @@ test("Maps 4-5: Draw field polygon, validate, save to PostgreSQL, reload, logout
   await page.screenshot({ path: path.join(SHOTS, "04-field-drawing.png") });
 
   // Click Save Field
-  const saveBtn = page.getByRole("button", { name: /Save Field/ });
+  const saveBtn = page.getByRole("button", { name: /Save field/i });
   await expect(saveBtn).toBeVisible({ timeout: 8000 });
   await saveBtn.click();
 
@@ -167,10 +167,11 @@ test("Maps 6-10: Groundwater, Air Quality, NDVI/Planet, Weather, Soil, and 3D Te
   await page.screenshot({ path: path.join(SHOTS, "11-soil-layer.png") });
 
   // Check 3D terrain toggle
-  await page.getByRole("button", { name: "2D / 3D" }).click();
+  await page.getByRole("button", { name: "Show in 3D" }).click();
   await page.waitForTimeout(2000);
   await page.screenshot({ path: path.join(SHOTS, "12-terrain-3d.png") });
-  await page.getByRole("button", { name: "Compass north & top-down reset" }).click();
+  await page.getByRole("button", { name: "Back to flat 2D" }).click();
+  await page.getByRole("button", { name: "Face north and look straight down" }).click();
 });
 
 test("Maps 11-12: AI Assistant live map control, 2D no-WebGL fallback, and Mobile responsive layout", async ({ page }) => {
@@ -206,7 +207,7 @@ test("Maps 11-12: AI Assistant live map control, 2D no-WebGL fallback, and Mobil
 
   // Verify WebGL unavailable 2D fallback renders cleanly
   await page.goto("/app/maps?mode=live&nowebgl=1", { waitUntil: "domcontentloaded" });
-  await expect(page.getByText(/WebGL is disabled or unavailable/i)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/cannot draw the live map/i)).toBeVisible({ timeout: 10_000 });
 
   // Mobile responsive screenshot + zero horizontal overflow
   await page.setViewportSize({ width: 390, height: 844 });

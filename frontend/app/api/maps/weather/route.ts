@@ -24,6 +24,7 @@ export async function GET(req: Request) {
     omRes.status === "fulfilled" && omRes.value
       ? (omRes.value as {
           timezone?: string;
+          elevation?: number;
           current?: {
             time: string;
             temperature_2m?: number;
@@ -77,6 +78,8 @@ export async function GET(req: Request) {
       lat,
       lon,
       timezone: om.timezone ?? "UTC",
+      // Open-Meteo's own 90 m DEM height for the point (Copernicus GLO-90); null when it is not given
+      elevationM: typeof om.elevation === "number" && Number.isFinite(om.elevation) ? Math.round(om.elevation) : null,
       source: "Open-Meteo (GFS / ECMWF IFS seamless ~11–25 km)",
       resolutionNote: "Gridded weather forecast/analysis (~11–25 km); does not capture hyper-local field microclimate.",
       current: {
