@@ -11,6 +11,7 @@ import type { AssistantTurnRequest, SessionContext } from "../types";
 import { ACTION_REGISTRY } from "../registry";
 import type { GroqToolDefinition } from "./groq";
 import { cropsIn, districtsIn, repairTranscript, teluguDistrict } from "@/lib/voice/understand";
+import lexicon from "@/lib/voice/lexicon.json";
 
 /** Sample-scenario and service-health tools are never what a caller means. */
 const NOT_FOR_VOICE = new Set(["query_markets", "get_backend_status"]);
@@ -60,7 +61,11 @@ export function transcriptHints(message: string): string | undefined {
   const repaired = repairTranscript(message);
   if (repaired !== message) notes.push(`probably "${repaired}"`);
   for (const d of districtsIn(repaired)) notes.push(`district ${d} (${teluguDistrict(d)})`);
-  for (const c of cropsIn(repaired)) notes.push(`crop ${c}`);
+  for (const c of cropsIn(repaired)) {
+    // Say the crop back in the farmer's own word ("వడ్లు", not a look-alike such as "పండ్లు").
+    const said = (lexicon.crops as Record<string, string[]>)[c]?.find(a => /\p{Script=Telugu}/u.test(a) && repaired.includes(a));
+    notes.push(said ? `crop ${c} ("${said}")` : `crop ${c}`);
+  }
   return notes.length ? `[Heard as: ${notes.join("; ")}]` : undefined;
 }
 

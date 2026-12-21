@@ -114,3 +114,11 @@ describe("spoken replies never claim a write", () => {
     expect(guardSpokenClaims("గుంటూరులో మిర్చి ₹14,000 పలికింది.", "te", 0)).toBe("గుంటూరులో మిర్చి ₹14,000 పలికింది.");
   });
 });
+
+import { transcriptHints } from "@/lib/assistant/server/voice-brain";
+describe("hints for the assistant", () => {
+  it("names the district and the farmer's own crop word, and the repaired text", () => {
+    expect(transcriptHints("పది బస్తాల వడ్లు అమ్మాను")).toContain('crop paddy ("వడ్లు")');
+    expect(transcriptHints("గుంటూరు మిర్చి రెటు ఎంత")).toMatch(/probably "గుంటూరు మిర్చి రేటు ఎంత".*district Guntur.*crop chilli/u);
+  });
+});

@@ -9,7 +9,8 @@ small recognition slips misleading it, robotic voice, English STT also inaccurat
 - **Measured first.** `frontend/tests/voice-agent-eval.mjs` plays 18 multi-turn Telugu,
   Tenglish and English scenarios against a running server (quick path → assistant, exactly
   like the call) and scores pages, filters, tools, proposals and reply language.
-  Baseline 23/32 turns (72%); now 34/35 (97%). The one miss: "అక్కడ వరి రేటు" after
+  Baseline 23/32 turns (72%); now 33–34/35 (94–97%) on the built app; a miss is usually
+  a Groq rate limit when the eval fires turns back to back (~15 a minute vs ~6 the keys allow). The one miss: "అక్కడ వరి రేటు" after
   Tenali looks the price up but does not open Markets when no row exists.
 - **Root cause of slow/failed replies:** each voice turn sent ~7k tokens (system prompt +
   full tool definitions) and each Groq key allows 8k tokens/minute per model, so two-call
@@ -31,6 +32,11 @@ small recognition slips misleading it, robotic voice, English STT also inaccurat
   lessac) clean + noisy, `HOTWORDS` + beam: Whisper base 14.0% → 1.3% WER, keywords
   71 → 110 of 111, ~1.0 s per clip on this laptop. distil-small.en and small.en were
   downloaded with the owner's OK and dropped: 3× slower here, and distil looped with a prompt.
+- **No false "saved":** `guardSpokenClaims` rewrites any spoken claim that a record was
+  written ("రాశాను", "జోడించాను", "I've added") into "it's on screen, tap Confirm", or into
+  a request for the missing detail when nothing was proposed. gpt-oss-120b stays the model:
+  qwen3.8-27b (also on these keys) was slower, wordier, and once answered weather without
+  calling the tool.
 - **Natural voice:** Sarvam Bulbul cloud TTS (owner-approved; reply text only) in
   `lib/assistant/server/sarvam-tts.ts`, MP3 24 kHz, short lines cached; Piper is the
   fallback. Off until `.env` has `KAIROS_CLOUD_TTS=sarvam` and `SARVAM_API_KEY`.
