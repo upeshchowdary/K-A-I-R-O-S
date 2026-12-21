@@ -1,0 +1,40 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearSarvamCacheForTest, cloudVoice, sarvamSpeak } from "@/lib/assistant/server/sarvam-tts";
+
+describe("Sarvam cloud voice", () => {
+  beforeEach(() => { clearSarvamCacheForTest(); vi.unstubAllEnvs(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+  it("stays off unless the owner opts in with both settings", async () => {
+    vi.stubEnv("KAIROS_CLOUD_TTS", "");
+    vi.stubEnv("SARVAM_API_KEY", "test-key");
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    expect(cloudVoice()).toBeNull();
+    expect(await sarvamSpeak("నమస్తే", "te")).toEqual({ ok: false, status: 503 });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("sends only the reply text, Telugu voice settings, and caches short lines", async () => {
+    vi.stubEnv("KAIROS_CLOUD_TTS", "sarvam");
+    vi.stubEnv("SARVAM_API_KEY", "test-key");
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ audios: [Buffer.from("ID3fake").toString("base64")] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    const first = await sarvamSpeak("సరేనండి, ఓపెన్ చేశా.", "te");
+    expect(first.ok && first.type).toBe("audio/mpeg");
+    const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body).toMatchObject({ text: "సరేనండి, ఓపెన్ చేశా.", language_code: "te-IN", model: "bulbul:v3", output_audio_codec: "mp3" });
+    expect(Object.keys(body).sort()).toEqual(["enable_preprocessing", "language_code", "model", "output_audio_codec", "pace", "speaker", "speech_sample_rate", "text"]);
+    expect((init.headers as Record<string, string>)["api-subscription-key"]).toBe("test-key");
+    await sarvamSpeak("సరేనండి, ఓపెన్ చేశా.", "te");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failure so the local voice can take over", async () => {
+    vi.stubEnv("KAIROS_CLOUD_TTS", "sarvam");
+    vi.stubEnv("SARVAM_API_KEY", "test-key");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 402 })));
+    expect(await sarvamSpeak("Okay, opening it.", "en")).toEqual({ ok: false, status: 402 });
+  });
+});

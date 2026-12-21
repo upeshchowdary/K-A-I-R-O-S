@@ -95,5 +95,5 @@ describe("quick path under speech slips", () => {
     console.log(`two-slip variants: ${total} · same ${tally.same} (${Math.round(100 * tally.same / total)}%) · handed to assistant ${tally.handoff} · asked ${tally.asks} · wrong ${tally.wrong} (${(100 * tally.wrong / total).toFixed(2)}%)`);
     if (wrong.length) console.log(wrong.slice(0, 25).join("\n"));
     expect(tally.wrong / total).toBeLessThan(0.005);
-  });
+  }, 60_000);
 });

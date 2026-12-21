@@ -39,7 +39,7 @@ function loadRootDotEnv(): Record<string, string> {
   return out;
 }
 
-function readServerVar(name: string): string | undefined {
+export function readServerVar(name: string): string | undefined {
   const fromProc = process.env[name]?.trim();
   if (fromProc) return fromProc;
   return loadRootDotEnv()[name]?.trim() || undefined;

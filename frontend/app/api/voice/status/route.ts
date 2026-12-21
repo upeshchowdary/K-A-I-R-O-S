@@ -1,5 +1,6 @@
 import { asrUrl, ttsUrl } from "@/lib/voice/ports";
 import { latestMarketReport } from "@/lib/market-report-server";
+import { cloudVoice } from "@/lib/assistant/server/sarvam-tts";
 export const runtime = "nodejs";
 const headers = { "cache-control": "no-store" };
 async function probe(url: string): Promise<Record<string, unknown> | null> {
@@ -19,9 +20,11 @@ export async function GET() {
     probe(asrUrl("/health")),
     process.env.KAIROS_LOCAL_TTS === "1" ? probe(ttsUrl("/health")) : Promise.resolve(null),
   ]);
+  const cloud = cloudVoice();
   return Response.json({
     asr: !!asr,
-    tts: !!tts,
+    tts: !!tts || !!cloud,
+    ...(cloud ? { cloudVoice: `sarvam ${cloud.model} ${cloud.speaker}` } : {}),
     engines: asr?.engines ?? undefined,
     voices: Array.isArray(tts?.voices) ? tts.voices : [],
   }, { headers });

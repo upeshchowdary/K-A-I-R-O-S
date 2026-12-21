@@ -86,6 +86,11 @@ export const SCENARIOS = [
     { say: "మార్కెట్ పేజీ కి వెళ్లి ఉల్లి రేట్లు నెల్లూరు జిల్లాకి పెట్టు", expect: { act: /Nellore/, actAlso: /onion/ } },
     { say: "ఇప్పుడు డబ్బు పేజీ", expect: { act: /\/app\/money/ } },
   ]),
+  S("S18", "Slips the quick path can't place: the assistant must still get them", [
+    { say: "ఘుంటూరు మిర్చి రేఠు ఎంత", expect: { act: /Guntur/, actAlso: /chilli/ } },
+    { say: "నిన్న కృష్ణా ఝిల్లా ఫత్తి రేటు", expect: { act: /Krishna/, actAlso: /cotton/ } },
+    { say: "ఈరోజు ణెల్లూరు వరి దరలు", expect: { act: /Nellore/, actAlso: /paddy/ } },
+  ]),
 ];
 
 function actionsText(list = []) {

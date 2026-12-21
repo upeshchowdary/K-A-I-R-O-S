@@ -108,7 +108,7 @@ function nearDistance(words: readonly string[], alias: string): number {
   if (alias.length < 6 || alias.includes(" ")) return Infinity;
   // After folding confusable sounds, one edit for short names, two for long ones ("గుూరు" is గుంటూరు).
   const limit = alias.length >= 10 ? 3 : alias.length >= 7 ? 2 : 1;
-  const key = phonetic(alias);
+  const key = phoneticKey(alias);
   // Also try each word joined to the next: the ASR splits words ("మొక్క చొన్న").
   const joined = words.slice(0, -1).map((w, i) => w + words[i + 1]);
   let best = Infinity;
@@ -116,7 +116,7 @@ function nearDistance(words: readonly string[], alias: string): number {
     const stem = w.replace(TELUGU_SUFFIX, "");
     // A known ordinary word ("ఖర్చులు") is never a misheard name.
     if (!telugu(w) || commonWord(w) || commonWord(stem)) continue;
-    for (const c of [w, stem].map(phonetic)) {
+    for (const c of [w, stem].map(phoneticKey)) {
       // The speech model rarely loses a word's first letter; a different first letter is a different word.
       if (c[0] !== key[0] || Math.abs(c.length - key.length) > limit) continue;
       const d = editDistance(c, key);
@@ -198,6 +198,13 @@ const VOCABULARY = [...new Set([
   "నిన్న", "నిన్నటి", "ఈరోజు", "ఇవాళ", "నేడు", "నేటి", "రేపు", "ధర", "ధరలు", "రేటు", "రేట్లు", "తెరువు", "చూపించు", "చూపెట్టు", "ఓపెన్", "వెళ్ళు", "చెప్పు", "జిల్లా", "జిల్లాలో", "మార్కెట్", "పేజీ",
 ].filter(w => /^\p{Script=Telugu}+$/u.test(w) && [...w].length >= 3))];
 
+const PHONETIC_CACHE = new Map<string, string>();
+const phoneticKey = (w: string) => {
+  let k = PHONETIC_CACHE.get(w);
+  if (k === undefined) PHONETIC_CACHE.set(w, k = phonetic(w));
+  return k;
+};
+
 /**
  * Transcript repair: a Telugu word one letter away from exactly one known word (same
  * first letter) is that word ("రెటు" → రేటు, "జల్లా" → జిల్లా, "ఈరొజు" → ఈరోజు). Two
@@ -220,7 +227,7 @@ export function repairTranscript(text: string): string {
       const key = phonetic(form);
       // A short word is never repaired into a name: "పతి" is as close to పాడీ as to పత్తి.
       const pool = [...form].length >= 5 ? VOCABULARY : VOCABULARY.filter(v => !ALL_ALIASES.includes(v));
-      const scored = pool.map(v => ({ v, k: phonetic(v) })).filter(({ k }) => k[0] === key[0] && Math.abs(k.length - key.length) <= 1)
+      const scored = pool.map(v => ({ v, k: phoneticKey(v) })).filter(({ k }) => k[0] === key[0] && Math.abs(k.length - key.length) <= 1)
         .map(({ v, k }) => ({ v, d: editDistance(key, k) })).filter(x => x.d <= 1);
       const best = Math.min(...scored.map(x => x.d));
       const near = [...new Set(scored.filter(x => x.d === best).map(x => x.v))];

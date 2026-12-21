@@ -60,7 +60,7 @@ function systemSpeech(text:string,lang:Lang,id:number):Promise<void>{
 async function neural(text:string,lang:Lang,id:number, signal:AbortSignal):Promise<AudioBuffer|null>{
   if(lang==="hi"||!context||context.state!=="running"||id!==turn||text.length>360)return null;
   try{
-    const res=await voiceSpeak(text,lang,AbortSignal.any([signal,AbortSignal.timeout(2500)]));
+    const res=await voiceSpeak(text,lang,AbortSignal.any([signal,AbortSignal.timeout(4500)]));
     if(res.ok)return await context.decodeAudioData(await res.arrayBuffer());
   }catch{/* only the local system voice is used if this service cannot respond */}
   return null;

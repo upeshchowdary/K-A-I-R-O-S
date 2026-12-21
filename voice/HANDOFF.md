@@ -3,6 +3,44 @@
 ChatGPT's agent built the first slice (commits 18fed21…51576ce). Claude then verified it,
 fixed what failed, extended it, and merged it into `feat/kairos-white` (Daylight).
 
+## Conversation, slips and voice (2026-12-22, third pass)
+The owner rated call mode ~30%: no follow-ups or complex tasks, weak memory, weak Telugu,
+small recognition slips misleading it, robotic voice, English STT also inaccurate.
+- **Measured first.** `frontend/tests/voice-agent-eval.mjs` plays 18 multi-turn Telugu,
+  Tenglish and English scenarios against a running server (quick path → assistant, exactly
+  like the call) and scores pages, filters, tools, proposals and reply language.
+  Baseline 23/32 turns (72%); now 34/35 (97%). The one miss: "అక్కడ వరి రేటు" after
+  Tenali looks the price up but does not open Markets when no row exists.
+- **Root cause of slow/failed replies:** each voice turn sent ~7k tokens (system prompt +
+  full tool definitions) and each Groq key allows 8k tokens/minute per model, so two-call
+  turns hit 429 and waited ~10 s or failed. Voice turns now use `lib/assistant/server/voice-brain.ts`
+  (same tools and rules, ~3k tokens per call), and `groq.ts` sends each request to the
+  key/model that has room this minute (from the x-ratelimit headers) instead of retrying.
+  The three keys are independent (checked), so ~48k tokens/min across both models.
+- **Memory and follow-ups:** spoken quick-path turns are real chat history with a
+  [Steps: …] note of what they opened or set (they were ephemeral before), and a price
+  thread continues locally for 3 minutes ("నిన్న ఎంత ఉంది", "మరి కృష్ణా జిల్లాలో").
+- **Slips:** `tests/unit/voice-noise.test.ts` bends every quick command the ways the
+  Telugu model slips (aspirates, vowel length, ణ/న, ళ/ల, dropped letter, split/joined
+  words). Before: 44 of 483 one-slip variants did the wrong thing (e.g. misheard నిన్న gave
+  the latest price, misheard పత్తి gave chilli). Now 0/483 and 0/2403 two-slip variants
+  are wrong: transcript repair folds confusable sounds, a fuzzy name needs a unique closest
+  match, and any word the quick path cannot place sends the request to the assistant with
+  [Heard as: …] hints. 88% of one-slip variants still take the fast path.
+- **English STT:** benchmark of 30 farm commands × 3 voices (SAPI David/Zira, Piper
+  lessac) clean + noisy, `HOTWORDS` + beam: Whisper base 14.0% → 1.3% WER, keywords
+  71 → 110 of 111, ~1.0 s per clip on this laptop. distil-small.en and small.en were
+  downloaded with the owner's OK and dropped: 3× slower here, and distil looped with a prompt.
+- **Natural voice:** Sarvam Bulbul cloud TTS (owner-approved; reply text only) in
+  `lib/assistant/server/sarvam-tts.ts`, MP3 24 kHz, short lines cached; Piper is the
+  fallback. Off until `.env` has `KAIROS_CLOUD_TTS=sarvam` and `SARVAM_API_KEY`.
+- **Colab fine-tune:** `voice/colab/telugu_asr_finetune.ipynb` (owner runs it on a T4):
+  FLEURS-te (real speech, replay) + Indic Parler-TTS synthetic farm commands in varied
+  voices/rooms, measures before/after on a held-out voice and on FLEURS, refuses to package
+  a model that got worse, exports the CTC head in the same onnx-asr layout and checks the
+  ONNX output. Unzip the result to `voice/artifacts/asr/indicconformer-te-kairos`; the
+  worker prefers that folder. Not yet run, so untested end to end.
+
 ## Call mode (2026-12-21, second pass)
 The owner asked for "only one option, text or call", talking like a human with no repeated
 clicks or permission prompts, better Telugu understanding, and replies within 1–2 s.

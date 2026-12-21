@@ -25,11 +25,22 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL = os.environ.get("KAIROS_WHISPER_MODEL", "small")
 DEVICE = os.environ.get("KAIROS_WHISPER_DEVICE", "cpu")
 PORT = int(os.environ.get("KAIROS_ASR_PORT", "8791"))
-TELUGU_DIR = Path(os.environ.get("KAIROS_TELUGU_ASR_DIR", ROOT / "voice/artifacts/asr/indicconformer-te"))
+# A Colab fine-tune (voice/colab/telugu_asr_finetune.ipynb), once checked, is unpacked next to the base model.
+_FINETUNED = ROOT / "voice/artifacts/asr/indicconformer-te-kairos"
+TELUGU_DIR = Path(os.environ.get("KAIROS_TELUGU_ASR_DIR", _FINETUNED if (_FINETUNED / "model.onnx").is_file() else ROOT / "voice/artifacts/asr/indicconformer-te"))
 LOCK = threading.Lock()
 LEXICON = json.loads((ROOT / "frontend/lib/voice/lexicon.json").read_text(encoding="utf-8"))
-DISTRICTS = ", ".join(sorted(set(json.loads((ROOT / "frontend/lib/market-districts.json").read_text(encoding="utf-8"))["districts"].values())))
-HOTWORDS = f"Andhra Pradesh, mandi, maize, paddy, tomato, chilli, cotton, onion, {DISTRICTS}"
+# The names people say, not the official long forms ("Nellore", not "Sri Potti Sriramulu Nellore").
+SPOKEN_DISTRICT = {"Alluri Sitharama Raju": "Alluri", "Ananthapuramu": "Anantapur", "Dr. B. R. Ambedkar Konaseema": "Konaseema",
+                   "Markapuram": "Markapur", "NTR": "Vijayawada", "Palnadu": "Palnadu", "Parvathipuram Manyam": "Parvathipuram",
+                   "Sri Potti Sriramulu Nellore": "Nellore", "Sri Sathya Sai": "Sathya Sai", "YSR Kadapa": "Kadapa"}
+DISTRICTS = ", ".join(sorted({SPOKEN_DISTRICT.get(d, d) for d in json.loads((ROOT / "frontend/lib/market-districts.json").read_text(encoding="utf-8"))["districts"].values()}))
+# Farm and app words as a decoding prompt. With beam 5 this took English word errors on
+# synthetic farm commands (3 voices, clean + noisy) from 14.0% to 1.3% (base: 2.4% at beam 1);
+# distil-small.en was 3x slower here and looped with a prompt (voice/HANDOFF.md).
+HOTWORDS = ("Andhra Pradesh, mandi, maize, paddy, tomato, chilli, cotton, onion, groundnut, urea, quintals, rupees, labour, "
+            f"{DISTRICTS}, NDVI, satellite, PM Kisan, ledger, tasks page, schemes page, cash flow, weather, field, water stress")
+BEAM = int(os.environ.get("KAIROS_WHISPER_BEAM", "5"))
 TELUGU_SCRIPT = re.compile(r"[\u0C00-\u0C7F]")
 TELUGU_WORDS = sorted({w.replace(" ", "") for group in ("districts", "crops") for names in LEXICON[group].values()
                        for w in names if TELUGU_SCRIPT.search(w)} | set(LEXICON["asrWords"]))
@@ -39,7 +50,9 @@ POOL = ThreadPoolExecutor(max_workers=1)
 
 
 def load_telugu():
-    full = (TELUGU_DIR / "model.onnx").is_file() and (TELUGU_DIR / "model.onnx_data").is_file()
+    onnx = TELUGU_DIR / "model.onnx"
+    # Full precision: weights beside the graph (model.onnx_data) or inside it (a fresh NeMo export).
+    full = onnx.is_file() and ((TELUGU_DIR / "model.onnx_data").is_file() or onnx.stat().st_size > 50_000_000)
     if not full and not (TELUGU_DIR / "model.int8.onnx").is_file():
         return None, None
     try:
@@ -61,7 +74,7 @@ def load_telugu():
 
 
 TELUGU, DECODER = load_telugu()
-TELUGU_NAME = "indicconformer-te" + ("" if (TELUGU_DIR / "model.onnx_data").is_file() else "-int8") + ("+lexicon" if DECODER else "")
+TELUGU_NAME = TELUGU_DIR.name + ("-int8" if not (TELUGU_DIR / "model.onnx").is_file() else "") + ("+lexicon" if DECODER else "")
 ENGINES = {"te": TELUGU_NAME if TELUGU else f"whisper-{MODEL}", "en": f"whisper-{MODEL}"}
 
 
@@ -115,8 +128,9 @@ def telugu_text(audio):
 
 
 def whisper_text(audio, language):
-    segments, info = MODEL_INSTANCE.transcribe(audio, language=language, beam_size=1, vad_filter=False,
-        without_timestamps=True, condition_on_previous_text=False, hotwords=HOTWORDS if language != "te" else None)
+    segments, info = MODEL_INSTANCE.transcribe(audio, language=language, beam_size=BEAM if language == "en" else 1, vad_filter=False,
+        without_timestamps=True, condition_on_previous_text=False, hotwords=HOTWORDS if language != "te" else None,
+        max_new_tokens=64)  # a command is short; never let a noisy clip loop
     result = list(segments)
     text = " ".join(s.text.strip() for s in result).strip()
     review = any(s.avg_logprob < -0.65 for s in result) or info.language_probability < 0.55
