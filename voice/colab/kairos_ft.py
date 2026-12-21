@@ -132,17 +132,29 @@ def stage_train():
     import jiwer
     import nemo.collections.asr as nemo_asr
     from omegaconf import open_dict
-    try:
-        import lightning.pytorch as pl
-    except ImportError:
-        import pytorch_lightning as pl
+    # NeMo 1.x models are pytorch_lightning modules; the newer `lightning` Trainer rejects them.
+    import pytorch_lightning as pl
     districts, crops = vocabulary()
     keywords = set(districts + crops + PAGES)
     synth_test, fleurs_test = rows("synth_test"), rows("fleurs_test")
 
-    asr = nemo_asr.models.ASRModel.from_pretrained("ai4bharat/indicconformer_stt_te_hybrid_ctc_rnnt_large")
+    # The .nemo is not named after the repo (indicconformer_stt_te_hybrid_rnnt_large.nemo), so
+    # from_pretrained misses it: download the file itself and restore from it.
+    from huggingface_hub import hf_hub_download, list_repo_files
+    repo = "ai4bharat/indicconformer_stt_te_hybrid_ctc_rnnt_large"
+    nemo_file = next(f for f in list_repo_files(repo) if f.endswith(".nemo"))
+    asr = nemo_asr.models.ASRModel.restore_from(hf_hub_download(repo, nemo_file))
     asr.cur_decoder = "ctc"
     print("model:", type(asr).__name__, "| train_ds keys:", list(asr.cfg.train_ds.keys()), flush=True)
+
+    def te_tokenizer():
+        tok = asr.tokenizer
+        return tok.tokenizers_dict["te"] if hasattr(tok, "tokenizers_dict") else tok
+
+    def te_vocab_size():
+        return te_tokenizer().vocab_size
+
+    print("tokenizer:", type(asr.tokenizer).__name__, "| Telugu tokens:", te_vocab_size(), flush=True)
 
     def transcribe(rs):
         try:
@@ -169,12 +181,24 @@ def stage_train():
             c = asr.cfg[key]
             c.manifest_filepath = str(WORK / f"{name}.json"); c.batch_size = args.batch; c.shuffle = shuffle; c.num_workers = 2
             c.is_tarred = False; c.tarred_audio_filepaths = None; c.max_duration = 20; c.min_duration = 0.3
+            # AI4Bharat trained with a concatenation of per-language manifests; ours is one Telugu manifest
+            # (rows carry "lang": "te" for return_language_id).
+            if "is_concat" in c:
+                c.is_concat = False
         asr.cfg.optim.lr = args.lr
         asr.cfg.optim.sched = {"name": "CosineAnnealing", "warmup_steps": min(150, STEPS // 5), "min_lr": 1e-6}
+    # The numba CUDA RNN-T loss fails to find its device inside training on Kaggle's driver; the
+    # pure PyTorch RNN-T loss is exact and fits short commands. Only the CTC head is exported.
+    from nemo.collections.asr.losses.rnnt import RNNTLoss
+    # AI4Bharat's model shares one multilingual tokenizer (22 x 256 tokens) but its heads only
+    # emit the chosen language's 256 tokens + blank ("multisoftmax"): size the loss to Telugu.
+    asr.loss = RNNTLoss(num_classes=te_vocab_size(), loss_name="pytorch")
+    if getattr(asr.joint, "fuse_loss_wer", False):
+        asr.joint.set_loss(asr.loss)
     asr.setup_training_data(asr.cfg.train_ds)
     asr.setup_multiple_validation_data(asr.cfg.validation_ds)
     asr.setup_optimization(asr.cfg.optim)
-    trainer = pl.Trainer(devices=1, accelerator="gpu", max_steps=STEPS, precision="16-mixed", val_check_interval=min(500, STEPS),
+    trainer = pl.Trainer(devices=1, accelerator="gpu", max_steps=STEPS, precision="16-mixed", val_check_interval=min(500, STEPS), check_val_every_n_epoch=None,
                          log_every_n_steps=25, enable_checkpointing=False, logger=False, gradient_clip_val=1.0)
     asr.set_trainer(trainer)
     trainer.fit(asr)
@@ -198,7 +222,7 @@ def stage_train():
     for name in ("config.json", "vocab.txt"):
         urllib.request.urlretrieve(ref + name, out / name)
     ref_tokens = [l.rsplit(" ", 1)[0] for l in (out / "vocab.txt").read_text(encoding="utf-8").splitlines()]
-    mine = [asr.tokenizer.ids_to_tokens([i])[0] for i in range(asr.tokenizer.vocab_size)] + ["<blk>"]
+    mine = [te_tokenizer().ids_to_tokens([i])[0] for i in range(te_vocab_size())] + ["<blk>"]
     if mine != ref_tokens:
         raise SystemExit(f"Tokenizer differs from the deployed export ({len(mine)} vs {len(ref_tokens)} tokens)")
     model = onnx_asr.load_model("nemo-conformer-ctc", str(out))
