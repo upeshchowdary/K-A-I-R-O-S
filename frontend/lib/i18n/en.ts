@@ -1242,6 +1242,7 @@ export const en = {
     examples: "Try: “Guntur maize rate entha?” · “Open weather” · “Kakinada lo tomato price”",
     privacy: "Your voice is turned into text on this device. Only the text you send goes to the assistant.",
     engine: "Recognised by", failed: "Something went wrong there. Try once more or type it.",
+    micSilent: "Your microphone is sending no sound. It may be muted or set to 0% in Windows sound settings, or a headset mic may not be in use.",
   },
   schemes: {
     check: "Check eligibility", open: "Open details", filterType: "Support type", all: "All", known: "Known facts", missing: "Missing facts",

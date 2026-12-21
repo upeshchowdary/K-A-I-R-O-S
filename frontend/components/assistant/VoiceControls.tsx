@@ -189,13 +189,17 @@ export function VoiceControls({ locale, onRun }: { locale: "en" | "te" | "hi"; o
       capture.current = c;
       const endpoint = handsFree ? new PauseEndpoint() : null;
       const rate = context.sampleRate;
+      // A muted or 0% microphone delivers exact zeros: say so instead of "listening" forever.
+      let peak = 0, heardMs = 0;
       node.port.onmessage = (event: MessageEvent<Float32Array | "flushed">) => {
         if (capture.current !== c) return;
         if (event.data === "flushed") { c.flush?.(); return; }
         const frame = event.data;
         if (!c.frames.length) { setPhase("listening"); setNote(l.listening); }
         c.frames.push(frame);
-        let sum = 0; for (const v of frame) sum += v * v;
+        let sum = 0; for (const v of frame) { sum += v * v; if (v > peak) peak = v; else if (-v > peak) peak = -v; }
+        heardMs += frame.length / rate * 1000;
+        if (heardMs >= 1500 && peak < 1e-5 && !c.finishing) { cancelCapture(); setNote(l.micSilent); return; }
         level.current?.style.setProperty("--lvl", Math.min(1, Math.sqrt(sum / frame.length) * 9).toFixed(2));
         if (!c.finishing && endpoint?.push(frame, rate)) void finish();
       };

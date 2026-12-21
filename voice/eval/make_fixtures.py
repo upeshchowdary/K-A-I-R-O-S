@@ -1,10 +1,12 @@
 """Synthetic fake-microphone clips for frontend/tests/voice-e2e.mjs, made with the local
 Piper reply voices (the TTS worker must be running on 8792). Each clip starts with 2 s of
-silence because Chromium's fake microphone drops about the first second.
+faint room hiss (about -60 dBFS): Chromium's fake microphone drops about the first second, and
+exact digital zeros would look like a muted microphone to the app.
 These prove the wiring, not accuracy on real speech: record consented real voices for that.
 """
 import io
 import json
+import random
 from pathlib import Path
 import urllib.request
 import wave
@@ -26,5 +28,6 @@ for name, (text, locale) in CLIPS.items():
         rate, pcm = src.getframerate(), src.readframes(src.getnframes())
     with wave.open(str(OUT / f"{name}.wav"), "wb") as out:
         out.setnchannels(1); out.setsampwidth(2); out.setframerate(rate)
-        out.writeframes(b"\0\0" * int(rate * 2.0) + pcm + b"\0\0" * int(rate * 2.5))
+        hiss = lambda sec: b"".join(random.randint(-30, 30).to_bytes(2, "little", signed=True) for _ in range(int(rate * sec)))
+        out.writeframes(hiss(2.0) + pcm + hiss(2.5))
     print(name)
