@@ -3,7 +3,29 @@
 ChatGPT's agent built the first slice (commits 18fed21…51576ce). Claude then verified it,
 fixed what failed, extended it, and merged it into `feat/kairos-white` (Daylight).
 
-## What the voice agent does now
+## Call mode (2026-12-21, second pass)
+The owner asked for "only one option, text or call", talking like a human with no repeated
+clicks or permission prompts, better Telugu understanding, and replies within 1–2 s.
+- **Text or Call on every page** (`components/assistant/VoiceCall.tsx`): header on wide
+  screens, a floating pair on phones. Call opens the mic once (one permission) and keeps it
+  open across page changes (`lib/voice/call.ts`, mounted in the workspace layout).
+- **Turn-taking:** continuous level-based listening, 300 ms pre-roll, end of turn after
+  600 ms quiet, barge-in (talk over KAIROS to stop it; higher bar while it speaks), "bye",
+  "repeat", "stop" phrases, mute, language switch (తెలుగు default, remembered).
+  The old voice bar (Speak/Done/review/Go) is gone; nothing waits for a tap except writes.
+- **Telugu accuracy:** full-precision IndicConformer (22.5% WER / 7.9% CER on 80 FLEURS
+  Telugu clips vs 25.5% / 8.5% for int8, and 2.6× faster); CTC beam search biased toward
+  `frontend/lib/voice/lexicon.json` (key words heard on noisy commands 92→108 of 120);
+  calls skip Whisper language detection, which misrouted ~1 in 12 Telugu clips.
+- **Latency** (fake-mic e2e, from the end-of-turn decision, i.e. +600 ms from the last
+  word): Telugu price question → Markets opens ~0.2 s, price spoken ~0.15 s; English
+  ~0.65 s; assistant turns: filler ~0.1 s, answer ~0.9 s (gpt-oss with low reasoning).
+  Draft recognition starts after 300 ms of quiet; market prices are read at start-up and
+  every 15 min (`instrumentation.ts`) and served stale-while-refreshing (cold read ~26 s).
+- "Training": no fine-tune was needed for these gains. The next step that needs Colab is
+  a fine-tune on real farmer recordings (IndicVoices-te + consented field clips).
+
+## What the voice agent did after the first pass
 - **Hears Telugu properly.** Telugu goes to AI4Bharat IndicConformer-Telugu (MIT, local ONNX,
   ~250 ms on CPU); English goes to faster-whisper. In Auto mode Whisper picks the language.
   The first slice sent Telugu to Whisper-base, which wrote it in Tamil/Urdu script.
@@ -42,17 +64,18 @@ fixed what failed, extended it, and merged it into `feat/kairos-white` (Daylight
 ## Known limits
 - Not measured on real speech. Next: 50–100 consented recordings (Telugu, Tenglish, field
   noise) → per-language WER, entity accuracy, task success. Record with `/voice/recorder.html`.
-- Single-word Telugu clips are weak ("కాకినాడ" → "కిన" on synthetic audio).
-- The full assistant can take 5–25 s and sometimes fails on Groq tool calls
-  (GROQ_UPSTREAM_ERROR, seen with and without voice mode). That is the existing assistant.
-- No Rust gateway or streaming ASR: decoding is per utterance (partials every 2.5 s).
-  Measured latency is fine for push-to-talk; revisit only if real use shows a need.
+- The full assistant sometimes fails on Groq tool calls (GROQ_UPSTREAM_ERROR) and rotates
+  keys; voice turns now take ~0.8–1 s when it works.
+- Echo: barge-in relies on Chrome echo cancellation plus a higher bar while KAIROS speaks;
+  on loud laptop speakers it may interrupt itself. Headphones avoid it.
+- No Rust gateway or streaming ASR: decoding is per utterance (~0.1–0.2 s for Telugu),
+  which already fits the 1–2 s target. English (Whisper base) is ~0.6 s.
 - Piper Telugu voice is understandable but plain; Indic Parler-TTS is the upgrade candidate.
 
 ## Run
 Setup once (voice venv): `uv venv --python 3.12 voice/.venv`,
 `uv pip install --python voice/.venv/Scripts/python.exe -r voice/requirements.txt`,
-`voice/.venv/Scripts/python.exe voice/fetch_models.py` (Telugu), Whisper "base" into
+`voice/.venv/Scripts/python.exe voice/fetch_models.py` (Telugu, ~482 MB full precision; `--int8` for 138 MB), Whisper "base" into
 voice/artifacts/hf and Piper voices into voice/artifacts/tts (see docs/NEURAL_REPLY.md).
 
 - This checkout: `voice/.venv/Scripts/python.exe voice/start.py` → http://127.0.0.1:3400/app/ask
