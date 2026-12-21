@@ -420,7 +420,7 @@ export async function runAssistantTurn(params: {
   const memState = useAssistantMemory.getState();
   const history = useAssistant
     .getState()
-    .messages.filter((m) => m.id !== botMsgId && m.id !== userMsgId && m.state !== "pending" && m.text)
+    .messages.filter((m) => !m.ephemeral && m.id !== botMsgId && m.id !== userMsgId && m.state !== "pending" && m.text)
     .slice(-12)
     .map((m) => ({
       role: (m.who === "you" ? "user" : "assistant") as "user" | "assistant",

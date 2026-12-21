@@ -8,12 +8,14 @@ import { useI18n } from "@/lib/i18n";
 import {
   cancelActiveAssistantTurn,
   executeConfirmedProposal,
+  executeUiActions,
   runAssistantTurn,
 } from "@/lib/assistant/executor";
 import { useAssistantMemory } from "@/lib/assistant/memory";
 import { buildRouteUrl, isAllowedRoute } from "@/lib/assistant/registry";
 import { useAssistant, type AssistantChatMessage } from "@/lib/assistant/store";
-import type { ConfirmationProposal } from "@/lib/assistant/types";
+import { uiActionSchema, type ConfirmationProposal } from "@/lib/assistant/types";
+import { VoiceControls } from "./VoiceControls";
 import { Notice, Status } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 
@@ -130,6 +132,44 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
       setLocale,
       attachment: att,
     });
+  };
+
+  const voicePrior = useRef<"today" | "yesterday" | "latest" | undefined>(undefined);
+  const voiceUndo = useRef<string | null>(null);
+  const voiceRun = async (query: string): Promise<string | undefined> => {
+    if (busy) return;
+    const response = await fetch("/api/voice/command", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: query, locale, currentRoute: pathname, prior: voicePrior.current, planOnly: true }),
+    });
+    if (!response.ok) throw new Error("Voice command failed");
+    const result = await response.json();
+    if (typeof result.reply !== "string") throw new Error("Invalid voice response");
+    const actions = uiActionSchema.array().max(2).safeParse(result.uiActions ?? []);
+    addMessage({ id: `voice-user-${localIdRef.current++}`, who: "you", text: query, ephemeral: true, createdAt: new Date().toISOString() });
+    const canGoBack = Boolean(voiceUndo.current && isAllowedRoute(voiceUndo.current));
+    if (result.back === true && canGoBack && voiceUndo.current) {
+      router.push(voiceUndo.current);
+      voiceUndo.current = null;
+    } else if (actions.success && actions.data.length) {
+      voiceUndo.current = pathname;
+      executeUiActions(actions.data, router, pathname, setLocale);
+    }
+    if (result.period === "today" || result.period === "yesterday" || result.period === "latest") voicePrior.current = result.period;
+    const text = result.back === true && !canGoBack
+      ? "No voice navigation to undo." : result.reply;
+    addMessage({ id: `voice-reply-${localIdRef.current++}`, who: "kairos", text, ephemeral: true, createdAt: new Date().toISOString() });
+    if(result.period === "today" || result.period === "yesterday" || result.period === "latest"){
+      void fetch("/api/voice/command", {
+        method:"POST",
+        headers:{"content-type":"application/json"},
+        body:JSON.stringify({text:query,locale,currentRoute:pathname,prior:voicePrior.current}),
+      }).then(r=>r.ok?r.json():null).then(report=>{
+        if(typeof report?.reply==="string") addMessage({id:crypto.randomUUID(),who:"kairos",ephemeral:true,text:report.reply,createdAt:new Date().toISOString()});
+      }).catch(()=>{});
+    }
+    return text;
   };
 
   const handleFileChange = (file: File | undefined) => {
@@ -485,6 +525,7 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
             </button>
           </div>
         )}
+        <VoiceControls locale={locale} onRun={voiceRun} />
         <label className="sr-only" htmlFor={compact ? "ask-drawer-input" : "ask-input"}>
           {d.ask.placeholder}
         </label>

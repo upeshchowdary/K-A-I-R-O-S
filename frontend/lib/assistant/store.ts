@@ -33,6 +33,7 @@ export interface AssistantChatMessage {
   attachmentName?: string;
   attachmentUrl?: string;
   emergency?: boolean;
+  ephemeral?: boolean;
 }
 
 export interface AssistantThread {
@@ -82,7 +83,7 @@ const INITIAL_CONTEXT: Partial<SessionContext> = {
 
 function sanitizeMessagesForPersist(msgs: AssistantChatMessage[]): AssistantChatMessage[] {
   return msgs
-    .filter((m) => m.state !== "pending")
+    .filter((m) => !m.ephemeral && m.state !== "pending")
     .slice(-40)
     .map((m) => (m.attachmentUrl?.startsWith("blob:") ? { ...m, attachmentUrl: undefined } : m));
 }

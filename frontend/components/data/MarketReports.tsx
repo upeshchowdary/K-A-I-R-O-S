@@ -20,12 +20,12 @@ const initialFilters = { district: "", crop: "", variety: "", grade: "" };
 const normalized = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 type ReportView = "markets" | "harvest" | "supply" | "detail";
-export function MarketReports({ openDemo, view = "markets", marketId, initialDay = "latest" }: {
-  openDemo?: () => void; view?: ReportView; marketId?: string; initialDay?: string;
+export function MarketReports({ openDemo, view = "markets", marketId, initialDay = "latest", initialDistrict = "" }: {
+  openDemo?: () => void; view?: ReportView; marketId?: string; initialDay?: string; initialDistrict?: string;
 }) {
   const { d, locale } = useI18n();
   const [day, setDay] = useState(initialDay);
-  const [filters, setFilters] = useState(initialFilters);
+  const [filters, setFilters] = useState({ ...initialFilters, district: initialDistrict });
   const [market, setMarket] = useState(marketId ?? "");
   const [watchedOnly, setWatchedOnly] = useState(false);
   const [quantity, setQuantity] = useState("1");
