@@ -287,9 +287,12 @@ export const LAYER_CATALOG: LayerDefinition[] = [
     defaultOpacity: 0.75,
     earthEngine: "elevation",
     legend: [
-      { color: "#e8f0d8", label: "0 m" },
-      { color: "#a8b97a", label: "~250 m" },
-      { color: "#8f6b4a", label: "500 m+" },
+      { color: "#1d6f8a", label: "Sea level" },
+      { color: "#7fbf9a", label: "~10 m" },
+      { color: "#d9e7a6", label: "~40 m" },
+      { color: "#e9d08a", label: "~150 m" },
+      { color: "#c69a5c", label: "~400 m" },
+      { color: "#8f6b4a", label: "~900 m+" },
     ],
   },
   {

@@ -323,7 +323,12 @@ function buildLayerImage(layer: EeLayer, date: string): EeObject {
     }
     case "elevation": {
       const d = dem();
-      const colour = d.visualize({ min: 0, max: 600, palette: ["e8f0d8", "c9dba6", "a8b97a", "c6a46a", "8f6b4a", "f4f1ea"] });
+      // Square-root stretch: the delta lies within a few metres of the sea, the Eastern Ghats reach ~1,600 m.
+      // A linear scale paints the whole delta one colour; sqrt keeps 0–20 m readable and the hills in range.
+      const colour = d
+        .max(0)
+        .sqrt()
+        .visualize({ min: 0, max: 40, palette: ["1d6f8a", "7fbf9a", "d9e7a6", "e9d08a", "c69a5c", "8f6b4a", "f4f1ea"] });
       const shade = ee.Terrain.hillshade(d).visualize({ min: 120, max: 255, opacity: 0.4 });
       return colour.blend(shade);
     }
