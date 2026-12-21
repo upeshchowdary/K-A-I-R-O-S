@@ -12,6 +12,7 @@
 import type { Result } from "@/lib/demo/types";
 import type { EyeKind, EyeReading, Quality, Route } from "@/lib/eye/types";
 import { prepare, type Prepared } from "@/lib/eye/quality";
+import { postEyePhoto } from "@/lib/api/client";
 import { EYE_SAMPLES, FERTILIZER_SAMPLES, LEAF_SAMPLES, PESTICIDE_SAMPLE } from "@/lib/demo/eye";
 
 const SAMPLE_SOURCE = { id: "eye-sample", name: { en: "Sample reading (models not connected)" }, kind: "model-estimate" as const };
@@ -36,10 +37,26 @@ function answerFor(kind: EyeKind, sampleId?: string): EyeReading["answer"] {
 
 const SAMPLE_QUALITY: Quality = { ok: true, issues: [], sharpness: 180, luma: 120, width: 1600, height: 1200 };
 
+const LIVE_SOURCE = (provider: string) => ({ id: "eye-live", name: { en: `Eye (${provider})` }, kind: "model-estimate" as const });
+let liveOff = false; // the server said it has no model configured: stay on samples for this visit
+
 /** Read a photo the farmer took. `kind` is the farmer's own answer when the router asked. */
 export async function readPhoto(p: Prepared, kind?: EyeKind): Promise<Result<EyeReading>> {
-  await new Promise((r) => setTimeout(r, 650)); // the live call takes about this long; keeps the states honest
   if (!p.quality.ok) return ok({ answer: { kind: "unclear", issues: p.quality.issues }, route: { guess: "other", confidence: 0, ask: false }, quality: p.quality });
+  if (!liveOff) {
+    const form = new FormData();
+    form.set("photo", p.upload, "photo.jpg");
+    form.set("quality", JSON.stringify(p.quality));
+    if (kind) form.set("kind", kind);
+    const r = await postEyePhoto(form);
+    if (r.status === 200) {
+      const { reading, provider } = r.data as { reading: EyeReading; provider: string };
+      return { status: reading.route.ask ? "partial" : "ok", data: reading, source: LIVE_SOURCE(provider), demoOnly: true };
+    }
+    if (r.status === 503) liveOff = true;
+    else return { status: "error", data: null, demoOnly: true };
+  }
+  await new Promise((r) => setTimeout(r, 650)); // demo: about as long as the live call, so the states read the same
   const route = kind ? { guess: kind, confidence: 1, ask: false } : routeDemo(p.green);
   if (route.ask) return { status: "partial", data: { answer: { kind: "other" }, route, quality: p.quality }, source: SAMPLE_SOURCE, demoOnly: true };
   return ok({ answer: answerFor(route.guess as EyeKind), route, quality: p.quality });

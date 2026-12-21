@@ -211,6 +211,14 @@ export async function postAssistantTurn<TResp>(body: unknown, signal?: AbortSign
   return (await response.json()) as TResp;
 }
 
+/** Same-origin Eye read (/api/eye): the photo goes to this app's server only. */
+export async function postEyePhoto(form: FormData, signal?: AbortSignal): Promise<{ status: number; data: unknown }> {
+  const response = await fetch("/api/eye", { method: "POST", body: form, cache: "no-store", signal });
+  let data: unknown = null;
+  try { data = await response.json(); } catch { data = null; }
+  return { status: response.status, data };
+}
+
 /** Same-origin JSON call for auth, persisted PostGIS fields, and live geospatial APIs. */
 export async function localJson<T>(
   path: string,

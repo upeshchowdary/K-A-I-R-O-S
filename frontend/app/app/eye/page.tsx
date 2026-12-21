@@ -17,7 +17,7 @@ type View =
   | { s: "idle" }
   | { s: "camera" }
   | { s: "working"; stage: Stage }
-  | { s: "done"; reading: EyeReading; partial: boolean }
+  | { s: "done"; reading: EyeReading; partial: boolean; sample: boolean }
   | { s: "error"; message: string };
 
 export default function EyePage() {
@@ -41,7 +41,7 @@ export default function EyePage() {
   const finish = (id: number, r: Awaited<ReturnType<typeof readPhoto>>) => {
     if (id !== job.current) return;
     if (!r.data) { setView({ s: "error", message: t.errors.failed }); return; }
-    setView({ s: "done", reading: r.data, partial: r.status === "partial" });
+    setView({ s: "done", reading: r.data, partial: r.status === "partial", sample: r.source?.id !== "eye-live" });
     requestAnimationFrame(() => answerRef.current?.focus({ preventScroll: false }));
   };
 
@@ -125,6 +125,7 @@ export default function EyePage() {
   const stageIdx = working ? stages.indexOf(view.stage) : view.s === "done" ? 3 : -1;
   const reading = view.s === "done" ? view.reading : null;
   const partial = view.s === "done" && view.partial;
+  const isSample = view.s === "done" && view.sample;
   const kind = reading?.answer.kind;
 
   return (
@@ -210,7 +211,7 @@ export default function EyePage() {
           {view.s === "error" && <Notice tone="bad" title={view.message} />}
           {reading && (
             <>
-              {kind !== "unclear" && !partial && <p className="eye-banner">{t.sampleBanner}</p>}
+              {isSample && kind !== "unclear" && !partial && <p className="eye-banner">{t.sampleBanner}</p>}
               {reading.answer.kind === "leaf" && <LeafView r={reading.answer} />}
               {reading.answer.kind === "pesticide" && <PesticideView r={reading.answer} />}
               {reading.answer.kind === "fertilizer" && <FertilizerView r={reading.answer} />}

@@ -34,12 +34,14 @@ export function LeafView({ r }: { r: LeafReading }) {
           <div className="eye-conf"><Meter value={top.p} tone="ok" /><span className="tnum">{fill(t.confidence, "p", pct(top.p))}</span></div>
         </>
       ) : (
-        <h2 id="eye-ans" className="eye-h eye-h-sm">{r.decision === "UNSUPPORTED" ? t.unsupported : t.unsure}</h2>
+        <h2 id="eye-ans" className="eye-h eye-h-sm">{r.decision === "UNSUPPORTED" ? (r.singleOpinion ? t.cantConfirm : t.unsupported) : r.singleOpinion ? t.possible : t.unsure}</h2>
       )}
       {rest.length > 0 && (
         <ul className="eye-guesses" aria-label={accepted ? undefined : t.unsure}>
           {rest.map((g) => (
-            <li key={g.label}><span>{lt(g.name, locale)}</span><Meter value={g.p} tone="warn" /><span className="tnum meta">{pct(g.p)}%</span></li>
+            r.singleOpinion
+              ? <li key={g.label} className="eye-possible"><b>{lt(g.name, locale)}</b></li>
+              : <li key={g.label}><span>{lt(g.name, locale)}</span><Meter value={g.p} tone="warn" /><span className="tnum meta">{pct(g.p)}%</span></li>
           ))}
         </ul>
       )}
@@ -48,9 +50,9 @@ export function LeafView({ r }: { r: LeafReading }) {
         <h3>{t.todo}</h3>
         <ol className="eye-steps">{r.steps.map((s, i) => <li key={i}>{lt(s, locale)}</li>)}</ol>
       </section>
-      {accepted && top?.kind !== "healthy" && (
+      {(accepted || (r.singleOpinion && r.registered.length > 0)) && top?.kind !== "healthy" && (
         <section className="eye-sec">
-          <h3>{t.registered}</h3>
+          <h3>{accepted ? t.registered : t.registeredIf}</h3>
           {r.registered.length ? (
             <>
               <ul className="eye-chips">{r.registered.map((a) => <li key={a.active + a.formulation}><b>{a.active}</b>{a.formulation && <span> {a.formulation}</span>}</li>)}</ul>

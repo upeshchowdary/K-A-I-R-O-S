@@ -9,7 +9,7 @@
 import type { LText } from "@/lib/demo/types";
 
 export type EyeKind = "leaf" | "pesticide" | "fertilizer";
-export type QualityIssue = "blurry" | "dark" | "bright" | "small";
+export type QualityIssue = "blurry" | "dark" | "bright" | "small" | "label";
 
 export interface Quality {
   ok: boolean;
@@ -40,6 +40,8 @@ export interface LeafReading {
   /** chemicals registered in India against this problem on this crop (CIB&RC), never a dose */
   registered: RegisteredActive[];
   registeredNone?: LText;
+  /** one opinion only (a vision model): its own confidence is not calibrated, so no % is shown */
+  singleOpinion?: boolean;
   model: { id: string; version: string; trainedOn: LText };
 }
 
