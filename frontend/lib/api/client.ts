@@ -241,3 +241,23 @@ export async function localJson<T>(
     error: response.ok ? undefined : errObj?.error ?? errObj?.message ?? `HTTP ${response.status}`,
   };
 }
+
+/** Same-origin calls to the local voice routes (speech stays on this machine). */
+export type VoiceStatus = { asr: boolean; tts: boolean; engines?: { te?: string; en?: string }; voices?: string[] };
+export async function voiceStatus(signal?: AbortSignal): Promise<VoiceStatus> {
+  try {
+    const response = await fetch("/api/voice/status", { cache: "no-store", signal });
+    return response.ok ? ((await response.json()) as VoiceStatus) : { asr: false, tts: false };
+  } catch {
+    return { asr: false, tts: false };
+  }
+}
+export function voiceTranscribe(audio: Blob, language: "auto" | "te" | "en", signal?: AbortSignal): Promise<Response> {
+  return fetch("/api/voice/asr", { method: "POST", body: audio, signal, cache: "no-store", headers: { "content-type": "audio/wav", "x-voice-language": language } });
+}
+export function voiceCommand(body: unknown, signal?: AbortSignal): Promise<Response> {
+  return fetch("/api/voice/command", { method: "POST", body: JSON.stringify(body), signal, cache: "no-store", headers: { "content-type": "application/json" } });
+}
+export function voiceSpeak(text: string, locale: "en" | "te", signal?: AbortSignal): Promise<Response> {
+  return fetch("/api/voice/tts", { method: "POST", body: JSON.stringify({ text, locale }), signal, cache: "no-store", headers: { "content-type": "application/json" } });
+}

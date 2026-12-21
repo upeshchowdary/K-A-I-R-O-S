@@ -1232,6 +1232,17 @@ export const en = {
     demoReply: "Scripted demo reply — not a live AI.", thinking: "Preparing a scripted answer…", stopped: "Stopped.",
     photoSample: "Sample leaf photo (synthetic)", photoQuality: "Photo quality: clear · supported view", you: "You", kairos: "KAIROS",
   },
+  voice: {
+    region: "Talk to KAIROS", start: "Speak", stop: "Done", listening: "Listening…", transcribing: "Getting that…",
+    thinking: "On it…", language: "I’ll speak in", auto: "Auto", handsFree: "Hands-free",
+    handsFreeHint: "Stops when you pause and runs clear requests straight away. Anything that changes a record still needs your tap.",
+    readReplies: "Speak replies", stopReply: "Stop talking", review: "Check what I heard", uncertain: "Not fully sure I heard that right — check names, dates and numbers.",
+    run: "Go", discard: "Discard", unavailable: "Voice isn’t running on this device right now. You can still type.",
+    empty: "Didn’t catch anything. Try again, a little closer to the mic.", micBlocked: "Microphone permission is off for this site.",
+    examples: "Try: “Guntur maize rate entha?” · “Open weather” · “Kakinada lo tomato price”",
+    privacy: "Your voice is turned into text on this device. Only the text you send goes to the assistant.",
+    engine: "Recognised by", failed: "Something went wrong there. Try once more or type it.",
+  },
   schemes: {
     check: "Check eligibility", open: "Open details", filterType: "Support type", all: "All", known: "Known facts", missing: "Missing facts",
     results: { true: "Likely eligible by rules", false: "Not eligible by rules", null: "Unknown — facts missing" },

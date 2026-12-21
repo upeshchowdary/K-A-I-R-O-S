@@ -1,4 +1,12 @@
-"""Run only the isolated local ASR and KAIROS frontend; Ctrl+C stops both."""
+"""Run the local voice workers, and optionally a KAIROS frontend; Ctrl+C stops only these.
+
+  python voice/start.py                       workers + `next dev` of this checkout on :3400
+  python voice/start.py --workers-only        workers only (8791 speech-to-text, 8792 reply voice)
+
+To give another checkout's frontend voice, run the workers here and start that app with
+KAIROS_LOCAL_VOICE=1 and KAIROS_LOCAL_TTS=1 (see voice/HANDOFF.md).
+"""
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -8,7 +16,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parent.parent
-PORTS = (8791, 3400)
+
 
 def available(port):
     with socket.socket() as sock:
@@ -20,38 +28,43 @@ def available(port):
         except OSError:
             return False
 
+
 def main():
-    if any(not available(p) for p in PORTS):
-        raise SystemExit("Port 8791 or 3400 is already in use. Did not stop any existing service.")
-    tts_assets = ROOT / "voice/artifacts/tts"
-    tts_ready = any(model.stat().st_size > 1_000_000 for model in tts_assets.glob("piper-*/*.onnx"))
-    if tts_ready and not available(8792):
-        raise SystemExit("Port 8792 is already in use. Did not stop any existing service.")
-    node = shutil.which("node")
-    next_bin = ROOT / "frontend/node_modules/next/dist/bin/next"
-    if not node or not next_bin.is_file():
-        raise SystemExit("Install locked frontend dependencies first (see HANDOFF.md).")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--workers-only", action="store_true")
+    parser.add_argument("--port", type=int, default=3400, help="frontend port (dev server)")
+    args = parser.parse_args()
+    asr_port = int(os.environ.get("KAIROS_ASR_PORT", "8791"))
+    tts_port = int(os.environ.get("KAIROS_TTS_PORT", "8792"))
+    tts_ready = any(m.stat().st_size > 1_000_000 for m in (ROOT / "voice/artifacts/tts").glob("piper-*/*.onnx"))
+    wanted = [asr_port] + ([tts_port] if tts_ready else []) + ([] if args.workers_only else [args.port])
+    busy = [p for p in wanted if not available(p)]
+    if busy:
+        raise SystemExit(f"Port(s) {busy} already in use. Nothing was stopped.")
+    if not (ROOT / "voice/artifacts/asr/indicconformer-te/model.int8.onnx").is_file():
+        print("Telugu model missing: Telugu falls back to Whisper (poor). Run voice/fetch_models.py.", flush=True)
     env = dict(os.environ)
-    env.setdefault("HF_HOME",str(ROOT/"voice/artifacts/hf"))
-    env["HF_HUB_OFFLINE"]="1"
-    env["KAIROS_LOCAL_VOICE"]="1"
-    env["KAIROS_LOCAL_TTS"]="1" if tts_ready else "0"
-    env.setdefault("KAIROS_WHISPER_MODEL","base")
-    frontend_env = dict(env)
-    # Read only the dedicated voice key, never the legacy chat provider or other secrets.
-    if not frontend_env.get("KAIROS_VOICE_GROQ_API_KEY") and (ROOT / ".env").is_file():
-        for line in (ROOT / ".env").read_text(encoding="utf-8-sig").splitlines():
-            name, sep, value = line.partition("=")
-            if sep and name.strip() == "KAIROS_VOICE_GROQ_API_KEY":
-                frontend_env[name.strip()] = value.strip().strip("\"'")
-                break
-    children=[]
+    env.setdefault("HF_HOME", str(ROOT / "voice/artifacts/hf"))
+    env["HF_HUB_OFFLINE"] = "1"
+    env["KAIROS_LOCAL_VOICE"] = "1"
+    env["KAIROS_LOCAL_TTS"] = "1" if tts_ready else "0"
+    env["KAIROS_ASR_PORT"], env["KAIROS_TTS_PORT"] = str(asr_port), str(tts_port)
+    env.setdefault("KAIROS_WHISPER_MODEL", "base")
+    children = []
     try:
-        children.append(subprocess.Popen([sys.executable,"voice/workers/asr.py"],cwd=ROOT,env=env))
+        children.append(subprocess.Popen([sys.executable, "voice/workers/asr.py"], cwd=ROOT, env=env))
         if tts_ready:
-            children.append(subprocess.Popen([sys.executable,"voice/workers/tts.py"],cwd=ROOT,env=env))
-        children.append(subprocess.Popen([node,str(next_bin),"dev","--hostname","127.0.0.1","--port","3400"],cwd=ROOT/"frontend",env=frontend_env))
-        print("KAIROS voice test: http://127.0.0.1:3400/app/ask (Ctrl+C stops these owned processes).",flush=True)
+            children.append(subprocess.Popen([sys.executable, "voice/workers/tts.py"], cwd=ROOT, env=env))
+        if not args.workers_only:
+            node = shutil.which("node")
+            next_bin = ROOT / "frontend/node_modules/next/dist/bin/next"
+            if not node or not next_bin.is_file():
+                raise SystemExit("Install locked frontend dependencies first (see HANDOFF.md).")
+            children.append(subprocess.Popen([node, str(next_bin), "dev", "--hostname", "127.0.0.1", "--port", str(args.port)],
+                                             cwd=ROOT / "frontend", env=env))
+            print(f"KAIROS voice: http://127.0.0.1:{args.port}/app/ask (Ctrl+C stops these processes).", flush=True)
+        else:
+            print(f"Voice workers on {asr_port} and {tts_port if tts_ready else '-'} (Ctrl+C stops them).", flush=True)
         while all(p.poll() is None for p in children):
             time.sleep(.3)
     except KeyboardInterrupt:
@@ -60,11 +73,12 @@ def main():
         for p in reversed(children):
             if p.poll() is not None:
                 continue
-            if os.name=="nt":
-                subprocess.run(["taskkill","/PID",str(p.pid),"/T","/F"],capture_output=True,check=False)
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, check=False)
             else:
                 p.terminate()
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

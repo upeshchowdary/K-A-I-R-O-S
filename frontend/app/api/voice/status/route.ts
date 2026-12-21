@@ -1,0 +1,25 @@
+import { asrUrl, ttsUrl } from "@/lib/voice/ports";
+export const runtime = "nodejs";
+const headers = { "cache-control": "no-store" };
+async function probe(url: string): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(800) });
+    return res.ok ? ((await res.json()) as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+/** Tells the browser whether the on-device speech workers are up, so the mic only shows where it works. */
+export async function GET() {
+  if (process.env.KAIROS_LOCAL_VOICE !== "1") return Response.json({ asr: false, tts: false }, { headers });
+  const [asr, tts] = await Promise.all([
+    probe(asrUrl("/health")),
+    process.env.KAIROS_LOCAL_TTS === "1" ? probe(ttsUrl("/health")) : Promise.resolve(null),
+  ]);
+  return Response.json({
+    asr: !!asr,
+    tts: !!tts,
+    engines: asr?.engines ?? undefined,
+    voices: Array.isArray(tts?.voices) ? tts.voices : [],
+  }, { headers });
+}

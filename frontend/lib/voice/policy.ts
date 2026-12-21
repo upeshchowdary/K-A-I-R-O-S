@@ -1,6 +1,7 @@
 import { apDistrictNames, canonicalDistrict } from "@/lib/market-report";
 import { voiceCrop, type VoiceCrop } from "./market";
 import { ROUTES, type RouteDef } from "@/lib/route-map";
+import { looseIntent } from "./understand";
 export const periods = ["latest","today","yesterday"] as const;
 export type Period = typeof periods[number];
 export type Intent = {kind:"navigate"; route:string} | {kind:"market"; district:string; period:Period; crop?:VoiceCrop}
@@ -43,5 +44,5 @@ export function voiceIntent(transcript:string, prior?:Period, priorCrop?:VoiceCr
     const crop=cmd?.[2]?voiceCrop(cmd[2]):cmd||te?undefined:priorCrop;
     if(district) return {kind:"market",district,...(crop?{crop}:{}),period: choice?.startsWith("today") || choice==="నేటి" ? "today" : choice?.startsWith("yesterday") || choice==="నిన్నటి" ? "yesterday" : choice==="latest" || te ? "latest" : prior ?? "latest"};
   }
-  return {kind:"unsupported"};
+  return looseIntent(transcript) ?? {kind:"unsupported"};
 }

@@ -1,3 +1,4 @@
+import { asrUrl } from "@/lib/voice/ports";
 export const runtime="nodejs";
 const cap=820000;
 export async function POST(req:Request){
@@ -11,7 +12,7 @@ export async function POST(req:Request){
   try {
     const audio=await req.arrayBuffer();
     if(audio.byteLength!==length) return fail("Audio size mismatch.",400);
-    const response=await fetch("http://127.0.0.1:8791/transcribe",{method:"POST",body:audio,
+    const response=await fetch(asrUrl("/transcribe"),{method:"POST",body:audio,
       headers:{"content-type":"audio/wav","x-voice-language":locale},
       signal:AbortSignal.any([req.signal,AbortSignal.timeout(30000)]),cache:"no-store"});
     if(!response.ok) return fail("Local speech recognition could not finish. Type or try again.",response.status===429?429:503);

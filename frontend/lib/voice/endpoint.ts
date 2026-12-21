@@ -8,6 +8,9 @@ export class PauseEndpoint {
 
   constructor(private readonly pauseMs=900, private readonly minSpeechMs=180){}
 
+  /** True once real speech (not a click or a breath) has been heard. */
+  get heard():boolean{return this.hasSpeech;}
+
   push(frame:Float32Array,rate:number):boolean{
     if(this.fired||!frame.length||!Number.isFinite(rate)||rate<=0)return false;
     let sum=0;

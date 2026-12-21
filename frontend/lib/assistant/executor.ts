@@ -385,6 +385,7 @@ export async function runAssistantTurn(params: {
   router: AppRouterInstance;
   setLocale: (l: "en" | "te" | "hi") => void;
   attachment?: { kind: "photo" | "document"; name: string; previewUrl?: string };
+  voice?: boolean;
 }): Promise<void> {
   const store = useAssistant.getState();
   const query = params.message.trim().slice(0, 2000);
@@ -430,6 +431,7 @@ export async function runAssistantTurn(params: {
 
   const body: AssistantTurnRequest = {
     message: query,
+    voice: params.voice || undefined,
     history,
     context: {
       ...store.context,

@@ -1,3 +1,4 @@
+import { ttsUrl } from "@/lib/voice/ports";
 import { z } from "zod";
 export const runtime="nodejs";
 const schema=z.object({text:z.string().trim().min(1).max(360),locale:z.enum(["en","te"])});
@@ -10,7 +11,7 @@ export async function POST(req:Request){
   const value=schema.safeParse(await req.json().catch(()=>null));
   if(!value.success)return new Response(null,{status:400,headers});
   try{
-    const res=await fetch("http://127.0.0.1:8792/speak",{method:"POST",headers:{"content-type":"application/json"},
+    const res=await fetch(ttsUrl("/speak"),{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify(value.data),cache:"no-store",signal:AbortSignal.any([req.signal,AbortSignal.timeout(4500)])});
     if(!res.ok||res.headers.get("content-type")!=="audio/wav"||Number(res.headers.get("content-length"))>4_000_000)
       return new Response(null,{status:503,headers});

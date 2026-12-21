@@ -218,6 +218,8 @@ export interface ClientSnapshot {
 
 export interface AssistantTurnRequest {
   message: string;
+  /** Spoken turn: the reply is phrased for reading aloud. */
+  voice?: boolean;
   history: { role: "user" | "assistant"; content: string; meta?: string }[];
   context: SessionContext;
   snapshot?: ClientSnapshot;

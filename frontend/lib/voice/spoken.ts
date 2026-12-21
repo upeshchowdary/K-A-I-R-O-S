@@ -1,6 +1,6 @@
 /** Spoken form never changes the amount, currency, date or unit in the visible reply. */
 export function spokenReply(source:string,locale:"en"|"te"|"hi"):string{
-  let text=source.trim().replace(/\bAGMARKNET\s*\/\s*DMI\b/gi,"Agmarknet")
+  let text=source.trim().replace(/\s*\(([^)]*)\)/gu,", $1").replace(/[()]/g,"").replace(/\bAGMARKNET\s*\/\s*DMI\b/gi,"Agmarknet")
       .replace(/₹\s*([\d,]+(?:\.\d+)?)/gu,(_m,n:string)=>`${n.replaceAll(",","").replace(/\.0+$/,"")} ${locale==="te"?"రూపాయలు":"rupees"}`);
   if(locale==="en")text=text.replace(/\b(20\d{2})-(\d{2})-(\d{2})\b/g,(all,y:string,m:string,d:string)=>{
     const date=new Date(Date.UTC(Number(y),Number(m)-1,Number(d)));

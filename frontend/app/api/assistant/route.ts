@@ -14,10 +14,13 @@ import {
   type TaskPlanItem,
 } from "@/lib/assistant/types";
 
+import { voiceStylePrompt } from "@/lib/assistant/server/voice-style";
+
 const MAX_TOOL_STEPS = 10;
 
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(2000),
+  voice: z.boolean().optional(),
   history: z
     .array(
       z.object({
@@ -238,7 +241,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const { message, history, context, snapshot, memory, attachment } = parsed.data;
+  const { message, history, context, snapshot, memory, attachment, voice } = parsed.data;
   const detectedLang = detectLanguage(message, context.locale);
   const replyLocale: "en" | "te" | "hi" = detectedLang === "other" ? context.locale : detectedLang;
 
@@ -288,6 +291,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const messages: GroqMessage[] = [
     { role: "system", content: buildSystemPrompt(context, memory) },
+    ...(voice ? [{ role: "system" as const, content: voiceStylePrompt() }] : []),
     ...formattedHistory,
     { role: "user", content: userPrompt },
   ];
