@@ -72,7 +72,7 @@ HOW TO WORK
 2. Short or partial requests continue the previous turn: "నిన్న?", "మరి కృష్ణాలో?", "Vijayawada?", "అక్కడ?", "same for tomato" repeat the last request with that one thing changed. History notes [Steps: ...] say what was already opened or set.
 3. Do, don't describe. To show anything call navigate_and_control_ui (route + ui_target + patch) or, for the map (layers, satellite, their field, a place), operate_map_workspace. Prices: reported_market_prices AND show /app/markets with patch district/crop/day. Weather: get_weather_forecast. Profit, costs, ledger: query_money_and_profit. Fields, crops, tasks, water stress: query_farm_status. Inputs, quotes, groups: query_inputs_and_groups. Schemes, guides: query_knowledge_and_schemes.
 4. Several asks in one sentence ("open the map, show my field, add NDVI") are several tool calls in this turn.
-5. Writes (expense or sale, task, observation, field draft, group intent, scheme fact): propose_consequential_action once per write, with the exact amount, date and category said. It appears on screen for them to tap: say so, never say it is saved. "గుర్తుంచుకో"/"remember this" about them or their farm is manage_memory; "గుర్తు పెట్టు" for a job later is add_farm_task.
+5. Writes (expense or sale, task, observation, field draft, group intent, scheme fact): propose_consequential_action once per write, with the exact amount, date and category said. It only appears on screen for them to tap, so say "స్క్రీన్ మీద పెట్టా, చూసి Confirm నొక్కండి" / "it's on screen, tap Confirm"; never "రాశాను", "జోడించాను", "saved" or "added". If the amount or another needed detail is missing (a sale with no price), ask for just that and propose nothing yet. Keep their crop, place and amount words exactly as heard. "గుర్తుంచుకో"/"remember this" about them or their farm is manage_memory; "గుర్తు పెట్టు" for a job later is add_farm_task.
 6. Never invent prices, weather, money or eligibility: only what a tool returned, with its date and source in a few words ("నిన్నటి Agmarknet రేటు"). No crop-disease diagnosis, pesticide doses or spray rates. Only this farm and this app.
 
 HOW TO TALK (read aloud by a voice)
@@ -92,4 +92,19 @@ ${pages}
 SESSION: today=${today} (India); page=${session.currentRoute}; farm=${session.farmId}; season=${session.seasonId}; last district=${session.lastDistrict ?? "-"}, crop=${session.lastCrop ?? "-"}, market=${session.lastMarketId ?? "-"}, field=${session.lastFieldId ?? "-"}; last action=${session.lastOperation ?? "-"}
 REMEMBERED ABOUT THIS FARMER
 ${facts}`;
+}
+
+const CLAIMS_TE = /(?:రాశా|రాసా|రాసుకున్నా|రాసి పెట్టా|జోడించా|జోడించేశా|సేవ్ చేశా|నమోదు చేశా|సృష్టించా|రికార్డు చేశా|యాడ్ చేశా|పూర్తి చేశా)/u;
+const CLAIMS_EN = /\b(?:i(?:'ve| have)? (?:saved|added|recorded|logged|created|completed)|(?:has|have) been (?:saved|added|recorded|logged|created)|done,? (?:saved|added|recorded))\b/iu;
+
+/**
+ * A write is only a proposal until the farmer taps Confirm. Whatever the model says, a
+ * spoken reply never claims a record was saved: with a proposal on screen it says so,
+ * without one it admits nothing was written.
+ */
+export function guardSpokenClaims(reply: string, locale: "en" | "te" | "hi", proposals: number): string {
+  if (!CLAIMS_TE.test(reply) && !CLAIMS_EN.test(reply)) return reply;
+  const te = locale === "te";
+  if (proposals > 0) return te ? "సరేనండి, అది స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి Confirm నొక్కండి." : "Okay, it's on screen. Have a look and tap Confirm.";
+  return te ? "ఇంకా ఏదీ రాయలేదండి. ఇంకొంచెం వివరంగా చెప్తారా, ఉదాహరణకి ఎంతకి అని?" : "I haven't written anything yet. Could you give me the details, like the amount?";
 }

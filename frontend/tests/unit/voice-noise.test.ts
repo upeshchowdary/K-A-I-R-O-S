@@ -97,3 +97,20 @@ describe("quick path under speech slips", () => {
     expect(tally.wrong / total).toBeLessThan(0.005);
   }, 60_000);
 });
+
+import { guardSpokenClaims } from "@/lib/assistant/server/voice-brain";
+describe("spoken replies never claim a write", () => {
+  it("turns a claim into 'on screen, tap Confirm' when a proposal exists", () => {
+    expect(guardSpokenClaims("సరే, ఈరోజు కూలీలకు 2000 రూపాయల ఖర్చు రాసుకున్నాం.", "te", 1)).toContain("Confirm");
+    expect(guardSpokenClaims("సరే, టాస్క్ జోడించాను.", "te", 1)).toContain("స్క్రీన్");
+    expect(guardSpokenClaims("Done, I've added the expense.", "en", 1)).toBe("Okay, it's on screen. Have a look and tap Confirm.");
+  });
+  it("admits nothing was written when no proposal exists", () => {
+    expect(guardSpokenClaims("పది బస్తాల వడ్లు అమ్మిన రికార్డు సృష్టించాను.", "te", 0)).toContain("ఇంకా ఏదీ రాయలేదండి");
+  });
+  it("leaves honest replies alone", () => {
+    const ok = "సరేనండి, స్క్రీన్ మీద పెట్టా. చూసి Confirm నొక్కండి.";
+    expect(guardSpokenClaims(ok, "te", 1)).toBe(ok);
+    expect(guardSpokenClaims("గుంటూరులో మిర్చి ₹14,000 పలికింది.", "te", 0)).toBe("గుంటూరులో మిర్చి ₹14,000 పలికింది.");
+  });
+});

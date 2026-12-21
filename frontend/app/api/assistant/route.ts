@@ -14,7 +14,7 @@ import {
   type TaskPlanItem,
 } from "@/lib/assistant/types";
 
-import { buildVoiceSystemPrompt, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
+import { buildVoiceSystemPrompt, guardSpokenClaims, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
 
 const VOICE_TOOLS = voiceTools(ASSISTANT_TOOLS);
 
@@ -397,6 +397,7 @@ export async function POST(request: Request): Promise<Response> {
 
   // Read aloud, "వరి (paddy)" sounds like a stutter: drop English glosses in brackets.
   if (voice && replyLocale === "te") finalReply = finalReply.replace(/\s*\([A-Za-z][A-Za-z .,'/-]*\)/g, "");
+  if (voice) finalReply = guardSpokenClaims(finalReply, replyLocale, ctx.confirmations?.length || (ctx.confirmation ? 1 : 0));
   if (!finalReply && voice) {
     finalReply = replyLocale === "te"
       ? ctx.confirmations?.length || ctx.confirmation ? "సరేనండి, స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి ఓకే నొక్కండి." : ctx.uiActions.length ? "సరేనండి, స్క్రీన్ మీద చూపిస్తున్నా." : "క్షమించండి, సరిగ్గా అర్థం కాలేదు. ఇంకోసారి చెప్తారా?"
