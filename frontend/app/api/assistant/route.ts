@@ -198,6 +198,25 @@ function sanitizeReply(raw: string): string {
     .trim();
 }
 
+/** Tools whose whole effect is on the screen or in memory; nothing to read back. */
+const SCREEN_ONLY = new Set(["navigate_and_control_ui", "propose_consequential_action", "manage_memory"]);
+
+function screenOnlyReply(calls: { function: { name: string; arguments: string } }[], locale: "en" | "te" | "hi", ctx: ToolRunContext): string | undefined {
+  const quiet = calls.every((c) => {
+    if (SCREEN_ONLY.has(c.function.name)) return !(c.function.name === "manage_memory" && /"list"/.test(c.function.arguments));
+    // The map tool also reads datasets when asked for query_data; then the model must speak.
+    return c.function.name === "operate_map_workspace" && !/"query_data"\s*:\s*\[\s*"/.test(c.function.arguments);
+  });
+  if (!quiet) return undefined;
+  const te = locale === "te";
+  if (ctx.confirmations?.length || ctx.confirmation) return te ? "సరేనండి, స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి Confirm నొక్కండి." : "Okay, it's on screen. Have a look and tap Confirm.";
+  if (calls.some((c) => c.function.name === "manage_memory")) {
+    const forgot = calls.some((c) => /"forget"/.test(c.function.arguments));
+    return te ? (forgot ? "సరేనండి, అది మర్చిపోయా." : "సరేనండి, గుర్తుంచుకుంటా.") : (forgot ? "Okay, forgotten." : "Got it, I'll remember that.");
+  }
+  return te ? "సరేనండి, స్క్రీన్ మీద చూపిస్తున్నా." : "Okay, it's on screen now.";
+}
+
 function buildPlan(ctx: ToolRunContext): TaskPlanItem[] {
   const items: TaskPlanItem[] = [];
   for (const step of ctx.steps) {
@@ -381,11 +400,13 @@ export async function POST(request: Request): Promise<Response> {
       tool_calls: toolCalls,
     });
 
+    let failed = false;
     for (const tc of toolCalls.slice(0, 8)) {
       toolNames.push(tc.function.name);
       const toolStarted = Date.now();
       const toolOutput = await executeTool(tc.function.name, tc.function.arguments, ctx);
       toolMs[tc.function.name] = (toolMs[tc.function.name] ?? 0) + Date.now() - toolStarted;
+      if (/"error"\s*:/.test(toolOutput)) failed = true;
       messages.push({
         role: "tool",
         tool_call_id: tc.id,
@@ -393,6 +414,10 @@ export async function POST(request: Request): Promise<Response> {
         content: toolOutput,
       });
     }
+    // A spoken turn that only changed the screen, proposed a write or saved a memory needs no
+    // second model call to say so: answer at once, in fixed words that cannot overclaim.
+    const said = voice && !failed ? screenOnlyReply(toolCalls, replyLocale, ctx) : undefined;
+    if (said) { finalReply = said; break; }
   }
 
   // Read aloud, "వరి (paddy)" sounds like a stutter: drop English glosses in brackets.

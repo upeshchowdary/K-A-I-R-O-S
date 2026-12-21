@@ -54,9 +54,11 @@ export async function runVoiceTurn({ text: query, locale, router, setLocale, onF
   if (signal.aborted) return;
   if (result.handoff === true) {
     voiceSession.clarify(before, undefined);
-    // The full assistant takes a second or more: say so out loud instead of going silent.
-    onFollowUp?.(fillerLine(locale));
-    const data = await runAssistantTurn({ message: query, currentRoute: pathname, locale, router, setLocale, voice: true });
+    // Only if the assistant is slow: a quick answer should not wait behind "one moment".
+    const filler = setTimeout(() => { if (!signal.aborted) onFollowUp?.(fillerLine(locale)); }, 900);
+    const data = await runAssistantTurn({ message: query, currentRoute: pathname, locale, router, setLocale, voice: true })
+      .finally(() => clearTimeout(filler));
+    if (signal.aborted) return;
     // A price the assistant looked up can be followed up locally ("and yesterday?").
     const district = data?.contextPatch?.lastDistrict;
     const crop = data?.contextPatch?.lastCrop ? voiceCrop(data.contextPatch.lastCrop) : undefined;

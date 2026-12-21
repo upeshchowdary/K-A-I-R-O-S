@@ -122,9 +122,32 @@ def telugu_text(audio):
     asr = TELUGU.asr
     features, lengths = asr._preprocessor(audio[None, :], np.array([audio.size], dtype=np.int64))
     logprobs, out_lengths = asr._encode(features, lengths)
-    text = DECODER.decode(logprobs[0, : int(out_lengths[0])], beam_width=16,
-                          hotwords=TELUGU_WORDS, hotword_weight=HOTWORD_WEIGHT)
+    frames = logprobs[0, : int(out_lengths[0])]
+    text = DECODER.decode(frames, beam_width=16, hotwords=TELUGU_WORDS, hotword_weight=HOTWORD_WEIGHT)
+    LAST_CONFIDENCE.value = telugu_confidence(frames)
     return SPLIT_ENDING.sub(r"\1", " ".join(text.split())).strip()
+
+
+LAST_CONFIDENCE = threading.local()
+# Real Telugu speech scored 0.90-0.99 (FLEURS, 60 clips) and the call fixtures 0.90-1.00;
+# English speech decoded as Telugu 0.12-0.93 (median 0.75); noise 0.07.
+TE_MIN_CONFIDENCE = float(os.environ.get("KAIROS_TE_MIN_CONFIDENCE", "0.80"))
+HALLUCINATION = re.compile(r"\W*(?:thank you|thanks for watching|please subscribe|you)\W*")
+
+
+def telugu_confidence(frames):
+    """Mean probability of the winning token over the frames that emit a letter (not blank).
+
+    Clear Telugu speech scores high; English, noise, or KAIROS's own voice leaking back
+    into the mic score low. The call asks the speaker to repeat instead of acting on it.
+    """
+    z = frames - frames.max(axis=1, keepdims=True)
+    probs = np.exp(z) / np.exp(z).sum(axis=1, keepdims=True)
+    best = probs.argmax(axis=1)
+    letters = best != probs.shape[1] - 1  # <blk> is the last label
+    if not letters.any():
+        return 0.0
+    return float(probs[letters, best[letters]].mean())
 
 
 def whisper_text(audio, language):
@@ -133,7 +156,13 @@ def whisper_text(audio, language):
         max_new_tokens=64)  # a command is short; never let a noisy clip loop
     result = list(segments)
     text = " ".join(s.text.strip() for s in result).strip()
-    review = any(s.avg_logprob < -0.65 for s in result) or info.language_probability < 0.55
+    # Unsure enough that acting on it would be a guess. Farm commands read clean scored
+    # -0.07..-0.49 and with fan noise down to -0.84 (avg log-prob); Whisper's classic
+    # silence hallucinations ("Thank you.") are caught by no-speech probability or by name.
+    review = (any(s.avg_logprob < -0.9 for s in result)
+              or any(s.no_speech_prob > 0.6 and s.avg_logprob < -0.5 for s in result)
+              or HALLUCINATION.fullmatch(text.lower()) is not None
+              or info.language_probability < 0.55)
     return text, info.language, review
 
 
@@ -142,12 +171,13 @@ def recognise(audio, requested):
         if requested == "te" and TELUGU is None:
             raise LookupError
         if requested == "te":
-            return telugu_text(audio), "te", False, ENGINES["te"]
+            return telugu_text(audio), "te", getattr(LAST_CONFIDENCE, "value", 1.0) < TE_MIN_CONFIDENCE, ENGINES["te"]
         text, _, review = whisper_text(audio, "en")
         return text, "en", review, ENGINES["en"]
     language, probability = requested, 1.0
     if requested == "te" and TELUGU is not None:
-        return telugu_text(audio), "te", False, ENGINES["te"]
+        text = telugu_text(audio)
+        return text, "te", getattr(LAST_CONFIDENCE, "value", 1.0) < TE_MIN_CONFIDENCE, ENGINES["te"]
     if requested == "auto":
         # Decode Telugu while Whisper decides: most speech here is Telugu.
         early = POOL.submit(telugu_text, audio) if TELUGU is not None else None
@@ -221,5 +251,6 @@ class LocalServer(ThreadingHTTPServer):
     allow_reuse_address = False
 
 
-print(f"Local speech recognition ready: {ENGINES}", flush=True)
-LocalServer(("127.0.0.1", PORT), Voice).serve_forever()
+if __name__ == "__main__":
+    print(f"Local speech recognition ready: {ENGINES}", flush=True)
+    LocalServer(("127.0.0.1", PORT), Voice).serve_forever()

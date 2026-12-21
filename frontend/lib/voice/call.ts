@@ -11,6 +11,9 @@ import { callLines } from "./lines";
 import { prepareVoiceReply, sayVoiceReply, stopVoiceReply, subscribeVoiceReply, voiceReplyActive } from "./playback";
 import { voiceSession } from "./session";
 import { fillerLine, runVoiceTurn } from "./turn";
+import { forgetSpoken, isEcho, rememberSpoken } from "./echo";
+import { cancelActiveAssistantTurn } from "@/lib/assistant/executor";
+import { useAssistant } from "@/lib/assistant/store";
 
 export type CallLang = "te" | "en";
 export type CallStatus = "off" | "connecting" | "listening" | "hearing" | "thinking" | "speaking";
@@ -64,19 +67,24 @@ type Live = { context: AudioContext; media: MediaStream; node: AudioWorkletNode;
 let live: Live | null = null;
 let epoch = 0;
 let busy = false;
-let queued: Blob | null = null;
 let inflight: AbortController | null = null;
+/** Every heard utterance gets a number; only the newest one may act or speak. */
+let turnSeq = 0;
+/** When KAIROS last stopped talking: its echo and the room's reverb linger a moment. */
+let talkEndedAt = 0;
+let wasTalking = false;
 
 /*
- * Turn-taking by level. A start needs 90 ms above the room's noise (260 ms and a higher bar
- * while KAIROS is talking, so its own voice leaking back does not interrupt it). An end is
+ * Turn-taking by level. A start needs 90 ms above the room's noise (450 ms and a much higher
+ * bar while KAIROS is talking and for 350 ms after, so its own voice leaking back from the
+ * speakers does not interrupt it; what still gets through is dropped as an echo by text). An end is
  * 600 ms of quiet. 300 ms before the start is kept so the first syllable is never cut.
  * After 300 ms of quiet the words so far are already sent for recognition; if the speaker
  * goes on, that draft is dropped, and if not, the text is ready when the turn ends.
  */
 const DRAFT_MS = 300;
-let draft: { controller: AbortController; text: Promise<string> } | null = null;
-const PREROLL_MS = 300, START_MS = 90, BARGE_MS = 260, END_MS = 600, MIN_SPEECH_MS = 220, MAX_MS = 15000, SILENT_MIC_MS = 2000;
+let draft: { controller: AbortController; text: Promise<Heard> } | null = null;
+const PREROLL_MS = 300, START_MS = 90, BARGE_MS = 450, TAIL_MS = 350, END_MS = 600, MIN_SPEECH_MS = 220, MAX_MS = 15000, SILENT_MIC_MS = 2000;
 let noise = 0.004, onsetMs = 0, preMs = 0, speechMs = 0, quietMs = 0, totalMs = 0, peak = 0, heardMs = 0;
 let pre: Float32Array[] = [];
 let speech: Float32Array[] | null = null;
@@ -96,6 +104,7 @@ function refresh() {
 let unsubscribePlayback: (() => void) | null = null;
 
 function say(text: string, lang = state.lang) {
+  rememberSpoken(text);
   void prepareVoiceReply().then(id => sayVoiceReply(text, lang, id));
   patch({ reply: text });
 }
@@ -110,15 +119,18 @@ function onFrame(frame: Float32Array, rate: number) {
   meter?.style.setProperty("--lvl", state.muted ? "0" : Math.min(1, rms * 9).toFixed(2));
   if (state.muted) { if (speech) { resetTurnTaking(); refresh(); } return; }
 
-  const talking = voiceReplyActive();
+  const replying = voiceReplyActive();
+  if (wasTalking && !replying) talkEndedAt = performance.now();
+  wasTalking = replying;
+  const talking = replying || performance.now() - talkEndedAt < TAIL_MS;
   if (!speech) {
     pre.push(frame); preMs += ms;
     while (pre.length > 1 && preMs - pre[0]!.length / rate * 1000 >= PREROLL_MS) preMs -= pre.shift()!.length / rate * 1000;
-    const bar = talking ? Math.max(0.045, noise * 8) : Math.max(0.012, noise * 3.5);
+    const bar = talking ? Math.max(0.06, noise * 10) : Math.max(0.012, noise * 3.5);
     if (rms > bar) {
       onsetMs += ms;
       if (onsetMs >= (talking ? BARGE_MS : START_MS)) {
-        if (talking) stopVoiceReply(); // talking over KAIROS interrupts it
+        if (replying) stopVoiceReply(); // talking over KAIROS interrupts it
         speech = pre; pre = []; speechMs = onsetMs; totalMs = preMs; quietMs = 0; preMs = 0; onsetMs = 0;
         refresh();
       }
@@ -133,7 +145,7 @@ function onFrame(frame: Float32Array, rate: number) {
     speechMs += ms; quietMs = 0;
     if (draft) { draft.controller.abort(); draft = null; } // still talking: that draft is stale
   } else quietMs += ms;
-  if (!draft && !busy && quietMs >= DRAFT_MS && speechMs >= MIN_SPEECH_MS) {
+  if (!draft && quietMs >= DRAFT_MS && speechMs >= MIN_SPEECH_MS) {
     const controller = new AbortController();
     draft = { controller, text: transcribe(wav16(speech, rate), state.lang, controller.signal) };
     draft.text.catch(() => {});
@@ -146,10 +158,14 @@ function onFrame(frame: Float32Array, rate: number) {
   }
 }
 
-async function transcribe(audio: Blob, lang: CallLang, signal: AbortSignal): Promise<string> {
+type Heard = { text: string; unsure: boolean };
+async function transcribe(audio: Blob, lang: CallLang, signal: AbortSignal): Promise<Heard> {
   for (let attempt = 0; attempt < 12; attempt++) {
     const res = await voiceTranscribe(audio, lang, signal);
-    if (res.ok) return String((await res.json() as { text?: unknown }).text ?? "").trim();
+    if (res.ok) {
+      const body = await res.json() as { text?: unknown; needsReview?: unknown };
+      return { text: String(body.text ?? "").trim(), unsure: body.needsReview === true };
+    }
     if (res.status !== 429) break;
     await new Promise(done => setTimeout(done, 250));
   }
@@ -172,47 +188,92 @@ export function callControl(text: string): "end" | "repeat" | "hush" | undefined
 const mark = (name: string) => { performance.clearMarks(name); performance.mark(name); };
 
 let lastReply = "";
-async function utterance(audio: Blob, early?: Promise<string>) {
-  if (busy) { queued = audio; return; } // said while KAIROS was working: answer it next
-  busy = true; refresh();
+
+/** Drop whatever KAIROS was still doing for an older request: no late page change, no late reply. */
+async function dropCurrentTurn() {
+  inflight?.abort(); inflight = null;
+  voiceSession.cancelReport();
+  cancelActiveAssistantTurn();
+  stopVoiceReply();
+  for (let i = 0; i < 20 && useAssistant.getState().busy; i++) await new Promise(done => setTimeout(done, 25));
+  busy = false;
+}
+
+async function utterance(audio: Blob, early?: Promise<Heard>) {
+  const mine = ++turnSeq;
   const token = epoch, lang = state.lang;
-  const controller = new AbortController(); inflight = controller;
+  const listen = new AbortController();
+  let heard: Heard;
   try {
-    const text = early && lang === state.lang
-      ? await early.catch(() => transcribe(audio, lang, controller.signal))
-      : await transcribe(audio, lang, controller.signal);
-    if (token !== epoch) return;
-    mark("kairos-call-heard");
-    if (!text) { say(callLines[lang].notCaught); return; }
-    patch({ heard: text, reply: "", note: "" });
-    const action = callControl(text);
-    if (action === "hush") { stopVoiceReply(); patch({ reply: "" }); return; }
-    if (action === "repeat") { say(lastReply || callLines[lang].nothingYet); return; }
-    if (action === "end") {
-      const id = await prepareVoiceReply();
-      sayVoiceReply(callLines[lang].bye, lang, id);
-      window.setTimeout(() => { if (token === epoch) endCall(); }, 1600);
-      return;
-    }
-    if (!host) throw new Error("no page");
+    // Heard while KAIROS may still be working on the last request: that one keeps going
+    // until we know what was said now.
+    heard = early && lang === state.lang
+      ? await early.catch(() => transcribe(audio, lang, listen.signal))
+      : await transcribe(audio, lang, listen.signal);
+  } catch {
+    if (token === epoch && mine === turnSeq && !busy) say(callLines[lang].failed);
+    return;
+  }
+  if (token !== epoch || mine !== turnSeq) return; // an even newer utterance took over
+  mark("kairos-call-heard");
+  const text = heard.text;
+  // KAIROS's own voice coming back through the mic is not the farmer talking.
+  if (text && isEcho(text)) return;
+  if (!text) { if (!busy) say(callLines[lang].notCaught); return; }
+  patch({ heard: text, note: "" });
+  const action = callControl(text);
+  if (action === "hush") {
+    const wasBusy = busy;
+    await dropCurrentTurn(); refresh();
+    if (wasBusy) say(callLines[lang].dropped); else patch({ reply: "" });
+    return;
+  }
+  if (action === "repeat") { say(lastReply || callLines[lang].nothingYet); return; }
+  if (action === "end") {
+    await dropCurrentTurn();
     const id = await prepareVoiceReply();
+    rememberSpoken(callLines[lang].bye);
+    sayVoiceReply(callLines[lang].bye, lang, id);
+    window.setTimeout(() => { if (token === epoch) endCall(); }, 1600);
+    return;
+  }
+  // Not heard clearly enough to act on: never guess. A request already running stays.
+  if (heard.unsure) { if (!busy) say(callLines[lang].unclear); return; }
+  // The newest request wins: a correction ("కాదు, కర్నూలు") replaces the old one.
+  if (busy) await dropCurrentTurn();
+  if (token !== epoch || mine !== turnSeq) return;
+  busy = true; refresh();
+  patch({ reply: "" });
+  const controller = new AbortController(); inflight = controller;
+  const current = () => token === epoch && mine === turnSeq && !controller.signal.aborted;
+  try {
+    if (!host) throw new Error("no page");
+    let id = await prepareVoiceReply();
+    let fillerSpoken = false;
     const speak = (line: string) => {
-      if (token !== epoch) return;
+      if (!current()) return;
+      rememberSpoken(line);
       patch({ reply: line });
       sayVoiceReply(line, lang, id);
     };
-    const reply = await runVoiceTurn({ text, locale: lang, router: host.router, setLocale: host.setLocale, onFollowUp: line => { if (line !== fillerLine(lang)) lastReply = line; speak(line); } });
-    if (token !== epoch) return;
-    if (reply) { lastReply = reply; speak(reply); }
-  } catch {
-    if (token === epoch && !controller.signal.aborted) say(callLines[lang].failed);
-  } finally {
-    if (inflight === controller) inflight = null;
-    if (token === epoch) {
-      busy = false; refresh();
-      const next = queued; queued = null;
-      if (next) { stopVoiceReply(); void utterance(next); }
+    const reply = await runVoiceTurn({
+      text, locale: lang, router: host.router, setLocale: host.setLocale,
+      onFollowUp: line => {
+        if (line === fillerLine(lang)) fillerSpoken = true; else lastReply = line;
+        speak(line);
+      },
+    });
+    if (!current()) return;
+    if (reply) {
+      lastReply = reply;
+      // The answer is ready: cut the "one moment" filler instead of making them wait it out.
+      if (fillerSpoken) id = await prepareVoiceReply();
+      speak(reply);
     }
+  } catch {
+    if (current()) say(callLines[lang].failed);
+  } finally {
+    if (inflight === controller) { inflight = null; busy = false; refresh(); }
   }
 }
 
@@ -238,7 +299,7 @@ export async function startCall() {
     const source = context.createMediaStreamSource(media);
     source.connect(node).connect(silent).connect(context.destination);
     live = { context, media, node, source };
-    resetTurnTaking(); peak = 0; heardMs = 0; noise = 0.004; busy = false; queued = null; lastReply = "";
+    resetTurnTaking(); peak = 0; heardMs = 0; noise = 0.004; busy = false; lastReply = ""; turnSeq = 0; talkEndedAt = 0; wasTalking = false; forgetSpoken();
     node.port.onmessage = (event: MessageEvent<Float32Array | "flushed">) => {
       if (live?.node === node && event.data instanceof Float32Array) onFrame(event.data, context.sampleRate);
     };
@@ -260,7 +321,8 @@ export async function startCall() {
 export function endCall(note: CallNote = "") {
   epoch++;
   inflight?.abort(); inflight = null;
-  queued = null; busy = false;
+  cancelActiveAssistantTurn();
+  busy = false; forgetSpoken();
   stopVoiceReply();
   voiceSession.cancelReport();
   unsubscribePlayback?.(); unsubscribePlayback = null;
