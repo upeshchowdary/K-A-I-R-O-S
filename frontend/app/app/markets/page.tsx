@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCatalog } from "@/lib/data";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { voiceCrop } from "@/lib/voice/market";
 import { apDistrictNames, marketDay } from "@/lib/market-report";
 import { Eye, EyeOff, Layers } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -30,9 +31,10 @@ function MarketsWorkspace() {
   const params = useSearchParams();
   const [sample, setSample] = useState(false);
   const district = apDistrictNames.find(name => name === params.get("district")) ?? "";
+  const initialCrop = voiceCrop(params.get("crop") ?? "") ?? "";
   const requestedDay = params.get("day") ?? "latest";
   const day = /^\d{4}-\d{2}-\d{2}$/.test(requestedDay) && requestedDay >= marketDay(35) && requestedDay <= marketDay() ? requestedDay : "latest";
-  return sample ? <SampleMarkets close={() => setSample(false)} /> : <MarketReports key={JSON.stringify([district, day])} initialDistrict={district} initialDay={day} openDemo={() => setSample(true)} />;
+  return sample ? <SampleMarkets close={() => setSample(false)} /> : <MarketReports key={JSON.stringify([district, day, initialCrop])} initialDistrict={district} initialDay={day} initialCrop={initialCrop} openDemo={() => setSample(true)} />;
 }
 
 function SampleMarkets({ close }: { close: () => void }) {

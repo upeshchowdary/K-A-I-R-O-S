@@ -16,16 +16,17 @@ const dataset = "https://data.gov.in/resource/variety-wise-daily-market-prices-d
 const label = (id: string | null) => id?.split(".").at(-1)?.replaceAll("-", " ") ?? "Unspecified";
 const columns = ["district", "crop", "variety", "grade"] as const;
 type Filter = (typeof columns)[number];
+import { reportedVoiceCrop, voiceCrop } from "@/lib/voice/market";
 const initialFilters = { district: "", crop: "", variety: "", grade: "" };
 const normalized = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 type ReportView = "markets" | "harvest" | "supply" | "detail";
-export function MarketReports({ openDemo, view = "markets", marketId, initialDay = "latest", initialDistrict = "" }: {
-  openDemo?: () => void; view?: ReportView; marketId?: string; initialDay?: string; initialDistrict?: string;
+export function MarketReports({ openDemo, view = "markets", marketId, initialDay = "latest", initialDistrict = "", initialCrop = "" }: {
+  openDemo?: () => void; view?: ReportView; marketId?: string; initialDay?: string; initialDistrict?: string; initialCrop?: string;
 }) {
   const { d, locale } = useI18n();
   const [day, setDay] = useState(initialDay);
-  const [filters, setFilters] = useState({ ...initialFilters, district: initialDistrict });
+  const [filters, setFilters] = useState({ ...initialFilters, district: initialDistrict, crop: initialCrop });
   const [market, setMarket] = useState(marketId ?? "");
   const [watchedOnly, setWatchedOnly] = useState(false);
   const [quantity, setQuantity] = useState("1");
@@ -84,7 +85,7 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
   });
   const matches = (row: typeof all[number], field: Filter) =>
     !filters[field] || (row[field] ?? "Unspecified") === filters[field] ||
-    normalized(label(row[field])) === normalized(filters[field]);
+    normalized(label(row[field])) === normalized(filters[field]) || (field==="crop" && !!row.crop && !!voiceCrop(filters.crop) && reportedVoiceCrop(row.crop,voiceCrop(filters.crop)!));
   const rows = all.filter(row => columns.every(field => matches(row, field)) &&
     (!market || row.id === market) && (!watchedOnly || watch.includes(row.id)));
   const marketOptions = new Map(all.filter(row => matches(row, "district")).map(row => [row.id, row.market]));

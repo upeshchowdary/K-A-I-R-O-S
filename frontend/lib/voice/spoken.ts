@@ -12,3 +12,11 @@ export function spokenSentences(text:string,locale:"en"|"te"|"hi"):string[]{
   const line=spokenReply(text,locale);
   return line.split(/(?<=[.!?।])\s+(?!\d)/u).map(s=>s.trim()).filter(Boolean).slice(0,5);
 }
+
+
+/** Reply in the selected/recognized speech language without changing the UI locale. */
+export function voiceReplyLocale(text:string,selected:"auto"|"en"|"te",detected?:string,ui:"en"|"te"|"hi"="en"):"en"|"te"|"hi"{
+ if(selected!=="auto")return selected;
+ if(/\p{Script=Telugu}/u.test(text))return "te";
+ return detected==="en"||detected==="te"?detected:ui;
+}

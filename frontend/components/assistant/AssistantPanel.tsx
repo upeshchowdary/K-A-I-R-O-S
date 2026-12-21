@@ -16,6 +16,8 @@ import { buildRouteUrl, isAllowedRoute } from "@/lib/assistant/registry";
 import { useAssistant, type AssistantChatMessage } from "@/lib/assistant/store";
 import { uiActionSchema, type ConfirmationProposal } from "@/lib/assistant/types";
 import { VoiceControls } from "./VoiceControls";
+import { voiceSession } from "@/lib/voice/session";
+import { voiceCrop } from "@/lib/voice/market";
 import { Notice, Status } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 
@@ -134,43 +136,56 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
     });
   };
 
-  const voicePrior = useRef<"today" | "yesterday" | "latest" | undefined>(undefined);
-  const voiceUndo = useRef<string | null>(null);
-  const voiceRun = async (query: string, onFollowUp?: (reply: string) => void): Promise<string | undefined> => {
+  const voiceRun = async (query: string, onFollowUp?: (reply: string) => void, replyLocale: "en"|"te"|"hi"=locale): Promise<string | undefined> => {
     if (busy) return;
-    const response = await fetch("/api/voice/command", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: query, locale, currentRoute: pathname, prior: voicePrior.current, planOnly: true }),
+    const before = window.location.pathname + window.location.search;
+    const previous = voiceSession.context(before);
+    const signal = voiceSession.beginReport();
+    const voiceRequest = { text: query, locale: replyLocale, currentRoute: pathname, prior: previous?.period, priorCrop: previous?.crop };
+    const request=(planOnly:boolean)=>fetch("/api/voice/command",{
+      method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({...voiceRequest,planOnly}),signal,
     });
-    if (!response.ok) throw new Error("Voice command failed");
-    const result = await response.json();
-    if (typeof result.reply !== "string") throw new Error("Invalid voice response");
-    const actions = uiActionSchema.array().max(2).safeParse(result.uiActions ?? []);
-    addMessage({ id: `voice-user-${localIdRef.current++}`, who: "you", text: query, ephemeral: true, createdAt: new Date().toISOString() });
-    const canGoBack = Boolean(voiceUndo.current && isAllowedRoute(voiceUndo.current));
-    if (result.back === true && canGoBack && voiceUndo.current) {
-      router.push(voiceUndo.current);
-      voiceUndo.current = null;
-    } else if (actions.success && actions.data.length) {
-      voiceUndo.current = pathname;
-      executeUiActions(actions.data, router, pathname, setLocale);
+    const response=await request(true);
+    if(!response.ok)throw new Error("Voice command failed");
+    const result=await response.json();
+    if(signal.aborted)return;
+    if(typeof result.reply!=="string")throw new Error("Invalid voice response");
+    const actions=uiActionSchema.array().max(2).safeParse(result.uiActions??[]);
+    if(!actions.success)throw new Error("Invalid voice action");
+    let text=result.reply as string;
+    let expected=before;
+    const period=result.period==="today"||result.period==="yesterday"||result.period==="latest"?result.period:undefined;
+    const crop=typeof result.crop==="string"?voiceCrop(result.crop):undefined;
+    const push=(who:"you"|"kairos",content:string)=>addMessage({
+      id:crypto.randomUUID(),who,text:content,ephemeral:true,createdAt:new Date().toISOString(),
+    });
+    push("you",query);
+    if(result.back===true){
+      const target=voiceSession.back(before);
+      if(target&&isAllowedRoute(target.split("?")[0]??""))router.push(target);
+      else text=locale==="te"?"వెనక్కి మార్చడానికి వాయిస్ చర్య లేదు.":"There’s no recent voice navigation to undo on this page.";
+    }else if(actions.data.length){
+      const next=actions.data.find(a=>a.type==="navigate");
+      if(next?.type==="navigate"&&isAllowedRoute(next.route)){
+        expected=buildRouteUrl(next.route,next.query);
+        voiceSession.apply(before,expected,period?{period,crop}:undefined);
+      }
+      executeUiActions(actions.data,router,pathname,setLocale);
     }
-    if (result.period === "today" || result.period === "yesterday" || result.period === "latest") voicePrior.current = result.period;
-    const text = result.back === true && !canGoBack
-      ? "No voice navigation to undo." : result.reply;
-    addMessage({ id: `voice-reply-${localIdRef.current++}`, who: "kairos", text, ephemeral: true, createdAt: new Date().toISOString() });
-    if(result.period === "today" || result.period === "yesterday" || result.period === "latest"){
-      void fetch("/api/voice/command", {
-        method:"POST",
-        headers:{"content-type":"application/json"},
-        body:JSON.stringify({text:query,locale,currentRoute:pathname,prior:voicePrior.current}),
-      }).then(r=>r.ok?r.json():null).then(report=>{
-        if(typeof report?.reply==="string") {
-          addMessage({id:crypto.randomUUID(),who:"kairos",ephemeral:true,text:report.reply,createdAt:new Date().toISOString()});
-          onFollowUp?.(report.reply);
-        }
-      }).catch(()=>{});
+    push("kairos",text);
+    if(period){
+      void request(false).then(r=>r.ok?r.json():Promise.reject(new Error("Market report failed"))).then(report=>{
+        const here=window.location.pathname+window.location.search;
+        if(signal.aborted||(here!==before&&here!==expected)||typeof report?.reply!=="string")return;
+        push("kairos",report.reply);
+        onFollowUp?.(report.reply);
+      }).catch(()=>{
+        if(signal.aborted)return;
+        const message=locale==="te"?"మార్కెట్ నివేదికను తెరవలేకపోయాను.":"I couldn’t load the price report. No price was inferred.";
+        push("kairos",message);
+        onFollowUp?.(message);
+      });
     }
     return text;
   };

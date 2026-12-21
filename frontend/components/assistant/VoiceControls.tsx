@@ -3,30 +3,33 @@ import { useEffect,useRef,useState } from "react";
 import { Mic, Square, Volume2 } from "lucide-react";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 import { wav16 } from "@/lib/voice/audio";
+import { voiceReplyLocale } from "@/lib/voice/spoken";
+import { voiceSession } from "@/lib/voice/session";
 import { prepareVoiceReply, sayVoiceReply, stopVoiceReply } from "@/lib/voice/playback";
 type SpeechLang="auto"|"te"|"en";
 type Phase="idle"|"opening"|"listening"|"transcribing"|"review";
 type Capture={context:AudioContext;media:MediaStream;node:AudioWorkletNode;frames:Float32Array[];timer:number;poll:number;abort:AbortController;polling:boolean};
 const labels={
- en:{start:"Start local voice",stop:"Stop recording",language:"Speech language",mixed:"Telugu + English", review:"Review voice transcript",run:"Run reviewed voice command",listen:"Listening locally…",waiting:"Transcribing locally…",unavailable:"Local voice is unavailable. You can still type.",empty:"No speech was recognized. Try again or type.",read:"Read reply aloud"},
- te:{start:"స్థానిక వాయిస్ ప్రారంభించు",stop:"రికార్డింగ్ ఆపు",language:"మాట్లాడే భాష",mixed:"తెలుగు + ఇంగ్లీష్",review:"మాటలను సరిచూడండి",run:"సరిచూసిన ఆదేశాన్ని అమలు చేయి",listen:"స్థానికంగా వింటోంది…",waiting:"మాటలను గుర్తిస్తోంది…",unavailable:"స్థానిక వాయిస్ అందుబాటులో లేదు. టైప్ చేయవచ్చు.",empty:"మాటలు గుర్తించలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.",read:"జవాబు చదువు"}
+ en:{start:"Start local voice",stop:"Stop recording",language:"Speech language",mixed:"Telugu + English", review:"Review voice transcript",uncertain:"I may have misheard. Check names, dates, and numbers before running this.",run:"Run reviewed voice command",listen:"Listening locally…",waiting:"Transcribing locally…",unavailable:"Local voice is unavailable. You can still type.",empty:"No speech was recognized. Try again or type.",read:"Read reply aloud"},
+ te:{start:"స్థానిక వాయిస్ ప్రారంభించు",stop:"రికార్డింగ్ ఆపు",language:"మాట్లాడే భాష",mixed:"తెలుగు + ఇంగ్లీష్",review:"మాటలను సరిచూడండి",uncertain:"నేను సరిగ్గా వినకపోయి ఉండవచ్చు. పేర్లు, తేదీలు, సంఖ్యలు సరిచూడండి.",run:"సరిచూసిన ఆదేశాన్ని అమలు చేయి",listen:"స్థానికంగా వింటోంది…",waiting:"మాటలను గుర్తిస్తోంది…",unavailable:"స్థానిక వాయిస్ అందుబాటులో లేదు. టైప్ చేయవచ్చు.",empty:"మాటలు గుర్తించలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.",read:"జవాబు చదువు"}
 };
 function release(c:Capture){
   clearTimeout(c.timer);clearInterval(c.poll);c.abort.abort();
   c.node.port.onmessage=null;c.node.disconnect();
   c.media.getTracks().forEach(t=>t.stop());void c.context.close().catch(()=>{});
 }
-export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:string,onFollowUp?:(reply:string)=>void)=>Promise<string|undefined>}){
+export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:string,onFollowUp?:(reply:string)=>void,replyLocale?:"en"|"te"|"hi")=>Promise<string|undefined>}){
  const l=labels[locale==="te"?"te":"en"];
  const [phase,setPhase]=useState<Phase>("idle"),[lang,setLang]=useState<SpeechLang>(locale==="te"?"te":"auto");
  const [draft,setDraft]=useState(""),[status,setStatus]=useState(""),[speak,setSpeak]=useState(false);
  const [running,setRunning]=useState(false);
+ const detected=useRef<string|undefined>(undefined);
  const capture=useRef<Capture|null>(null),flight=useRef<AbortController|null>(null),epoch=useRef(0);
  useEffect(()=>()=>{epoch.current++;flight.current?.abort();if(capture.current){release(capture.current);capture.current=null;}},[]);
  const transcribe=async (data:Blob,signal:AbortSignal,retryWhenBusy=false)=>{
    for(let attempt=0;attempt<7;attempt++){
      const resp=await fetch("/api/voice/asr",{method:"POST",body:data,signal,headers:{"content-type":"audio/wav","x-voice-language":lang}});
-     if(resp.ok) return await resp.json() as {text:string;needsReview?:boolean};
+     if(resp.ok) return await resp.json() as {text:string;language?:string;needsReview?:boolean};
      if(resp.status!==429 || !retryWhenBusy) break;
      await new Promise<void>(resolve=>setTimeout(resolve,250));
      signal.throwIfAborted();
@@ -43,8 +46,9 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
    try{
      const res=await transcribe(audio,controller.signal,true);
      if(token!==epoch.current) return;
+     detected.current=res.language;
      setDraft(res.text);
-     setStatus(res.text ? l.review : l.empty);
+     setStatus(res.text ? (res.needsReview ? l.uncertain : l.review) : l.empty);
      setPhase(res.text?"review":"idle");
    }catch{if(token===epoch.current){setStatus(l.unavailable);setPhase("idle");}}
    finally{if(flight.current===controller)flight.current=null;}
@@ -52,6 +56,8 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
  async function begin(){
    if(phase==="opening"||phase==="transcribing"||capture.current)return;
    const token=++epoch.current;
+   voiceSession.cancelReport();
+   detected.current=undefined;
    stopVoiceReply();
    setPhase("opening");setStatus("");setDraft("");
    let media:MediaStream|undefined, context:AudioContext|undefined;
@@ -86,8 +92,9 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
    setRunning(true);
    try{
      const replyTurn=speak?await prepareVoiceReply():stopVoiceReply();
-     const reply=await onRun(draft,speak?(followUp)=>sayVoiceReply(followUp,locale,replyTurn):undefined);
-     if(reply&&speak)sayVoiceReply(reply,locale,replyTurn);
+     const replyLocale=voiceReplyLocale(draft,lang,detected.current,locale);
+     const reply=await onRun(draft,speak?(followUp)=>sayVoiceReply(followUp,replyLocale,replyTurn):undefined,replyLocale);
+     if(reply&&speak)sayVoiceReply(reply,replyLocale,replyTurn);
      if(reply){setPhase("idle");setDraft("");setStatus("");}
    }catch{setStatus(l.unavailable);}
    finally{setRunning(false);}
