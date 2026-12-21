@@ -1,7 +1,7 @@
 import { apDistrictNames, canonicalDistrict } from "@/lib/market-report";
 import { voiceCrop, type VoiceCrop } from "./market";
 import { ROUTES, type RouteDef } from "@/lib/route-map";
-import { districtsIn, isPlain, looseIntent } from "./understand";
+import { districtsIn, isPlain, looseIntent, repairTranscript, type MarketContext } from "./understand";
 export const periods = ["latest","today","yesterday"] as const;
 export type Period = typeof periods[number];
 export type Intent = {kind:"navigate"; route:string} | {kind:"market"; district:string; period:Period; crop?:VoiceCrop}
@@ -17,7 +17,10 @@ for (const r of ROUTES as readonly RouteDef[]) {
 for (const [key, route] of Object.entries({ "market":"/app/markets", "mandi":"/app/markets", "market intelligence":"/app/markets", "map":"/app/maps", "dashboard":"/app/today", "my farm":"/app/farm", "మార్కెట్":"/app/markets","మార్కెట్లు":"/app/markets","మండి":"/app/markets","మ్యాప్":"/app/maps","డబ్బు":"/app/money" })) routes.set(key,route);
 
 const districtAliases: Record<string,string> = {"గుంటూరు":"Guntur","కాకినాడ":"Kakinada","కృష్ణా":"Krishna","ఏలూరు":"Eluru","నెల్లూరు":"Nellore","బాపట్ల":"Bapatla"};
-export function voiceIntent(transcript:string, prior?:Period, priorCrop?:VoiceCrop,pending?:{period:Period;crop?:VoiceCrop}):Intent {
+/** `last` is the price the previous turn looked up (any page), for spoken follow-ups. */
+export function voiceIntent(transcript:string, prior?:Period, priorCrop?:VoiceCrop,pending?:{period:Period;crop?:VoiceCrop},last?:MarketContext):Intent {
+  prior ??= last?.period; priorCrop ??= last?.crop;
+  transcript = repairTranscript(transcript);
   const s = simple(transcript);
   if (/(?:dosage|mixing rate|ml per|ml\/l|ఎంత మోతాదు|మోతాదు)/iu.test(s)) return {kind:"dosage"};
   if (/^(?:go back|undo that|వెనక్కి వెళ్ళు|వెనక్కి వెళ్లు)$/u.test(s)) return {kind:"back"};
@@ -45,5 +48,5 @@ export function voiceIntent(transcript:string, prior?:Period, priorCrop?:VoiceCr
     const crop=cmd?.[2]?voiceCrop(cmd[2]):cmd||te?undefined:priorCrop;
     if(district) return {kind:"market",district,...(crop?{crop}:{}),period: choice?.startsWith("today") || choice==="నేటి" ? "today" : choice?.startsWith("yesterday") || choice==="నిన్నటి" ? "yesterday" : choice==="latest" || te ? "latest" : prior ?? "latest"};
   }
-  return looseIntent(transcript) ?? {kind:"unsupported"};
+  return looseIntent(transcript, last) ?? {kind:"unsupported"};
 }

@@ -249,5 +249,9 @@ export interface AssistantTurnResponse {
     keySlot: number | null;
     fallbackUsed: boolean;
     durationMs: number;
+    /** Tool names the model called, in order (for evals and debugging). */
+    tools?: string[];
+    /** Prompt tokens across the turn's model calls (each Groq key allows ~8k a minute). */
+    promptTokens?: number;
   };
 }

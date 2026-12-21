@@ -14,7 +14,9 @@ import {
   type TaskPlanItem,
 } from "@/lib/assistant/types";
 
-import { voiceStylePrompt } from "@/lib/assistant/server/voice-style";
+import { buildVoiceSystemPrompt, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
+
+const VOICE_TOOLS = voiceTools(ASSISTANT_TOOLS);
 
 const MAX_TOOL_STEPS = 10;
 
@@ -280,19 +282,22 @@ export async function POST(request: Request): Promise<Response> {
     contextPatch: {},
   };
 
+  const hints = voice ? transcriptHints(message) : undefined;
   const userPrompt = attachment
     ? `${message}\n[Attached ${attachment.kind}: ${attachment.name}. Note: image bytes stay local on the device; do not diagnose crop disease or invent OCR values — guide to /app/inputs/documents for receipt/label review or /app/farm/fields for observation.]`
-    : message;
+    : hints ? `${message}\n${hints}` : message;
 
   const formattedHistory: GroqMessage[] = history.slice(-14).map((m) => ({
     role: m.role,
     content: m.meta ? `${m.content}\n[${m.meta}]` : m.content,
   }));
 
+  // Spoken turns use the compact brain: same tools and rules in about a third of the tokens.
   const messages: GroqMessage[] = [
-    { role: "system", content: buildSystemPrompt(context, memory) },
-    ...(voice ? [{ role: "system" as const, content: voiceStylePrompt() }] : []),
-    ...formattedHistory,
+    voice
+      ? { role: "system", content: buildVoiceSystemPrompt(context, memory) }
+      : { role: "system", content: buildSystemPrompt(context, memory) },
+    ...(voice ? formattedHistory.slice(-10) : formattedHistory),
     { role: "user", content: userPrompt },
   ];
 
@@ -300,13 +305,15 @@ export async function POST(request: Request): Promise<Response> {
   let finalKeySlot: number | null = null;
   let fallbackUsed = false;
   let finalReply = "";
+  const toolNames: string[] = [];
+  let promptTokens = 0;
 
   // 3. Bounded multi-step tool-calling loop
   for (let step = 0; step <= MAX_TOOL_STEPS; step++) {
     const useTools = step < MAX_TOOL_STEPS;
     const completion = await callGroqChat({
       messages,
-      tools: useTools ? ASSISTANT_TOOLS : undefined,
+      tools: useTools ? (voice ? VOICE_TOOLS : ASSISTANT_TOOLS) : undefined,
       temperature: 0.15,
       maxTokens: voice ? 900 : 1600,
       ...(voice ? { reasoningEffort: "low" as const } : {}),
@@ -351,6 +358,7 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json(errOut, { status: 503, headers: { "cache-control": "no-store" } });
     }
 
+    promptTokens += completion.usage?.promptTokens ?? 0;
     finalModel = completion.model ?? finalModel;
     finalKeySlot = completion.keySlot ?? finalKeySlot;
     fallbackUsed = fallbackUsed || completion.fallbackUsed;
@@ -370,6 +378,7 @@ export async function POST(request: Request): Promise<Response> {
     });
 
     for (const tc of toolCalls.slice(0, 8)) {
+      toolNames.push(tc.function.name);
       const toolOutput = await executeTool(tc.function.name, tc.function.arguments, ctx);
       messages.push({
         role: "tool",
@@ -380,6 +389,11 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  if (!finalReply && voice) {
+    finalReply = replyLocale === "te"
+      ? ctx.confirmations?.length || ctx.confirmation ? "సరేనండి, స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి ఓకే నొక్కండి." : ctx.uiActions.length ? "సరేనండి, స్క్రీన్ మీద చూపిస్తున్నా." : "క్షమించండి, సరిగ్గా అర్థం కాలేదు. ఇంకోసారి చెప్తారా?"
+      : ctx.confirmations?.length || ctx.confirmation ? "Done, it's on screen for you to confirm." : ctx.uiActions.length ? "Okay, it's on screen." : "Sorry, I didn't quite get that. Could you say it again?";
+  }
   if (!finalReply) {
     finalReply = ctx.steps.length
       ? `Completed: ${ctx.steps.join("; ")}.`
@@ -408,6 +422,8 @@ export async function POST(request: Request): Promise<Response> {
       keySlot: finalKeySlot,
       fallbackUsed,
       durationMs: Date.now() - started,
+      tools: toolNames,
+      promptTokens,
     },
   };
 

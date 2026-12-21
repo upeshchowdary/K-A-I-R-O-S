@@ -386,7 +386,7 @@ export async function runAssistantTurn(params: {
   setLocale: (l: "en" | "te" | "hi") => void;
   attachment?: { kind: "photo" | "document"; name: string; previewUrl?: string };
   voice?: boolean;
-}): Promise<void> {
+}): Promise<AssistantTurnResponse | undefined> {
   const store = useAssistant.getState();
   const query = params.message.trim().slice(0, 2000);
   if (!query || store.busy) return;
@@ -506,12 +506,15 @@ export async function runAssistantTurn(params: {
       memoryMutations: appliedMemory,
       emergency: data.emergency,
     });
+    return data;
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       return;
     }
     useAssistant.getState().updateMessage(botMsgId, {
-      text: "Could not reach the assistant backend right now. Please try again.",
+      text: params.voice && params.locale === "te"
+        ? "అసిస్టెంట్ ఇప్పుడు అందట్లేదండి. ఏదీ మారలేదు. ఇంకోసారి అడగండి."
+        : "Could not reach the assistant backend right now. Please try again.",
       state: "error",
       steps: ["Request failed"],
     });

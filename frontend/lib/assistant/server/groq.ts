@@ -38,6 +38,7 @@ export interface GroqCompletionResult {
   fallbackUsed: boolean;
   errorCode?: "GROQ_UNCONFIGURED" | "GROQ_RATE_LIMITED" | "GROQ_AUTH_FAILED" | "GROQ_UPSTREAM_ERROR";
   errorDetail?: string;
+  usage?: { promptTokens: number; completionTokens: number };
 }
 
 type CooldownReason = "rate" | "auth" | "upstream";
@@ -45,6 +46,46 @@ type CooldownReason = "rate" | "auth" | "upstream";
 /** Per-(model, key) cooldown state so exhausted keys are skipped automatically. */
 const keyCooldowns = new Map<string, { until: number; reason: CooldownReason }>();
 let roundRobinCursor = 0;
+
+/**
+ * Tokens-per-minute left on each (model, key), from Groq's x-ratelimit headers. A free
+ * key allows about 8k tokens a minute per model, so a request goes where it fits instead
+ * of being sent, refused with 429 and retried after a wait.
+ */
+const tokenBudgets = new Map<string, { limit: number; remaining: number; refillMs: number; seenAt: number }>();
+
+/** "7.66s", "1m2.5s", "450ms" → milliseconds. */
+export function parseGroqDuration(v: string | null): number | undefined {
+  if (!v) return undefined;
+  let ms = 0; let matched = false;
+  for (const [, n, unit] of v.matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/g)) {
+    matched = true;
+    ms += Number(n) * (unit === "ms" ? 1 : unit === "s" ? 1000 : unit === "m" ? 60_000 : 3_600_000);
+  }
+  return matched ? Math.ceil(ms) : undefined;
+}
+
+function noteBudget(ck: string, headers: Headers): void {
+  const limit = Number(headers.get("x-ratelimit-limit-tokens"));
+  const remaining = Number(headers.get("x-ratelimit-remaining-tokens"));
+  if (!Number.isFinite(limit) || !Number.isFinite(remaining) || limit <= 0) return;
+  tokenBudgets.set(ck, { limit, remaining, refillMs: parseGroqDuration(headers.get("x-ratelimit-reset-tokens")) ?? 60_000, seenAt: Date.now() });
+}
+
+/** Tokens likely free on this (model, key) now; unknown buckets count as full. */
+function projectedBudget(ck: string, now: number): number {
+  const b = tokenBudgets.get(ck);
+  if (!b) return Infinity;
+  const refilled = b.refillMs > 0 ? (b.limit - b.remaining) * Math.min(1, (now - b.seenAt) / b.refillMs) : b.limit;
+  return Math.min(b.limit, b.remaining + refilled);
+}
+
+/** Rough prompt size: Groq counts prompt tokens plus room for the reply. Telugu packs fewer characters per token. */
+export function estimateRequestTokens(messages: GroqMessage[], tools: GroqToolDefinition[] | undefined, maxTokens: number): number {
+  const text = JSON.stringify(messages);
+  const telugu = (text.match(/[\u0C00-\u0C7F]/g) ?? []).length;
+  return Math.ceil((text.length - telugu) / 3.6 + telugu / 1.6 + (tools ? JSON.stringify(tools).length / 3.8 : 0) + Math.min(maxTokens, 400));
+}
 
 function parseRetryAfterMs(headerVal: string | null): number {
   if (!headerVal) return DEFAULT_COOLDOWN_MS;
@@ -62,6 +103,7 @@ function cooldownKey(model: string, key: string): string {
 
 export function resetGroqCooldownsForTest(): void {
   keyCooldowns.clear();
+  tokenBudgets.clear();
   roundRobinCursor = 0;
 }
 
@@ -84,12 +126,19 @@ export async function callGroqChat(params: {
     };
   }
 
-  const modelsToTry = [cfg.model, ...cfg.fallbackModels];
   const startOffset = roundRobinCursor++ % cfg.keys.length;
   const rotatedKeys = cfg.keys.map((_, idx) => {
     const actualIdx = (startOffset + idx) % cfg.keys.length;
     return { key: cfg.keys[actualIdx]!, slot: actualIdx + 1 };
   });
+  const need = estimateRequestTokens(params.messages, params.tools, params.maxTokens ?? 700);
+  const fits = (model: string, key: string, now: number) => projectedBudget(cooldownKey(model, key), now) >= need;
+  // The preferred model first, unless none of its keys has room this minute and a fallback does.
+  const modelsToTry = [cfg.model, ...cfg.fallbackModels]
+    .map((model, priority) => ({ model, priority, room: rotatedKeys.some(k => fits(model, k.key, Date.now())) }))
+    .sort((a, b) => Number(b.room) - Number(a.room) || a.priority - b.priority)
+    .map(m => m.model);
+  const anyRoom = modelsToTry.some(m => rotatedKeys.some(k => fits(m, k.key, Date.now())));
 
   let lastErrorCode: GroqCompletionResult["errorCode"] = "GROQ_UPSTREAM_ERROR";
   let lastErrorDetail = "Groq request failed";
@@ -107,7 +156,8 @@ export async function callGroqChat(params: {
           const cd = keyCooldowns.get(cooldownKey(model, item.key));
           return { ...item, until: cd?.until ?? 0, reason: cd?.reason };
         })
-        .sort((a, b) => (a.until <= now ? 0 : 1) - (b.until <= now ? 0 : 1) || a.until - b.until);
+        .sort((a, b) => (a.until <= now ? 0 : 1) - (b.until <= now ? 0 : 1) || a.until - b.until
+          || projectedBudget(cooldownKey(model, b.key), now) - projectedBudget(cooldownKey(model, a.key), now));
 
       for (const entry of orderedKeys) {
         if (params.signal?.aborted) {
@@ -119,6 +169,8 @@ export async function callGroqChat(params: {
           };
         }
 
+        // First pass: skip a key that would refuse this request for size while another has room.
+        if (pass === 0 && anyRoom && !fits(model, entry.key, Date.now())) continue;
         const waitMs = entry.until - Date.now();
         if (waitMs > 0 && entry.reason === "auth") {
           if (lastErrorCode === "GROQ_UPSTREAM_ERROR") {
@@ -163,10 +215,12 @@ export async function callGroqChat(params: {
             signal,
           });
 
+          noteBudget(cooldownKey(model, entry.key), res.headers);
           if (res.ok) {
             keyCooldowns.delete(cooldownKey(model, entry.key));
             const data = (await res.json()) as {
               choices?: { message?: GroqMessage }[];
+              usage?: { prompt_tokens?: number; completion_tokens?: number };
             };
             const msg = data.choices?.[0]?.message;
             if (!msg) {
@@ -179,7 +233,8 @@ export async function callGroqChat(params: {
               message: msg,
               model,
               keySlot: entry.slot,
-              fallbackUsed: mIdx > 0 || entry.slot > 1 || pass > 0,
+              fallbackUsed: model !== cfg.model || entry.slot > 1 || pass > 0,
+              usage: { promptTokens: data.usage?.prompt_tokens ?? 0, completionTokens: data.usage?.completion_tokens ?? 0 },
             };
           }
 

@@ -10,8 +10,18 @@ import { executeUiActions, runAssistantTurn } from "@/lib/assistant/executor";
 import { buildRouteUrl, isAllowedRoute } from "@/lib/assistant/registry";
 import { useAssistant } from "@/lib/assistant/store";
 import { uiActionSchema } from "@/lib/assistant/types";
+import { apDistrictNames } from "@/lib/market-report";
+import type { AssistantUiAction } from "@/lib/assistant/types";
 import { voiceCrop } from "./market";
 import { voiceSession } from "./session";
+
+/** What a quick turn did, kept in the chat history so the assistant can follow up on it. */
+export function describeActions(actions: readonly AssistantUiAction[]): string[] {
+  return actions.flatMap(a => a.type === "navigate"
+    ? [`Opened ${a.route}${a.query && Object.keys(a.query).length ? `?${new URLSearchParams(a.query as Record<string, string>)}` : ""}`]
+    : a.type === "set_ui_control" ? [`Set ${a.target}: ${Object.entries(a.patch ?? {}).filter(([, v]) => v !== "all" && v !== false).map(([k, v]) => `${k}=${String(v)}`).join(", ")}`]
+    : []);
+}
 
 type Locale = "en" | "te" | "hi";
 export type VoiceTurn = {
@@ -32,7 +42,8 @@ export async function runVoiceTurn({ text: query, locale, router, setLocale, onF
   const pathname = window.location.pathname;
   const previous = voiceSession.context(before);
   const signal = voiceSession.beginReport();
-  const voiceRequest = { text: query, locale, currentRoute: pathname, prior: previous?.period, priorCrop: previous?.crop, pending: voiceSession.question(before) };
+  const last = voiceSession.lastMarket();
+  const voiceRequest = { text: query, locale, currentRoute: pathname, prior: previous?.period, priorCrop: previous?.crop, pending: voiceSession.question(before), last };
   const request = (planOnly: boolean) => voiceCommand({ ...voiceRequest, planOnly }, signal);
   // The price lookup starts with the plan: it is read-only and usually answered from memory.
   const report = request(false).then(r => r.ok ? r.json() : Promise.reject(new Error("Market report failed")));
@@ -45,9 +56,14 @@ export async function runVoiceTurn({ text: query, locale, router, setLocale, onF
     voiceSession.clarify(before, undefined);
     // The full assistant takes a second or more: say so out loud instead of going silent.
     onFollowUp?.(fillerLine(locale));
-    await runAssistantTurn({ message: query, currentRoute: pathname, locale, router, setLocale, voice: true });
-    const last = useAssistant.getState().messages.at(-1);
-    return last?.who === "kairos" && last.state !== "pending" && last.text ? last.text : undefined;
+    const data = await runAssistantTurn({ message: query, currentRoute: pathname, locale, router, setLocale, voice: true });
+    // A price the assistant looked up can be followed up locally ("and yesterday?").
+    const district = data?.contextPatch?.lastDistrict;
+    const crop = data?.contextPatch?.lastCrop ? voiceCrop(data.contextPatch.lastCrop) : undefined;
+    voiceSession.setLastMarket(data?.meta?.tools?.includes("reported_market_prices") && district && apDistrictNames.includes(district)
+      ? { district, period: "latest", ...(crop ? { crop } : {}) } : undefined);
+    const reply = useAssistant.getState().messages.at(-1);
+    return reply?.who === "kairos" && reply.state !== "pending" && reply.text ? reply.text : undefined;
   }
   if (typeof result.reply !== "string") throw new Error("Invalid voice response");
   const actions = uiActionSchema.array().max(2).safeParse(result.uiActions ?? []);
@@ -57,9 +73,15 @@ export async function runVoiceTurn({ text: query, locale, router, setLocale, onF
   const period = result.period === "today" || result.period === "yesterday" || result.period === "latest" ? result.period : undefined;
   const crop = typeof result.crop === "string" ? voiceCrop(result.crop) : undefined;
   const { addMessage } = useAssistant.getState();
+  // Real history, not ephemeral: the next turn (and the assistant) must know what was said and done.
+  const did = describeActions(actions.data);
   const push = (who: "you" | "kairos", content: string) => addMessage({
-    id: crypto.randomUUID(), who, text: content, ephemeral: true, createdAt: new Date().toISOString(),
+    id: crypto.randomUUID(), who, text: content, createdAt: new Date().toISOString(),
+    ...(who === "kairos" && did.length ? { steps: did, actions: actions.data } : {}),
   });
+  const district = typeof result.district === "string" ? result.district : undefined;
+  voiceSession.setLastMarket(period && district ? { district, period, ...(crop ? { crop } : {}) } : undefined);
+  if (period && district) useAssistant.getState().patchContext({ lastDistrict: district, lastCrop: crop, lastOperation: "Spoken price lookup" });
   const clarification = result.clarification;
   const requestedPeriod = clarification?.period;
   voiceSession.clarify(before, requestedPeriod === "today" || requestedPeriod === "yesterday" || requestedPeriod === "latest"

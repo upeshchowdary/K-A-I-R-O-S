@@ -1,0 +1,95 @@
+/**
+ * The voice call's brain: a compact system prompt and tool list for spoken turns.
+ *
+ * The typed assistant's prompt plus its full tool definitions is about 7k tokens, and
+ * each Groq key allows 8k tokens a minute, so a spoken turn that needed two model
+ * calls waited 10 s or failed. This keeps the same tools and the same rules in about
+ * a third of the tokens, and adds what speech needs: transcript slips, follow-ups and
+ * short colloquial replies.
+ */
+import type { AssistantTurnRequest, SessionContext } from "../types";
+import { ACTION_REGISTRY } from "../registry";
+import type { GroqToolDefinition } from "./groq";
+import { cropsIn, districtsIn, repairTranscript, teluguDistrict } from "@/lib/voice/understand";
+
+/** Sample-scenario and service-health tools are never what a caller means. */
+const NOT_FOR_VOICE = new Set(["query_markets", "get_backend_status"]);
+
+type Schema = { type?: string; description?: string; enum?: unknown[]; items?: Schema; properties?: Record<string, Schema>; [k: string]: unknown };
+
+/** Parameter descriptions that carry meaning the names alone don't. */
+const KEEP_PARAM_HINTS = new Set(["payload", "patch", "ui_target"]);
+/** Batch and display-only arguments: on a call each write is its own tool call. */
+const DROP_PARAMS: Record<string, readonly string[]> = { propose_consequential_action: ["actions", "details"] };
+
+function slimSchema(schema: Schema, name?: string): Schema {
+  const out: Schema = {};
+  for (const [key, value] of Object.entries(schema)) {
+    if (key === "description") {
+      if (name && KEEP_PARAM_HINTS.has(name) && typeof value === "string") out.description = value.slice(0, 300);
+      continue;
+    }
+    if (key === "properties" && value && typeof value === "object") {
+      out.properties = Object.fromEntries(Object.entries(value as Record<string, Schema>).map(([k, v]) => [k, slimSchema(v, k)]));
+    } else if (key === "items" && value && typeof value === "object") {
+      out.items = slimSchema(value as Schema);
+    } else out[key] = value;
+  }
+  return out;
+}
+
+const firstSentence = (s: string) => {
+  const cut = s.search(/(?<=[.!?])\s/u);
+  return (cut > 0 ? s.slice(0, cut) : s).slice(0, 220);
+};
+
+export function voiceTools(tools: readonly GroqToolDefinition[]): GroqToolDefinition[] {
+  return tools.filter(t => !NOT_FOR_VOICE.has(t.function.name)).map(t => {
+    const parameters = slimSchema(t.function.parameters as Schema);
+    for (const drop of DROP_PARAMS[t.function.name] ?? []) delete parameters.properties?.[drop];
+    return { type: "function", function: { name: t.function.name, description: firstSentence(t.function.description), parameters } };
+  });
+}
+
+/**
+ * Names the speech model may have bent ("గుూరు" for గుంటూరు), resolved with the same
+ * forgiving matcher as the quick path, so the model gets canonical tool arguments.
+ */
+export function transcriptHints(message: string): string | undefined {
+  const notes: string[] = [];
+  const repaired = repairTranscript(message);
+  if (repaired !== message) notes.push(`probably "${repaired}"`);
+  for (const d of districtsIn(repaired)) notes.push(`district ${d} (${teluguDistrict(d)})`);
+  for (const c of cropsIn(repaired)) notes.push(`crop ${c}`);
+  return notes.length ? `[Heard as: ${notes.join("; ")}]` : undefined;
+}
+
+// Fixed text first and the session last, so repeated calls share a cacheable prefix.
+const VOICE_RULES = `You are KAIROS, the voice of the FarmMargin farm app for Andhra Pradesh farmers, on a live voice call. Understand what the farmer wants, DO it with the tools (open pages, set filters, look things up, prepare changes), then say in a breath what you did or found.
+
+HOW TO WORK
+1. The text is speech-to-text with slips: dropped or swapped letters, split or joined words, English words in Telugu script (మార్కెట్, ఫీల్డ్, లేయర్), aspirate swaps (ఖర్చు/కర్చు). Read it as a Telugu listener would and act on the most plausible meaning in this app; [Heard as: ...] gives names already resolved. Ask one short question only when two readings would do different things.
+2. Short or partial requests continue the previous turn: "నిన్న?", "మరి కృష్ణాలో?", "Vijayawada?", "అక్కడ?", "same for tomato" repeat the last request with that one thing changed. History notes [Steps: ...] say what was already opened or set.
+3. Do, don't describe. To show anything call navigate_and_control_ui (route + ui_target + patch) or, for the map (layers, satellite, their field, a place), operate_map_workspace. Prices: reported_market_prices AND show /app/markets with patch district/crop/day. Weather: get_weather_forecast. Profit, costs, ledger: query_money_and_profit. Fields, crops, tasks, water stress: query_farm_status. Inputs, quotes, groups: query_inputs_and_groups. Schemes, guides: query_knowledge_and_schemes.
+4. Several asks in one sentence ("open the map, show my field, add NDVI") are several tool calls in this turn.
+5. Writes (expense or sale, task, observation, field draft, group intent, scheme fact): propose_consequential_action once per write, with the exact amount, date and category said. It appears on screen for them to tap: say so, never say it is saved. "గుర్తుంచుకో"/"remember this" about them or their farm is manage_memory; "గుర్తు పెట్టు" for a job later is add_farm_task.
+6. Never invent prices, weather, money or eligibility: only what a tool returned, with its date and source in a few words ("నిన్నటి Agmarknet రేటు"). No crop-disease diagnosis, pesticide doses or spray rates. Only this farm and this app.
+
+HOW TO TALK (read aloud by a voice)
+- Like a friendly local helper from coastal Andhra: warm, direct. 1 to 2 short sentences, under 35 words. Lead with the answer or the action done ("సరేనండి, గుంటూరు మిర్చి రేట్లు ఓపెన్ చేశా.").
+- Reply in the language they spoke. Telugu: everyday spoken Telugu, colloquial endings (చేశా, చూపిస్తున్నా, ఉంది, పలికింది), అండి where natural, the English words farmers use in Telugu script (మార్కెట్, రేటు, క్వింటాల్, ఫీల్డ్, ఓపెన్); never bookish forms (చేయబడింది, తెలియజేయుచున్నాను). English: casual Indian English with contractions.
+- No lists, markdown, emojis, links, brackets, IDs, English glosses in brackets. At most two figures, as digits, exactly as the tool gave them; "the rest is on screen".`;
+
+export function buildVoiceSystemPrompt(session: SessionContext, memory?: AssistantTurnRequest["memory"]): string {
+  const pages = ACTION_REGISTRY.map(r => `${r.route}[${r.target}]:${Object.keys(r.controls).join(",")}`).join("\n");
+  const facts = memory?.facts?.length ? memory.facts.slice(0, 20).map(f => `- ${f.key}: ${f.text}`).join("\n") : "- none yet";
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  return `${VOICE_RULES}
+
+PAGES (route[ui_target]:patch keys)
+${pages}
+
+SESSION: today=${today} (India); page=${session.currentRoute}; farm=${session.farmId}; season=${session.seasonId}; last district=${session.lastDistrict ?? "-"}, crop=${session.lastCrop ?? "-"}, market=${session.lastMarketId ?? "-"}, field=${session.lastFieldId ?? "-"}; last action=${session.lastOperation ?? "-"}
+REMEMBERED ABOUT THIS FARMER
+${facts}`;
+}
