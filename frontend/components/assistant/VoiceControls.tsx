@@ -19,11 +19,12 @@ function release(c:Capture){
   c.node.port.onmessage=null;c.node.disconnect();
   c.media.getTracks().forEach(t=>t.stop());void c.context.close().catch(()=>{});
 }
-export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:string,onFollowUp?:(reply:string)=>void,replyLocale?:"en"|"te"|"hi")=>Promise<string|undefined>}){
+export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:string,onFollowUp?:(reply:string)=>void,replyLocale?:"en"|"te"|"hi",useGroq?:boolean)=>Promise<string|undefined>}){
  const l=labels[locale==="te"?"te":"en"];
  const [phase,setPhase]=useState<Phase>("idle"),[lang,setLang]=useState<SpeechLang>(locale==="te"?"te":"auto");
  const [draft,setDraft]=useState(""),[status,setStatus]=useState(""),[speak,setSpeak]=useState(false);
  const [running,setRunning]=useState(false);
+ const [useGroq,setUseGroq]=useState(false);
  const [autoStop,setAutoStop]=useState(false);
  const playing=useSyncExternalStore(subscribeVoiceReply,voiceReplyActive,()=>false);
  const detected=useRef<string|undefined>(undefined);
@@ -64,6 +65,7 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
    finally{if(flight.current===controller)flight.current=null;}
  }
  async function begin(){
+   setUseGroq(false);
    if(phase==="opening"||phase==="transcribing"||capture.current)return;
    const token=++epoch.current;
    voiceSession.cancelReport();
@@ -109,9 +111,9 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
    try{
      const replyTurn=speak?await prepareVoiceReply():stopVoiceReply();
      const replyLocale=voiceReplyLocale(draft,lang,detected.current,locale);
-     const reply=await onRun(draft,speak?(followUp)=>sayVoiceReply(followUp,replyLocale,replyTurn):undefined,replyLocale);
+     const reply=await onRun(draft,speak?(followUp)=>sayVoiceReply(followUp,replyLocale,replyTurn):undefined,replyLocale,useGroq);
      if(reply&&speak)sayVoiceReply(reply,replyLocale,replyTurn);
-     if(reply){setPhase("idle");setDraft("");setStatus("");}
+     if(reply){setPhase("idle");setDraft("");setStatus("");setUseGroq(false);}
    }catch{setStatus(l.unavailable);}
    finally{setRunning(false);}
  }
@@ -134,6 +136,7 @@ export function VoiceControls({locale,onRun}:{locale:"en"|"te"|"hi";onRun:(text:
     {status&&<span role="status" className="meta">{status}</span>}
     {phase==="listening"&&draft&&<p className="meta">{draft}</p>}
     {phase==="review"&&<><textarea aria-label={l.review} className="textarea" rows={2} maxLength={1000} value={draft} onChange={e=>setDraft(e.target.value)}/>
+    <label className="meta"><input type="checkbox" checked={useGroq} disabled={running} onChange={e=>setUseGroq(e.target.checked)}/> {locale==="te"?"స్థానికంగా అర్థం కానప్పుడు సమీక్షించిన వచనాన్ని Groqకు పంపండి (ఆడియో కాదు)":"If not understood locally, send reviewed text to Groq (no audio)"}</label>
     <TactileButton type="button" variant="quiet" size="sm" disabled={!draft.trim()||running} onClick={()=>void run()}>{l.run}</TactileButton></>}
  </section>;
 }

@@ -37,12 +37,20 @@ def main():
     env["KAIROS_LOCAL_VOICE"]="1"
     env["KAIROS_LOCAL_TTS"]="1" if tts_ready else "0"
     env.setdefault("KAIROS_WHISPER_MODEL","base")
+    frontend_env = dict(env)
+    # Read only the dedicated voice key, never the legacy chat provider or other secrets.
+    if not frontend_env.get("KAIROS_VOICE_GROQ_API_KEY") and (ROOT / ".env").is_file():
+        for line in (ROOT / ".env").read_text(encoding="utf-8-sig").splitlines():
+            name, sep, value = line.partition("=")
+            if sep and name.strip() == "KAIROS_VOICE_GROQ_API_KEY":
+                frontend_env[name.strip()] = value.strip().strip("\"'")
+                break
     children=[]
     try:
         children.append(subprocess.Popen([sys.executable,"voice/workers/asr.py"],cwd=ROOT,env=env))
         if tts_ready:
             children.append(subprocess.Popen([sys.executable,"voice/workers/tts.py"],cwd=ROOT,env=env))
-        children.append(subprocess.Popen([node,str(next_bin),"dev","--hostname","127.0.0.1","--port","3400"],cwd=ROOT/"frontend",env=env))
+        children.append(subprocess.Popen([node,str(next_bin),"dev","--hostname","127.0.0.1","--port","3400"],cwd=ROOT/"frontend",env=frontend_env))
         print("KAIROS voice test: http://127.0.0.1:3400/app/ask (Ctrl+C stops these owned processes).",flush=True)
         while all(p.poll() is None for p in children):
             time.sleep(.3)

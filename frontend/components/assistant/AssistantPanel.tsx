@@ -136,15 +136,15 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
     });
   };
 
-  const voiceRun = async (query: string, onFollowUp?: (reply: string) => void, replyLocale: "en"|"te"|"hi"=locale): Promise<string | undefined> => {
+  const voiceRun = async (query: string, onFollowUp?: (reply: string) => void, replyLocale: "en"|"te"|"hi"=locale,useGroq=false): Promise<string | undefined> => {
     if (busy) return;
     const before = window.location.pathname + window.location.search;
     const previous = voiceSession.context(before);
     const signal = voiceSession.beginReport();
     const voiceRequest = { text: query, locale: replyLocale, currentRoute: pathname, prior: previous?.period, priorCrop: previous?.crop, pending:voiceSession.question(before) };
-    const request=(planOnly:boolean)=>fetch("/api/voice/command",{
+    const request=(planOnly:boolean,reportText?:string)=>fetch("/api/voice/command",{
       method:"POST",headers:{"content-type":"application/json"},
-      body:JSON.stringify({...voiceRequest,planOnly}),signal,
+      body:JSON.stringify({...voiceRequest,text:reportText??query,planOnly,useGroq:planOnly&&useGroq}),signal,
     });
     const response=await request(true);
     if(!response.ok)throw new Error("Voice command failed");
@@ -180,7 +180,7 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
     }
     push("kairos",text);
     if(period){
-      void request(false).then(r=>r.ok?r.json():Promise.reject(new Error("Market report failed"))).then(report=>{
+      void request(false,typeof result.reportText==="string"?result.reportText:undefined).then(r=>r.ok?r.json():Promise.reject(new Error("Market report failed"))).then(report=>{
         const here=window.location.pathname+window.location.search;
         if(signal.aborted||(here!==before&&here!==expected)||typeof report?.reply!=="string")return;
         push("kairos",report.reply);

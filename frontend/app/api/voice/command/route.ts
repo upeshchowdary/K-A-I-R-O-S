@@ -5,18 +5,27 @@ import { marketDay } from "@/lib/market-report";
 import { ACTION_REGISTRY } from "@/lib/assistant/registry";
 import { periods, voiceIntent } from "@/lib/voice/policy";
 import { reportedVoiceCrop, voiceCrops } from "@/lib/voice/market";
+import { canonicalMarketText, groqVoiceIntent } from "@/lib/voice/groq-intent";
 import type { AssistantUiAction } from "@/lib/assistant/types";
 
-const schema=z.object({text:z.string().trim().min(1).max(1000),locale:z.enum(["en","te","hi"]),currentRoute:z.string().max(180),prior:z.enum(periods).optional(),priorCrop:z.enum(voiceCrops).optional(),pending:z.object({period:z.enum(periods),crop:z.enum(voiceCrops).optional()}).optional(),planOnly:z.boolean().default(false)});
+const schema=z.object({text:z.string().trim().min(1).max(1000),locale:z.enum(["en","te","hi"]),currentRoute:z.string().max(180),prior:z.enum(periods).optional(),priorCrop:z.enum(voiceCrops).optional(),pending:z.object({period:z.enum(periods),crop:z.enum(voiceCrops).optional()}).optional(),planOnly:z.boolean().default(false),useGroq:z.boolean().default(false)});
 const json=(reply:string, extra:object={})=>Response.json({reply,...extra},{headers:{"cache-control":"no-store"}});
 export async function POST(req:Request) {
+  if(req.headers.get("sec-fetch-site")==="cross-site") return new Response(null,{status:403});
   const body=schema.safeParse(await req.json().catch(()=>null));
   if(!body.success) return new Response(null,{status:400});
-  const {text,locale,currentRoute,prior,priorCrop,pending,planOnly}=body.data;
+  const {text,locale,currentRoute,prior,priorCrop,pending,planOnly,useGroq}=body.data;
   const te=locale==="te";
   const emergency=classifyEmergency(text);
   if(emergency) return json(emergencyMessage(emergency,locale));
-  const intent=voiceIntent(text, currentRoute==="/app/markets" ? prior : undefined,currentRoute==="/app/markets"?priorCrop:undefined,pending);
+  let intent=voiceIntent(text, currentRoute==="/app/markets" ? prior : undefined,currentRoute==="/app/markets"?priorCrop:undefined,pending);
+  let fromGroq=false;
+  const key=process.env.KAIROS_VOICE_GROQ_API_KEY;
+  if (intent.kind==="unsupported" && planOnly && useGroq && key && process.env.KAIROS_LOCAL_VOICE==="1" &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(new URL(req.url).hostname)) {
+    const proposed=await groqVoiceIntent(text,key,req.signal);
+    if(proposed){intent=proposed;fromGroq=true;}
+  }
   const uiActions:AssistantUiAction[]=[];
   if(intent.kind==="dosage") return json(te?"మందు మోతాదు లేదా కలపడం గురించి నేను సూచించలేను. లేబుల్ మరియు స్థానిక వ్యవసాయ అధికారిని సంప్రదించండి.":"I can’t advise on pesticide doses or mixing. Check the label and speak with your local agricultural officer.");
   if(intent.kind==="unsupported") return json(te?"నేను ఆ ఆదేశాన్ని అమలు చేయలేదు. మార్కెట్, మ్యాప్ లేదా జిల్లా ధరలను అడగండి.":"I didn’t run that command. Try opening a page or asking for reported prices in one district. Voice can’t change records.");
@@ -35,7 +44,7 @@ export async function POST(req:Request) {
   const day=period==="today"?marketDay():period==="yesterday"?marketDay(1):undefined;
   uiActions.push({type:"navigate",route:"/app/markets",query:{district,day:day??"latest",...(crop?{crop}:{})},label:"Opened Markets"},{type:"set_ui_control",target:"markets",label:`Filtered to ${district}`, patch:{district,day:day??"latest",crop:crop??"all",variety:"all",grade:"all",market:"all",viewMode:"reported",watchedOnly:false}});
   try{
-    if(planOnly) return json(te?district+" మార్కెట్ నివేదిక తెరుస్తున్నాను.":"Opening "+(crop?crop+" ":"")+"prices for "+region+".",{uiActions,period,crop});
+    if(planOnly) return json(te?district+" మార్కెట్ నివేదిక తెరుస్తున్నాను.":"Opening "+(crop?crop+" ":"")+"prices for "+region+".",{uiActions,period,crop,...(fromGroq?{reportText:canonicalMarketText(intent)}:{})});
     const report=await (day?readMarketDay(day):latestMarketReport());
     const rows=report.rows.filter(r=>(district==="all"||r.district===district)&&(!crop||reportedVoiceCrop(r.crop,crop)));
     const row=rows[0];

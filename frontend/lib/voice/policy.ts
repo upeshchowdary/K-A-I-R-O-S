@@ -3,7 +3,7 @@ import { voiceCrop, type VoiceCrop } from "./market";
 import { ROUTES, type RouteDef } from "@/lib/route-map";
 export const periods = ["latest","today","yesterday"] as const;
 export type Period = typeof periods[number];
-type Intent = {kind:"navigate"; route:string} | {kind:"market"; district:string; period:Period; crop?:VoiceCrop}
+export type Intent = {kind:"navigate"; route:string} | {kind:"market"; district:string; period:Period; crop?:VoiceCrop}
   | {kind:"need_district"; period:Period; crop?:VoiceCrop} | {kind:"back" | "unsupported" | "dosage" | "explain"};
 const simple = (s: string) => s.normalize("NFKC").toLowerCase().trim().replace(/[.!?।]+$/u, "").replace(/\s+/g, " ").trim();
 const routes = new Map<string,string>();
