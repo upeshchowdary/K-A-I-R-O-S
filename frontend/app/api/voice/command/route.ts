@@ -7,19 +7,20 @@ import { periods, voiceIntent } from "@/lib/voice/policy";
 import { reportedVoiceCrop, voiceCrops } from "@/lib/voice/market";
 import type { AssistantUiAction } from "@/lib/assistant/types";
 
-const schema=z.object({text:z.string().trim().min(1).max(1000),locale:z.enum(["en","te","hi"]),currentRoute:z.string().max(180),prior:z.enum(periods).optional(),priorCrop:z.enum(voiceCrops).optional(),planOnly:z.boolean().default(false)});
+const schema=z.object({text:z.string().trim().min(1).max(1000),locale:z.enum(["en","te","hi"]),currentRoute:z.string().max(180),prior:z.enum(periods).optional(),priorCrop:z.enum(voiceCrops).optional(),pending:z.object({period:z.enum(periods),crop:z.enum(voiceCrops).optional()}).optional(),planOnly:z.boolean().default(false)});
 const json=(reply:string, extra:object={})=>Response.json({reply,...extra},{headers:{"cache-control":"no-store"}});
 export async function POST(req:Request) {
   const body=schema.safeParse(await req.json().catch(()=>null));
   if(!body.success) return new Response(null,{status:400});
-  const {text,locale,currentRoute,prior,priorCrop,planOnly}=body.data;
+  const {text,locale,currentRoute,prior,priorCrop,pending,planOnly}=body.data;
   const te=locale==="te";
   const emergency=classifyEmergency(text);
   if(emergency) return json(emergencyMessage(emergency,locale));
-  const intent=voiceIntent(text, currentRoute==="/app/markets" ? prior : undefined,currentRoute==="/app/markets"?priorCrop:undefined);
+  const intent=voiceIntent(text, currentRoute==="/app/markets" ? prior : undefined,currentRoute==="/app/markets"?priorCrop:undefined,pending);
   const uiActions:AssistantUiAction[]=[];
   if(intent.kind==="dosage") return json(te?"మందు మోతాదు లేదా కలపడం గురించి నేను సూచించలేను. లేబుల్ మరియు స్థానిక వ్యవసాయ అధికారిని సంప్రదించండి.":"I can’t advise on pesticide doses or mixing. Check the label and speak with your local agricultural officer.");
   if(intent.kind==="unsupported") return json(te?"నేను ఆ ఆదేశాన్ని అమలు చేయలేదు. మార్కెట్, మ్యాప్ లేదా జిల్లా ధరలను అడగండి.":"I didn’t run that command. Try opening a page or asking for reported prices in one district. Voice can’t change records.");
+  if(intent.kind==="need_district") return json(te?"ఏ జిల్లా ధరలు కావాలి? ఆంధ్రప్రదేశ్ మొత్తం అని కూడా చెప్పవచ్చు.":"Which district, or all of Andhra Pradesh?",{clarification:{period:intent.period,crop:intent.crop}});
   if(intent.kind==="back") return json(te?"మునుపటి పేజీకి వెళ్తున్నాను.":"Returning to the previous page.",{back:true});
   if(intent.kind==="explain") {
     const page=ACTION_REGISTRY.find(r=>r.route===currentRoute);

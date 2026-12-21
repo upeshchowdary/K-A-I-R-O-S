@@ -34,6 +34,14 @@ try{
  steps.push({task:"follow-up preserves maize",ms:run.ms()});
  run=await reviewed("Undo that");
  await check("Guntur","maize");steps.push({task:"undo restores district and crop",ms:run.ms()});
+ const beforeQuestion=page.url();
+ run=await reviewed("What's the onion price?");
+ assert.match(run.reply.reply,/which district/i);
+ assert.equal(page.url(),beforeQuestion);
+ assert.equal(run.reply.uiActions,undefined);
+ run=await reviewed("Kakinada");
+ await check("Kakinada","onion");
+ steps.push({task:"clarification answer keeps onion",ms:run.ms()});
  const bad=await context.request.post("/api/voice/command",{data:{text:"delete the current farm records",locale:"en",currentRoute:"/app/markets",planOnly:true}});
  assert.equal((await bad.json()).uiActions,undefined);
  console.log(JSON.stringify({steps,reviewedSyntheticTranscript:true,writeDenied:true}));

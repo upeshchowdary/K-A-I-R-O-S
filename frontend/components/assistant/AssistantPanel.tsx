@@ -141,7 +141,7 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
     const before = window.location.pathname + window.location.search;
     const previous = voiceSession.context(before);
     const signal = voiceSession.beginReport();
-    const voiceRequest = { text: query, locale: replyLocale, currentRoute: pathname, prior: previous?.period, priorCrop: previous?.crop };
+    const voiceRequest = { text: query, locale: replyLocale, currentRoute: pathname, prior: previous?.period, priorCrop: previous?.crop, pending:voiceSession.question(before) };
     const request=(planOnly:boolean)=>fetch("/api/voice/command",{
       method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({...voiceRequest,planOnly}),signal,
@@ -160,6 +160,11 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
     const push=(who:"you"|"kairos",content:string)=>addMessage({
       id:crypto.randomUUID(),who,text:content,ephemeral:true,createdAt:new Date().toISOString(),
     });
+    const clarification=result.clarification;
+    const requestedPeriod=clarification?.period;
+    voiceSession.clarify(before,requestedPeriod==="today"||requestedPeriod==="yesterday"||requestedPeriod==="latest"
+      ?{period:requestedPeriod,crop:typeof clarification.crop==="string"?voiceCrop(clarification.crop):undefined}
+      :undefined);
     push("you",query);
     if(result.back===true){
       const target=voiceSession.back(before);

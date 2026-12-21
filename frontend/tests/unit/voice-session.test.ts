@@ -9,6 +9,13 @@ describe("market follow-up, precision and cancellation",()=>{
   expect(voiceIntent("show latest tomato prices in Andhra Pradesh")).toMatchObject({kind:"market",crop:"tomato",district:"all"});
   expect(voiceIntent("show chilli prices in Guntur then submit a quote")).toMatchObject({kind:"unsupported"});
  });
+ it("asks for a missing district and uses an exact answer without guessing",()=>{
+  expect(voiceIntent("Can you show me today's tomato price")).toEqual({kind:"need_district",period:"today",crop:"tomato"});
+  expect(voiceIntent("What is the maize price in Guntur?")).toMatchObject({kind:"market",district:"Guntur",crop:"maize"});
+  expect(voiceIntent("Kakinada",undefined,undefined,{period:"today",crop:"tomato"})).toMatchObject({kind:"market",district:"Kakinada",crop:"tomato",period:"today"});
+  expect(voiceIntent("Kakinada",undefined,undefined)).toMatchObject({kind:"unsupported"});
+  expect(voiceIntent("Kakinada and submit",undefined,undefined,{period:"today",crop:"tomato"})).toMatchObject({kind:"unsupported"});
+ });
  it("does not conflate paddy with milled rice or tomato with a composite",()=>{
   expect(reportedVoiceCrop("crop.paddy-dhan-common","paddy")).toBe(true);
   expect(reportedVoiceCrop("rice","paddy")).toBe(false);

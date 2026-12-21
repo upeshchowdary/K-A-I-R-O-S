@@ -5,8 +5,11 @@ type Undo={before:string;after:string;prior?:MarketVoiceContext};
 export function createVoiceSession(){
  let prior:{url:string;value:MarketVoiceContext}|undefined;
  let undo:Undo|undefined;
+ let pending:{url:string;value:MarketVoiceContext}|undefined;
  let report:AbortController|undefined;
  return {
+   question:(url:string)=>url===pending?.url?pending.value:undefined,
+   clarify(url:string,value?:MarketVoiceContext){pending=value?{url,value}:undefined;},
    context:(url:string)=>url===prior?.url?prior.value:undefined,
    apply(before:string,after:string,value?:MarketVoiceContext){
      if(before!==after)undo={before,after,prior:before===prior?.url?prior.value:undefined};

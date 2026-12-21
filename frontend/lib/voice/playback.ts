@@ -6,9 +6,22 @@ let source:AudioBufferSourceNode|undefined;
 let controller:AbortController|undefined;
 let turn=0;
 let queue=Promise.resolve();
+let active=false;
+const listeners=new Set<()=>void>();
+export const voiceReplyActive=()=>active;
+export function subscribeVoiceReply(listener:()=>void){
+  listeners.add(listener);
+  return ()=>{listeners.delete(listener);};
+}
+function setActive(next:boolean){
+  if(active===next)return;
+  active=next;
+  for(const listener of listeners)listener();
+}
 
 export function stopVoiceReply():number {
   turn++;
+  setActive(false);
   controller?.abort();
   controller=undefined;
   try{ source?.stop(); }catch{ /* already ended */ }
@@ -77,5 +90,9 @@ async function play(text:string,lang:Lang,id:number){
   }
 }
 export function sayVoiceReply(text:string,lang:Lang,id:number){
-  if(id===turn)queue=queue.catch(()=>{}).then(()=>play(text,lang,id));
+  if(id===turn)queue=queue.catch(()=>{}).then(async()=>{
+    if(id!==turn)return;
+    setActive(true);
+    try{await play(text,lang,id);}finally{if(id===turn)setActive(false);}
+  });
 }

@@ -1,0 +1,30 @@
+import { chromium } from "@playwright/test";
+import { resolve } from "node:path";
+import { strict as assert } from "node:assert";
+const audio=resolve("../voice/artifacts/open-markets.wav");
+const browser=await chromium.launch({args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream",`--use-file-for-fake-audio-capture=${audio}%noloop`]});
+try{
+ const context=await browser.newContext({baseURL:"http://127.0.0.1:3400",permissions:["microphone"]});
+ const page=await context.newPage();
+ await page.goto("/app/ask");
+ let commandRequests=0;
+ page.on("request",r=>{if(r.url().endsWith("/api/voice/command"))commandRequests++;});
+ await page.getByRole("checkbox",{name:"Stop on a pause"}).check();
+ const started=performance.now();
+ await page.getByRole("button",{name:"Start local voice",exact:true}).click();
+ await page.getByText(/^Listening locally/).waitFor();
+ const review=page.getByRole("textbox",{name:"Review voice transcript"});
+ await review.waitFor({timeout:12000});
+ const toReview=Math.round(performance.now()-started);
+ const transcript=await review.inputValue();
+ assert.match(transcript,/open markets?/i);
+ assert.equal(commandRequests,0);
+ assert.equal(new URL(page.url()).pathname,"/app/ask");
+ await page.getByRole("button",{name:"Read reply aloud"}).click();
+ await page.getByRole("button",{name:"Run reviewed voice command"}).click();
+ await page.waitForURL("**/app/markets");
+ const stop=page.getByRole("button",{name:"Stop reply",exact:true});
+ await stop.click({timeout:4500});
+ await stop.waitFor({state:"hidden",timeout:1000});
+ console.log(JSON.stringify({autoEnded:true,transcript,startedToReviewMs:toReview,explicitReviewBeforeAction:true,stopControlWorked:true}));
+}finally{await browser.close();}
