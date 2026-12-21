@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { assignMarketDistrict, combineReports, marketDay, marketReport, reconcileMarketDay, type MarketReport } from "@/lib/market-report";
-import { cached } from "@/lib/maps/server/cache";
+import { cached, cachedStale } from "@/lib/maps/server/cache";
 
 const run = promisify(execFile);
 let nextRead = 0;
@@ -37,7 +37,9 @@ export async function readMarketDay(day: string): Promise<MarketReport> {
 
 export function latestMarketReport() {
   const now = Date.now();
-  return cached("ogd-latest-series:district-v1:" + marketDay(0, now), 900_000, async () => {
+  // A fresh read takes ~25 s (the provider is paced at one call per 6 s); answer from the
+  // last read of today while the next one loads.
+  return cachedStale("ogd-latest-series:district-v1:" + marketDay(0, now), 900_000, 6 * 3_600_000, async () => {
     const days = Array.from({ length: 4 }, (_, offset) => marketDay(offset, now));
     const reports = await Promise.all(days.map(day => readMarketDay(day).catch(() => null)));
     return combineReports(reports.filter(report => report !== null), days);

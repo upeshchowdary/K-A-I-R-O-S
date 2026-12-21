@@ -1,0 +1,17 @@
+/** What KAIROS says out loud on a call, in the call's language (not the screen's). */
+export const callLines = {
+  te: {
+    hello: "చెప్పండి, ఏం కావాలి?",
+    notCaught: "సరిగా వినపడలేదండి, ఇంకోసారి చెప్తారా?",
+    nothingYet: "ఇంకా ఏమీ చెప్పలేదండి. ఏం కావాలో అడగండి.",
+    failed: "ఏదో తేడా వచ్చిందండి. ఇంకోసారి చెప్పండి.",
+    bye: "సరే అండి, ఉంటాను.",
+  },
+  en: {
+    hello: "Hi! What do you need?",
+    notCaught: "Sorry, I didn't catch that. Say it again?",
+    nothingYet: "I haven't said anything yet. What do you need?",
+    failed: "Something went wrong there. Say it once more?",
+    bye: "Okay, bye for now.",
+  },
+} as const;

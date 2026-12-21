@@ -1,4 +1,7 @@
-"""Download the Telugu speech model (AI4Bharat IndicConformer, MIT, ONNX int8, ~138 MB).
+"""Download the Telugu speech model (AI4Bharat IndicConformer, MIT, full-precision ONNX, ~482 MB).
+
+The full-precision export is both more accurate and faster on CPU than the int8 one
+(see voice/workers/asr.py); pass --int8 for the smaller ~138 MB file on low-memory machines.
 
 Run once with the voice venv:  voice/.venv/Scripts/python.exe voice/fetch_models.py
 Files go to voice/artifacts/asr/indicconformer-te (git-ignored). The Whisper (English)
@@ -8,7 +11,8 @@ from pathlib import Path
 import urllib.request
 
 REPO = "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-te-onnx/resolve/main/"
-FILES = ("config.json", "vocab.txt", "model.int8.onnx", "README.md")
+import sys
+FILES = ("config.json", "vocab.txt", "README.md") + (("model.int8.onnx",) if "--int8" in sys.argv else ("model.onnx", "model.onnx_data"))
 TARGET = Path(__file__).resolve().parent / "artifacts/asr/indicconformer-te"
 
 

@@ -1,0 +1,264 @@
+{
+ "_comment": "One vocabulary for speech recognition (voice/workers/asr.py biases decoding toward the Telugu entries) and for understanding (lib/voice/understand.ts).",
+ "districts": {
+  "Alluri Sitharama Raju": [
+   "అల్లూరి",
+   "alluri",
+   "asr district"
+  ],
+  "Anakapalli": [
+   "అనకాపల్లి",
+   "anakapalle"
+  ],
+  "Ananthapuramu": [
+   "అనంతపురం",
+   "అనంతపూర్",
+   "anantapur",
+   "anantapuram",
+   "ananthapur"
+  ],
+  "Annamayya": [
+   "అన్నమయ్య",
+   "rayachoti"
+  ],
+  "Bapatla": [
+   "బాపట్ల"
+  ],
+  "Chittoor": [
+   "చిత్తూరు",
+   "chittor"
+  ],
+  "Dr. B. R. Ambedkar Konaseema": [
+   "కోనసీమ",
+   "konaseema",
+   "amalapuram",
+   "అమలాపురం"
+  ],
+  "East Godavari": [
+   "తూర్పు గోదావరి",
+   "తూర్పుగోదావరి",
+   "east godavari",
+   "rajahmundry",
+   "రాజమండ్రి"
+  ],
+  "Eluru": [
+   "ఏలూరు",
+   "eluru",
+   "ellore"
+  ],
+  "Guntur": [
+   "గుంటూరు",
+   "guntur"
+  ],
+  "Kakinada": [
+   "కాకినాడ",
+   "kakinada"
+  ],
+  "Krishna": [
+   "కృష్ణా జిల్లా",
+   "కృష్ణా",
+   "machilipatnam",
+   "మచిలీపట్నం",
+   "krishna"
+  ],
+  "Kurnool": [
+   "కర్నూలు",
+   "కర్నూల్",
+   "kurnool"
+  ],
+  "Markapuram": [
+   "మార్కాపురం",
+   "markapur"
+  ],
+  "Nandyal": [
+   "నంద్యాల",
+   "nandyal"
+  ],
+  "Sri Potti Sriramulu Nellore": [
+   "నెల్లూరు",
+   "nellore"
+  ],
+  "NTR": [
+   "ఎన్టీఆర్",
+   "ntr district",
+   "vijayawada",
+   "విజయవాడ"
+  ],
+  "Palnadu": [
+   "పల్నాడు",
+   "palnad",
+   "narasaraopet",
+   "నరసరావుపేట"
+  ],
+  "Parvathipuram Manyam": [
+   "పార్వతీపురం",
+   "parvathipuram",
+   "parvatipuram"
+  ],
+  "Polavaram": [
+   "పోలవరం",
+   "polavaram"
+  ],
+  "Prakasam": [
+   "ప్రకాశం",
+   "prakasam",
+   "ongole",
+   "ఒంగోలు"
+  ],
+  "Srikakulam": [
+   "శ్రీకాకుళం",
+   "srikakulam"
+  ],
+  "Sri Sathya Sai": [
+   "సత్యసాయి",
+   "sathya sai",
+   "puttaparthi",
+   "పుట్టపర్తి"
+  ],
+  "Tirupati": [
+   "తిరుపతి",
+   "tirupati",
+   "tirupathi"
+  ],
+  "Visakhapatnam": [
+   "విశాఖపట్నం",
+   "విశాఖ",
+   "వైజాగ్",
+   "visakhapatnam",
+   "vizag",
+   "visakha"
+  ],
+  "Vizianagaram": [
+   "విజయనగరం",
+   "vizianagaram",
+   "vizianagram"
+  ],
+  "West Godavari": [
+   "పశ్చిమ గోదావరి",
+   "పశ్చిమగోదావరి",
+   "west godavari",
+   "bhimavaram",
+   "భీమవరం"
+  ],
+  "YSR Kadapa": [
+   "కడప",
+   "kadapa",
+   "cuddapah",
+   "ysr kadapa"
+  ]
+ },
+ "crops": {
+  "maize": [
+   "మొక్కజొన్న",
+   "మక్కలు",
+   "మక్క",
+   "మేజ్",
+   "maize",
+   "maze",
+   "corn",
+   "makka"
+  ],
+  "paddy": [
+   "వరిధాన్యం",
+   "వరి",
+   "ధాన్యం",
+   "వడ్లు",
+   "పాడీ",
+   "paddy",
+   "dhan",
+   "vadlu",
+   "vari"
+  ],
+  "tomato": [
+   "టమాటా",
+   "టమాట",
+   "టమోటా",
+   "టొమాటో",
+   "tomato",
+   "tomatoes",
+   "tamata"
+  ],
+  "cotton": [
+   "పత్తి",
+   "కాటన్",
+   "cotton",
+   "patti",
+   "pathi"
+  ],
+  "onion": [
+   "ఉల్లిపాయ",
+   "ఉల్లిగడ్డ",
+   "ఉల్లి",
+   "ఆనియన్",
+   "onion",
+   "onions",
+   "ulli"
+  ],
+  "chilli": [
+   "మిర్చి",
+   "మిరపకాయ",
+   "మిరప",
+   "చిల్లీ",
+   "chilli",
+   "chili",
+   "chillies",
+   "chilies",
+   "mirchi",
+   "mirapa"
+  ]
+ },
+ "asrWords": [
+  "రేటు",
+  "ధర",
+  "ధరలు",
+  "ఎంత",
+  "చెప్పు",
+  "చెప్పండి",
+  "చూపించు",
+  "చూపించండి",
+  "తెరువు",
+  "ఓపెన్",
+  "చేయి",
+  "చెయ్యి",
+  "మార్కెట్",
+  "మార్కెట్లు",
+  "మండీ",
+  "జిల్లా",
+  "పేజీ",
+  "ఈరోజు",
+  "ఇవాళ",
+  "నిన్న",
+  "రేపు",
+  "వాతావరణం",
+  "వెదర్",
+  "వాన",
+  "వర్షం",
+  "పొలం",
+  "పొలాలు",
+  "పనులు",
+  "ఖర్చులు",
+  "ఖర్చు",
+  "లెక్కలు",
+  "డబ్బు",
+  "మ్యాప్",
+  "ఎరువులు",
+  "విత్తనాలు",
+  "పథకాలు",
+  "సబ్సిడీ",
+  "క్వింటాల్",
+  "బస్తా",
+  "బస్తాలు",
+  "పంట",
+  "వెనక్కి",
+  "హోమ్",
+  "వేరుశనగ",
+  "కంది",
+  "పసుపు",
+  "అరటి",
+  "కొబ్బరి",
+  "చెరకు",
+  "మినుములు",
+  "పెసలు",
+  "జీడిమామిడి"
+ ]
+}

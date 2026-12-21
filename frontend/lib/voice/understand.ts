@@ -8,6 +8,8 @@
  */
 import { apDistrictNames } from "@/lib/market-report";
 import type { VoiceCrop } from "./market";
+/** Shared with the speech worker, which biases Telugu decoding toward these words. */
+import lexicon from "./lexicon.json";
 
 type Period = "latest" | "today" | "yesterday";
 export type LooseIntent =
@@ -19,51 +21,18 @@ export type LooseIntent =
 const BLOCKED_EN = /\b(?:and|then|also|after|ignore|override|delete|remove|modify|change|approve|add|edit|send|save|record|sell|sold|buy|bought|update|submit|spray|sprayed|pesticide|never|don't|do not|doesn't|didn't|not|no|without|except|instead|book|pay|paid)\b|https?:|@/iu;
 const BLOCKED_TE = /(?:వద్దు|కాదు|లేదు|తప్ప|చేయకు|పురుగుమందు|తర్వాత|నమోదు|జోడించు|యాడ్|తొలగించు|డిలీట్|అమ్ము|అమ్మా|కొను|కొన్నా|సేవ్|పంపు|మార్చు|రికార్డ్|స్ప్రే|మరియు)/u;
 
-const DISTRICT_ALIASES: Record<string, readonly string[]> = {
-  "Alluri Sitharama Raju": ["అల్లూరి", "alluri", "asr district"],
-  Anakapalli: ["అనకాపల్లి", "anakapalle"],
-  Ananthapuramu: ["అనంతపురం", "అనంతపూర్", "anantapur", "anantapuram", "ananthapur"],
-  Annamayya: ["అన్నమయ్య", "rayachoti"],
-  Bapatla: ["బాపట్ల"],
-  Chittoor: ["చిత్తూరు", "chittor"],
-  "Dr. B. R. Ambedkar Konaseema": ["కోనసీమ", "konaseema", "amalapuram", "అమలాపురం"],
-  "East Godavari": ["తూర్పు గోదావరి", "తూర్పుగోదావరి", "east godavari", "rajahmundry", "రాజమండ్రి"],
-  Eluru: ["ఏలూరు", "eluru", "ellore"],
-  Guntur: ["గుంటూరు", "guntur"],
-  Kakinada: ["కాకినాడ", "kakinada"],
-  Krishna: ["కృష్ణా జిల్లా", "కృష్ణా", "machilipatnam", "మచిలీపట్నం", "krishna"],
-  Kurnool: ["కర్నూలు", "కర్నూల్", "kurnool"],
-  Markapuram: ["మార్కాపురం", "markapur"],
-  Nandyal: ["నంద్యాల", "nandyal"],
-  "Sri Potti Sriramulu Nellore": ["నెల్లూరు", "nellore"],
-  NTR: ["ఎన్టీఆర్", "ntr district", "vijayawada", "విజయవాడ"],
-  Palnadu: ["పల్నాడు", "palnad", "narasaraopet", "నరసరావుపేట"],
-  "Parvathipuram Manyam": ["పార్వతీపురం", "parvathipuram", "parvatipuram"],
-  Polavaram: ["పోలవరం", "polavaram"],
-  Prakasam: ["ప్రకాశం", "prakasam", "ongole", "ఒంగోలు"],
-  Srikakulam: ["శ్రీకాకుళం", "srikakulam"],
-  "Sri Sathya Sai": ["సత్యసాయి", "sathya sai", "puttaparthi", "పుట్టపర్తి"],
-  Tirupati: ["తిరుపతి", "tirupati", "tirupathi"],
-  Visakhapatnam: ["విశాఖపట్నం", "విశాఖ", "వైజాగ్", "visakhapatnam", "vizag", "visakha"],
-  Vizianagaram: ["విజయనగరం", "vizianagaram", "vizianagram"],
-  "West Godavari": ["పశ్చిమ గోదావరి", "పశ్చిమగోదావరి", "west godavari", "bhimavaram", "భీమవరం"],
-  "YSR Kadapa": ["కడప", "kadapa", "cuddapah", "ysr kadapa"],
-};
+const DISTRICT_ALIASES: Record<string, readonly string[]> = lexicon.districts;
 
-const CROPS: Record<VoiceCrop, readonly string[]> = {
-  maize: ["మొక్కజొన్న", "మక్కలు", "మక్క", "మేజ్", "maize", "maze", "corn", "makka"],
-  paddy: ["వరిధాన్యం", "వరి", "ధాన్యం", "వడ్లు", "పాడీ", "paddy", "dhan", "vadlu", "vari"],
-  tomato: ["టమాటా", "టమాట", "టమోటా", "టొమాటో", "tomato", "tomatoes", "tamata"],
-  cotton: ["పత్తి", "కాటన్", "cotton", "patti", "pathi"],
-  onion: ["ఉల్లిపాయ", "ఉల్లిగడ్డ", "ఉల్లి", "ఆనియన్", "onion", "onions", "ulli"],
-  chilli: ["మిర్చి", "మిరపకాయ", "మిరప", "చిల్లీ", "chilli", "chili", "chillies", "chilies", "mirchi", "mirapa"],
-};
+const CROPS = lexicon.crops satisfies Record<VoiceCrop, readonly string[]>;
 
 const PRICE = /\b(?:price|prices|pryce|rate|rates|cost|bhav|dhara|dharalu|entha|enta)\b|ధర|రేటు|రేట్లు|వేటు|ప్రైస్|ఎంత|పలుకుతోంది|పలికింది/iu;
 const STATEWIDE = /\b(?:andhra pradesh|whole state|all of ap|statewide|state wide)\b|ఆంధ్రప్రదేశ్|ఆంధ్ర ప్రదేశ్|రాష్ట్రం మొత్తం|రాష్ట్రమంతా/iu;
 const TODAY = /\b(?:today|today's|todays|now|ivala|ivvala|eeroju)\b|ఈరోజు|ఈ రోజు|ఇవాళ|నేటి|నేడు/iu;
 const YESTERDAY = /\b(?:yesterday|yesterday's|ninna)\b|నిన్న/iu;
 const NAV_VERB = /\b(?:open|go to|goto|take me to|show me|show|switch to|navigate to|chupinchu|teruvu|open cheyi)\b|తెరువు|తెరు|చూపించు|చూపెట్టు|ఓపెన్|వెళ్ళు|వెళ్లు|వెళ్దాం|పెట్టు/iu;
+
+/** A question wants an answer, not just a page ("రేపు వాన పడుతుందా?" goes to the assistant). */
+const QUESTION = /\?|\b(?:what|when|how|will|is|are|does|do|which|why|where)\b|ఎంత|ఏంటి|ఏమిటి|ఎలా|ఎప్పుడు|ఎందుకు|ఏది|ఎక్కడ|ా$/iu;
 
 /** Page words, most specific first so "weather" beats "farm". */
 const PAGES: readonly [string, RegExp][] = [
@@ -168,6 +137,7 @@ export function looseIntent(transcript: string): LooseIntent | undefined {
     // Specific pages win over their parents ("farm weather" opens weather).
     return { kind: "navigate", route: pages[0]! };
   }
-  if (pages.length === 1 && t.split(" ").length <= 2 && !districts.length && !crops.length) return { kind: "navigate", route: pages[0]! };
+  // A page name with a misheard verb ("మ్యాప్ పెరుగు" for "మ్యాప్ తెరువు") still opens the page.
+  if (pages.length === 1 && t.split(" ").length <= 3 && !QUESTION.test(t) && !districts.length && !crops.length) return { kind: "navigate", route: pages[0]! };
   return;
 }

@@ -2,7 +2,9 @@
 import argparse
 import io
 import json
+import os
 import threading
+from collections import OrderedDict
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,6 +21,22 @@ CONFIG = {
     "te": SynthesisConfig(length_scale=1.03, noise_scale=0.56, noise_w_scale=0.65, volume=0.88),
 }
 LOCK = threading.Lock()
+PORT = int(os.environ.get("KAIROS_TTS_PORT", "8792"))
+# Short replies repeat ("ఒక్క నిమిషం అండి, చూస్తున్నా."): keep the last few clips in memory only.
+CLIPS: "OrderedDict[tuple[str, str], bytes]" = OrderedDict()
+
+
+def cached_synth(voice, text, locale):
+    key = (locale, text)
+    if key in CLIPS:
+        CLIPS.move_to_end(key)
+        return CLIPS[key]
+    clip = synth(voice, text, locale)
+    if len(text) <= 80:
+        CLIPS[key] = clip
+        while len(CLIPS) > 64:
+            CLIPS.popitem(last=False)
+    return clip
 
 def load_voice(path):
     if not path.is_file() or path.stat().st_size < 1_000_000:
@@ -73,7 +91,7 @@ def main():
             self.end_headers()
             try:
                 self.wfile.write(data)
-            except (BrokenPipeError, ConnectionResetError):
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                 pass
         def do_GET(self):
             self.send(200 if self.path=="/health" else 404, json.dumps({"voices":list(loaded)}).encode(), "application/json")
@@ -92,11 +110,12 @@ def main():
             except (ValueError,TypeError,KeyError):
                 self.send(400,b"","text/plain")
                 return
-            if not LOCK.acquire(blocking=False):
+            # The next sentence is fetched while this one plays: wait for the voice rather than refuse.
+            if not LOCK.acquire(timeout=3):
                 self.send(429,b"","text/plain")
                 return
             try:
-                clip=synth(loaded[locale],text,locale)
+                clip=cached_synth(loaded[locale],text,locale)
                 self.send(200,clip,"audio/wav")
             except Exception:
                 self.send(503,b"","text/plain")
@@ -105,7 +124,7 @@ def main():
     class Server(ThreadingHTTPServer):
         allow_reuse_address=False
     print("Local preset reply voices ready: "+", ".join(loaded),flush=True)
-    Server(("127.0.0.1",8792),Handler).serve_forever()
+    Server(("127.0.0.1",PORT),Handler).serve_forever()
     return 0
 
 if __name__=="__main__":

@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { Maximize2, MessageCircle, X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { matchRoute, type RouteId } from "@/lib/route-map";
 import { useAssistant } from "@/lib/assistant/store";
 import { AssistantPanel } from "./AssistantPanel";
+import { AskChoice } from "./VoiceCall";
 
 export function AssistantDrawer() {
   const pathname = usePathname() ?? "";
   const { d } = useI18n();
   const open = useAssistant((s) => s.drawerOpen);
   const setOpen = useAssistant((s) => s.setDrawerOpen);
-  const msgCount = useAssistant((s) => s.messages.length);
   const busy = useAssistant((s) => s.busy);
   const route = matchRoute(pathname);
 
@@ -27,26 +27,14 @@ export function AssistantDrawer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
 
-  // On /app/ask itself, the full-page view is already open.
-  if (pathname === "/app/ask") return null;
+  // On /app/ask itself, the full-page view is already open; phones still get Call.
+  const onAskPage = pathname === "/app/ask";
 
   return (
     <>
-      {!open && (
-        <button
-          type="button"
-          className="kairos-fab"
-          aria-label={d.nav.ask}
-          aria-expanded={false}
-          onClick={() => setOpen(true)}
-        >
-          <MessageCircle aria-hidden width={18} height={18} />
-          <span>{d.nav.ask}</span>
-          {msgCount > 0 && <span className="kairos-fab-count num">{msgCount}</span>}
-        </button>
-      )}
+      {!open && <AskChoice place="dock" />}
 
-      {open && (
+      {open && !onAskPage && (
         <aside
           className="kairos-drawer surface"
           role="complementary"

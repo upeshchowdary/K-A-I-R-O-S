@@ -8,17 +8,12 @@ import { useI18n } from "@/lib/i18n";
 import {
   cancelActiveAssistantTurn,
   executeConfirmedProposal,
-  executeUiActions,
   runAssistantTurn,
 } from "@/lib/assistant/executor";
 import { useAssistantMemory } from "@/lib/assistant/memory";
 import { buildRouteUrl, isAllowedRoute } from "@/lib/assistant/registry";
 import { useAssistant, type AssistantChatMessage } from "@/lib/assistant/store";
-import { uiActionSchema, type ConfirmationProposal } from "@/lib/assistant/types";
-import { VoiceControls } from "./VoiceControls";
-import { voiceCommand } from "@/lib/api/client";
-import { voiceSession } from "@/lib/voice/session";
-import { voiceCrop } from "@/lib/voice/market";
+import { type ConfirmationProposal } from "@/lib/assistant/types";
 import { Notice, Status } from "@/components/ui/primitives";
 import { TactileButton } from "@/components/ui/MotionPrimitives";
 
@@ -135,75 +130,6 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
       setLocale,
       attachment: att,
     });
-  };
-
-  /**
-   * One spoken turn. Quick read-only commands (open a page, a reported price) run on the
-   * local fast path; everything else goes to the full assistant in voice mode, exactly as
-   * if the reviewed text had been typed, so its writes still wait for an on-screen tap.
-   */
-  const voiceRun = async (query: string, onFollowUp?: (reply: string) => void, replyLocale: "en"|"te"|"hi"=locale): Promise<string | undefined> => {
-    if (busy) return;
-    const before = window.location.pathname + window.location.search;
-    const previous = voiceSession.context(before);
-    const signal = voiceSession.beginReport();
-    const voiceRequest = { text: query, locale: replyLocale, currentRoute: pathname, prior: previous?.period, priorCrop: previous?.crop, pending:voiceSession.question(before) };
-    const request=(planOnly:boolean)=>voiceCommand({...voiceRequest,planOnly},signal);
-    const response=await request(true);
-    if(!response.ok)throw new Error("Voice command failed");
-    const result=await response.json();
-    if(signal.aborted)return;
-    if(result.handoff===true){
-      voiceSession.clarify(before,undefined);
-      // The full assistant can take several seconds: say so out loud instead of going silent.
-      onFollowUp?.(replyLocale==="te"?"ఒక్క నిమిషం అండి, చూస్తున్నా.":"Give me a sec, checking.");
-      await runAssistantTurn({ message: query, currentRoute: pathname, locale: replyLocale, router, setLocale, voice: true });
-      const last=useAssistant.getState().messages.at(-1);
-      return last?.who==="kairos"&&last.state!=="pending"&&last.text?last.text:undefined;
-    }
-    if(typeof result.reply!=="string")throw new Error("Invalid voice response");
-    const actions=uiActionSchema.array().max(2).safeParse(result.uiActions??[]);
-    if(!actions.success)throw new Error("Invalid voice action");
-    let text=result.reply as string;
-    let expected=before;
-    const period=result.period==="today"||result.period==="yesterday"||result.period==="latest"?result.period:undefined;
-    const crop=typeof result.crop==="string"?voiceCrop(result.crop):undefined;
-    const push=(who:"you"|"kairos",content:string)=>addMessage({
-      id:crypto.randomUUID(),who,text:content,ephemeral:true,createdAt:new Date().toISOString(),
-    });
-    const clarification=result.clarification;
-    const requestedPeriod=clarification?.period;
-    voiceSession.clarify(before,requestedPeriod==="today"||requestedPeriod==="yesterday"||requestedPeriod==="latest"
-      ?{period:requestedPeriod,crop:typeof clarification.crop==="string"?voiceCrop(clarification.crop):undefined}
-      :undefined);
-    push("you",query);
-    if(result.back===true){
-      const target=voiceSession.back(before);
-      if(target&&isAllowedRoute(target.split("?")[0]??""))router.push(target);
-      else text=replyLocale==="te"?"వెనక్కి తీసుకెళ్లడానికి ఇటీవల ఏమీ ఓపెన్ చేయలేదండి.":"There's nothing I opened recently to go back from.";
-    }else if(actions.data.length){
-      const next=actions.data.find(a=>a.type==="navigate");
-      if(next?.type==="navigate"&&isAllowedRoute(next.route)){
-        expected=buildRouteUrl(next.route,next.query);
-        voiceSession.apply(before,expected,period?{period,crop}:undefined);
-      }
-      executeUiActions(actions.data,router,pathname,setLocale);
-    }
-    push("kairos",text);
-    if(period){
-      void request(false).then(r=>r.ok?r.json():Promise.reject(new Error("Market report failed"))).then(report=>{
-        const here=window.location.pathname+window.location.search;
-        if(signal.aborted||(here!==before&&here!==expected)||typeof report?.reply!=="string")return;
-        push("kairos",report.reply);
-        onFollowUp?.(report.reply);
-      }).catch(()=>{
-        if(signal.aborted)return;
-        const message=replyLocale==="te"?"మార్కెట్ రిపోర్ట్ తెరవలేకపోయానండి. ఏ రేటూ ఊహించి చెప్పను.":"I couldn't load the price report, so I won't guess a price.";
-        push("kairos",message);
-        onFollowUp?.(message);
-      });
-    }
-    return text;
   };
 
   const handleFileChange = (file: File | undefined) => {
@@ -559,7 +485,6 @@ export function AssistantPanel({ compact = false }: { compact?: boolean }) {
             </button>
           </div>
         )}
-        <VoiceControls locale={locale} onRun={voiceRun} />
         <label className="sr-only" htmlFor={compact ? "ask-drawer-input" : "ask-input"}>
           {d.ask.placeholder}
         </label>

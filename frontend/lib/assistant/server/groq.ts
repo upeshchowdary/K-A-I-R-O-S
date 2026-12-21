@@ -70,6 +70,8 @@ export async function callGroqChat(params: {
   tools?: GroqToolDefinition[];
   temperature?: number;
   maxTokens?: number;
+  /** gpt-oss reasoning depth; spoken turns use "low" to answer within about a second. */
+  reasoningEffort?: "low" | "medium" | "high";
   signal?: AbortSignal;
 }): Promise<GroqCompletionResult> {
   const cfg = getGroqRuntimeConfig();
@@ -141,6 +143,7 @@ export async function callGroqChat(params: {
           temperature: params.temperature ?? 0.15,
           max_tokens: params.maxTokens ?? 700,
         };
+        if (params.reasoningEffort && model.startsWith("openai/gpt-oss")) body.reasoning_effort = params.reasoningEffort;
         if (params.tools && params.tools.length > 0) {
           body.tools = params.tools;
           body.tool_choice = "auto";

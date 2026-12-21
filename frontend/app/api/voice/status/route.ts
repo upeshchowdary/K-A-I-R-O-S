@@ -1,4 +1,5 @@
 import { asrUrl, ttsUrl } from "@/lib/voice/ports";
+import { latestMarketReport } from "@/lib/market-report-server";
 export const runtime = "nodejs";
 const headers = { "cache-control": "no-store" };
 async function probe(url: string): Promise<Record<string, unknown> | null> {
@@ -12,6 +13,8 @@ async function probe(url: string): Promise<Record<string, unknown> | null> {
 /** Tells the browser whether the on-device speech workers are up, so the mic only shows where it works. */
 export async function GET() {
   if (process.env.KAIROS_LOCAL_VOICE !== "1") return Response.json({ asr: false, tts: false }, { headers });
+  // A page that can call is about to be asked for prices: make sure they are in memory.
+  void latestMarketReport().catch(() => {});
   const [asr, tts] = await Promise.all([
     probe(asrUrl("/health")),
     process.env.KAIROS_LOCAL_TTS === "1" ? probe(ttsUrl("/health")) : Promise.resolve(null),

@@ -1,13 +1,18 @@
 """Local-only, bounded WAV speech worker. No audio/transcript files or request logs.
 
-Telugu goes to AI4Bharat IndicConformer (Telugu, MIT, ONNX int8) when its files are
-present; English goes to faster-whisper. In automatic mode Whisper's language
-detector picks the engine. Whisper alone writes Telugu speech in Tamil or Urdu
-script, so it is only the Telugu fallback when IndicConformer is missing.
+Telugu goes to AI4Bharat IndicConformer-Telugu (MIT, ONNX). The full-precision export is
+used when present: on 80 FLEURS Telugu clips it scored 22.5% WER / 7.9% CER at 42 ms per
+second of audio, against 25.5% / 8.5% at 111 ms for the int8 export. Its CTC output is
+beam-decoded with a bonus for the app's own words (lib/voice/lexicon.json: districts,
+crops, pages, commands), which on noisy spoken commands lifted key words heard from
+92/120 to 108/120. English goes to faster-whisper. In automatic mode Whisper's language
+detector picks the engine while the Telugu decode runs alongside it.
 """
 import io
 import json
 import os
+import re
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import threading
 import wave
@@ -22,38 +27,57 @@ DEVICE = os.environ.get("KAIROS_WHISPER_DEVICE", "cpu")
 PORT = int(os.environ.get("KAIROS_ASR_PORT", "8791"))
 TELUGU_DIR = Path(os.environ.get("KAIROS_TELUGU_ASR_DIR", ROOT / "voice/artifacts/asr/indicconformer-te"))
 LOCK = threading.Lock()
-LEXICON = ROOT / "frontend/lib/market-districts.json"
-DISTRICTS = ", ".join(sorted(set(json.loads(LEXICON.read_text(encoding="utf-8"))["districts"].values())))
+LEXICON = json.loads((ROOT / "frontend/lib/voice/lexicon.json").read_text(encoding="utf-8"))
+DISTRICTS = ", ".join(sorted(set(json.loads((ROOT / "frontend/lib/market-districts.json").read_text(encoding="utf-8"))["districts"].values())))
 HOTWORDS = f"Andhra Pradesh, mandi, maize, paddy, tomato, chilli, cotton, onion, {DISTRICTS}"
+TELUGU_SCRIPT = re.compile(r"[\u0C00-\u0C7F]")
+TELUGU_WORDS = sorted({w.replace(" ", "") for group in ("districts", "crops") for names in LEXICON[group].values()
+                       for w in names if TELUGU_SCRIPT.search(w)} | set(LEXICON["asrWords"]))
 MODEL_INSTANCE = WhisperModel(MODEL, device=DEVICE,
-    compute_type="int8" if DEVICE == "cpu" else "int8_float16", cpu_threads=4, local_files_only=True)
+    compute_type="int8" if DEVICE == "cpu" else "int8_float16", cpu_threads=8, local_files_only=True)
+POOL = ThreadPoolExecutor(max_workers=1)
 
 
 def load_telugu():
-    if not (TELUGU_DIR / "model.int8.onnx").is_file():
-        return None
+    full = (TELUGU_DIR / "model.onnx").is_file() and (TELUGU_DIR / "model.onnx_data").is_file()
+    if not full and not (TELUGU_DIR / "model.int8.onnx").is_file():
+        return None, None
     try:
         import onnx_asr
-        return onnx_asr.load_model("nemo-conformer-ctc", str(TELUGU_DIR), quantization="int8")
+        model = onnx_asr.load_model("nemo-conformer-ctc", str(TELUGU_DIR), quantization=None if full else "int8")
     except Exception as exc:  # the worker still serves English through Whisper
         print(f"Telugu IndicConformer could not load: {type(exc).__name__}", flush=True)
-        return None
+        return None, None
+    try:
+        from pyctcdecode import build_ctcdecoder
+        labels = [line.split(" ")[0] for line in (TELUGU_DIR / "vocab.txt").read_text(encoding="utf-8").splitlines()]
+        labels = ["" if x == "<blk>" else ("\u2047" if x == "<unk>" else x) for x in labels]
+        decoder = build_ctcdecoder(labels)
+        model.asr._preprocessor, model.asr._encode  # onnx-asr 0.13 internals; checked once here
+    except Exception as exc:
+        print(f"Vocabulary-biased decoding unavailable, using greedy: {type(exc).__name__}", flush=True)
+        decoder = None
+    return model, decoder
 
 
-TELUGU = load_telugu()
-ENGINES = {"te": "indicconformer-te" if TELUGU else f"whisper-{MODEL}", "en": f"whisper-{MODEL}"}
+TELUGU, DECODER = load_telugu()
+TELUGU_NAME = "indicconformer-te" + ("" if (TELUGU_DIR / "model.onnx_data").is_file() else "-int8") + ("+lexicon" if DECODER else "")
+ENGINES = {"te": TELUGU_NAME if TELUGU else f"whisper-{MODEL}", "en": f"whisper-{MODEL}"}
 
 
 RNG = np.random.default_rng(20261221)
 
 
 NOISE_FLOOR = 0.01  # about -40 dBFS, a quiet room
+HOTWORD_WEIGHT = 6.0  # tuned on noisy, fast and slow spoken commands; 9+ starts inventing app words in noise
+# The beam decoder splits case endings off boosted names ("గుంటూరు లో"); join them back.
+SPLIT_ENDING = re.compile(r"(?<=[\u0C00-\u0C7F]) (లోనే|లోని|లోకి|లో|కి|కు|ని|ను|తో|లు|ల)(?= |$)")
 
 
 def prepare_for_conformer(audio):
     """Trim dead air, normalise, and top the background up to a quiet-room noise floor.
 
-    IndicConformer-Telugu (int8) is unstable at the start of an utterance that follows
+    IndicConformer-Telugu is unstable at the start of an utterance that follows
     near-digital silence: on the same recording it returned "గుంటూరులో", "ూరులో" or nothing
     for the first word. Measured on browser captures, a floor of 0.01 RMS gave 10/10 full
     transcripts against 0-8/10 with faint or no noise. Recordings that are already noisier
@@ -79,12 +103,20 @@ def normalise(audio):
 
 
 def telugu_text(audio):
-    return str(TELUGU.recognize(prepare_for_conformer(audio), sample_rate=16000)).strip()
+    audio = prepare_for_conformer(audio)
+    if DECODER is None:
+        return str(TELUGU.recognize(audio, sample_rate=16000)).strip()
+    asr = TELUGU.asr
+    features, lengths = asr._preprocessor(audio[None, :], np.array([audio.size], dtype=np.int64))
+    logprobs, out_lengths = asr._encode(features, lengths)
+    text = DECODER.decode(logprobs[0, : int(out_lengths[0])], beam_width=16,
+                          hotwords=TELUGU_WORDS, hotword_weight=HOTWORD_WEIGHT)
+    return SPLIT_ENDING.sub(r"\1", " ".join(text.split())).strip()
 
 
 def whisper_text(audio, language):
-    segments, info = MODEL_INSTANCE.transcribe(audio, language=language, beam_size=1, vad_filter=True,
-        condition_on_previous_text=False, hotwords=HOTWORDS if language != "te" else None)
+    segments, info = MODEL_INSTANCE.transcribe(audio, language=language, beam_size=1, vad_filter=False,
+        without_timestamps=True, condition_on_previous_text=False, hotwords=HOTWORDS if language != "te" else None)
     result = list(segments)
     text = " ".join(s.text.strip() for s in result).strip()
     review = any(s.avg_logprob < -0.65 for s in result) or info.language_probability < 0.55
@@ -100,14 +132,20 @@ def recognise(audio, requested):
         text, _, review = whisper_text(audio, "en")
         return text, "en", review, ENGINES["en"]
     language, probability = requested, 1.0
+    if requested == "te" and TELUGU is not None:
+        return telugu_text(audio), "te", False, ENGINES["te"]
     if requested == "auto":
+        # Decode Telugu while Whisper decides: most speech here is Telugu.
+        early = POOL.submit(telugu_text, audio) if TELUGU is not None else None
         detected, probability, ranked = MODEL_INSTANCE.detect_language(audio)
         scores = dict(ranked)
         # Only English and Telugu are supported: pick the likelier of the two.
         language = "te" if scores.get("te", 0) >= scores.get("en", 0) else "en"
         probability = scores.get(language, probability)
-    if language == "te" and TELUGU is not None:
-        return telugu_text(audio), "te", probability < 0.5, ENGINES["te"]
+        if early is not None:
+            text = early.result()
+            if language == "te":
+                return text, "te", probability < 0.5, ENGINES["te"]
     text, _, review = whisper_text(audio, language)
     return text, language, review or probability < 0.5, ENGINES[language]
 

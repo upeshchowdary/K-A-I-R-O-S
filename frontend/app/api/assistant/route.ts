@@ -308,7 +308,8 @@ export async function POST(request: Request): Promise<Response> {
       messages,
       tools: useTools ? ASSISTANT_TOOLS : undefined,
       temperature: 0.15,
-      maxTokens: 1600,
+      maxTokens: voice ? 900 : 1600,
+      ...(voice ? { reasoningEffort: "low" as const } : {}),
     });
 
     if (!completion.ok || !completion.message) {

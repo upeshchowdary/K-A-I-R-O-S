@@ -41,7 +41,8 @@ def main():
     busy = [p for p in wanted if not available(p)]
     if busy:
         raise SystemExit(f"Port(s) {busy} already in use. Nothing was stopped.")
-    if not (ROOT / "voice/artifacts/asr/indicconformer-te/model.int8.onnx").is_file():
+    te_dir = ROOT / "voice/artifacts/asr/indicconformer-te"
+    if not ((te_dir / "model.onnx_data").is_file() or (te_dir / "model.int8.onnx").is_file()):
         print("Telugu model missing: Telugu falls back to Whisper (poor). Run voice/fetch_models.py.", flush=True)
     env = dict(os.environ)
     env.setdefault("HF_HOME", str(ROOT / "voice/artifacts/hf"))
