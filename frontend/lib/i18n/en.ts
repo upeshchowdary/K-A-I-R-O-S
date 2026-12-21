@@ -774,6 +774,7 @@ export const en = {
     districtsTitle: "Andhra Pradesh · {n} districts",
     home: "Back to start",
     attribution: "District lines © OpenStreetMap contributors",
+    eeAttribution: "Google Earth Engine · Copernicus Sentinel, Copernicus DEM, Dynamic World, JRC, Meta/WRI, Open Buildings",
     sub: { soil: "Soil", groundwater: "Groundwater", air: "Air" },
     spot: {
       label: "Numbers below are for",
@@ -914,6 +915,7 @@ export const en = {
       opacity: "Opacity {pct}%",
       source: "Source: {source} · {resolution}",
       credit: "Map tiles © Esri. District outlines © OpenStreetMap contributors (ODbL). Imagery: Copernicus Sentinel.",
+      eeOn: "Imagery and analysis by Google Earth Engine (non-commercial use).",
     },
   },
   maps: {

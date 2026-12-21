@@ -176,6 +176,7 @@ export function LiveMap() {
   const [compareEnabled, setCompareEnabled] = useState(false);
   const [satOverlayBbox, setSatOverlayBbox] = useState<[number, number, number, number] | null>(null);
   const [planetStatus, setPlanetStatus] = useState<PlanetStatus | null>(null);
+  const [eeActive, setEeActive] = useState(false);
 
   // Search & Boundaries
   const [searchQuery, setSearchQuery] = useState("");
@@ -312,8 +313,12 @@ export function LiveMap() {
   }, []);
 
   const refreshPlanet = useCallback(async () => {
-    const res = await localJson<PlanetStatus>("/api/maps/planet/status");
+    const [res, ee] = await Promise.all([
+      localJson<PlanetStatus>("/api/maps/planet/status"),
+      localJson<{ authenticated: boolean }>("/api/maps/ee/status"),
+    ]);
     if (res.ok && res.data) setPlanetStatus(res.data);
+    setEeActive(Boolean(ee.ok && ee.data?.authenticated));
   }, []);
 
   useEffect(() => {
@@ -699,10 +704,57 @@ export function LiveMap() {
 
       // 9. Active Satellite Index Raster Overlay
       const satIndex = activeSatLayer ? SAT_LAYER_TO_INDEX[activeSatLayer] : undefined;
+      const overlayBefore = () =>
+        m.getLayer("osm-farmland-fill")
+          ? "osm-farmland-fill"
+          : m.getLayer("osm-water-fill")
+            ? "osm-water-fill"
+            : m.getLayer("admin-districts-fill")
+              ? "admin-districts-fill"
+              : m.getLayer("saved-fields-fill")
+                ? "saved-fields-fill"
+                : undefined;
+      /** Adds or refreshes a raster tile layer, reloading tiles only when the URL changes. */
+      const syncTileLayer = (id: string, url: string | null, opacity: number, minzoom = 0) => {
+        const src = m.getSource(id) as { tiles?: string[] } | undefined;
+        if (!url || (src && src.tiles?.[0] !== url)) {
+          if (m.getLayer(`${id}-layer`)) m.removeLayer(`${id}-layer`);
+          if (m.getSource(id)) m.removeSource(id);
+        }
+        if (!url) return;
+        if (!m.getSource(id)) {
+          m.addSource(id, { type: "raster", tiles: [url], tileSize: 256, minzoom, maxzoom: 18, attribution: ui.eeAttribution });
+        }
+        if (!m.getLayer(`${id}-layer`)) {
+          m.addLayer({ id: `${id}-layer`, type: "raster", source: id, minzoom, paint: { "raster-opacity": opacity, "raster-fade-duration": 150 } }, overlayBefore());
+        } else {
+          m.setPaintProperty(`${id}-layer`, "raster-opacity", opacity);
+        }
+      };
+
+      // Earth Engine: sharp 10 m tiles at every zoom, latest clear pixel up to the chosen date.
+      syncTileLayer(
+        "ee-sat",
+        eeActive && satIndex && selectedDate ? `/api/maps/ee/tiles/${satIndex}/{z}/{x}/{y}?date=${selectedDate}` : null,
+        activeSatLayer ? (opacities[activeSatLayer] ?? 0.88) : 0.88
+      );
+      const today = new Date().toISOString().slice(0, 10);
+      for (const def of LAYER_CATALOG) {
+        if (!def.earthEngine) continue;
+        const on = eeActive && activeLayers.includes(def.id);
+        syncTileLayer(
+          `ee-${def.id}`,
+          on ? `/api/maps/ee/tiles/${def.earthEngine}/{z}/{x}/{y}?date=${selectedDate || today}` : null,
+          opacities[def.id] ?? def.defaultOpacity,
+          def.minZoom ?? 0
+        );
+      }
+
+      // Copernicus / Planet fallback: one rendered image over the visible box.
       if (m.getLayer("sat-overlay-layer")) m.removeLayer("sat-overlay-layer");
       if (m.getSource("sat-overlay")) m.removeSource("sat-overlay");
 
-      if (satIndex && satOverlayBbox && selectedDate) {
+      if (!eeActive && satIndex && satOverlayBbox && selectedDate) {
         const [w, s, e, n] = satOverlayBbox;
         const opacity = opacities[activeSatLayer!] ?? 0.88;
         const url = `/api/maps/satellite/render?bbox=${w},${s},${e},${n}&date=${selectedDate}&index=${satIndex}`;
@@ -716,15 +768,6 @@ export function LiveMap() {
             [w, s],
           ],
         });
-        const beforeId = m.getLayer("osm-farmland-fill")
-          ? "osm-farmland-fill"
-          : m.getLayer("osm-water-fill")
-            ? "osm-water-fill"
-            : m.getLayer("admin-districts-fill")
-              ? "admin-districts-fill"
-              : m.getLayer("saved-fields-fill")
-                ? "saved-fields-fill"
-                : undefined;
         m.addLayer(
           {
             id: "sat-overlay-layer",
@@ -732,7 +775,7 @@ export function LiveMap() {
             source: "sat-overlay",
             paint: { "raster-opacity": opacity, "raster-fade-duration": 0, "raster-resampling": "nearest" },
           },
-          beforeId
+          overlayBefore()
         );
       }
 
@@ -762,6 +805,8 @@ export function LiveMap() {
       threeD,
       exaggeration,
       ui.attribution,
+      ui.eeAttribution,
+      eeActive,
     ]
   );
 
@@ -1909,6 +1954,7 @@ export function LiveMap() {
                           compareEnabled={compareEnabled}
                           onToggleCompare={() => setCompareEnabled((c) => !c)}
                           fallbackReason={satFallbackReason}
+                          earthEngine={eeActive}
                         />
                       </Popover.Content>
                     </Popover.Portal>

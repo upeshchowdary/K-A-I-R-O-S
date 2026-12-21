@@ -27,10 +27,12 @@ export type MapLayerId =
   | "elevation"
   | "slope"
   | "terrain_3d"
+  | "canopy_height"
+  | "buildings"
   | "admin_boundaries"
   | "roads_water";
 
-export type SatelliteProviderId = "auto" | "planet" | "sentinel2" | "sentinel1" | "landsat" | "esri";
+export type SatelliteProviderId = "auto" | "earthengine" | "planet" | "sentinel2" | "sentinel1" | "landsat" | "esri";
 
 export type DrawToolMode = "select" | "polygon" | "rectangle" | "edit" | "measure" | "idle";
 

@@ -30,6 +30,8 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Earth Engine's client is a large Closure-compiled bundle: load it from node_modules at runtime instead of bundling.
+  serverExternalPackages: ["@google/earthengine"],
   allowedDevOrigins: ["127.0.0.1"],
   reactStrictMode: true,
   images: { unoptimized: true },

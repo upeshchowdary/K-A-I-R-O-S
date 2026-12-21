@@ -61,7 +61,7 @@ export const mapCommandActionSchema = z.object({
     disableLayers: z.array(z.string()).optional(),
     resetLayers: z.boolean().optional(),
     layerOpacity: z.object({ layer: z.string(), opacity: z.number() }).optional(),
-    satelliteProvider: z.enum(["auto", "planet", "sentinel2", "sentinel1", "landsat", "esri"]).optional(),
+    satelliteProvider: z.enum(["auto", "earthengine", "planet", "sentinel2", "sentinel1", "landsat", "esri"]).optional(),
     satelliteDate: z.string().optional(),
     compareDates: z.boolean().optional(),
     threeD: z.boolean().optional(),

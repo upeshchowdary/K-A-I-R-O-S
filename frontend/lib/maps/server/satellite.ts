@@ -2,6 +2,7 @@ import { bboxWidthDeg } from "../geometry";
 import type { GeoRing, SatelliteProviderId, SatelliteSceneSummary } from "../types";
 import { cached } from "./cache";
 import { readMapEnv } from "./env";
+import { computeEeFieldStats, isEarthEngineConfigured, searchEeScenes } from "./earthengine";
 import { searchPlanetScenes } from "./planet";
 
 const HALF = 20037508.342789244;
@@ -198,9 +199,22 @@ export async function searchSatelliteCatalog(
       }
     }
 
-    // 2. Copernicus Sentinel-2 L2A & Sentinel-1 GRD via CDSE Catalog
+    // 2. Google Earth Engine Sentinel-2 SR (preferred when configured: Cloud Score+ masking, 10 m tiles)
+    let eeScenes = 0;
+    if (isEarthEngineConfigured() && (provider === "auto" || provider === "earthengine" || provider === "sentinel2")) {
+      providersChecked.push("Google Earth Engine · Sentinel-2 SR (10 m)");
+      try {
+        const found = await searchEeScenes(cappedBbox, maxCloudPct);
+        scenes.push(...found);
+        eeScenes = found.length;
+      } catch (err) {
+        fallbackReason = `Earth Engine unavailable (${err instanceof Error ? err.message : "error"}); using Copernicus directly.`;
+      }
+    }
+
+    // 3. Copernicus Sentinel-2 L2A & Sentinel-1 GRD via CDSE Catalog
     const cdseToken = await getCdseToken().catch(() => null);
-    if (cdseToken && (provider === "auto" || provider === "sentinel2" || provider === "planet")) {
+    if (cdseToken && eeScenes === 0 && (provider === "auto" || provider === "sentinel2" || provider === "planet" || provider === "earthengine")) {
       providersChecked.push("Copernicus Sentinel-2 L2A (10 m)");
       try {
         const res = await fetch("https://sh.dataspace.copernicus.eu/api/v1/catalog/1.0.0/search", {
@@ -304,7 +318,7 @@ export async function searchSatelliteCatalog(
       }
     }
 
-    // 3. Microsoft Planetary Computer STAC Landsat C2 L2 (30 m)
+    // 4. Microsoft Planetary Computer STAC Landsat C2 L2 (30 m)
     if (provider === "auto" || provider === "landsat") {
       providersChecked.push("Landsat Collection 2 L2 (30 m)");
       try {
@@ -444,6 +458,14 @@ export async function computeFieldVegetationStats(
   }[];
   error?: string;
 }> {
+  if (isEarthEngineConfigured()) {
+    try {
+      return await computeEeFieldStats(ring, days);
+    } catch {
+      // Fall through to the Copernicus Statistical API.
+    }
+  }
+
   const token = await getCdseToken().catch(() => null);
   if (!token) {
     return { source: "Copernicus Sentinel-2 L2A", resolutionM: 10, points: [], error: "CDSE credentials unavailable" };

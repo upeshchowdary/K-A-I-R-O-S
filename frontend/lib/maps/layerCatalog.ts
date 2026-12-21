@@ -5,7 +5,8 @@ export type LayerCategory =
   | "farm"
   | "satellite"
   | "water"
-  | "environment";
+  | "environment"
+  | "earth";
 
 export interface LayerDefinition {
   id: MapLayerId;
@@ -18,6 +19,10 @@ export interface LayerDefinition {
   defaultOpacity: number;
   legend?: { color: string; label: string }[];
   exclusiveGroup?: "satellite_raster";
+  /** Served as map tiles by Google Earth Engine; listed only when Earth Engine is signed in. */
+  earthEngine?: string;
+  /** Lowest zoom at which the layer is drawn (heavy vector-derived layers). */
+  minZoom?: number;
 }
 
 export const LAYER_CATEGORIES: { id: LayerCategory; label: string }[] = [
@@ -26,6 +31,7 @@ export const LAYER_CATEGORIES: { id: LayerCategory; label: string }[] = [
   { id: "satellite", label: "Satellite Crop Health" },
   { id: "water", label: "Water & Irrigation" },
   { id: "environment", label: "Soil, Air Quality & 3D" },
+  { id: "earth", label: "Google Earth Engine" },
 ];
 
 export const LAYER_CATALOG: LayerDefinition[] = [
@@ -232,5 +238,104 @@ export const LAYER_CATALOG: LayerDefinition[] = [
     licence: "Open Elevation Tiles",
     resolution: "~30 m",
     defaultOpacity: 1,
+  },
+  {
+    id: "crop_classifications",
+    category: "earth",
+    label: "Land cover now",
+    help: "What covers each 10 m square over the last 60 days: crops, trees, water, built-up and more.",
+    source: "Google Dynamic World V1 (Sentinel-2)",
+    licence: "CC BY 4.0 · Earth Engine non-commercial terms",
+    resolution: "10 m",
+    defaultOpacity: 0.7,
+    earthEngine: "land_cover",
+    legend: [
+      { color: "#e49635", label: "Crops" },
+      { color: "#88b053", label: "Grass" },
+      { color: "#397d49", label: "Trees" },
+      { color: "#7a87c6", label: "Flooded vegetation" },
+      { color: "#419bdf", label: "Water" },
+      { color: "#c4281b", label: "Built-up" },
+      { color: "#a59b8f", label: "Bare ground" },
+    ],
+  },
+  {
+    id: "canopy_height",
+    category: "earth",
+    label: "Tree height",
+    help: "Height of trees and tall crops such as coconut and mango, from lidar-trained mapping.",
+    source: "Meta & WRI Global Canopy Height (aerial lidar + GEDI)",
+    licence: "CC BY 4.0",
+    resolution: "1 m",
+    defaultOpacity: 0.8,
+    earthEngine: "canopy_height",
+    legend: [
+      { color: "#bae4bc", label: "1–5 m" },
+      { color: "#7bccc4", label: "5–12 m" },
+      { color: "#2b8cbe", label: "12–20 m" },
+      { color: "#084081", label: "Over 20 m" },
+    ],
+  },
+  {
+    id: "elevation",
+    category: "earth",
+    label: "Height above sea",
+    help: "Land height with hill shading. Low ground floods first.",
+    source: "Copernicus DEM GLO-30",
+    licence: "Copernicus DEM licence (free, attribution)",
+    resolution: "30 m",
+    defaultOpacity: 0.75,
+    earthEngine: "elevation",
+    legend: [
+      { color: "#e8f0d8", label: "0 m" },
+      { color: "#a8b97a", label: "~250 m" },
+      { color: "#8f6b4a", label: "500 m+" },
+    ],
+  },
+  {
+    id: "slope",
+    category: "earth",
+    label: "Slope",
+    help: "Steeper land drains faster and loses more soil in heavy rain.",
+    source: "Copernicus DEM GLO-30",
+    licence: "Copernicus DEM licence (free, attribution)",
+    resolution: "30 m",
+    defaultOpacity: 0.7,
+    earthEngine: "slope",
+    legend: [
+      { color: "#c7e9c0", label: "Flat (0–3°)" },
+      { color: "#fdd49e", label: "Gentle (3–8°)" },
+      { color: "#fc8d59", label: "Moderate (8–15°)" },
+      { color: "#b30000", label: "Steep (15°+)" },
+    ],
+  },
+  {
+    id: "surface_water",
+    category: "earth",
+    label: "Where water stands",
+    help: "How often each spot has been under water since 1984. Darker blue means more often.",
+    source: "EC JRC Global Surface Water v1.4 (Landsat)",
+    licence: "Copernicus programme, free with attribution",
+    resolution: "30 m",
+    defaultOpacity: 0.75,
+    earthEngine: "surface_water",
+    legend: [
+      { color: "#bae6fd", label: "Rarely" },
+      { color: "#38bdf8", label: "Often" },
+      { color: "#1d4ed8", label: "Always" },
+    ],
+  },
+  {
+    id: "buildings",
+    category: "earth",
+    label: "Buildings",
+    help: "Building outlines detected from high-resolution imagery. Shown when zoomed in.",
+    source: "Google Open Buildings v3",
+    licence: "CC BY 4.0 / ODbL",
+    resolution: "Polygons (≥ 75% confidence)",
+    defaultOpacity: 0.85,
+    earthEngine: "buildings",
+    minZoom: 14,
+    legend: [{ color: "#f59e0b", label: "Building" }],
   },
 ];

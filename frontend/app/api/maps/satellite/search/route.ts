@@ -4,7 +4,7 @@ import type { SatelliteProviderId } from "@/lib/maps/types";
 
 export const runtime = "nodejs";
 
-const PROVIDERS = new Set<SatelliteProviderId>(["auto", "planet", "sentinel2", "sentinel1", "landsat", "esri"]);
+const PROVIDERS = new Set<SatelliteProviderId>(["auto", "earthengine", "planet", "sentinel2", "sentinel1", "landsat", "esri"]);
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);

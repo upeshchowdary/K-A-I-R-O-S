@@ -19,6 +19,8 @@ interface LayerManagerPanelProps {
   compareEnabled: boolean;
   onToggleCompare: () => void;
   fallbackReason?: string;
+  /** Earth Engine is signed in: list its layers. */
+  earthEngine?: boolean;
 }
 
 /** Layers a farmer can act on. Specialist indices stay available to Ask KAIROS and show here only while on. */
@@ -34,6 +36,9 @@ const LISTED: MapLayerId[] = [
   "groundwater",
   "air_quality",
 ];
+
+/** Earth Engine layers a farmer can act on, listed once Earth Engine is signed in. */
+const LISTED_EE: MapLayerId[] = ["crop_classifications", "canopy_height", "elevation", "slope", "surface_water", "buildings"];
 
 const SENSOR: Record<SatelliteSceneSummary["provider"], string> = {
   planet: "Planet 3 m",
@@ -99,7 +104,12 @@ export function LayerManagerPanel(props: LayerManagerPanelProps) {
       </section>
 
       {LAYER_CATEGORIES.map((cat) => {
-        const items = LAYER_CATALOG.filter((l) => l.category === cat.id && (LISTED.includes(l.id) || (l.id !== "terrain_3d" && activeLayers.includes(l.id))));
+        const items = LAYER_CATALOG.filter(
+          (l) =>
+            l.category === cat.id &&
+            (!l.earthEngine || props.earthEngine) &&
+            (LISTED.includes(l.id) || (props.earthEngine && LISTED_EE.includes(l.id)) || (l.id !== "terrain_3d" && activeLayers.includes(l.id)))
+        );
         if (items.length === 0) return null;
         return (
           <div key={cat.id} className="map-layer-group">
@@ -140,6 +150,7 @@ export function LayerManagerPanel(props: LayerManagerPanelProps) {
         );
       })}
       <p className="fine">{t.credit}</p>
+      {props.earthEngine && <p className="fine">{t.eeOn}</p>}
     </div>
   );
 }
