@@ -1,6 +1,6 @@
 /**
  * Vision opinion for Eye (server only): what the photo shows, which crop, the visible problem, and
- * what a pack label says. Provider order: EYE_VISION_ORDER (default "gemini,groq,openai"), each used
+ * what a pack label says. Provider order: EYE_VISION_ORDER (default "openrouter,gemini,groq,openai"), each used
  * only when its key is set (one key per provider, no rotation). The model only *reads and names*; every fact Eye shows about a product comes from the
  * government lists, and nothing it writes is shown as advice.
  */
@@ -80,9 +80,10 @@ async function chat(url: string, model: string, jpeg: Buffer, key: string): Prom
 const PROVIDERS: Record<string, { key: string; run: (jpeg: Buffer, key: string) => Promise<unknown> }> = {
   openai: { key: "OPENAI_API_KEY", run: (j, k) => chat("https://api.openai.com/v1/chat/completions", env("EYE_OPENAI_MODEL") ?? "gpt-5.4-mini", j, k) },
   gemini: { key: "GEMINI_API_KEY", run: gemini },
+  openrouter: { key: "OPENROUTER_API_KEY", run: (j, k) => chat("https://openrouter.ai/api/v1/chat/completions", env("EYE_OPENROUTER_MODEL") ?? "google/gemini-2.5-flash", j, k) },
   groq: { key: "GROQ_API_KEY", run: (j, k) => chat("https://api.groq.com/openai/v1/chat/completions", env("EYE_GROQ_MODEL") ?? "qwen/qwen3.8-27b", j, k) },
 };
-const order = () => (env("EYE_VISION_ORDER") ?? "gemini,groq,openai").split(",").map((x) => x.trim()).filter((x) => PROVIDERS[x] && env(PROVIDERS[x]!.key));
+const order = () => (env("EYE_VISION_ORDER") ?? "openrouter,gemini,groq,openai").split(",").map((x) => x.trim()).filter((x) => PROVIDERS[x] && env(PROVIDERS[x]!.key));
 
 export function visionConfigured(): boolean {
   return order().length > 0;
