@@ -29,31 +29,49 @@ BASE_CKPT = "te/te_IN/maya/medium/epoch=3277-step=839202.ckpt"
 
 
 def stage_data():
-    import numpy as np, soundfile as sf, librosa
-    from datasets import load_dataset
+    """Rasa's Telugu parquet shards one at a time (streaming row by row was too slow), keeping
+    the female speaker's calm and conversational clips until the target hours are reached."""
+    import io, numpy as np, soundfile as sf, librosa, pyarrow.parquet as pq
+    from huggingface_hub import HfApi, hf_hub_download
     target_s = (0.08 if args.smoke else args.hours) * 3600
-    ds = load_dataset("ai4bharat/Rasa", "Telugu", split="train", streaming=True)
+    shards = sorted(f for f in HfApi().list_repo_files("ai4bharat/Rasa", repo_type="dataset", revision="refs/convert/parquet")
+                    if f.startswith("Telugu/train/") and f.endswith(".parquet"))
+    print(len(shards), "Telugu shards", flush=True)
     wavs = WORK / "wavs"; wavs.mkdir(exist_ok=True)
-    lines, total, styles, seen = [], 0.0, {}, 0
-    for row in ds:
-        seen += 1
-        if row.get("gender") != "Female" or str(row.get("style", "")).upper() in SKIP_STYLES:
-            continue
-        text = " ".join(str(row["text"]).replace("|", " ").split())
-        dur = float(row.get("duration") or 0)
-        if not text or not (1.0 <= dur <= 15.0):
-            continue
-        a = row["audio"]
-        audio = librosa.resample(np.asarray(a["array"], dtype=np.float32), orig_sr=a["sampling_rate"], target_sr=SR)
-        peak = float(np.max(np.abs(audio))) or 1.0
-        audio = audio / peak * 0.95
-        name = f"{row['filename']}.wav"
-        sf.write(wavs / name, audio, SR, subtype="PCM_16")
-        lines.append(f"{name}|{text}")
-        total += len(audio) / SR
-        styles[row["style"]] = styles.get(row["style"], 0) + 1
-        if len(lines) % 200 == 0:
-            print(f"{len(lines)} clips, {total / 3600:.2f} h (scanned {seen})", flush=True)
+    lines, total, styles = [], 0.0, {}
+    for shard in shards:
+        local = hf_hub_download("ai4bharat/Rasa", shard, repo_type="dataset", revision="refs/convert/parquet")
+        table = pq.read_table(local, columns=["filename", "text", "gender", "style", "duration", "audio"])
+        rows = table.to_pylist()
+        kept_before = len(lines)
+        for row in rows:
+            if row.get("gender") != "Female" or str(row.get("style", "")).upper() in SKIP_STYLES:
+                continue
+            text = " ".join(str(row["text"]).replace("|", " ").split())
+            try:
+                dur = float(row.get("duration") or 0)
+            except ValueError:
+                dur = 0
+            if not text or not (1.0 <= dur <= 15.0):
+                continue
+            audio_field = row["audio"] or {}
+            data = audio_field.get("bytes") if isinstance(audio_field, dict) else None
+            if not data:
+                continue
+            audio, sr = sf.read(io.BytesIO(data), dtype="float32")
+            if audio.ndim > 1:
+                audio = audio.mean(axis=1)
+            audio = librosa.resample(audio, orig_sr=sr, target_sr=SR)
+            audio = audio / (float(np.max(np.abs(audio))) or 1.0) * 0.95
+            name = f"{row['filename']}.wav"
+            sf.write(wavs / name, audio, SR, subtype="PCM_16")
+            lines.append(f"{name}|{text}")
+            total += len(audio) / SR
+            styles[row["style"]] = styles.get(row["style"], 0) + 1
+            if total >= target_s:
+                break
+        os.remove(local)  # keep the disk free; shards are large
+        print(f"{shard}: +{len(lines) - kept_before} clips, total {len(lines)} clips, {total / 3600:.2f} h", flush=True)
         if total >= target_s:
             break
     random.shuffle(lines)
@@ -73,8 +91,8 @@ def stage_train():
     from huggingface_hub import hf_hub_download
     ckpt = hf_hub_download("rhasspy/piper-checkpoints", BASE_CKPT, repo_type="dataset")
     mod = piper_module()
-    import torch
-    devices = max(1, torch.cuda.device_count())
+    # One GPU: two-GPU DDP crashed in NCCL setup on Kaggle (2026-12-22 smoke test).
+    devices = 1
     cmd = [sys.executable, "-m", mod, "fit",
            "--data.voice_name", "te_IN-kairos",
            "--data.csv_path", str(WORK / "metadata.csv"),
@@ -89,8 +107,6 @@ def stage_train():
            "--trainer.devices", str(devices),
            "--trainer.max_epochs", "100000",
            "--trainer.max_time", "00:00:06:00" if args.smoke else args.max_time]
-    if devices > 1:
-        cmd += ["--trainer.strategy", "ddp"]
     print(" ".join(cmd), flush=True)
     rc = subprocess.run(cmd).returncode
     if rc != 0:
