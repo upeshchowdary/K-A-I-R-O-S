@@ -9,7 +9,7 @@ data:  farm commands from the lexicon spoken by Indic Parler-TTS in varied voice
 train: measure IndicConformer before, fine-tune, measure after, refuse a model that got
        worse, export the CTC head in the onnx-asr layout KAIROS loads, and check the ONNX.
 """
-import argparse, json, os, random, shutil, urllib.request
+import argparse, json, os, random, re, shutil, urllib.request
 from pathlib import Path
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
@@ -31,6 +31,9 @@ STEPS = 30 if args.smoke else args.steps
 
 TE = lambda words: [w for w in words if any("\u0c00" <= c <= "\u0c7f" for c in w) and " " not in w]
 PAGES = ["మార్కెట్", "మ్యాప్", "వాతావరణం", "వెదర్", "లెడ్జర్", "ఖర్చులు", "పనులు", "పొలాలు", "డబ్బు", "పథకాలు", "ఎరువులు", "హోమ్", "సెట్టింగ్స్"]
+
+
+JOIN_ENDINGS = re.compile(r"\s+(లో|లోని|కి|కు|ని|ను|తో|దాకా|వరకు)(?=\s|$)")
 
 
 def vocabulary():
@@ -64,7 +67,9 @@ def stage_data():
     def sentence():
         s = random.choice(templates).format(d=random.choice(districts), c=random.choice(crops), p=random.choice(PAGES),
             a=random.choice(amounts), q=random.choice(qty), f=random.choice(fields), t=random.choice(tasks), day=random.choice(day))
-        return " ".join(s.split())
+        # Written Telugu joins case endings to the word ("గుంటూరులో", "పేజీకి"), as FLEURS does. Version 1
+        # spaced them, the model learned to split them, and FLEURS word errors rose 0.6 points.
+        return JOIN_ENDINGS.sub(r"\1", " ".join(s.split()))
 
     # Telugu voices of Indic Parler-TTS; Kiran is never trained on, so the test is a new speaker.
     jobs = [{"text": sentence(), "voices": ["Prakash", "Lalitha"], "split": "synth_train", "idx": i} for i in range(N_TRAIN)]
