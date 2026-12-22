@@ -20,8 +20,9 @@ type Schema = { type?: string; description?: string; enum?: unknown[]; items?: S
 
 /** Parameter descriptions that carry meaning the names alone don't. */
 const KEEP_PARAM_HINTS = new Set(["payload", "patch", "ui_target"]);
-/** Batch and display-only arguments: on a call each write is its own tool call. */
-const DROP_PARAMS: Record<string, readonly string[]> = { propose_consequential_action: ["actions", "details"] };
+/** Display-only arguments the screen fills in itself. */
+// "actions" stays: two writes in one sentence ("an expense and a reminder") go as one batch.
+const DROP_PARAMS: Record<string, readonly string[]> = { propose_consequential_action: ["details"] };
 
 function slimSchema(schema: Schema, name?: string): Schema {
   const out: Schema = {};
@@ -99,6 +100,7 @@ REMEMBERED ABOUT THIS FARMER
 ${facts}`;
 }
 
+const CONFIRM_MENTION = /\bconfirm\b|కన్ఫర్మ్|ధృవీకరించ/iu;
 const CLAIMS_TE = /(?:రాశా|రాసా|రాసుకున్నా|రాసి పెట్టా|జోడించా|జోడించేశా|సేవ్ చేశా|నమోదు చేశా|సృష్టించా|రికార్డు చేశా|యాడ్ చేశా|పూర్తి చేశా)/u;
 const CLAIMS_EN = /\b(?:i(?:'ve| have)? (?:saved|added|recorded|logged|created|completed)|(?:has|have) been (?:saved|added|recorded|logged|created)|done,? (?:saved|added|recorded))\b/iu;
 
@@ -108,6 +110,11 @@ const CLAIMS_EN = /\b(?:i(?:'ve| have)? (?:saved|added|recorded|logged|created|c
  * without one it admits nothing was written.
  */
 export function guardSpokenClaims(reply: string, locale: "en" | "te" | "hi", proposals: number): string {
+  if (proposals === 0 && CONFIRM_MENTION.test(reply)) {
+    // Nothing is waiting on screen: drop any sentence that tells them to tap Confirm.
+    const kept = reply.split(/(?<=[.!?।])\s+/u).filter(part => !CONFIRM_MENTION.test(part)).join(" ").trim();
+    reply = kept || reply;
+  }
   if (!CLAIMS_TE.test(reply) && !CLAIMS_EN.test(reply)) return reply;
   const te = locale === "te";
   if (proposals > 0) return te ? "సరేనండి, అది స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి Confirm నొక్కండి." : "Okay, it's on screen. Have a look and tap Confirm.";

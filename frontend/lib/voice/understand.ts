@@ -251,8 +251,11 @@ function segment(t: string): string {
   }).join(" ");
 }
 
+/** A follow-up often opens with a connector ("and yesterday?", "మరి కృష్ణాలో?"); it is not a second task. */
+const FOLLOW_OPENER = /^(?:(?:and then|and also|and|so|what about|how about|then|మరి|ఇంకా|అలాగే)\s+)+/iu;
+
 export function looseIntent(transcript: string, last?: MarketContext): LooseIntent | undefined {
-  const t = segment(norm(transcript));
+  const t = segment(norm(transcript).replace(last ? FOLLOW_OPENER : /^\b$/u, ""));
   if (!t || t.split(" ").length > 14 || BLOCKED_EN.test(t) || BLOCKED_TE.test(t)) return;
   const districts = districtsIn(t);
   const crops = cropsIn(t);

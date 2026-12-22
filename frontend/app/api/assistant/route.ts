@@ -301,7 +301,8 @@ export async function POST(request: Request): Promise<Response> {
     contextPatch: {},
   };
 
-  const hints = voice ? transcriptHints(message) : undefined;
+  // Spoken turns: pin the reply language to what they just said (history may be in the other one).
+  const hints = voice ? [transcriptHints(message), `[Reply in ${replyLocale === "te" ? "Telugu" : "English"}]`].filter(Boolean).join(" ") : undefined;
   const userPrompt = attachment
     ? `${message}\n[Attached ${attachment.kind}: ${attachment.name}. Note: image bytes stay local on the device; do not diagnose crop disease or invent OCR values — guide to /app/inputs/documents for receipt/label review or /app/farm/fields for observation.]`
     : hints ? `${message}\n${hints}` : message;

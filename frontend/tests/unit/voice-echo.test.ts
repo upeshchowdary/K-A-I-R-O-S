@@ -34,3 +34,19 @@ describe("the reply keeps the farmer's own words", () => {
     expect(keepFarmerWords("పది బస్తాల ధర ఎంత?", "పది బస్తాల వడ్లు అమ్మాను")).toBe("పది బస్తాల ధర ఎంత?");
   });
 });
+
+import { looseIntent } from "@/lib/voice/understand";
+describe("follow-ups that open with a connector", () => {
+  it("keeps the price thread for 'and what about yesterday'", () => {
+    const last = { district: "Kurnool", period: "latest" as const, crop: "onion" as const };
+    expect(looseIntent("and what about yesterday", last)).toEqual({ kind: "market", district: "Kurnool", period: "yesterday", crop: "onion" });
+    expect(looseIntent("మరి నిన్న", last)).toMatchObject({ kind: "market", period: "yesterday", crop: "onion" });
+    expect(looseIntent("and what about yesterday")).toBeUndefined(); // no thread: the assistant decides
+  });
+});
+describe("no Confirm talk without a proposal", () => {
+  it("drops the Confirm sentence when nothing is on screen", async () => {
+    const { guardSpokenClaims } = await import("@/lib/assistant/server/voice-brain");
+    expect(guardSpokenClaims("నిన్న Kurnool లో onion ₹1,509 ఒక క్వింటల్. స్క్రీన్ మీద చూపించాను, చూసి Confirm నొక్కండి.", "te", 0)).toBe("నిన్న Kurnool లో onion ₹1,509 ఒక క్వింటల్.");
+  });
+});
