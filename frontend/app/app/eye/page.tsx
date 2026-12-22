@@ -40,7 +40,7 @@ export default function EyePage() {
 
   const finish = (id: number, r: Awaited<ReturnType<typeof readPhoto>>) => {
     if (id !== job.current) return;
-    if (!r.data) { setView({ s: "error", message: t.errors.failed }); return; }
+    if (!r.data) { setView({ s: "error", message: r.uncertainty?.en === "busy" ? t.errors.busy : t.errors.failed }); return; }
     setView({ s: "done", reading: r.data, partial: r.status === "partial", sample: r.source?.id !== "eye-live" });
     requestAnimationFrame(() => answerRef.current?.focus({ preventScroll: false }));
   };

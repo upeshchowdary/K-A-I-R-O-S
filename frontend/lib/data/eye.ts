@@ -54,6 +54,7 @@ export async function readPhoto(p: Prepared, kind?: EyeKind): Promise<Result<Eye
       return { status: reading.route.ask ? "partial" : "ok", data: reading, source: LIVE_SOURCE(provider), demoOnly: true };
     }
     if (r.status === 503) liveOff = true;
+    else if (r.status === 429) return { status: "error", data: null, demoOnly: true, uncertainty: { en: "busy" } };
     else return { status: "error", data: null, demoOnly: true };
   }
   await new Promise((r) => setTimeout(r, 650)); // demo: about as long as the live call, so the states read the same

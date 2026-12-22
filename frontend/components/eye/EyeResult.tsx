@@ -5,7 +5,7 @@ import { lt } from "@/lib/demo/types";
 import { formatMoney } from "@/lib/format";
 import { Notice, Status } from "@/components/ui/primitives";
 import { nutrientKg, gradeLabel } from "@/lib/eye/fert";
-import type { EyeKind, FertilizerReading, LeafReading, PesticideReading, QualityIssue } from "@/lib/eye/types";
+import type { EyeKind, FertilizerReading, LabelSays, LeafReading, PesticideReading, QualityIssue } from "@/lib/eye/types";
 
 const pct = (p: number) => Math.round(p * 100);
 const fill = (t: string, k: string, v: string | number) => t.replace(`{${k}}`, String(v));
@@ -31,7 +31,9 @@ export function LeafView({ r }: { r: LeafReading }) {
         <>
           <p className="eye-sub">{t.likely}</p>
           <h2 id="eye-ans" className="eye-h">{lt(top.name, locale)}</h2>
-          <div className="eye-conf"><Meter value={top.p} tone="ok" /><span className="tnum">{fill(t.confidence, "p", pct(top.p))}</span></div>
+          {r.agreedBy
+            ? <p className="eye-conf meta">{t.agreed}</p>
+            : <div className="eye-conf"><Meter value={top.p} tone="ok" /><span className="tnum">{fill(t.confidence, "p", pct(top.p))}</span></div>}
         </>
       ) : (
         <h2 id="eye-ans" className="eye-h eye-h-sm">{r.decision === "UNSUPPORTED" ? (r.singleOpinion ? t.cantConfirm : t.unsupported) : r.singleOpinion ? t.possible : t.unsure}</h2>
@@ -45,6 +47,7 @@ export function LeafView({ r }: { r: LeafReading }) {
           ))}
         </ul>
       )}
+      {r.seen && <section className="eye-sec"><h3>{t.seen}</h3><p>{lt(r.seen, locale)}</p></section>}
       {r.signs && <section className="eye-sec"><h3>{t.signs}</h3><p>{lt(r.signs, locale)}</p></section>}
       <section className="eye-sec">
         <h3>{t.todo}</h3>
@@ -75,7 +78,8 @@ export function PesticideView({ r }: { r: PesticideReading }) {
   return (
     <article className="eye-card" aria-labelledby="eye-ans">
       <p className="eye-kicker">{t.kicker} · {t.read}</p>
-      <h2 id="eye-ans" className="eye-h eye-h-sm">{r.composition ?? "—"}</h2>
+      <h2 id="eye-ans" className="eye-h eye-h-sm">{r.composition ?? r.labelSays?.product ?? "—"}</h2>
+      {r.composition && r.labelSays?.product && <p className="eye-sub">{r.labelSays.product}</p>}
       {r.composition && !r.compositionConfirmed && <p className="meta">{t.confirmComposition}</p>}
       {r.categories.length > 0 && (
         <p className="eye-tags">{r.categories.map((c) => <Status key={c} tone="none">{(t.category as Record<string, string>)[c] ?? c}</Status>)}</p>
@@ -90,6 +94,7 @@ export function PesticideView({ r }: { r: PesticideReading }) {
         ) : <p className="meta">{t.approvedNone}</p>}
         <p className="meta">{r.usesNote.en}</p>
       </section>
+      {r.usesStatus !== "MATCHED" && r.labelSays && <LabelSaysView s={r.labelSays} />}
       <dl className="eye-facts">
         {r.printedMrpPaise !== null && <div><dt>{t.mrp}</dt><dd className="tnum">{formatMoney(r.printedMrpPaise)}</dd></div>}
         {r.expiresOn && <div><dt>{t.expiry}</dt><dd className="tnum">{r.expiresOn}{r.expired && <Status tone="bad">{t.expired}</Status>}</dd></div>}
@@ -112,8 +117,8 @@ export function FertilizerView({ r }: { r: FertilizerReading }) {
     <article className="eye-card" aria-labelledby="eye-ans">
       <p className="eye-kicker">{t.kicker}</p>
       <h2 id="eye-ans" className="eye-h">{lt(r.product, locale)}</h2>
-      <p className="eye-grade tnum" aria-label={t.grade}>{gradeLabel(r.grade)}</p>
-      <section className="eye-sec">
+      {r.grade.length > 0 && <p className="eye-grade tnum" aria-label={t.grade}>{gradeLabel(r.grade)}</p>}
+      {r.grade.length > 0 && <section className="eye-sec">
         <h3>{r.packKg ? fill(t.inBag, "kg", r.packKg) : t.grade}</h3>
         <ul className="eye-nut">
           {r.grade.map((n) => (
@@ -125,12 +130,28 @@ export function FertilizerView({ r }: { r: FertilizerReading }) {
           ))}
         </ul>
         <p className="meta">{r.fcoGrade ? t.fco : t.notFco}</p>
-      </section>
-      <section className="eye-sec"><h3>{t.does}</h3><ul className="eye-steps eye-steps-plain">{r.roles.map((x) => <li key={x.key}>{lt(x.text, locale)}</li>)}</ul></section>
-      <section className="eye-sec"><h3>{t.when}</h3><ul className="eye-steps eye-steps-plain">{r.timing.map((x, i) => <li key={i}>{lt(x, locale)}</li>)}</ul></section>
+      </section>}
+      {r.grade.length === 0 && <p className="meta">{t.noGrade}</p>}
+      {r.roles.length > 0 && <section className="eye-sec"><h3>{t.does}</h3><ul className="eye-steps eye-steps-plain">{r.roles.map((x) => <li key={x.key}>{lt(x.text, locale)}</li>)}</ul></section>}
+      {r.timing.length > 0 && <section className="eye-sec"><h3>{t.when}</h3><ul className="eye-steps eye-steps-plain">{r.timing.map((x, i) => <li key={i}>{lt(x, locale)}</li>)}</ul></section>}
+      {!r.fcoGrade && r.labelSays && <LabelSaysView s={r.labelSays} />}
       <Notice tone="info" title={t.dose} />
       {r.printedMrpPaise !== null && <dl className="eye-facts"><div><dt>{t.mrp}</dt><dd className="tnum">{formatMoney(r.printedMrpPaise)}</dd></div></dl>}
     </article>
+  );
+}
+
+/** What the pack label itself says, read by the vision model: never shown as a checked fact. */
+function LabelSaysView({ s }: { s: LabelSays }) {
+  const { d } = useI18n();
+  const t = d.eye.labelSays;
+  const rows = ([["product", s.product], ["type", s.type], ["uses", s.uses], ["maker", s.maker]] as const).filter(([, v]) => v);
+  return (
+    <section className="eye-sec">
+      <h3>{t.title}</h3>
+      <dl className="eye-facts">{rows.map(([k, v]) => <div key={k}><dt>{t[k]}</dt><dd>{v}</dd></div>)}</dl>
+      <p className="meta">{t.note}</p>
+    </section>
   );
 }
 

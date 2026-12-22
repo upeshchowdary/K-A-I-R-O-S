@@ -42,8 +42,15 @@ export interface LeafReading {
   registeredNone?: LText;
   /** one opinion only (a vision model): its own confidence is not calibrated, so no % is shown */
   singleOpinion?: boolean;
+  /** the independent checks that agreed on this answer (e.g. two vision models); shown instead of a % */
+  agreedBy?: string[];
+  /** what the checks saw on the photo, in one sentence (a description of the photo, not advice) */
+  seen?: LText;
   model: { id: string; version: string; trainedOn: LText };
 }
+
+/** What a pack label itself says, read by a vision model: shown only as "the label says", never as a checked fact. */
+export interface LabelSays { product?: string; type?: string; uses?: string; maker?: string }
 
 export type LegalStatus = "BANNED" | "REFUSED_REGISTRATION" | "WITHDRAWN" | "RESTRICTED" | "NOT_ON_LIST" | "UNKNOWN";
 
@@ -65,6 +72,7 @@ export interface PesticideReading {
   printedMrpPaise: number | null;
   expiresOn: string | null;
   expired: boolean | null;
+  labelSays?: LabelSays;
 }
 
 export interface Nutrient { key: "N" | "P2O5" | "K2O" | "S" | "Zn"; pct: number }
@@ -81,6 +89,7 @@ export interface FertilizerReading {
   timing: LText[];
   printedMrpPaise: number | null;
   expiresOn: string | null;
+  labelSays?: LabelSays;
 }
 
 export interface UnclearReading { kind: "unclear"; issues: QualityIssue[] }
