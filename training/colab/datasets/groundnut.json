@@ -1,0 +1,205 @@
+{
+  "crop": "groundnut",
+  "catalogued_on": "2026-12-22",
+  "sources_searched": [
+    "data.mendeley.com/api/research-data/search + public-api/datasets/<id>",
+    "zenodo.org/api/records",
+    "api.figshare.com/v2/articles/search",
+    "huggingface.co/api/datasets"
+  ],
+  "not_searched": [
+    "Kaggle (no API pass done)"
+  ],
+  "definitions": {
+    "field": "attached leaf/plant photographed in situ",
+    "semi-lab": "picked leaf photographed on paper or a plain surface",
+    "lab": "controlled chamber, PlantVillage-style or background removed",
+    "unverified": "not spot-checked"
+  },
+  "canonical_classes": [
+    "early_leaf_spot",
+    "late_leaf_spot",
+    "rust",
+    "alternaria_leaf_spot",
+    "bud_necrosis_tospovirus",
+    "stem_rot",
+    "leaf_miner",
+    "thrips_damage",
+    "spodoptera_damage",
+    "nutrient_deficiency",
+    "healthy"
+  ],
+  "accepted": [
+    {
+      "id": "mendeley:22p2vcbxfk",
+      "url": "https://data.mendeley.com/datasets/22p2vcbxfk/3",
+      "version": 3,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/22p2vcbxfk",
+      "download_url": "https://data.mendeley.com/public-api/zip/22p2vcbxfk/download/3",
+      "rank": 1,
+      "images": 3058,
+      "classes": {
+        "early_leaf_spot": 885,
+        "healthy leaf": 929,
+        "late leaf spot": 689,
+        "nutrition deficiency": 329,
+        "rust": 226
+      },
+      "canonical_map": {
+        "early_leaf_spot": "early_leaf_spot",
+        "healthy leaf": "healthy",
+        "late leaf spot": "late_leaf_spot",
+        "nutrition deficiency": "nutrient_deficiency",
+        "rust": "rust"
+      },
+      "field_or_lab": "field",
+      "origin": "Vijayanagara Sri Krishnadevaraya University, Bellary, Karnataka (institution; Data in Brief 48:109185). Site not stated. Sampled 3 raw: in-situ leaves, hand in frame, 1200x800.",
+      "augmented": "Raw_Data folder = 3,058 originals. 'Groundnut_Leaf_dataset.zip' = 10,361 augmented 256 px images with shear/stretch artefacts and an extra 'early_rust' class that has no raw folder.",
+      "archive": "3,058 individual jpg + augmented zip",
+      "bounding_boxes": "unknown (title says 'classification and detection')",
+      "notes": "Bellary borders AP (Anantapur/Kurnool groundnut belt), so closest agro-climate. Do not use the augmented zip for evaluation."
+    },
+    {
+      "id": "mendeley:x6x5jkk873",
+      "url": "https://data.mendeley.com/datasets/x6x5jkk873/2",
+      "version": 2,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/x6x5jkk873",
+      "download_url": "https://data.mendeley.com/public-api/zip/x6x5jkk873/download/2",
+      "rank": 2,
+      "images": 1720,
+      "classes": {
+        "ALTERNARIA LEAF SPOT": 450,
+        "HEALTHY": 600,
+        "LEAF SPOT (EARLY AND LATE)": 450,
+        "ROSETTE": 100,
+        "RUST": 120
+      },
+      "canonical_map": {
+        "ALTERNARIA LEAF SPOT": "alternaria_leaf_spot",
+        "HEALTHY": "healthy",
+        "LEAF SPOT (EARLY AND LATE)": "leaf_spot_unspecified (early+late merged)",
+        "ROSETTE": "AMBIGUOUS_rosette (groundnut rosette virus is African; Indian symptom may be bud necrosis or chlorosis)",
+        "RUST": "rust"
+      },
+      "field_or_lab": "field",
+      "origin": "Ramchandrapur village, Purba Medinipur, West Bengal, India; 4624x3472 (smartphone). Sampled 3: in-situ plants.",
+      "augmented": "None stated; 25 exact duplicates.",
+      "archive": "1,720 individual jpg (also via zip URL)",
+      "bounding_boxes": false,
+      "notes": "Early and late leaf spot merged into one class."
+    },
+    {
+      "id": "mendeley:6243z8r6t6",
+      "url": "https://data.mendeley.com/datasets/6243z8r6t6/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/6243z8r6t6",
+      "download_url": "https://data.mendeley.com/public-api/zip/6243z8r6t6/download/1",
+      "rank": 3,
+      "images": 21875,
+      "classes": {
+        "groundnut_early_leaf_spot (approx)": 1707,
+        "groundnut_late_leaf_spot (approx)": 1984,
+        "groundnut_rust (approx)": 1724,
+        "groundnut_early_rust (approx)": 1471,
+        "groundnut_nutrition_deficiency (approx)": 1664,
+        "groundnut_healthy (estimate)": 650
+      },
+      "canonical_map": {
+        "groundnut_early_leaf_spot (approx)": "early_leaf_spot",
+        "groundnut_late_leaf_spot (approx)": "late_leaf_spot",
+        "groundnut_rust (approx)": "rust",
+        "groundnut_early_rust (approx)": "AMBIGUOUS_early_rust (rust stage, not a separate disease)",
+        "groundnut_nutrition_deficiency (approx)": "nutrient_deficiency",
+        "groundnut_healthy (estimate)": "healthy"
+      },
+      "field_or_lab": "field",
+      "origin": "Chengalpattu, Kanchipuram, Krishnagiri, Tamil Nadu, India; 640x640. Sampled 2: in-situ leaves; one shows stretch-augmentation edges.",
+      "augmented": "Roboflow export; ~1,700 augmented copies across the whole multi-crop set (20,142 unique base names of 21,875).",
+      "archive": "Individual files + YOLO txt",
+      "bounding_boxes": true,
+      "notes": "Counts approximate from filename prefixes; healthy estimated from 7/30 sampled labels. Groundnut share likely includes augmented copies; dedupe by base name."
+    },
+    {
+      "id": "mendeley:7m8n4ym4nm",
+      "url": "https://data.mendeley.com/datasets/7m8n4ym4nm/2",
+      "version": 2,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/7m8n4ym4nm",
+      "download_url": "https://data.mendeley.com/public-api/zip/7m8n4ym4nm/download/2",
+      "rank": 4,
+      "images": 91439,
+      "classes": {
+        "EarlyLeafspot": 10053,
+        "HealthyGroundnut": 10021,
+        "LateLeafSpot": 9999,
+        "Rust": 10000
+      },
+      "canonical_map": {
+        "EarlyLeafspot": "early_leaf_spot",
+        "HealthyGroundnut": "healthy",
+        "LateLeafSpot": "late_leaf_spot",
+        "Rust": "rust"
+      },
+      "field_or_lab": "unverified (heavily augmented)",
+      "origin": "Not stated. Mango + groundnut. Sampled 1: 256 px with shear/stretch artefacts.",
+      "augmented": "YES, heavily: ~10,000 per class at 256 px, artefacts visible; originals not provided. Counts are groundnut classes only.",
+      "archive": "zip (v2 2.80 GB)",
+      "bounding_boxes": false,
+      "notes": "Treat as 0 independent field images. Do not use for evaluation."
+    }
+  ],
+  "rejected": [
+    {
+      "id": "mendeley:8fr7grr73p / ph9g2cfxwm groundnut folders (1,462/1,491/1,255)",
+      "reason": "Equal to 22p2vcbxfk augmented 'train' counts. Duplicate."
+    },
+    {
+      "id": "mendeley:s2sxywhtx5 (ARTEN)",
+      "reason": "AI-enhanced copy of 6243z8r6t6."
+    },
+    {
+      "id": "huggingface:Project-AgML/groundnut_leaf_disease_classification(_2)",
+      "reason": "CC BY 4.0 mirrors of x6x5jkk873 and 22p2vcbxfk; no new data (usable as convenient download)."
+    },
+    {
+      "id": "zenodo / figshare searches",
+      "reason": "No open groundnut leaf image datasets found (only phenotyping tables)."
+    }
+  ],
+  "coverage": {
+    "late_leaf_spot": 2673,
+    "early_leaf_spot": 2592,
+    "healthy": 2179,
+    "rust": 2070,
+    "nutrient_deficiency": 1993,
+    "AMBIGUOUS_early_rust (rust stage, not a separate disease)": 1471,
+    "alternaria_leaf_spot": 450,
+    "leaf_spot_unspecified (early+late merged)": 450,
+    "AMBIGUOUS_rosette (groundnut rosette virus is African; Indian symptom may be bud necrosis or chlorosis)": 100,
+    "bud_necrosis_tospovirus": 0,
+    "stem_rot": 0,
+    "leaf_miner": 0,
+    "thrips_damage": 0,
+    "spodoptera_damage": 0
+  },
+  "coverage_note": "Sum of ORIGINAL (non-augmented) images from accepted datasets marked field. Excludes semi-lab, lab and unverified sets. Values marked approx/estimate in 6243z8r6t6 are included. Classes mapped AMBIGUOUS_* are listed under their own key.",
+  "semi_lab_images_by_class": {},
+  "classes_under_150_field_images": [
+    "bud_necrosis_tospovirus",
+    "leaf_miner",
+    "spodoptera_damage",
+    "stem_rot",
+    "thrips_damage"
+  ],
+  "gaps": [
+    "No pest classes at all (leaf miner, thrips, Spodoptera, Helicoverpa).",
+    "Peanut bud necrosis (tospovirus), a key AP disease: no images. 'Rosette' in x6x5jkk873 (100) is ambiguous.",
+    "Stem rot / collar rot (soil-level, not leaf): none.",
+    "rust field originals: 346 (+~1,724 approximate, partly augmented, Tamil Nadu).",
+    "6243z8r6t6 counts are filename-based approximations; exact counts need its label files.",
+    "Closest-to-AP data is Bellary (Karnataka) and Tamil Nadu; nothing from Anantapur/Kurnool."
+  ]
+}

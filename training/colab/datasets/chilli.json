@@ -1,0 +1,459 @@
+{
+  "crop": "chilli",
+  "catalogued_on": "2026-12-22",
+  "sources_searched": [
+    "data.mendeley.com/api/research-data/search + public-api/datasets/<id>",
+    "zenodo.org/api/records",
+    "api.figshare.com/v2/articles/search",
+    "huggingface.co/api/datasets"
+  ],
+  "not_searched": [
+    "Kaggle (no API pass done)"
+  ],
+  "definitions": {
+    "field": "attached leaf/plant photographed in situ",
+    "semi-lab": "picked leaf photographed on paper or a plain surface",
+    "lab": "controlled chamber, PlantVillage-style or background removed",
+    "unverified": "not spot-checked"
+  },
+  "canonical_classes": [
+    "leaf_curl_virus",
+    "anthracnose",
+    "cercospora_leaf_spot",
+    "powdery_mildew",
+    "bacterial_leaf_spot",
+    "mosaic_virus",
+    "thrips_damage",
+    "mites_damage",
+    "whitefly",
+    "nutrient_deficiency",
+    "healthy"
+  ],
+  "accepted": [
+    {
+      "id": "mendeley:w9mr3vf56s",
+      "url": "https://data.mendeley.com/datasets/w9mr3vf56s/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/w9mr3vf56s",
+      "download_url": "https://data.mendeley.com/public-api/zip/w9mr3vf56s/download/1",
+      "rank": 1,
+      "images": 1856,
+      "classes": {
+        "Bacterial Spot": 156,
+        "Cercospora Leaf Spot": 180,
+        "Curl Virus": 423,
+        "Healthy Leaf": 458,
+        "Nutrition Deficiency": 444,
+        "White spot": 195
+      },
+      "canonical_map": {
+        "Bacterial Spot": "bacterial_leaf_spot",
+        "Cercospora Leaf Spot": "cercospora_leaf_spot",
+        "Curl Virus": "leaf_curl_virus",
+        "Healthy Leaf": "healthy",
+        "Nutrition Deficiency": "nutrient_deficiency",
+        "White spot": "AMBIGUOUS_white_spot"
+      },
+      "field_or_lab": "field",
+      "origin": "Stated: Charpolisha, Jamalpur, Bangladesh, Oct 2024-Feb 2025, 'advanced cameras', 1000x1000 jpg. Sampled 3: attached leaves in situ, natural background.",
+      "augmented": "Originals (1,856) and augmented (12,000, 2,000/class) are in SEPARATE zips; use only 'Chili Leaf Disease Original Dataset.zip' (525.8 MB). Growth-stage zips (fruit/flower) are irrelevant.",
+      "archive": "zip (4 files: disease original 525.8 MB, disease augmented 4.77 GB, growth-stage original/augmented)",
+      "bounding_boxes": false,
+      "notes": "PROVENANCE CONFLICT: mendeley:ymt8k9bjkn v3 ('Krishna River Basin ... Guntur/Prakasam, Andhra Pradesh') publishes byte-identical zips (same sha256 ccb3e216... and 2f4992f3...). Count once. Which origin is true is unknown. 'White spot' looks like powdery-mildew-like white patches or residue; needs relabel review. Same originals re-appear in the Neeta Nain multi-crop compilations and VegHealth14."
+    },
+    {
+      "id": "mendeley:v4dvk86gbz",
+      "url": "https://data.mendeley.com/datasets/v4dvk86gbz/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/v4dvk86gbz",
+      "download_url": "https://data.mendeley.com/public-api/zip/v4dvk86gbz/download/1",
+      "rank": 2,
+      "images": 1690,
+      "classes": {
+        "Anthracnose": 140,
+        "Blight": 179,
+        "Fruit Rot": 178,
+        "Mites": 253,
+        "Root Rot": 234,
+        "Spot": 235,
+        "Thrips": 122,
+        "Virus": 349
+      },
+      "canonical_map": {
+        "Anthracnose": "anthracnose",
+        "Blight": "AMBIGUOUS_blight",
+        "Fruit Rot": "fruit_rot_not_leaf",
+        "Mites": "mites_damage",
+        "Root Rot": "root_rot_not_leaf",
+        "Spot": "AMBIGUOUS_leaf_spot",
+        "Thrips": "thrips_damage",
+        "Virus": "AMBIGUOUS_virus"
+      },
+      "field_or_lab": "field",
+      "origin": "Country not stated ('agricultural partners'). Sampled 3: whole Capsicum plants in polyhouse/field on plastic mulch, phone photos; one is a phone screenshot (1080x2400). Some plants look like sweet/bell pepper, not hot chilli.",
+      "augmented": "No augmentation stated.",
+      "archive": "zip, single file PepperDisease.zip 3.53 GB (folder per class)",
+      "bounding_boxes": false,
+      "notes": "Only open source found with separate mites and thrips classes. 'Virus' (leaf curl vs mosaic) and 'Spot' (bacterial vs cercospora) are not split. Whole-plant framing, not leaf close-ups. mendeley:8mvpntr47w is a 100-image test subset of the same study (do not add)."
+    },
+    {
+      "id": "mendeley:6243z8r6t6",
+      "url": "https://data.mendeley.com/datasets/6243z8r6t6/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/6243z8r6t6",
+      "download_url": "https://data.mendeley.com/public-api/zip/6243z8r6t6/download/1",
+      "rank": 3,
+      "images": 21875,
+      "classes": {
+        "chilli_anthracnose (approx)": 195,
+        "chilli_leafcurl (approx)": 71,
+        "chilli_leafspot (approx)": 83,
+        "chilli_whitefly (approx)": 85,
+        "chilli_yellowish (approx)": 66,
+        "chilli_healthy (estimate)": 850
+      },
+      "canonical_map": {
+        "chilli_anthracnose (approx)": "anthracnose",
+        "chilli_leafcurl (approx)": "leaf_curl_virus",
+        "chilli_leafspot (approx)": "AMBIGUOUS_leaf_spot",
+        "chilli_whitefly (approx)": "whitefly",
+        "chilli_yellowish (approx)": "AMBIGUOUS_yellowing",
+        "chilli_healthy (estimate)": "healthy"
+      },
+      "field_or_lab": "field",
+      "origin": "Chengalpattu, Kanchipuram, Krishnagiri districts, Tamil Nadu, India; digital cameras and 200 MP phones; 640x640. Sampled: field plants; leaf-curl and whitefly samples look like web/stock images (framed, generic).",
+      "augmented": "Roboflow export (data.yaml says Roboflow licence 'Private'; Mendeley licence CC BY 4.0 governs). 21,875 files but only 20,142 unique base names (up to 5 copies) -> ~1,700 Roboflow augmented copies across all crops.",
+      "archive": "Individual files on Mendeley (images + YOLO txt) plus data.yaml; no single zip",
+      "bounding_boxes": true,
+      "notes": "Multi-crop (banana, chilli, groundnut, cauliflower, radish), 30 YOLO classes. Chilli counts are approximate, from filename prefixes; healthy is estimated from 30 sampled labels (9/30 'IMG' files were chilli_healthy of 2,815). Exact counts need the label files. mendeley:s2sxywhtx5 (ARTEN) is an AI-enhanced copy of this set: do not add."
+    },
+    {
+      "id": "mendeley:tm3v4zmh7c",
+      "url": "https://data.mendeley.com/datasets/tm3v4zmh7c/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/tm3v4zmh7c",
+      "download_url": "https://data.mendeley.com/public-api/zip/tm3v4zmh7c/download/1",
+      "rank": 4,
+      "images": 8814,
+      "classes": {
+        "Bacterial_Spot": 1629,
+        "Cercospora_Leaf_Spot": 1898,
+        "Curl_Virus": 1590,
+        "Healthy_Leaf": 1647,
+        "Nutrition_Deficiency": 1207,
+        "Powdery_Mildew": 846
+      },
+      "canonical_map": {
+        "Bacterial_Spot": "bacterial_leaf_spot",
+        "Cercospora_Leaf_Spot": "cercospora_leaf_spot",
+        "Curl_Virus": "leaf_curl_virus",
+        "Healthy_Leaf": "healthy",
+        "Nutrition_Deficiency": "nutrient_deficiency",
+        "Powdery_Mildew": "powdery_mildew"
+      },
+      "field_or_lab": "semi-lab (detached leaf on white paper)",
+      "origin": "Stated: fields in Ashulia, Narsingdi, Cumilla, Feni, Noakhali, Laksham, Bangladesh; smartphone; 'variable lighting, angles & white backgrounds'. Sampled 4: picked leaves photographed on white paper; sizes vary (256 px PNG, 640 px, 4000x3000) so some files may be compiled from elsewhere.",
+      "augmented": "Not stated. 143 exact duplicates among the 2,053 individually listed files (Nutrition Deficiency / Powdery Mildew).",
+      "archive": "zip per class for 4 classes (Bacterial 939 MB, Cercospora 510 MB, Curl 298 MB, Healthy 764 MB) + 2,053 individual image files",
+      "bounding_boxes": false,
+      "notes": "Largest chilli set with powdery mildew, but plain-background detached leaves; use for training diversity, not as field test data. Description says 1000x1000; files are mixed sizes."
+    },
+    {
+      "id": "mendeley:wzc6r6w5w5",
+      "url": "https://data.mendeley.com/datasets/wzc6r6w5w5/3",
+      "version": 3,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/wzc6r6w5w5",
+      "download_url": "https://data.mendeley.com/public-api/zip/wzc6r6w5w5/download/3",
+      "rank": 5,
+      "images": 1515,
+      "classes": {
+        "Anthracnose": 347,
+        "Cercospora Leaf Spot": 367,
+        "Fresh Leaf": 432,
+        "Leaf Curl Disease": 369
+      },
+      "canonical_map": {
+        "Anthracnose": "anthracnose",
+        "Cercospora Leaf Spot": "cercospora_leaf_spot",
+        "Fresh Leaf": "healthy",
+        "Leaf Curl Disease": "leaf_curl_virus"
+      },
+      "field_or_lab": "semi-lab (detached leaf on plain grey/white background)",
+      "origin": "Bangladesh chili fields; Redmi 12, Redmi 13, Tecno Spark 8 Pro phones. Sampled 3: single picked leaves on a plain surface, not in situ.",
+      "augmented": "No augmentation stated; CSV metadata per image included.",
+      "archive": "zip per class (448-1051 MB each) + 2 CSV",
+      "bounding_boxes": false,
+      "notes": "Description says 'agricultural fields' but samples show detached leaves on plain background."
+    },
+    {
+      "id": "zenodo:23322122",
+      "url": "https://zenodo.org/records/23322122",
+      "version": "record 23322122",
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://zenodo.org/api/records/23322122",
+      "rank": 6,
+      "images": 6566,
+      "classes": {
+        "Yellow_Leaf": 3283,
+        "Health_Leaf": 3283
+      },
+      "canonical_map": {
+        "Yellow_Leaf": "AMBIGUOUS_yellow_leaf_virus (PepYLCV, begomovirus)",
+        "Health_Leaf": "healthy"
+      },
+      "field_or_lab": "field",
+      "origin": "Indonesia; frames from 20 rotating-camera field videos, 224x224, lab-confirmed labels.",
+      "augmented": "Not augmented, but frames of only 10 plants (5 infected, 5 healthy): near-duplicates. Effective sample size is 10 plants. Split by plant_id.",
+      "download_url": "https://zenodo.org/api/records/23322122/files (Yellow_Leaf_3283.zip 70.2 MB, Health_Leaf_3283.zip 90.1 MB)",
+      "archive": "zip x2",
+      "bounding_boxes": false,
+      "notes": "Not spot-checked (zips >50 MB). Count as at most ~10 independent samples per class."
+    },
+    {
+      "id": "mendeley:tf9dtfz9m6",
+      "url": "https://data.mendeley.com/datasets/tf9dtfz9m6/2",
+      "version": 2,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/tf9dtfz9m6",
+      "download_url": "https://data.mendeley.com/public-api/zip/tf9dtfz9m6/download/2",
+      "rank": 7,
+      "images": 532,
+      "classes": {
+        "cercospora": 152,
+        "healthy": 69,
+        "mites_and_trips": 107,
+        "nutritional": 102,
+        "powdery mildew": 102
+      },
+      "canonical_map": {
+        "cercospora": "cercospora_leaf_spot",
+        "healthy": "healthy",
+        "mites_and_trips": "AMBIGUOUS_mites_or_thrips_mixed",
+        "nutritional": "nutrient_deficiency",
+        "powdery mildew": "powdery_mildew"
+      },
+      "field_or_lab": "unverified",
+      "origin": "Vijayanagara Sri Krishnadevaraya University, Bellary, Karnataka (contributor institution); Data in Brief 54:110524 'chilli and onion plant leaf images'. Collection site not stated on the Mendeley page.",
+      "augmented": "Mendeley holds cropped/resized versions; the Project-AgML HF mirror adds a 10,974-image augmented config. Counts here are raw (from the AgML card).",
+      "archive": "rar x3 (cropped.rar 366.9 MB, cropped_resized.rar 113.5 MB, resized_raw images.rar 63.6 MB)",
+      "bounding_boxes": "unknown (title says 'detection and classification')",
+      "notes": "Not spot-checked (rar, >50 MB). Mendeley description is one line; class counts come from huggingface.co/datasets/Project-AgML/COLD_chili_leaf_disease_classification (CC BY 4.0). 'mites_and_trips' merges two pests. Nearest-to-AP source institution."
+    },
+    {
+      "id": "mendeley:b6cj8k8x3g",
+      "url": "https://data.mendeley.com/datasets/b6cj8k8x3g/3",
+      "version": 3,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/b6cj8k8x3g",
+      "download_url": "https://data.mendeley.com/public-api/zip/b6cj8k8x3g/download/3",
+      "rank": 8,
+      "images": 1395,
+      "classes": {
+        "bacterial leaf spot": 465,
+        "healthy": 465,
+        "yellow leaf curl": 465
+      },
+      "canonical_map": {
+        "bacterial leaf spot": "bacterial_leaf_spot",
+        "healthy": "healthy",
+        "yellow leaf curl": "leaf_curl_virus"
+      },
+      "field_or_lab": "unverified",
+      "origin": "Universitas Bengkulu, Indonesia (contributor institution). Multi-crop (tomato, tea, potato, chili, corn, bean). Chilli counts = TRAIN 373 + VAL 46 + TEST 46 per class in the 'without augmentation' zip.",
+      "augmented": "Separate 'Plant Diseases Augmented.zip'; use 'Plant Diseases without augmentation.zip' (2.9 GB). Perfectly equal class counts suggest sampling/balancing.",
+      "archive": "zip x2",
+      "bounding_boxes": false,
+      "notes": "Not spot-checked (the sample extraction failed). Description is one line."
+    },
+    {
+      "id": "zenodo:13272039",
+      "url": "https://zenodo.org/records/13272039",
+      "version": "record 13272039",
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://zenodo.org/api/records/13272039",
+      "rank": 9,
+      "images": 1738,
+      "classes": {
+        "cercospora_leaf_spot": 1738
+      },
+      "canonical_map": {
+        "cercospora_leaf_spot": "cercospora_leaf_spot"
+      },
+      "field_or_lab": "lab-processed (background removed)",
+      "origin": "Not stated (folder name 'DATASET_FINAL_FOLHAS', Portuguese). Sampled 2: single leaves, background removed to white.",
+      "augmented": "'preprocessed' per description.",
+      "download_url": "https://zenodo.org/api/records/13272039/files/FINAL%20DATASET.zip/content",
+      "archive": "zip 281.6 MB",
+      "bounding_boxes": false,
+      "notes": "Single class (no healthy). Use only as extra cercospora positives."
+    },
+    {
+      "id": "zenodo:17901489",
+      "url": "https://zenodo.org/records/17901489",
+      "version": "record 17901489",
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://zenodo.org/api/records/17901489",
+      "rank": 10,
+      "images": 4102,
+      "classes": {
+        "Healthy": null,
+        "Overwatering stress": null,
+        "BBWV2 virus": null
+      },
+      "canonical_map": {
+        "Healthy": "healthy",
+        "Overwatering stress": "abiotic_stress_not_target",
+        "BBWV2 virus": "mosaic_virus"
+      },
+      "field_or_lab": "lab (indoor growth chamber)",
+      "origin": "Capsicum annuum cv. Shinhong, controlled chamber (Korea-style cultivar). Per-class counts not given in the part read.",
+      "augmented": "Not stated.",
+      "download_url": "https://zenodo.org/api/records/17901489/files/Chili_Pepper_BBWV2_Flooding.zip/content",
+      "archive": "zip 89.9 MB",
+      "bounding_boxes": false,
+      "notes": "Not spot-checked. BBWV2 is not a known AP problem."
+    },
+    {
+      "id": "mendeley:w9drvtxg9g",
+      "url": "https://data.mendeley.com/datasets/w9drvtxg9g/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/w9drvtxg9g",
+      "download_url": "https://data.mendeley.com/public-api/zip/w9drvtxg9g/download/1",
+      "rank": 11,
+      "images": 9283,
+      "classes": {
+        "Bacterial Spot": 4901,
+        "Cercospora Leaf Spot": 1796,
+        "Healthy": 1524,
+        "Leaf Curl": 423,
+        "Nutrition Deficiency": 444,
+        "Powdery Mildew": 195
+      },
+      "canonical_map": {
+        "Bacterial Spot": "bacterial_leaf_spot",
+        "Cercospora Leaf Spot": "cercospora_leaf_spot",
+        "Healthy": "healthy",
+        "Leaf Curl": "leaf_curl_virus",
+        "Nutrition Deficiency": "nutrient_deficiency",
+        "Powdery Mildew": "powdery_mildew"
+      },
+      "field_or_lab": "lab (PlantVillage bell pepper) mixed with re-used chilli images",
+      "origin": "Bell pepper. Filenames ___JR_B.Spot / NREC_B.Spot = PlantVillage. Leaf Curl 423 / Nutrition Deficiency 444 / Powdery Mildew 195 match counts in other sets (w9mr3vf56s originals). Sampled 1: PlantVillage-style leaf on dark background, 256 px.",
+      "augmented": "YES: _180deg and _flipTB copies (1,091 named in Bacterial Spot); 1,061 exact duplicate files; 16 hashes in two classes.",
+      "archive": "9,283 individual files (no zip)",
+      "bounding_boxes": false,
+      "notes": "Lowest rank. Inflates scores; do not use for evaluation."
+    }
+  ],
+  "rejected": [
+    {
+      "id": "mendeley:ymt8k9bjkn v3",
+      "reason": "Byte-identical copy of mendeley:w9mr3vf56s zips (same sha256) but claims Guntur/Prakasam AP + Bellary/Raichur origin. Duplicate; provenance conflict. CC BY 4.0."
+    },
+    {
+      "id": "mendeley:m4m6j2tjfj v5 (TriCrop-Field)",
+      "reason": "Contamination: sampled 'Health chilli' image is a Shutterstock stock photo with watermark (third-party copyright, so the CC BY claim cannot cover it). Chilli leaf folders overlap w9mr3vf56s. 300 px web-like images."
+    },
+    {
+      "id": "mendeley:z8mhg4hfpc v2 (Chilli-Papaya MCMD)",
+      "reason": "Same authors/class list as TriCrop (MNIT Jaipur); zip contains nested zip + pdf; same contamination risk; not added."
+    },
+    {
+      "id": "mendeley:jsxkymctg8, rckyrd2m9c, p4n5wx4ztd, 8fr7grr73p, ph9g2cfxwm (Neeta Nain multi-crop compilations)",
+      "reason": "Repackaged duplicates: chilli folders have exactly the w9mr3vf56s original counts (156/180/423/458/444/195). 8fr7grr73p and ph9g2cfxwm are the same 4.46 GB zip."
+    },
+    {
+      "id": "mendeley:c93cpkfb5p (VegHealth14)",
+      "reason": "Compiled from other public datasets (self-declared, 11,421 in-class duplicates); chilli counts match w9mr3vf56s. Duplicate."
+    },
+    {
+      "id": "mendeley:s2sxywhtx5 (ARTEN-enhanced)",
+      "reason": "AI-enhanced copy of mendeley:6243z8r6t6. Synthetic duplicate."
+    },
+    {
+      "id": "mendeley:9x9kf9vwph and j9mwxwb2zv (Yellow disease, West Java)",
+      "reason": "Chilli, eggplant and long bean mixed in one folder with no crop label; files are screenshots; 9x9kf9vwph has 3,136 Roboflow duplicates. Crop not separable. CC BY 4.0."
+    },
+    {
+      "id": "mendeley:8mvpntr47w",
+      "reason": "100-image test subset of v4dvk86gbz."
+    },
+    {
+      "id": "mendeley:f6w29f8rvn",
+      "reason": "Chilli fruit varieties, not disease."
+    },
+    {
+      "id": "mendeley:xkww5ygjfp",
+      "reason": "6 unlabelled drone photos."
+    },
+    {
+      "id": "mendeley:dh5cpvn48j",
+      "reason": "Hydroponic lab nutrient deficiency, 6.85 GB object-detection set; out of scope for field disease (CC BY 4.0, could be added later for N/P/K)."
+    },
+    {
+      "id": "figshare:32820110 (ChiLCV, Coimbatore, 22,069 field images)",
+      "reason": "Licence missing in figshare API record (license value null). Very relevant; ask authors."
+    },
+    {
+      "id": "figshare:31035043 / 31042018 (Chilli leaf curl virus dataset)",
+      "reason": "Licence missing (null); 16.9 GB."
+    },
+    {
+      "id": "huggingface: InriaXagriscienceFM/chilli_pepper_* (unlabeled)",
+      "reason": "Unlabelled re-hosts of Mendeley sets; no new data."
+    }
+  ],
+  "coverage": {
+    "healthy": 4591,
+    "AMBIGUOUS_yellow_leaf_virus (PepYLCV, begomovirus)": 3283,
+    "leaf_curl_virus": 494,
+    "nutrient_deficiency": 444,
+    "AMBIGUOUS_virus": 349,
+    "anthracnose": 335,
+    "AMBIGUOUS_leaf_spot": 318,
+    "mites_damage": 253,
+    "root_rot_not_leaf": 234,
+    "AMBIGUOUS_white_spot": 195,
+    "cercospora_leaf_spot": 180,
+    "AMBIGUOUS_blight": 179,
+    "fruit_rot_not_leaf": 178,
+    "bacterial_leaf_spot": 156,
+    "thrips_damage": 122,
+    "whitefly": 85,
+    "AMBIGUOUS_yellowing": 66,
+    "powdery_mildew": 0,
+    "mosaic_virus": 0
+  },
+  "coverage_note": "Sum of ORIGINAL (non-augmented) images from accepted datasets marked field. Excludes semi-lab, lab and unverified sets. Values marked approx/estimate in 6243z8r6t6 are included. Classes mapped AMBIGUOUS_* are listed under their own key.",
+  "semi_lab_images_by_class": {
+    "cercospora_leaf_spot": 2265,
+    "healthy": 2079,
+    "leaf_curl_virus": 1959,
+    "bacterial_leaf_spot": 1629,
+    "nutrient_deficiency": 1207,
+    "powdery_mildew": 846,
+    "anthracnose": 347
+  },
+  "classes_under_150_field_images": [
+    "mosaic_virus",
+    "powdery_mildew",
+    "thrips_damage",
+    "whitefly"
+  ],
+  "gaps": [
+    "No open data collected in Andhra Pradesh that can be trusted: the only AP-labelled set (ymt8k9bjkn) is byte-identical to a Bangladesh set.",
+    "powdery_mildew: 0 in-situ field images (846 detached-leaf in tm3v4zmh7c only); 'White spot' (195) may be powdery mildew but needs relabel.",
+    "mosaic_virus (CMV/ChiVMV): no open field class; only lab BBWV2.",
+    "thrips_damage (122) and mites_damage (253) exist only in v4dvk86gbz (country unknown, whole-plant views); black thrips (Thrips parvispinus), the main current AP chilli pest, has no image set.",
+    "whitefly: ~85 approximate images (6243z8r6t6, some look web-sourced).",
+    "anthracnose on leaves: 335 field; fruit anthracnose/die-back (the bigger AP problem) not covered.",
+    "cercospora_leaf_spot and bacterial_leaf_spot: 180 and 156 field images each, both from the single Jamalpur/'Krishna basin' set.",
+    "Licence-pending: figshare 32820110 (22,069 field ChiLCV images, Coimbatore) would close the leaf-curl gap if its authors grant CC BY."
+  ]
+}

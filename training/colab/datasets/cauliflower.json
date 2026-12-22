@@ -1,0 +1,464 @@
+{
+ "crop": "cauliflower",
+ "catalogued_on": "2026-12-22",
+ "includes": "cauliflower plus cabbage (Brassica oleracea) sets for shared diseases",
+ "accepted": [
+  {
+   "id": "5f8zz9fr2p",
+   "url": "https://data.mendeley.com/datasets/5f8zz9fr2p/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/5f8zz9fr2p (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/5f8zz9fr2p/download/1",
+   "images": 889,
+   "classes": {
+    "Healthy": 527,
+    "Damaged": 362
+   },
+   "canonical_map": {
+    "Healthy": "healthy",
+    "Damaged": "damaged_unspecified"
+   },
+   "unique_images_by_crc": 843,
+   "field_or_lab": "field",
+   "origin": "Penamaluru village near Vijayawada, Andhra Pradesh, India; high-resolution phone, daylight; released at 256x256",
+   "augmented": false,
+   "archive": "zip (12 MB)",
+   "bounding_boxes": false,
+   "notes": "THE ONLY AP DATASET FOUND. Spot-checked: whole-plant top view in field. 'Damaged' mixes pest, disease, discoloration and stress - not usable for disease names. 44 images appear in BOTH classes (label conflict) - drop them. Low resolution."
+  },
+  {
+   "id": "t5sssfgn2v",
+   "url": "https://data.mendeley.com/datasets/t5sssfgn2v/3",
+   "version": 3,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/t5sssfgn2v (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/t5sssfgn2v/download/3",
+   "images": 656,
+   "classes": {
+    "Original Dataset/Bacterial spot rot": 173,
+    "Original Dataset/Black Rot": 100,
+    "Original Dataset/Downy Mildew": 177,
+    "Original Dataset/No disease": 206
+   },
+   "canonical_map": {
+    "Original Dataset/Bacterial spot rot": "bacterial_spot_rot",
+    "Original Dataset/Black Rot": "black_rot",
+    "Original Dataset/Downy Mildew": "downy_mildew",
+    "Original Dataset/No disease": "healthy"
+   },
+   "unique_images_by_crc": {
+    "Bacterial spot rot": 168,
+    "Black Rot": 100,
+    "Downy Mildew": 169,
+    "No disease": 206
+   },
+   "field_or_lab": "field",
+   "origin": "Manikganj, Bangladesh (VegNet)",
+   "augmented": true,
+   "archive": "2 zips: 'Original Dataset.zip' (1.55 GB) and 'Augmented Dataset.zip' (2.19 GB, 7360 images)",
+   "bounding_boxes": false,
+   "notes": "Use Original Dataset.zip only. Spot-checked black rot: real field leaf, colour-shifted. 'Bacterial spot rot' is mostly a curd symptom - AMBIGUOUS name (soft rot vs spot)."
+  },
+  {
+   "id": "y6hk67rhs5",
+   "url": "https://data.mendeley.com/datasets/y6hk67rhs5/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/y6hk67rhs5 (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/y6hk67rhs5/download/1",
+   "images": 5500,
+   "classes": {
+    "CauliNet_Unagumented_DataSet/AlterneriaLeafSpot": 158,
+    "CauliNet_Unagumented_DataSet/BacterialSoftRot": 105,
+    "CauliNet_Unagumented_DataSet/BoronDifiency": 129,
+    "CauliNet_Unagumented_DataSet/Healthy": 108
+   },
+   "canonical_map": {
+    "CauliNet_Unagumented_DataSet/AlterneriaLeafSpot": "alternaria_leaf_spot",
+    "CauliNet_Unagumented_DataSet/BacterialSoftRot": "bacterial_soft_rot",
+    "CauliNet_Unagumented_DataSet/BoronDifiency": "boron_deficiency",
+    "CauliNet_Unagumented_DataSet/Healthy": "healthy"
+   },
+   "unique_images_by_sha256": {
+    "AlterneriaLeafSpot": 158,
+    "BacterialSoftRot": 97,
+    "BoronDifiency": 129,
+    "Healthy": 107
+   },
+   "field_or_lab": "field",
+   "origin": "Pune, Maharashtra, India; April 2024 - Feb 2025",
+   "augmented": true,
+   "archive": "individual files (225 MB)",
+   "bounding_boxes": false,
+   "notes": "Use CauliNet_Unagumented_DataSet only (500 images); CauliNet_AgumentedDataset (5000) is augmented. Spot-checked Alternaria: field leaf on soil with V-shaped yellow margins (could also be black rot - possible label noise). Description says 'Black Rot' but folders hold Bacterial Soft Rot. Healthy mixes curd (HealthyC) and leaf (HealthyL) images."
+  },
+  {
+   "id": "6243z8r6t6",
+   "url": "https://data.mendeley.com/datasets/6243z8r6t6/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/6243z8r6t6 (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/6243z8r6t6/download/1",
+   "images": 21875,
+   "classes": {
+    "cauliflower_Blackrot (file prefix Black-Rot)": 97,
+    "cauliflower_bacterial _spot _rot (file prefix Bacterial-Spot)": 168,
+    "cauliflower_downy_mildew (file prefix Downy-Mildew)": 169,
+    "cauliflower_healthy": null
+   },
+   "canonical_map": {
+    "cauliflower_Blackrot (file prefix Black-Rot)": "black_rot",
+    "cauliflower_bacterial _spot _rot (file prefix Bacterial-Spot)": "bacterial_spot_rot",
+    "cauliflower_downy_mildew (file prefix Downy-Mildew)": "downy_mildew",
+    "cauliflower_healthy": "healthy"
+   },
+   "field_or_lab": "field",
+   "origin": "Chengalpattu, Kanchipuram and Krishnagiri districts, Tamil Nadu, India; digital camera + 200 MP phone; Roboflow export, stretched to 640x640",
+   "augmented": false,
+   "archive": "individual files, YOLOv8 labels (whole dataset 978 MB, 5 crops)",
+   "bounding_boxes": true,
+   "notes": "Nearest geography to AP with disease labels. Roboflow README: 'No image augmentation techniques were applied'. Cauliflower counts are APPROXIMATE: from file-name prefixes; class ids 9/10/11 confirmed on one label file each (data.yaml: 9 Blackrot, 10 bacterial spot rot, 11 downy mildew, 12 healthy). Healthy cauliflower count unknown (generic IMG-* names shared with other crops). Radish downy mildew uses prefix 'Downey-Mildew' (591) - not counted. Spot-checked black rot: field plants. Image total 21875 is all 5 crops. Boxes are near whole-image."
+  },
+  {
+   "id": "x995snz7p3",
+   "url": "https://data.mendeley.com/datasets/x995snz7p3/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/x995snz7p3 (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/x995snz7p3/download/1",
+   "images": 2661,
+   "classes": {
+    "Black Rot": 1088,
+    "Healthy": 934,
+    "Insect Hole": 639
+   },
+   "canonical_map": {
+    "Black Rot": "black_rot",
+    "Healthy": "healthy",
+    "Insect Hole": "insect_damage_unspecified"
+   },
+   "field_or_lab": "lab-style (detached leaves on plain white background)",
+   "origin": "Not stated in record (Durjoy et al., Data in Brief 2025)",
+   "augmented": false,
+   "archive": "'Original Image.zip' (5.2 GB) + 'Processed Image.zip' (739 MB)",
+   "bounding_boxes": false,
+   "unique_images_by_crc": 2661,
+   "notes": "Spot-checked Insect Hole: picked leaf on white paper - generalises poorly to field photos; RANK LOWER. 'Insect Hole' does not name the pest (could be DBM, cabbage butterfly, Spodoptera)."
+  },
+  {
+   "id": "c2hrwntzgh",
+   "url": "https://data.mendeley.com/datasets/c2hrwntzgh/2",
+   "version": 2,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/c2hrwntzgh (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/c2hrwntzgh/download/2",
+   "images": 2800,
+   "classes": {
+    "Original/Bacterial Spot Rot": 100,
+    "Original/Black Rot": 100,
+    "Original/Downy Mildew": 100,
+    "Original/Healthy Fruit": 100
+   },
+   "canonical_map": {
+    "Original/Bacterial Spot Rot": "bacterial_spot_rot",
+    "Original/Black Rot": "black_rot",
+    "Original/Downy Mildew": "downy_mildew",
+    "Original/Healthy Fruit": "healthy_curd"
+   },
+   "unique_images_by_crc": {
+    "Bacterial Spot Rot": 95,
+    "Black Rot": 83,
+    "Downy Mildew": 90,
+    "Healthy Fruit": 97
+   },
+   "field_or_lab": "lab-style (background removed, white, 224x224)",
+   "origin": "Not stated",
+   "augmented": true,
+   "archive": "3 zips: Original (34 MB), Augmented (224 MB), Original+Augmented (257 MB)",
+   "bounding_boxes": false,
+   "notes": "Spot-checked: leaf cut out onto white background. Use 'Original Cauliflower Dataset.zip' only; 600/class augmented copies elsewhere. Possibly derived from VegNet (same class names). RANK LOWER."
+  },
+  {
+   "id": "ywyddyv34k",
+   "url": "https://data.mendeley.com/datasets/ywyddyv34k/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/ywyddyv34k (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/ywyddyv34k/download/1",
+   "images": 586,
+   "classes": {
+    "Leaf/Black Rot": 301,
+    "Leaf/Downey Mildew": 116,
+    "Leaf/Healthy Leaf": 18,
+    "Leaf/Yellow Virus": 143,
+    "Curd/Clubroot Disease": 1,
+    "Curd/Healthy": 7
+   },
+   "canonical_map": {
+    "Leaf/Black Rot": "black_rot",
+    "Leaf/Downey Mildew": "downy_mildew",
+    "Leaf/Healthy Leaf": "healthy",
+    "Leaf/Yellow Virus": "yellow_virus_ambiguous",
+    "Curd/Clubroot Disease": "clubroot",
+    "Curd/Healthy": "healthy_curd"
+   },
+   "field_or_lab": "lab-style (detached leaves on white background)",
+   "origin": "Not stated",
+   "augmented": false,
+   "archive": "zip 'Root.zip' (17 MB)",
+   "bounding_boxes": false,
+   "unique_images_by_crc": 586,
+   "notes": "Spot-checked black rot: picked leaf on white sheet. 'Yellow Virus' AMBIGUOUS (no virus named). Only 18 healthy leaves."
+  },
+  {
+   "id": "3wby28tkcp",
+   "url": "https://data.mendeley.com/datasets/3wby28tkcp/2",
+   "version": 2,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/3wby28tkcp (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/3wby28tkcp/download/2",
+   "images": 395,
+   "classes": {
+    "Cauliflower/Healthy": 279,
+    "Cauliflower/Unhealthy": 116
+   },
+   "canonical_map": {
+    "Cauliflower/Healthy": "healthy_curd",
+    "Cauliflower/Unhealthy": "unhealthy_curd_unspecified"
+   },
+   "field_or_lab": "field/market (curds, not leaves)",
+   "origin": "Ashulia, Karwan Bazar, Kathalbagan Bazar, Dhaka, Bangladesh; iPhone 11, Galaxy S21 FE",
+   "augmented": false,
+   "archive": "individual files (cauliflower 395 of 1255)",
+   "bounding_boxes": false,
+   "unique_images_by_sha256": 395,
+   "notes": "Curd quality images; spot-checked unhealthy sample is a loose/riced curd in field. Not leaf disease - use only for curd triage."
+  },
+  {
+   "id": "rh8c5tgg5k",
+   "url": "https://data.mendeley.com/datasets/rh8c5tgg5k/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/rh8c5tgg5k (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/rh8c5tgg5k/download/1",
+   "images": 1923,
+   "classes": {
+    "Cauliflower Alternaria Curd spot": 54,
+    "Cauliflower Alternaria leaf spot": 56,
+    "Cauliflower Bacterial soft rot": 78,
+    "Cauliflower Healthy leaf": 87,
+    "Cauliflower Yellow virus": 60,
+    "Cabbage Alternaria leaf spot": 107,
+    "Cabbage Damaged by white butterfly": 87,
+    "Cabbage Grey mould disease": 83,
+    "Cabbage Healthy leaf": 132,
+    "Cabbage Tip burn": 90
+   },
+   "canonical_map": {
+    "Cauliflower Alternaria Curd spot": "alternaria_curd_spot",
+    "Cauliflower Alternaria leaf spot": "alternaria_leaf_spot",
+    "Cauliflower Bacterial soft rot": "bacterial_soft_rot",
+    "Cauliflower Healthy leaf": "healthy",
+    "Cauliflower Yellow virus": "yellow_virus_ambiguous",
+    "Cabbage Alternaria leaf spot": "alternaria_leaf_spot",
+    "Cabbage Damaged by white butterfly": "cabbage_butterfly_damage",
+    "Cabbage Grey mould disease": "grey_mould",
+    "Cabbage Healthy leaf": "healthy",
+    "Cabbage Tip burn": "tip_burn_non_disease"
+   },
+   "unique_images_by_crc": {
+    "Cauliflower Alternaria Curd spot": 30,
+    "Cauliflower Alternaria leaf spot": 14,
+    "Cauliflower Bacterial soft rot": 77,
+    "Cauliflower Healthy leaf": 29,
+    "Cauliflower Yellow virus": 20,
+    "Cabbage Alternaria leaf spot": 107,
+    "Cabbage Damaged by white butterfly": 87,
+    "Cabbage Grey mould disease": 56,
+    "Cabbage Healthy leaf": 12,
+    "Cabbage Tip burn": 90
+   },
+   "field_or_lab": "lab-style (detached leaves on white paper)",
+   "origin": "Not stated",
+   "augmented": true,
+   "archive": "16 zips, one per class (broccoli and turnip zips not counted here)",
+   "bounding_boxes": false,
+   "notes": "Heavy exact duplication (Cabbage healthy: 12 unique of 132; Cauliflower Alternaria leaf spot: 14 of 56). Spot-checked: picked cabbage leaf with caterpillar feeding on white paper. RANK LOWER. Broccoli Black rot 260 / Alternaria 219 and Turnip sets are also in this record (Brassica, uncounted)."
+  },
+  {
+   "id": "sjmgzhwrxv",
+   "url": "https://data.mendeley.com/datasets/sjmgzhwrxv/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/sjmgzhwrxv (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/sjmgzhwrxv/download/1",
+   "images": null,
+   "classes": {
+    "ORIGINAL/Cabbage - Black_rot": 37,
+    "ORIGINAL/Cabbage - Healthy": 68,
+    "ORIGINAL/Cabbage downy mildew - Original": 30,
+    "ORIGINAL/Cabbage_Altenaria_spot": 70
+   },
+   "canonical_map": {
+    "ORIGINAL/Cabbage - Black_rot": "black_rot",
+    "ORIGINAL/Cabbage - Healthy": "healthy",
+    "ORIGINAL/Cabbage downy mildew - Original": "downy_mildew",
+    "ORIGINAL/Cabbage_Altenaria_spot": "alternaria_leaf_spot"
+   },
+   "field_or_lab": "field (low resolution, ~150 px)",
+   "origin": "Not stated; 'diverse environmental conditions'",
+   "augmented": true,
+   "archive": "zip of 16 inner zips (141 MB); originals in ORIGINAL_ALL_COMBINE_CABBAGE_DISEASES.zip",
+   "bounding_boxes": false,
+   "notes": "CABBAGE, not cauliflower (same diseases). Only the 205 originals listed; every other inner zip is rotation/flip/noise/crop/scale/brightness augmentation. Spot-checked black rot original: tiny field image, possibly web-sourced."
+  },
+  {
+   "id": "v4f4mxpy32",
+   "url": "https://data.mendeley.com/datasets/v4f4mxpy32/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/v4f4mxpy32 (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/v4f4mxpy32/download/1",
+   "images": 3961,
+   "classes": {
+    "images with YOLO boxes (cabbage 28552, head 29275, damaged 28443 boxes)": 3961
+   },
+   "canonical_map": {
+    "images with YOLO boxes (cabbage 28552, head 29275, damaged 28443 boxes)": "pest_disease_damage_boxes"
+   },
+   "field_or_lab": "field",
+   "origin": "White cabbage fields, Bilecik/Pazaryeri, Turkiye",
+   "augmented": false,
+   "archive": "individual files + YOLO txt (3.7 GB)",
+   "bounding_boxes": true,
+   "unique_images_by_sha256": 3825,
+   "notes": "CABBAGE. Spot-checked: top-down field canopy with insect holes. 'damaged' box class does not name the pest or disease - useful for a generic damage detector, not for naming DBM etc. 136 duplicates."
+  },
+  {
+   "id": "x26px3xnmy",
+   "url": "https://data.mendeley.com/datasets/x26px3xnmy/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/x26px3xnmy (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/x26px3xnmy/download/1",
+   "images": 2676,
+   "classes": {
+    "Cauliflower Categories/Alternaria Brassicae": 45,
+    "Cauliflower Categories/Bacterial Soft Rot": 200,
+    "Cauliflower Categories/Bacterial Spot": 405,
+    "Cauliflower Categories/Black Spot": 251,
+    "Cauliflower Categories/Healthy": 602,
+    "Cauliflower Categories/Purple Tinges": 153,
+    "Leaves Categories/Alternaria Leaf Spot": 308,
+    "Leaves Categories/Downy Mildew": 410,
+    "Leaves Categories/Healthy": 302
+   },
+   "canonical_map": {
+    "Cauliflower Categories/Alternaria Brassicae": "alternaria_curd_spot",
+    "Cauliflower Categories/Bacterial Soft Rot": "bacterial_soft_rot",
+    "Cauliflower Categories/Bacterial Spot": "bacterial_spot_rot",
+    "Cauliflower Categories/Black Spot": "black_spot_curd_ambiguous",
+    "Cauliflower Categories/Healthy": "healthy_curd",
+    "Cauliflower Categories/Purple Tinges": "purple_tinge_non_disease",
+    "Leaves Categories/Alternaria Leaf Spot": "alternaria_leaf_spot",
+    "Leaves Categories/Downy Mildew": "downy_mildew",
+    "Leaves Categories/Healthy": "healthy"
+   },
+   "field_or_lab": "mixed (compiled from public datasets + field captures)",
+   "origin": "Not stated",
+   "augmented": true,
+   "archive": "individual files (2.5 GB)",
+   "bounding_boxes": false,
+   "unique_images_by_sha256": 2628,
+   "notes": "Description says images come from 'publicly available agricultural datasets and field captures' - likely overlaps VegNet etc. Spot-checked downy mildew sample shows edge-stretch fill artefacts from geometric augmentation, though augmentation is not declared. Description lists 'Black Rot' but folder is 'Black Spot' - AMBIGUOUS. Exclude from field coverage."
+  }
+ ],
+ "rejected": [
+  {
+   "id": "c93cpkfb5p (VegHealth14)",
+   "url": "https://data.mendeley.com/datasets/c93cpkfb5p/1",
+   "reason": "CC BY 4.0 but an aggregate of other public datasets resized to 224/512 (duplicates of the sets above; component licences not verified); includes __MACOSX junk and an augmented copy."
+  },
+  {
+   "id": "fy3xg64s3z",
+   "url": "https://data.mendeley.com/datasets/fy3xg64s3z/1",
+   "reason": "Cabbage heads good/bad on black background (market quality), not leaf disease."
+  },
+  {
+   "id": "9c7crxrvmf",
+   "url": "https://data.mendeley.com/datasets/9c7crxrvmf/1",
+   "reason": "Vegetable type classification (44 cabbage images), no disease labels."
+  },
+  {
+   "id": "tg3z7xxkdb",
+   "url": "https://data.mendeley.com/datasets/tg3z7xxkdb/1",
+   "reason": "No description and a flat 'images' folder (4539 images) with no labels; crop unclear."
+  },
+  {
+   "id": "5cp2dyjczk / zenodo:7961758 / zenodo:23828667 / zenodo:20011067 / z5mjpnf348",
+   "url": "https://zenodo.org/records/7961758",
+   "reason": "Cabbage/cauliflower head detection, counting or segmentation - no disease labels."
+  },
+  {
+   "id": "s2sxywhtx5",
+   "url": "https://data.mendeley.com/datasets/s2sxywhtx5/1",
+   "reason": "'ARTEN-enhanced' processed copy of 6243z8r6t6 without labels."
+  },
+  {
+   "id": "hf:kvs795/Cauliflower-13",
+   "url": "https://huggingface.co/datasets/kvs795/Cauliflower-13",
+   "reason": "CC BY-NC 4.0 (non-commercial)."
+  },
+  {
+   "id": "hf:deepplants/cabbage",
+   "url": "https://huggingface.co/datasets/deepplants/cabbage",
+   "reason": "CC BY-NC-ND 4.0 (non-commercial, no derivatives)."
+  },
+  {
+   "id": "hf:InriaXagriscienceFM/rgb_for_cabbage_maturity_c_classification",
+   "url": "https://huggingface.co/datasets/InriaXagriscienceFM/rgb_for_cabbage_maturity_c_classification",
+   "reason": "CC BY-NC 4.0; maturity, not disease."
+  },
+  {
+   "id": "hf:Project-AgML/cauliflower_leaf_disease_classification, Project-AgML/VegNet_cauliflower_disease_classification, Arko007/white-cabbage-leaf-damage",
+   "url": "https://huggingface.co/Project-AgML",
+   "reason": "Mirrors of x995snz7p3, t5sssfgn2v and v4f4mxpy32 (duplicates)."
+  },
+  {
+   "id": "hf:Arko007/cabbage-disease-detection-v2, chotePapa/cauliflower_dataset",
+   "url": "https://huggingface.co/api/datasets?search=cabbage",
+   "reason": "Licence tag present (CC BY 4.0 / MIT) but no source or provenance given on the card; likely re-uploads of other sets. Not catalogued."
+  },
+  {
+   "id": "zenodo:22024628",
+   "url": "https://zenodo.org/records/22024628",
+   "reason": "CC BY-NC-SA 4.0 and not images (cauliflower genetic resources)."
+  }
+ ],
+ "coverage": {
+  "healthy": 908,
+  "black_rot": 234,
+  "downy_mildew": 368,
+  "alternaria_leaf_spot": 228,
+  "bacterial_spot_rot": 336,
+  "bacterial_soft_rot": 97,
+  "boron_deficiency": 129,
+  "damaged_unspecified": 360,
+  "pest_disease_damage_boxes (cabbage, Turkiye)": 3825,
+  "diamondback_moth": 0,
+  "cabbage_butterfly_damage": 0,
+  "insect_damage_unspecified": 0,
+  "healthy_curd": 279,
+  "unhealthy_curd_unspecified": 116
+ },
+ "coverage_method": "sum of unique original FIELD images per canonical class; lab-style and mixed sets excluded; 6243z8r6t6 counts approximate (file-name prefixes)",
+ "gaps": [
+  "Field coverage counts only field sets: 5f8zz9fr2p (AP), t5sssfgn2v Original, y6hk67rhs5 unaugmented, 6243z8r6t6 (approximate cauliflower counts), sjmgzhwrxv originals (cabbage), v4f4mxpy32 (cabbage boxes), 3wby28tkcp (curds). Lab-style sets (x995snz7p3 2661, ywyddyv34k 578 leaves, rh8c5tgg5k, c2hrwntzgh) and mixed x26px3xnmy are excluded.",
+  "Classes under 150 field images: bacterial_soft_rot 97, boron_deficiency 129; black_rot (234) and alternaria_leaf_spot (228) only slightly above.",
+  "DIAMONDBACK MOTH: no labelled field dataset found under an open licence. Pest damage exists only as unnamed 'insect hole' (x995snz7p3, lab-style, 639), 'damaged' boxes (v4f4mxpy32, cabbage, Turkiye) and 'white butterfly damage' (rh8c5tgg5k, lab-style, 87).",
+  "The only AP data (5f8zz9fr2p, Vijayawada) has just Healthy vs Damaged at 256 px.",
+  "Healthy cauliflower count in the Tamil Nadu set (6243z8r6t6) is unknown without reading ~22k label files.",
+  "Not covered: club root (1 image), Sclerotinia stalk rot, ring spot, aphids, Spodoptera/Helicoverpa damage, tobacco caterpillar, physiological curd disorders (buttoning, riciness) except 116 unlabelled 'unhealthy' curds."
+ ]
+}

@@ -1,0 +1,137 @@
+{
+  "crop": "turmeric",
+  "catalogued_on": "2026-12-22",
+  "sources_searched": [
+    "data.mendeley.com/api/research-data/search + public-api/datasets/<id>",
+    "zenodo.org/api/records",
+    "api.figshare.com/v2/articles/search",
+    "huggingface.co/api/datasets"
+  ],
+  "not_searched": [
+    "Kaggle (no API pass done)"
+  ],
+  "definitions": {
+    "field": "attached leaf/plant photographed in situ",
+    "semi-lab": "picked leaf photographed on paper or a plain surface",
+    "lab": "controlled chamber, PlantVillage-style or background removed",
+    "unverified": "not spot-checked"
+  },
+  "canonical_classes": [
+    "leaf_blotch",
+    "leaf_spot",
+    "rhizome_rot",
+    "shoot_borer",
+    "thrips_damage",
+    "aphid_damage",
+    "healthy"
+  ],
+  "accepted": [
+    {
+      "id": "mendeley:jtttfbx342",
+      "url": "https://data.mendeley.com/datasets/jtttfbx342/2",
+      "version": 2,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/jtttfbx342",
+      "download_url": "https://data.mendeley.com/public-api/zip/jtttfbx342/download/2",
+      "rank": 1,
+      "images": 865,
+      "classes": {
+        "Aphids_Disease": 221,
+        "Blotch": 238,
+        "Leaf_Spot": 193,
+        "Healthy_Leaf": 213
+      },
+      "canonical_map": {
+        "Aphids_Disease": "AMBIGUOUS_aphid_damage (sample shows white streaks, could be thrips/scraping)",
+        "Blotch": "leaf_blotch",
+        "Leaf_Spot": "leaf_spot",
+        "Healthy_Leaf": "healthy"
+      },
+      "field_or_lab": "semi-lab (detached leaf on white surface)",
+      "origin": "Bangladesh spice fields (Data in Brief 'Smartphone image dataset for turmeric plant leaf disease from Bangladesh spice fields', via AgML card); East West University; 4000x3000 smartphone. Sampled 3.",
+      "augmented": "'Original DataSet' (865) and 'Augmented DataSet' (3,496, 224 px) as separate folders; use Original only.",
+      "archive": "4,361 individual jpg (3.7 MB originals)",
+      "bounding_boxes": false,
+      "notes": "Blotch here may be Taphrina leaf blotch; leaf spot = Colletotrichum; needs expert check."
+    },
+    {
+      "id": "mendeley:g46dvrcvwn",
+      "url": "https://data.mendeley.com/datasets/g46dvrcvwn/2",
+      "version": 2,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/g46dvrcvwn",
+      "download_url": "https://data.mendeley.com/public-api/zip/g46dvrcvwn/download/2",
+      "rank": 2,
+      "images": 1063,
+      "classes": {
+        "Dry Leaf": 203,
+        "Healthy Leaf": 197,
+        "Leaf Blotch": 199,
+        "Rhizome Disease Root": 182,
+        "Rhizome Healthy Root": 282
+      },
+      "canonical_map": {
+        "Dry Leaf": "AMBIGUOUS_dry_leaf (senescence, drought or rhizome rot)",
+        "Healthy Leaf": "healthy",
+        "Leaf Blotch": "leaf_blotch",
+        "Rhizome Disease Root": "rhizome_rot_not_leaf",
+        "Rhizome Healthy Root": "rhizome_healthy_not_leaf"
+      },
+      "field_or_lab": "semi-lab (detached leaf on paper sheet)",
+      "origin": "Daffodil International University, Bangladesh (institution); location not stated. Sampled 3: leaves laid on ruled paper, 1000x1000.",
+      "augmented": "Separate augmented zip (4,548); use 'Turmeric Plant Disease.zip' (258.9 MB).",
+      "archive": "zip x2",
+      "bounding_boxes": false,
+      "notes": "Only leaf classes are usable for Eye: 599 images."
+    }
+  ],
+  "rejected": [
+    {
+      "id": "huggingface:Project-AgML/turmeric_*",
+      "reason": "CC BY 4.0 mirrors of jtttfbx342 and g46dvrcvwn; no new data."
+    },
+    {
+      "id": "huggingface:AaronnWolfe/TurmericRhizomes",
+      "reason": "bigscience-openrail-m licence (not on accepted list); rhizomes."
+    },
+    {
+      "id": "zenodo / figshare searches",
+      "reason": "No turmeric leaf image datasets found."
+    }
+  ],
+  "coverage": {
+    "leaf_blotch": 0,
+    "leaf_spot": 0,
+    "rhizome_rot": 0,
+    "shoot_borer": 0,
+    "thrips_damage": 0,
+    "aphid_damage": 0,
+    "healthy": 0
+  },
+  "coverage_note": "Sum of ORIGINAL (non-augmented) images from accepted datasets marked field. Excludes semi-lab, lab and unverified sets. Values marked approx/estimate in 6243z8r6t6 are included. Classes mapped AMBIGUOUS_* are listed under their own key.",
+  "semi_lab_images_by_class": {
+    "leaf_blotch": 437,
+    "healthy": 410,
+    "rhizome_healthy_not_leaf": 282,
+    "AMBIGUOUS_aphid_damage (sample shows white streaks, could be thrips/scraping)": 221,
+    "AMBIGUOUS_dry_leaf (senescence, drought or rhizome rot)": 203,
+    "leaf_spot": 193,
+    "rhizome_rot_not_leaf": 182
+  },
+  "classes_under_150_field_images": [
+    "aphid_damage",
+    "healthy",
+    "leaf_blotch",
+    "leaf_spot",
+    "rhizome_rot",
+    "shoot_borer",
+    "thrips_damage"
+  ],
+  "gaps": [
+    "No open turmeric FIELD data: both sets are detached leaves on paper, from Bangladesh.",
+    "No AP/Telangana (Duggirala, Nizamabad) data.",
+    "Shoot borer (Conogethes) and leaf roller damage: none.",
+    "Rhizome rot can only be seen on dug rhizomes (182 images); not useful for a leaf photo.",
+    "Every class has fewer than 250 images; all would need field photos collected locally."
+  ]
+}

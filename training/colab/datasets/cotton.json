@@ -1,0 +1,440 @@
+{
+  "crop": "cotton",
+  "catalogued_on": "2026-12-22",
+  "sources_searched": [
+    "data.mendeley.com/api/research-data/search + public-api/datasets/<id>",
+    "zenodo.org/api/records",
+    "api.figshare.com/v2/articles/search",
+    "huggingface.co/api/datasets"
+  ],
+  "not_searched": [
+    "Kaggle (no API pass done)"
+  ],
+  "definitions": {
+    "field": "attached leaf/plant photographed in situ",
+    "semi-lab": "picked leaf photographed on paper or a plain surface",
+    "lab": "controlled chamber, PlantVillage-style or background removed",
+    "unverified": "not spot-checked"
+  },
+  "canonical_classes": [
+    "bacterial_blight",
+    "alternaria_leaf_spot",
+    "grey_mildew",
+    "target_spot_corynespora",
+    "fusarium_wilt",
+    "leaf_curl_virus",
+    "cercospora_leaf_spot",
+    "verticillium_wilt",
+    "jassid_damage",
+    "whitefly",
+    "thrips",
+    "aphid",
+    "mealybug",
+    "pink_bollworm",
+    "bollworm",
+    "mirid_bug",
+    "healthy"
+  ],
+  "accepted": [
+    {
+      "id": "mendeley:b3jy2p6k8w",
+      "url": "https://data.mendeley.com/datasets/b3jy2p6k8w/2",
+      "version": 2,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/b3jy2p6k8w",
+      "download_url": "https://data.mendeley.com/public-api/zip/b3jy2p6k8w/download/2",
+      "rank": 1,
+      "images": 2137,
+      "classes": {
+        "Bacterial Blight": 250,
+        "Curl Virus": 431,
+        "Healthy Leaf": 257,
+        "Herbicide Growth Damage": 280,
+        "Leaf Hopper Jassids": 225,
+        "Leaf Redding": 578,
+        "Leaf Variegation": 116
+      },
+      "canonical_map": {
+        "Bacterial Blight": "bacterial_blight",
+        "Curl Virus": "leaf_curl_virus",
+        "Healthy Leaf": "healthy",
+        "Herbicide Growth Damage": "herbicide_damage",
+        "Leaf Hopper Jassids": "jassid_damage",
+        "Leaf Redding": "AMBIGUOUS_leaf_reddening (Mg/N deficiency or physiological)",
+        "Leaf Variegation": "AMBIGUOUS_leaf_variegation"
+      },
+      "field_or_lab": "field",
+      "origin": "National Cotton Research Institute field, Gazipur, Bangladesh; Redmi Note 11s; Oct 2023-Jan 2024. Sampled 4: attached leaves in situ.",
+      "augmented": "Original (2,137) and augmented (7,000) in SEPARATE zips; use 'Original Dataset.zip' (270.6 MB).",
+      "archive": "zip x2",
+      "bounding_boxes": false,
+      "notes": "SAR-CLD-2024. Best field cotton set. The 1000/class cotton folders in the Nain compilations are this set's augmented copies."
+    },
+    {
+      "id": "zenodo:8383873",
+      "url": "https://zenodo.org/records/8383873",
+      "version": "record 8383873",
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://zenodo.org/api/records/8383873",
+      "rank": 2,
+      "images": 1369,
+      "classes": {
+        "Belight": 368,
+        "Milli Bug": 1001
+      },
+      "canonical_map": {
+        "Belight": "AMBIGUOUS_blight (probably bacterial_blight)",
+        "Milli Bug": "mealybug"
+      },
+      "field_or_lab": "field",
+      "origin": "Southern Punjab, Pakistan; 4000x3000 phone photos. Sampled 2: in-situ leaf and plant.",
+      "augmented": "None stated.",
+      "download_url": "Individual files: https://zenodo.org/api/records/8383873/files",
+      "archive": "1,369 individual jpg",
+      "bounding_boxes": false,
+      "notes": "'Belight' sample shows pale angular lesions; label needs expert check."
+    },
+    {
+      "id": "mendeley:74jsdxtmx2",
+      "url": "https://data.mendeley.com/datasets/74jsdxtmx2/3",
+      "version": 3,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/74jsdxtmx2",
+      "download_url": "https://data.mendeley.com/public-api/zip/74jsdxtmx2/download/3",
+      "rank": 3,
+      "images": 980,
+      "classes": {
+        "bacterial blight (mild+moderate+critical)": 119,
+        "curl virus (all)": 25,
+        "fusarium wilt (all)": 47,
+        "healthy": 789
+      },
+      "canonical_map": {
+        "bacterial blight (mild+moderate+critical)": "bacterial_blight",
+        "curl virus (all)": "leaf_curl_virus",
+        "fusarium wilt (all)": "fusarium_wilt",
+        "healthy": "healthy"
+      },
+      "field_or_lab": "field (white paper held behind attached leaf)",
+      "origin": "Padmashree Dr D Y Patil Institute (Pune, Maharashtra, India) per institution field; location not stated. Sampled 3: attached leaves with a white sheet behind.",
+      "augmented": "'Cotton-Original.zip' (980) vs 'Cotton-Augmented.zip' (2,588) and 'Cotton-Original-Augmented.zip' (3,568); use Original only.",
+      "archive": "zip x3 (Original 111.7 MB)",
+      "bounding_boxes": false,
+      "notes": "Severity levels per disease. Very small disease counts in originals; healthy dominates."
+    },
+    {
+      "id": "zenodo:17011709",
+      "url": "https://zenodo.org/records/17011709",
+      "version": "record 17011709",
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://zenodo.org/api/records/17011709",
+      "rank": 4,
+      "images": 2398,
+      "classes": {
+        "diseased cotton leaf": 357,
+        "healthy cotton leaf": 501,
+        "diseased cotton plant": 918,
+        "healthy cotton plant": 498,
+        "Fusarium": 39,
+        "american bollworm": 38,
+        "Mealybug": 30,
+        "thrips": 14,
+        "red ant": 3
+      },
+      "canonical_map": {
+        "diseased cotton leaf": "AMBIGUOUS_diseased_unspecified",
+        "healthy cotton leaf": "healthy",
+        "diseased cotton plant": "AMBIGUOUS_diseased_unspecified",
+        "healthy cotton plant": "healthy",
+        "Fusarium": "EXCLUDE_unverified_fusarium",
+        "american bollworm": "EXCLUDE_web_scraped_bollworm",
+        "Mealybug": "EXCLUDE_web_scraped_mealybug",
+        "thrips": "EXCLUDE_web_scraped_thrips",
+        "red ant": "not_a_cotton_pest"
+      },
+      "field_or_lab": "field (leaf/plant folders only; pest folders are web-scraped and excluded)",
+      "origin": "Southern Punjab, Pakistan. Sampled: diseased/healthy leaf = field; thrips image carries a Bugwood 'UGA1858076' watermark; bollworm file 'download (10).jpg' = web image.",
+      "augmented": "'_iaip' filename suffix on leaf images, meaning unknown.",
+      "download_url": "https://zenodo.org/api/records/17011709/files/Cotton_Crop_Dataset.zip/content",
+      "archive": "zip 250 MB (train/val/test folders)",
+      "bounding_boxes": false,
+      "notes": "Use only healthy leaf/plant; 'diseased' is not disease-specific. Drop pest folders (third-party web images). May overlap zenodo:8383873 (same region)."
+    },
+    {
+      "id": "mendeley:wkjg6srrk8",
+      "url": "https://data.mendeley.com/datasets/wkjg6srrk8/3",
+      "version": 3,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/wkjg6srrk8",
+      "download_url": "https://data.mendeley.com/public-api/zip/wkjg6srrk8/download/3",
+      "rank": 5,
+      "images": 1625,
+      "classes": {
+        "Green lacewings": 300,
+        "Hadda beetle": 112,
+        "Hoverfly": 108,
+        "Lady beetle": 438,
+        "Mirid Bug": 305,
+        "Noctuidae": 184,
+        "Plant bugs": 178
+      },
+      "canonical_map": {
+        "Green lacewings": "beneficial_insect",
+        "Hadda beetle": "not_a_cotton_pest (Epilachna)",
+        "Hoverfly": "beneficial_insect",
+        "Lady beetle": "beneficial_insect",
+        "Mirid Bug": "mirid_bug",
+        "Noctuidae": "AMBIGUOUS_bollworm_or_armyworm_moth",
+        "Plant bugs": "AMBIGUOUS_plant_bug"
+      },
+      "field_or_lab": "field (insect close-ups)",
+      "origin": "Chandpur, Rajbari, Ashulia, Savar, Dhaka, Bangladesh; vivo X27; 560x420. Sampled 2: insects on cotton plants.",
+      "augmented": "None stated.",
+      "archive": "zip 224.6 MB + csv",
+      "bounding_boxes": false,
+      "notes": "Insect photos, not leaf damage. 3 of 7 classes are beneficial predators; useful only for a 'is this a pest' head."
+    },
+    {
+      "id": "mendeley:6hm6pc3y43",
+      "url": "https://data.mendeley.com/datasets/6hm6pc3y43/2",
+      "version": 2,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/6hm6pc3y43",
+      "download_url": "https://data.mendeley.com/public-api/zip/6hm6pc3y43/download/2",
+      "rank": 6,
+      "images": 132,
+      "classes": {
+        "Alternaria": 25,
+        "Bacterial Blight": 23,
+        "Cercospora": 40,
+        "Grey Mildew": 25,
+        "Healthy": 19
+      },
+      "canonical_map": {
+        "Alternaria": "alternaria_leaf_spot",
+        "Bacterial Blight": "bacterial_blight",
+        "Cercospora": "cercospora_leaf_spot",
+        "Grey Mildew": "grey_mildew",
+        "Healthy": "healthy"
+      },
+      "field_or_lab": "field",
+      "origin": "Bhagya Patil (India per Project-AgML card); 6000x4000 camera. Sampled 2: in-situ leaves, natural background.",
+      "augmented": "None; 8 exact duplicates, 1 hash in two classes.",
+      "archive": "132 individual jpg (5-11 MB each)",
+      "bounding_boxes": false,
+      "notes": "Only open grey mildew source found, but tiny."
+    },
+    {
+      "id": "mendeley:t9hgvk2h9p",
+      "url": "https://data.mendeley.com/datasets/t9hgvk2h9p/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/t9hgvk2h9p",
+      "download_url": "https://data.mendeley.com/public-api/zip/t9hgvk2h9p/download/1",
+      "rank": 7,
+      "images": 1373,
+      "classes": {
+        "Alternaria Leaf Spot": 173,
+        "Bacterial Blight": 218,
+        "Fusarium Wilt": 337,
+        "Healthy Leaf": 333,
+        "Verticillium Wilt": 312
+      },
+      "canonical_map": {
+        "Alternaria Leaf Spot": "alternaria_leaf_spot",
+        "Bacterial Blight": "bacterial_blight",
+        "Fusarium Wilt": "fusarium_wilt",
+        "Healthy Leaf": "healthy",
+        "Verticillium Wilt": "verticillium_wilt"
+      },
+      "field_or_lab": "semi-lab (detached leaf on white paper)",
+      "origin": "East West University, Bangladesh (institution). Sampled 3: picked leaves on white paper, 700x700 PNG.",
+      "augmented": "Separate augmented zip (4,963); use Original (60.9 MB).",
+      "archive": "zip x2",
+      "bounding_boxes": false,
+      "notes": "Licence: Mendeley record says CC BY 4.0; the Project-AgML HF mirror labels it cc-by-nc-4.0. Dataset's own page governs, but confirm before commercial use."
+    },
+    {
+      "id": "mendeley:y7544ghy3y",
+      "url": "https://data.mendeley.com/datasets/y7544ghy3y/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/y7544ghy3y",
+      "download_url": "https://data.mendeley.com/public-api/zip/y7544ghy3y/download/1",
+      "rank": 8,
+      "images": 567,
+      "classes": {
+        "curl_stage1": 74,
+        "curl_stage2": 80,
+        "curl_stage1+sooty": 56,
+        "curl_stage2+sooty": 92,
+        "curl_stage1+curl_stage2+sooty": 23,
+        "leaf_enation": 98,
+        "healthy": 144
+      },
+      "canonical_map": {
+        "curl_stage1": "leaf_curl_virus",
+        "curl_stage2": "leaf_curl_virus",
+        "curl_stage1+sooty": "leaf_curl_virus",
+        "curl_stage2+sooty": "leaf_curl_virus",
+        "curl_stage1+curl_stage2+sooty": "leaf_curl_virus",
+        "leaf_enation": "leaf_curl_virus",
+        "healthy": "healthy"
+      },
+      "field_or_lab": "mostly lab (detached leaf on black background), some field",
+      "origin": "Islamia University of Bahawalpur, Pakistan. Sampled 3: detached leaves on black background.",
+      "augmented": "CoSev.zip = 567 filtered images; cotton.v10i.voc.zip = 1,186 Roboflow-augmented images with VOC boxes.",
+      "archive": "zip x2 (130.3 MB, 21.7 MB)",
+      "bounding_boxes": true,
+      "notes": "Multi-label (curl + sooty mould). Leaf curl is a north-India/Pakistan problem, rare in AP."
+    },
+    {
+      "id": "mendeley:5wp23rgtpy",
+      "url": "https://data.mendeley.com/datasets/5wp23rgtpy/1",
+      "version": 1,
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://data.mendeley.com/public-api/datasets/5wp23rgtpy",
+      "download_url": "https://data.mendeley.com/public-api/zip/5wp23rgtpy/download/1",
+      "rank": 9,
+      "images": 514,
+      "classes": {
+        "cotton Aphid (all sets)": 514
+      },
+      "canonical_map": {
+        "cotton Aphid (all sets)": "aphid"
+      },
+      "field_or_lab": "semi-lab (detached leaves on paper)",
+      "origin": "Muhammad Nawaz Shareef University of Agriculture, Multan, Pakistan (institution). Sampled 2.",
+      "augmented": "Contains 'Testing/saved' copies (105) of other images; 84 videos.",
+      "archive": "zip 622.8 MB",
+      "bounding_boxes": false,
+      "notes": "Single class; no healthy class in the same set. Dedupe before use."
+    },
+    {
+      "id": "zenodo:17579307",
+      "url": "https://zenodo.org/records/17579307",
+      "version": "record 17579307",
+      "licence": "CC BY 4.0",
+      "licence_source_url": "https://zenodo.org/api/records/17579307",
+      "rank": 10,
+      "images": 414,
+      "classes": {
+        "unknown (YOLO class ids; data.yaml not read)": 414
+      },
+      "canonical_map": {},
+      "field_or_lab": "unverified",
+      "origin": "Not stated. 'Cotton pests and beneficial insects', YOLO format.",
+      "augmented": "Unknown.",
+      "download_url": "https://zenodo.org/api/records/17579307/files/Cotton_Dataset.zip/content",
+      "archive": "zip 143.9 MB",
+      "bounding_boxes": true,
+      "notes": "Not spot-checked; classes unknown."
+    }
+  ],
+  "rejected": [
+    {
+      "id": "mendeley:rc39hksfvz",
+      "reason": "Web-scraped: sampled curl-virus image is a figure panel labelled 'a)' from a paper. Third-party content."
+    },
+    {
+      "id": "mendeley:6b2wxbs9cv",
+      "reason": "Web images (Bugwood 'UGA1235177' watermark) plus heavy augmentation; 1,923 exact duplicates, 899 hashes in more than one folder."
+    },
+    {
+      "id": "mendeley:nzmccn9gfk / nmjxz73z6y (Sindh, Pakistan)",
+      "reason": "5,017 images in one unlabelled folder; labels archive is 0 MB. Unusable without labels."
+    },
+    {
+      "id": "mendeley:533j2mzd4s",
+      "reason": "Tabular text, no images."
+    },
+    {
+      "id": "mendeley:3zzcc3bfwy, 65r22tgnwt, 3m4cws2m8k (CRIS-Cotton)",
+      "reason": "Crop-row centreline detection, not disease."
+    },
+    {
+      "id": "mendeley:zg2wx6s76w",
+      "reason": "Growth stages, not disease."
+    },
+    {
+      "id": "mendeley:jsxkymctg8 / 8fr7grr73p / ph9g2cfxwm cotton folders",
+      "reason": "1,000/class = SAR-CLD-2024 augmented copies. Duplicate."
+    },
+    {
+      "id": "huggingface:Project-AgML/cotton_leaf_disease_classification",
+      "reason": "Mirror marked CC BY-NC 4.0 (see t9hgvk2h9p note)."
+    },
+    {
+      "id": "huggingface:Voxel51/CottonWeedDet12",
+      "reason": "CC BY-NC 4.0; weeds."
+    },
+    {
+      "id": "huggingface:Francesco/cotton-plant-disease (Roboflow-100)",
+      "reason": "Licence tag is bare 'cc' (variant not stated)."
+    }
+  ],
+  "coverage": {
+    "healthy": 2064,
+    "AMBIGUOUS_diseased_unspecified": 1275,
+    "mealybug": 1001,
+    "beneficial_insect": 846,
+    "AMBIGUOUS_leaf_reddening (Mg/N deficiency or physiological)": 578,
+    "leaf_curl_virus": 456,
+    "bacterial_blight": 392,
+    "AMBIGUOUS_blight (probably bacterial_blight)": 368,
+    "mirid_bug": 305,
+    "herbicide_damage": 280,
+    "jassid_damage": 225,
+    "AMBIGUOUS_bollworm_or_armyworm_moth": 184,
+    "AMBIGUOUS_plant_bug": 178,
+    "AMBIGUOUS_leaf_variegation": 116,
+    "not_a_cotton_pest (Epilachna)": 112,
+    "fusarium_wilt": 47,
+    "cercospora_leaf_spot": 40,
+    "EXCLUDE_unverified_fusarium": 39,
+    "EXCLUDE_web_scraped_bollworm": 38,
+    "EXCLUDE_web_scraped_mealybug": 30,
+    "alternaria_leaf_spot": 25,
+    "grey_mildew": 25,
+    "EXCLUDE_web_scraped_thrips": 14,
+    "not_a_cotton_pest": 3,
+    "target_spot_corynespora": 0,
+    "verticillium_wilt": 0,
+    "whitefly": 0,
+    "thrips": 0,
+    "aphid": 0,
+    "pink_bollworm": 0,
+    "bollworm": 0
+  },
+  "coverage_note": "Sum of ORIGINAL (non-augmented) images from accepted datasets marked field. Excludes semi-lab, lab and unverified sets. Values marked approx/estimate in 6243z8r6t6 are included. Classes mapped AMBIGUOUS_* are listed under their own key.",
+  "semi_lab_images_by_class": {
+    "aphid": 514,
+    "fusarium_wilt": 337,
+    "healthy": 333,
+    "verticillium_wilt": 312,
+    "bacterial_blight": 218,
+    "alternaria_leaf_spot": 173
+  },
+  "classes_under_150_field_images": [
+    "alternaria_leaf_spot",
+    "aphid",
+    "bollworm",
+    "cercospora_leaf_spot",
+    "fusarium_wilt",
+    "grey_mildew",
+    "pink_bollworm",
+    "target_spot_corynespora",
+    "thrips",
+    "verticillium_wilt",
+    "whitefly"
+  ],
+  "gaps": [
+    "No open cotton data from Andhra Pradesh or Telangana.",
+    "pink_bollworm (the main AP/Telangana pest): no boll or rosette-flower image set at all.",
+    "whitefly damage: none. thrips: only 14 web-scraped images. aphid: 514 detached-leaf only.",
+    "alternaria_leaf_spot: 25 field (6hm6pc3y43) + 173 detached. grey_mildew: 25 field only.",
+    "target_spot (Corynespora) and para-wilt / tobacco streak virus: no open images.",
+    "jassid_damage: 225 field (SAR-CLD only).",
+    "Most field data is Bangladesh/Pakistan, where leaf curl virus dominates; leaf curl is minor in AP."
+  ]
+}

@@ -1,0 +1,515 @@
+{
+ "crop": "maize",
+ "catalogued_on": "2026-12-22",
+ "accepted": [
+  {
+   "id": "3myfctrgk3",
+   "url": "https://data.mendeley.com/datasets/3myfctrgk3/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/3myfctrgk3 (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/3myfctrgk3/download/1",
+   "images": 1996,
+   "classes": {
+    "Leaf_Blight": 489,
+    "Fall_Armyworm": 525,
+    "Gray_Spot": 555,
+    "Healthy": 427
+   },
+   "canonical_map": {
+    "Leaf_Blight": "leaf_blight_unspecified",
+    "Fall_Armyworm": "fall_armyworm",
+    "Gray_Spot": "gray_leaf_spot",
+    "Healthy": "healthy"
+   },
+   "field_or_lab": "field",
+   "origin": "Jhenaidah, Bangladesh; iPhone 13 / Galaxy S21 phones, natural sunlight, resized to 640x480; Feb 2026",
+   "augmented": false,
+   "archive": "zip (single 'Maize dataset.zip', 27 MB)",
+   "bounding_boxes": false,
+   "unique_images_by_crc": 1933,
+   "notes": "Spot-checked: close-up phone photos of real maize leaves. 63 exact duplicates inside Healthy (unique healthy = 364). 'Leaf_Blight' does not say northern vs southern blight - AMBIGUOUS. Description calls the site an 'orchard'."
+  },
+  {
+   "id": "vy629dngm8",
+   "url": "https://data.mendeley.com/datasets/vy629dngm8/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/vy629dngm8 (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/vy629dngm8/download/1",
+   "images": 2943,
+   "classes": {
+    "Bacterial Leaf Streak": 190,
+    "Common_rust": 129,
+    "Gray_leaf_spot": 1497,
+    "Healthy": 1038,
+    "Maize Chlorotic Mottle Virus": 89
+   },
+   "canonical_map": {
+    "Bacterial Leaf Streak": "bacterial_leaf_streak",
+    "Common_rust": "common_rust",
+    "Gray_leaf_spot": "gray_leaf_spot",
+    "Healthy": "healthy",
+    "Maize Chlorotic Mottle Virus": "maize_chlorotic_mottle_virus"
+   },
+   "field_or_lab": "field",
+   "origin": "Gurudaspur, Natore, Rajshahi, Bangladesh; several corn farms; phone + DSLR (IMG_/DSC_ names)",
+   "augmented": false,
+   "archive": "zip (4.6 GB)",
+   "bounding_boxes": false,
+   "unique_images_by_crc": 2339,
+   "notes": "Archive holds the 2943 originals only (the 7500 augmented images in the description are not in it). 602 exact duplicates inside Gray_leaf_spot (unique = 895). Spot-checked GLS sample shows large tan blotches that look more like blight than GLS - possible label noise. Large file for few images."
+  },
+  {
+   "id": "sb4wwjs8bz",
+   "url": "https://data.mendeley.com/datasets/sb4wwjs8bz/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/sb4wwjs8bz (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/sb4wwjs8bz/download/1",
+   "images": 5763,
+   "classes": {
+    "RAW_Image/Corn_Leaf_Blight": 220,
+    "RAW_Image/Common_Rust": 135,
+    "RAW_Image/Gray_Leaf_Spot": 100,
+    "RAW_Image/Eyespot": 115,
+    "RAW_Image/Maize_Streak_Disease": 210,
+    "RAW_Image/Bacterial_Leaf_Streak": 100,
+    "RAW_Image/Healthy_Leaf": 114
+   },
+   "canonical_map": {
+    "RAW_Image/Corn_Leaf_Blight": "leaf_blight_unspecified",
+    "RAW_Image/Common_Rust": "common_rust",
+    "RAW_Image/Gray_Leaf_Spot": "gray_leaf_spot",
+    "RAW_Image/Eyespot": "eyespot",
+    "RAW_Image/Maize_Streak_Disease": "maize_streak_virus",
+    "RAW_Image/Bacterial_Leaf_Streak": "bacterial_leaf_streak",
+    "RAW_Image/Healthy_Leaf": "healthy"
+   },
+   "field_or_lab": "field (stated: real field conditions)",
+   "origin": "Maize-growing regions of Bangladesh, June 2026",
+   "augmented": true,
+   "archive": "individual files (folders RAW_Image, Converted raw Images, Augmented_Images, Annotation)",
+   "bounding_boxes": "partial (Annotation folder: 100-200 images/class with CSV annotations)",
+   "unique_images_by_sha256": {
+    "Corn_Leaf_Blight": 216,
+    "Common_Rust": 135,
+    "Gray_Leaf_Spot": 91,
+    "Eyespot": 109,
+    "Maize_Streak_Disease": 206,
+    "Bacterial_Leaf_Streak": 95,
+    "Healthy_Leaf": 113
+   },
+   "notes": "USE RAW_Image ONLY. 'Converted raw Images' are re-encoded copies of RAW_Image; 'Augmented_Images' are 2x aug_ copies plus org_ copies; 'Annotation' images are copies of RAW images. Counting all folders would triple-count. Description lists NCLB, SCLB, Curvularia and 'Leaf Blight' but folders only have one 'Corn_Leaf_Blight' - AMBIGUOUS. Not visually spot-checked."
+  },
+  {
+   "id": "w56xxnykcc",
+   "url": "https://data.mendeley.com/datasets/w56xxnykcc/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/w56xxnykcc (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/w56xxnykcc/download/1",
+   "images": 1079,
+   "classes": {
+    "asphalt_stain": 200,
+    "bipolaris": 220,
+    "common_rust": 200,
+    "healthy": 232,
+    "stenocarpella": 227
+   },
+   "canonical_map": {
+    "asphalt_stain": "tar_spot",
+    "bipolaris": "southern_leaf_blight",
+    "common_rust": "rust_ambiguous",
+    "healthy": "healthy",
+    "stenocarpella": "diplodia_leaf_streak"
+   },
+   "field_or_lab": "field (in plantation, controlled 15-20 cm phone distance)",
+   "origin": "3 experimental plantations, Manabi, Ecuador; one smartphone",
+   "augmented": false,
+   "archive": "individual files",
+   "bounding_boxes": false,
+   "unique_images_by_sha256": 1060,
+   "notes": "Spot-checked rust sample: real leaf in field, soil background. Folder 'common_rust' is described as '(Southern rust)' - AMBIGUOUS between Puccinia sorghi and P. polysora. Tar spot (Phyllachora maydis) is not reported from AP. 19 exact duplicates."
+  },
+  {
+   "id": "ymvghfcww7",
+   "url": "https://data.mendeley.com/datasets/ymvghfcww7/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/ymvghfcww7 (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/ymvghfcww7/download/1",
+   "images": 1308,
+   "classes": {
+    "S (healthy)": 460,
+    "M1 (Spodoptera frugiperda)": 689,
+    "M2 (Helminthosporium leaf blight)": 114,
+    "M3 (Zonocerus variegatus)": 45
+   },
+   "canonical_map": {
+    "S (healthy)": "healthy",
+    "M1 (Spodoptera frugiperda)": "fall_armyworm",
+    "M2 (Helminthosporium leaf blight)": "leaf_blight_unspecified",
+    "M3 (Zonocerus variegatus)": "grasshopper_damage"
+   },
+   "field_or_lab": "field",
+   "origin": "Corn plantations; country not stated in the record (Zonocerus variegatus suggests West/Central Africa); resized to 400x400",
+   "augmented": true,
+   "archive": "zip (8.8 GB 'Data.zip'; Directory 1 = natural images)",
+   "bounding_boxes": false,
+   "notes": "Use Data/Directory 1 only (1308 natural images; class is in the file name code C<field><S|M1|M2|M3>S<stage>). Directories 2-3 are background-segmented copies, 4/5/6/8 are x9 augmented copies, 7 is highlighted lesions. Counts from file-name codes. Spot-checked: whole-plant field photos. 'Helminthosporium' could be NLB or SCLB - AMBIGUOUS. Download is 8.8 GB for 1308 useful images."
+  },
+  {
+   "id": "fkw49mz3xs",
+   "url": "https://data.mendeley.com/datasets/fkw49mz3xs/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/fkw49mz3xs (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/fkw49mz3xs/download/1",
+   "images": 9356,
+   "classes": {
+    "HEALTHY": 3073,
+    "MLN": 3231,
+    "MSV": 3052
+   },
+   "canonical_map": {
+    "HEALTHY": "healthy",
+    "MLN": "maize_lethal_necrosis",
+    "MSV": "maize_streak_virus"
+   },
+   "field_or_lab": "field",
+   "origin": "Tanzania (NM-AIST / TARI)",
+   "augmented": false,
+   "archive": "3 zips (7.5 GB total)",
+   "bounding_boxes": false,
+   "notes": "MSV count (3052, 0 duplicates) verified from the zip directory; HEALTHY and MLN counts from the Project-AgML mirror card (huggingface.co/datasets/Project-AgML/maize_disease_classification). Spot-checked MSV sample: field leaf, also shows fall armyworm feeding holes - co-occurring damage. MLN and MSV are East-African problems, rare in AP. Zenodo 15685236 is a larger version of the same project."
+  },
+  {
+   "id": "zenodo:15685236",
+   "url": "https://zenodo.org/records/15685236",
+   "version": null,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://zenodo.org/api/records/15685236 (metadata.license.id = cc-by-4.0)",
+   "images": 243539,
+   "classes": {
+    "healthy": 103327,
+    "mln": 93038,
+    "msv": 47174
+   },
+   "canonical_map": {
+    "healthy": "healthy",
+    "mln": "maize_lethal_necrosis",
+    "msv": "maize_streak_virus"
+   },
+   "field_or_lab": "field (stated)",
+   "origin": "Tanzania (NM-AIST / TARI, GrowFurther)",
+   "augmented": "unknown",
+   "download_url": "https://zenodo.org/records/15685236 (26 zip files, ~40 GB)",
+   "archive": "zip x26",
+   "bounding_boxes": "stated as designed for object detection; not verified",
+   "notes": "Per-class totals computed from the per-zip counts in the description. Very likely a superset of fkw49mz3xs, so it is NOT added to coverage. Not spot-checked. Only useful for MLN/MSV, which matter little in AP."
+  },
+  {
+   "id": "vg63r2r56c",
+   "url": "https://data.mendeley.com/datasets/vg63r2r56c/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/vg63r2r56c (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/vg63r2r56c/download/1",
+   "images": 9883,
+   "classes": {
+    "disease (stem borer)": 9883
+   },
+   "canonical_map": {
+    "disease (stem borer)": "stem_borer"
+   },
+   "field_or_lab": "field",
+   "origin": "Not stated; DSLR (DSC_ names)",
+   "augmented": false,
+   "archive": "individual files (9.6 GB)",
+   "bounding_boxes": false,
+   "unique_images_by_sha256": 9878,
+   "notes": "Spot-checked: field leaf with elongated window/shot-hole feeding. Damage looks similar to fall armyworm - hard to separate visually; treat stem_borer and fall_armyworm labels with care. Pair with wk4c5vkj7h (healthy)."
+  },
+  {
+   "id": "wk4c5vkj7h",
+   "url": "https://data.mendeley.com/datasets/wk4c5vkj7h/2",
+   "version": 2,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/wk4c5vkj7h (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/wk4c5vkj7h/download/2",
+   "images": 7000,
+   "classes": {
+    "healthy": 7000
+   },
+   "canonical_map": {
+    "healthy": "healthy"
+   },
+   "field_or_lab": "field",
+   "origin": "Not stated; DSLR (DSC_ names)",
+   "augmented": true,
+   "archive": "individual files (10 GB)",
+   "bounding_boxes": false,
+   "unique_images_by_sha256": 1622,
+   "notes": "Only 1622 of 7000 files are unique (sha256) - heavy duplication; '(2)' copies. Count 1622."
+  },
+  {
+   "id": "hmkd6nbngr",
+   "url": "https://data.mendeley.com/datasets/hmkd6nbngr/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/hmkd6nbngr (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/hmkd6nbngr/download/1",
+   "images": 12395,
+   "classes": {
+    "Common Rust": 3024,
+    "Corn Leaf Blight": 3338,
+    "Gray Leaf Spot": 2395,
+    "Healthy": 1859,
+    "Insects damage": 1779
+   },
+   "canonical_map": {
+    "Common Rust": "common_rust",
+    "Corn Leaf Blight": "leaf_blight_unspecified",
+    "Gray Leaf Spot": "gray_leaf_spot",
+    "Healthy": "healthy",
+    "Insects damage": "insect_damage_unspecified"
+   },
+   "field_or_lab": "mixed (field + PlantVillage-style lab crops + augmented/enhanced copies)",
+   "origin": "Not stated",
+   "augmented": true,
+   "archive": "zip (1.7 GB)",
+   "bounding_boxes": false,
+   "unique_images_by_crc": 12375,
+   "notes": "Description claims real-world field conditions, but samples include a PlantVillage-style 256px healthy crop named '...R.S_HL_7989_copy' (PlantVillage naming) and files named '_aug1', '_enhanced'. Insect-damage sample was a real field photo. Treat as compilation; do not count in field coverage until filtered."
+  },
+  {
+   "id": "6w6gsvghfw",
+   "url": "https://data.mendeley.com/datasets/6w6gsvghfw/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/6w6gsvghfw (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/6w6gsvghfw/download/1",
+   "images": 30121,
+   "classes": {
+    "Maize Lethal Necrosis": 3231,
+    "Maize Rust": 3145,
+    "Maize fall armyworm": 2561,
+    "Maize grasshoper": 3712,
+    "Maize healthy": 3520,
+    "Maize leaf beetle": 3616,
+    "Maize leaf blight": 3376,
+    "Maize leaf spot": 3488,
+    "Maize streak virus": 3472
+   },
+   "canonical_map": {
+    "Maize Lethal Necrosis": "maize_lethal_necrosis",
+    "Maize Rust": "common_rust",
+    "Maize fall armyworm": "fall_armyworm",
+    "Maize grasshoper": "grasshopper_damage",
+    "Maize healthy": "healthy",
+    "Maize leaf beetle": "leaf_beetle_damage",
+    "Maize leaf blight": "leaf_blight_unspecified",
+    "Maize leaf spot": "leaf_spot_unspecified",
+    "Maize streak virus": "maize_streak_virus"
+   },
+   "field_or_lab": "mixed (compiled 'from multiple sources'; includes PlantVillage images)",
+   "origin": "Multiple sources, focus on African maize",
+   "augmented": true,
+   "archive": "zip (7.0 GB)",
+   "bounding_boxes": false,
+   "unique_images_by_crc": 26113,
+   "notes": "4008 exact duplicates; 74 blight / 67 leaf-spot images also appear in another class (label conflicts). Rust sample is a PlantVillage 256px lab image; FAW sample is a blurry larva close-up. MLN folder likely overlaps fkw49mz3xs (3231 = same count). 'Maize leaf spot' AMBIGUOUS (GLS? curvularia?). Use only after de-duplication and source filtering."
+  },
+  {
+   "id": "pjkgsnc78k",
+   "url": "https://data.mendeley.com/datasets/pjkgsnc78k/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/pjkgsnc78k (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/pjkgsnc78k/download/1",
+   "images": 1450,
+   "classes": {
+    "Insect Damage": 406,
+    "blight": 337,
+    "gray_leaf_spot": 381,
+    "healthy_leaf": 326
+   },
+   "canonical_map": {
+    "Insect Damage": "insect_damage_unspecified",
+    "blight": "leaf_blight_unspecified",
+    "gray_leaf_spot": "gray_leaf_spot",
+    "healthy_leaf": "healthy"
+   },
+   "field_or_lab": "mixed (stated field; blight sample is a background-removed leaf on white)",
+   "origin": "Not stated",
+   "augmented": false,
+   "archive": "zip (20 MB)",
+   "bounding_boxes": false,
+   "unique_images_by_crc": 1420,
+   "notes": "29 duplicates in Insect Damage. Small images (~224px). 'blight' AMBIGUOUS."
+  },
+  {
+   "id": "ffjtd35xmj",
+   "url": "https://data.mendeley.com/datasets/ffjtd35xmj/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/ffjtd35xmj (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/ffjtd35xmj/download/1",
+   "images": 911,
+   "classes": {
+    "Corn Common Rust": 389,
+    "Corn Gray Leaf Spot": 70,
+    "Corn Northern Leaf Blight": 266,
+    "Healthy Maize Corn": 186
+   },
+   "canonical_map": {
+    "Corn Common Rust": "common_rust",
+    "Corn Gray Leaf Spot": "gray_leaf_spot",
+    "Corn Northern Leaf Blight": "northern_leaf_blight",
+    "Healthy Maize Corn": "healthy"
+   },
+   "field_or_lab": "mixed (stated rural fields; NLB sample is a blurry detached leaf on a sack indoors)",
+   "origin": "Rural Bangladesh; phone (IMG_2026...)",
+   "augmented": false,
+   "archive": "individual files (corn subset 911 of 1044 listed; cucumber folders also present)",
+   "bounding_boxes": false,
+   "unique_images_by_sha256": 1044,
+   "notes": "Corn images only counted here (cucumber excluded). Quality is uneven; the one NLB sample checked shows no clear lesion. Kept out of field coverage until reviewed."
+  },
+  {
+   "id": "z6jp232g5j",
+   "url": "https://data.mendeley.com/datasets/z6jp232g5j/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/z6jp232g5j (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/z6jp232g5j/download/1",
+   "images": 1098,
+   "classes": {
+    "Maize healthy": 204,
+    "Maize leaf blight": 493,
+    "Maize streak virus": 401
+   },
+   "canonical_map": {
+    "Maize healthy": "healthy",
+    "Maize leaf blight": "leaf_blight_unspecified",
+    "Maize streak virus": "maize_streak_virus"
+   },
+   "field_or_lab": "unknown",
+   "origin": "Not stated; 400x400",
+   "augmented": "unknown",
+   "archive": "zip (662 MB, multi-crop; maize 1098 of 6870)",
+   "bounding_boxes": false,
+   "notes": "Same class names as Ghana CCMT-style sets; source not stated - may duplicate other datasets. Not spot-checked. 134 duplicates across the whole archive."
+  },
+  {
+   "id": "zenodo:12609449",
+   "url": "https://zenodo.org/records/12609449",
+   "version": null,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://zenodo.org/api/records/12609449 (metadata.license.id = cc-by-4.0)",
+   "images": null,
+   "classes": {
+    "Corn_(maize)___Common_rust": null,
+    "Corn_(maize)___Cercospora_leaf_spot": null,
+    "Corn_(maize)___Northern_Leaf_Blight": null,
+    "Corn_(maize)___healthy": null
+   },
+   "canonical_map": {
+    "Corn_(maize)___Common_rust": "common_rust",
+    "Corn_(maize)___Cercospora_leaf_spot": "gray_leaf_spot",
+    "Corn_(maize)___Northern_Leaf_Blight": "northern_leaf_blight",
+    "Corn_(maize)___healthy": "healthy"
+   },
+   "field_or_lab": "lab (PlantVillage class names and folder layout)",
+   "origin": "Appears to be a PlantVillage copy; no description",
+   "augmented": "unknown",
+   "download_url": "https://zenodo.org/records/12609449 (5 zips, 75 MB)",
+   "archive": "zip x5",
+   "bounding_boxes": false,
+   "notes": "No description; counts not taken. RANK LOW: PlantVillage-style lab images. Original PlantVillage licence should be checked before relying on this re-upload."
+  }
+ ],
+ "rejected": [
+  {
+   "id": "49dd6srhm6",
+   "url": "https://data.mendeley.com/datasets/49dd6srhm6/1",
+   "reason": "CC BY 4.0 but unlabelled: 3214 images in one 'Corn' folder, description is just the title."
+  },
+  {
+   "id": "zkgh9tddf6",
+   "url": "https://data.mendeley.com/datasets/zkgh9tddf6/2",
+   "reason": "CC BY 4.0, real field photos (Kandahar, Afghanistan, 1027 images) but the archive is organised by district only - no disease labels (blight/spot/healthy) in folder or file names."
+  },
+  {
+   "id": "zenodo:19428411",
+   "url": "https://zenodo.org/records/19428411",
+   "reason": "CC BY 4.0 but synthetic: 4776 neural-style-transfer augmented images derived from PlantVillage/CCMT - inflates scores."
+  },
+  {
+   "id": "zenodo:19997730",
+   "url": "https://zenodo.org/records/19997730",
+   "reason": "CC BY 4.0 but tabular engineered features (xlsx), no images."
+  },
+  {
+   "id": "s2sxywhtx5",
+   "url": "https://data.mendeley.com/datasets/s2sxywhtx5/1",
+   "reason": "Not maize; 'enhanced' copy of 6243z8r6t6 (Tamil Nadu multicrop)."
+  },
+  {
+   "id": "osf:p67rz",
+   "url": "https://osf.io/p67rz/",
+   "reason": "Cornell NLB field image set (18,000 images, lesion annotations): OSF API reports no licence (node_license null) - missing licence, cannot accept."
+  },
+  {
+   "id": "hf:BGLab/MaizeField3D",
+   "url": "https://huggingface.co/datasets/BGLab/MaizeField3D",
+   "reason": "CC BY-NC 4.0 (non-commercial); also 3D point clouds, not disease."
+  },
+  {
+   "id": "hf:Project-AgML/maize_disease_classification",
+   "url": "https://huggingface.co/datasets/Project-AgML/maize_disease_classification",
+   "reason": "Mirror of Mendeley fkw49mz3xs (duplicate)."
+  },
+  {
+   "id": "hf:aquib1011/maize-leaf-disease, Lindll/maize-leaf-disease, muAtarist/maize_foliar_diseases, DaveTheGreat/maize-disease-dataset, Spitblaze/Corn_or_Maize_Leaf_Disease_Dataset, Prachi1234/corn-leaf-disease",
+   "url": "https://huggingface.co/api/datasets?search=maize",
+   "reason": "No licence tag or 'unknown' on Hugging Face (missing licence); class names match the Kaggle/PlantVillage corn set."
+  },
+  {
+   "id": "CD&S (Corn Disease and Severity)",
+   "url": "",
+   "reason": "Not found on Mendeley/Zenodo/HF searches during this pass; not catalogued."
+  }
+ ],
+ "coverage": {
+  "healthy": 6901,
+  "gray_leaf_spot": 1541,
+  "common_rust": 264,
+  "rust_ambiguous": 188,
+  "northern_leaf_blight": 0,
+  "southern_leaf_blight": 219,
+  "leaf_blight_unspecified": 819,
+  "fall_armyworm": 1214,
+  "stem_borer": 9878,
+  "grasshopper_damage": 45,
+  "bacterial_leaf_streak": 285,
+  "maize_streak_virus": 3258,
+  "maize_lethal_necrosis": 3231,
+  "maize_chlorotic_mottle_virus": 89,
+  "eyespot": 109,
+  "tar_spot": 196,
+  "diplodia_leaf_streak": 226
+ },
+ "coverage_method": "sum of unique original FIELD images per canonical class from accepted datasets with field_or_lab starting 'field' (3myfctrgk3, vy629dngm8, sb4wwjs8bz RAW_Image, w56xxnykcc, ymvghfcww7 Directory 1, fkw49mz3xs, vg63r2r56c, wk4c5vkj7h unique); zenodo:15685236 excluded as likely superset of fkw49mz3xs",
+ "gaps": [
+  "Coverage counts only datasets marked 'field', using de-duplicated originals (no augmented folders). Mixed sets (hmkd6nbngr, 6w6gsvghfw, pjkgsnc78k, ffjtd35xmj) are excluded until filtered; they would add ~3000+ rust/blight/GLS images.",
+  "northern_leaf_blight: 0 explicitly-labelled field images in the field set (ffjtd35xmj NLB 266 is low quality; the Cornell OSF NLB set has no licence). Most 'blight' labels (819 images) do not say northern vs southern - need expert relabelling.",
+  "common_rust: only 264 clean field images; southern (polysora) rust, important in peninsular India, has no clearly labelled set.",
+  "Classes under 150 field images: grasshopper_damage 45, maize_chlorotic_mottle_virus 89, eyespot 109.",
+  "No Indian maize field dataset found; all field sets are Bangladesh, Ecuador, Tanzania or unstated. No AP data.",
+  "Missing AP-relevant classes: turcicum vs maydis split, banded leaf and sheath blight, downy mildews (sorghum/Rajasthan DM), post-flowering stalk rots, aphids, shoot fly. No fall armyworm set from India.",
+  "fall_armyworm vs stem_borer feeding damage look alike; label quality unverified.",
+  "Only sb4wwjs8bz has (partial) annotations; no bounding boxes for field FAW/lesions found under an open licence."
+ ]
+}

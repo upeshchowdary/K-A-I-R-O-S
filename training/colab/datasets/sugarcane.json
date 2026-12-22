@@ -1,0 +1,436 @@
+{
+ "crop": "sugarcane",
+ "catalogued_on": "2026-12-22",
+ "accepted": [
+  {
+   "id": "355y629ynj",
+   "url": "https://data.mendeley.com/datasets/355y629ynj/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/355y629ynj (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/355y629ynj/download/1",
+   "images": 6748,
+   "classes": {
+    "Banded Chlorosis": 471,
+    "Brown Spot": 1722,
+    "BrownRust": 314,
+    "Dried Leaves": 343,
+    "Grassy shoot": 346,
+    "Healthy Leaves": 430,
+    "Pokkah Boeng": 297,
+    "Sett Rot": 652,
+    "smut": 316,
+    "Viral Disease": 663,
+    "Yellow Leaf": 1194
+   },
+   "canonical_map": {
+    "Banded Chlorosis": "banded_chlorosis",
+    "Brown Spot": "brown_spot",
+    "BrownRust": "rust",
+    "Dried Leaves": "dried_leaf_non_disease",
+    "Grassy shoot": "grassy_shoot",
+    "Healthy Leaves": "healthy",
+    "Pokkah Boeng": "pokkah_boeng",
+    "Sett Rot": "sett_rot_ambiguous",
+    "smut": "smut",
+    "Viral Disease": "viral_unspecified",
+    "Yellow Leaf": "yellow_leaf"
+   },
+   "unique_images_by_crc": {
+    "Banded Chlorosis": 418,
+    "Brown Spot": 1434,
+    "BrownRust": 284,
+    "Dried Leaves": 271,
+    "Grassy shoot": 346,
+    "Healthy Leaves": 430,
+    "Pokkah Boeng": 297,
+    "Sett Rot": 652,
+    "smut": 316,
+    "Viral Disease": 635,
+    "Yellow Leaf": 918
+   },
+   "field_or_lab": "field",
+   "origin": "India (Thite et al., Data in Brief 2024); location not stated in the record; 768x1024 phone images",
+   "augmented": false,
+   "archive": "11 zips, one per class (782 MB)",
+   "bounding_boxes": false,
+   "notes": "Spot-checked: field canopy photos; some labels hard to see (Brown Spot sample shows one tiny lesion; Pokkah Boeng sample shows no clear symptom). 747 exact duplicates within classes; in the identical copy 9twjtv92vk about 544 images appear in MORE THAN ONE class (e.g. 140 smut, 110 pokkah boeng, 105 banded chlorosis) - label conflicts, must de-duplicate across classes. smut count from 9twjtv92vk (smut.zip listing failed). 'Viral Disease' AMBIGUOUS (mosaic? YLD?). 'Sett Rot' is a sett/stalk disease - AMBIGUOUS on leaf photos."
+  },
+  {
+   "id": "x98kpjvxxg",
+   "url": "https://data.mendeley.com/datasets/x98kpjvxxg/2",
+   "version": 2,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/x98kpjvxxg (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/x98kpjvxxg/download/2",
+   "images": 5769,
+   "classes": {
+    "Grassy Shoot": 611,
+    "Healthy": 679,
+    "Mosaic": 611,
+    "Pokkah Boeng": 611,
+    "Red Leaf Spot": 611,
+    "Red Rot": 678,
+    "Ring Spot": 679,
+    "Wilt": 611,
+    "Yellow Leaf Disease": 678
+   },
+   "canonical_map": {
+    "Grassy Shoot": "grassy_shoot",
+    "Healthy": "healthy",
+    "Mosaic": "mosaic",
+    "Pokkah Boeng": "pokkah_boeng",
+    "Red Leaf Spot": "red_leaf_spot",
+    "Red Rot": "red_rot",
+    "Ring Spot": "ring_spot",
+    "Wilt": "wilt",
+    "Yellow Leaf Disease": "yellow_leaf"
+   },
+   "unique_images_by_sha256": {
+    "Grassy Shoot": 493,
+    "Healthy": 656,
+    "Mosaic": 611,
+    "Pokkah Boeng": 589,
+    "Red Leaf Spot": 200,
+    "Red Rot": 678,
+    "Ring Spot": 679,
+    "Wilt": 200,
+    "Yellow Leaf Disease": 667
+   },
+   "field_or_lab": "field",
+   "origin": "Fields in Assam, India; mix of DSLR and phone",
+   "augmented": true,
+   "archive": "individual files",
+   "bounding_boxes": false,
+   "notes": "Classes padded to 611 with exact 'dup_*' copies (Red Leaf Spot and Wilt: 411 of 611 are duplicates). Use the sha256-unique counts. Red Rot samples are split/rind STALK photos, not leaves. Wilt is a stalk/whole-plant disease."
+  },
+  {
+   "id": "7fbnxcbnhp",
+   "url": "https://data.mendeley.com/datasets/7fbnxcbnhp/2",
+   "version": 2,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/7fbnxcbnhp (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/7fbnxcbnhp/download/2",
+   "images": 3358,
+   "classes": {
+    "Diseases/BrownRust": 509,
+    "Diseases/Mawa": 433,
+    "Diseases/Mites": 363,
+    "Diseases/RedSpot": 601,
+    "Diseases/YellowLeaf": 523,
+    "Dried Leaves": 473,
+    "Healthy Leaves": 456
+   },
+   "canonical_map": {
+    "Diseases/BrownRust": "rust",
+    "Diseases/Mawa": "woolly_aphid",
+    "Diseases/Mites": "mites",
+    "Diseases/RedSpot": "red_spot_ambiguous",
+    "Diseases/YellowLeaf": "yellow_leaf",
+    "Dried Leaves": "dried_leaf_non_disease",
+    "Healthy Leaves": "healthy"
+   },
+   "unique_images_by_crc": {
+    "Diseases/BrownRust": 509,
+    "Diseases/Mawa": 53,
+    "Diseases/Mites": 363,
+    "Diseases/RedSpot": 601,
+    "Diseases/YellowLeaf": 523,
+    "Dried Leaves": 473,
+    "Healthy Leaves": 456
+   },
+   "field_or_lab": "field",
+   "origin": "Field visits, India (location not stated); letterboxed to 1000x1000 with black bars",
+   "augmented": true,
+   "archive": "3 zips (697 MB)",
+   "bounding_boxes": false,
+   "notes": "'Mawa' = woolly aphid (pest, Ceratovacuna lanigera): only 53 unique of 433 (380 exact duplicates). Spot-check: Mawa sample is a real field leaf with aphid colonies, padded to square with black bars - crop or re-pad before training. Mawa and Mites are PEST classes. 'RedSpot' AMBIGUOUS (red leaf spot? eye spot? red rot lesion?)."
+  },
+  {
+   "id": "n8mpzb7p4k",
+   "url": "https://data.mendeley.com/datasets/n8mpzb7p4k/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/n8mpzb7p4k (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/n8mpzb7p4k/download/1",
+   "images": 638,
+   "classes": {
+    "EyeSpot": 75,
+    "Healthy": 213,
+    "RedLeafSpot": 43,
+    "RedRot": 224,
+    "RingSpot": 83
+   },
+   "canonical_map": {
+    "EyeSpot": "eye_spot",
+    "Healthy": "healthy",
+    "RedLeafSpot": "red_leaf_spot",
+    "RedRot": "red_rot",
+    "RingSpot": "ring_spot"
+   },
+   "field_or_lab": "field",
+   "origin": "BSRI research fields (Pabna, Gazipur) and farmers' fields (Narsingdi, Natore), Bangladesh; 2 smartphones; resized to 224x224",
+   "augmented": false,
+   "archive": "individual files (5 MB)",
+   "bounding_boxes": false,
+   "unique_images_by_sha256": 638,
+   "notes": "Expert-verified labels. Spot-checked: red rot midrib lesion on leaf, field background. Small images (224px)."
+  },
+  {
+   "id": "rzh99cj2rj",
+   "url": "https://data.mendeley.com/datasets/rzh99cj2rj/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/rzh99cj2rj (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/rzh99cj2rj/download/1",
+   "images": 1020,
+   "classes": {
+    "GRASSYSHOT": 206,
+    "LEAF SCALD DISEASES": 439,
+    "MOASIC": 375
+   },
+   "canonical_map": {
+    "GRASSYSHOT": "grassy_shoot",
+    "LEAF SCALD DISEASES": "leaf_scald",
+    "MOASIC": "mosaic"
+   },
+   "unique_images_by_sha256": {
+    "GRASSYSHOT": 190,
+    "LEAF SCALD DISEASES": 428,
+    "MOASIC": 355
+   },
+   "field_or_lab": "field",
+   "origin": "Farmers' fields (location not stated); DSLR + WhatsApp-forwarded phone images",
+   "augmented": false,
+   "archive": "individual files (5.4 GB)",
+   "bounding_boxes": false,
+   "notes": "No healthy class. 24 images shared across classes. Spot-checked leaf-scald sample: wide DSLR shot of dry canopy with no clear symptom - label quality uncertain."
+  },
+  {
+   "id": "v2srybjfsd",
+   "url": "https://data.mendeley.com/datasets/v2srybjfsd/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/v2srybjfsd (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/v2srybjfsd/download/1",
+   "images": 5416,
+   "classes": {
+    "DISEASED LEAF": 1341,
+    "HEALTHY LEAF": 1367,
+    "DISEASED STEM": 1341,
+    "HEALTHY STEM": 1367
+   },
+   "canonical_map": {
+    "DISEASED LEAF": "diseased_unspecified",
+    "HEALTHY LEAF": "healthy",
+    "DISEASED STEM": "diseased_stalk_unspecified",
+    "HEALTHY STEM": "healthy_stalk"
+   },
+   "unique_images_by_sha256": {
+    "DISEASED LEAF": 942,
+    "HEALTHY LEAF": 661,
+    "DISEASED STEM": 824,
+    "HEALTHY STEM": 493
+   },
+   "field_or_lab": "field",
+   "origin": "Pandavapura taluk, Mandya district, Karnataka, India",
+   "augmented": true,
+   "archive": "individual files (5.9 GB)",
+   "bounding_boxes": false,
+   "notes": "Closest geography to AP among sugarcane sets. Only 2862 of 5416 files unique (padding/duplicates). Disease type not given - useful only for healthy-vs-diseased or as unlabeled pool."
+  },
+  {
+   "id": "dataverse:doi:10.7910/DVN/QN1THC",
+   "url": "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/QN1THC",
+   "version": "2.0",
+   "licence": "CC0 1.0",
+   "licence_source_url": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/QN1THC (latestVersion.license)",
+   "images": 1276,
+   "classes": {
+    "Early Shoot Borer": 221,
+    "Healthy leaf": 317,
+    "Red Rot": 291,
+    "Rust": 256,
+    "Wolly Aphid": 191
+   },
+   "canonical_map": {
+    "Early Shoot Borer": "early_shoot_borer",
+    "Healthy leaf": "healthy",
+    "Red Rot": "red_rot",
+    "Rust": "rust",
+    "Wolly Aphid": "woolly_aphid"
+   },
+   "field_or_lab": "field",
+   "origin": "Not stated (Mangrule et al., 2023; India); phone photos",
+   "augmented": false,
+   "download_url": "https://dataverse.harvard.edu/api/access/dataset/:persistentId/?persistentId=doi:10.7910/DVN/QN1THC",
+   "archive": "individual files (Dataverse bundles a zip on download)",
+   "bounding_boxes": false,
+   "unique_images_by_md5": 1253,
+   "notes": "Found via the AgML mirror InriaXagriscienceFM/sugarcane_disease_a_compre_classification. Spot-checked: red rot midrib lesion and early shoot borer dead-heart in field. Early Shoot Borer and Woolly Aphid are PEST classes. 23 duplicate files."
+  },
+  {
+   "id": "zenodo:22999610 (PyriCane)",
+   "url": "https://zenodo.org/records/22999610",
+   "version": null,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://zenodo.org/api/records/22999610 (metadata.license.id = cc-by-4.0)",
+   "images": 8218,
+   "classes": {
+    "Healthy_Sugarcane_Leaves": 3079,
+    "Damaged_Sugarcane_Leaves": 1963,
+    "Pyrilla_perpusilla adults": 1025,
+    "Pyrilla_perpusilla eggs": 1092,
+    "Pyrilla_perpusilla nymphs": 1059
+   },
+   "canonical_map": {
+    "Healthy_Sugarcane_Leaves": "healthy",
+    "Damaged_Sugarcane_Leaves": "pyrilla_damage",
+    "Pyrilla_perpusilla adults": "pyrilla_insect",
+    "Pyrilla_perpusilla eggs": "pyrilla_insect",
+    "Pyrilla_perpusilla nymphs": "pyrilla_insect"
+   },
+   "field_or_lab": "field",
+   "origin": "Real cultivation conditions (country not stated in record); high-resolution",
+   "augmented": false,
+   "download_url": "https://zenodo.org/records/22999610 (5 zips, ~22.5 GB)",
+   "archive": "zip x5",
+   "bounding_boxes": false,
+   "notes": "Counts for healthy/damaged/adults/eggs verified from zip directories (0 duplicates); nymph zip directory could not be read, nymph count = 8218 minus the others. Spot-checked damaged leaf: sooty mould from Pyrilla honeydew, field. PEST dataset - keep separate from diseases. Healthy images (3079) are a large clean negative class."
+  },
+  {
+   "id": "9424skmnrk",
+   "url": "https://data.mendeley.com/datasets/9424skmnrk/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/9424skmnrk (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/9424skmnrk/download/1",
+   "images": 2569,
+   "classes": {
+    "Healthy": null,
+    "Mosaic": null,
+    "RedRot": null,
+    "Rust": null,
+    "Yellow": null
+   },
+   "canonical_map": {
+    "Healthy": "healthy",
+    "Mosaic": "mosaic",
+    "RedRot": "red_rot",
+    "Rust": "rust",
+    "Yellow": "yellow_leaf"
+   },
+   "field_or_lab": "field (stated)",
+   "origin": "Maharashtra, India; various smartphones",
+   "augmented": false,
+   "archive": "rar (168 MB)",
+   "bounding_boxes": false,
+   "notes": "Per-class counts not stated ('balanced', so ~500 each); RAR could not be listed remotely, so not counted in coverage and not spot-checked. Also mirrored inside Zenodo 14964141 and on Kaggle."
+  },
+  {
+   "id": "69s3nh72rr",
+   "url": "https://data.mendeley.com/datasets/69s3nh72rr/1",
+   "version": 1,
+   "licence": "CC BY 4.0",
+   "licence_source_url": "https://data.mendeley.com/public-api/datasets/69s3nh72rr (data_licence.short_name)",
+   "download_url": "https://data.mendeley.com/public-api/zip/69s3nh72rr/download/1",
+   "images": null,
+   "classes": {
+    "Healthy (Normal leaf)": null,
+    "Red Rot": null,
+    "White Leaf": null
+   },
+   "canonical_map": {
+    "Healthy (Normal leaf)": "healthy",
+    "Red Rot": "red_rot",
+    "White Leaf": "white_leaf"
+   },
+   "field_or_lab": "field (stated)",
+   "origin": "Sugarcane fields of Maharashtra, India; mobile phone, natural daylight",
+   "augmented": false,
+   "archive": "zip containing 3 nested zips (2.8 GB; ~5.3 GB uncompressed)",
+   "bounding_boxes": false,
+   "notes": "Counts unknown: inner zips are compressed so they cannot be listed without the full 2.8 GB download. Not counted in coverage; not spot-checked. Only open set with white leaf (phytoplasma)."
+  }
+ ],
+ "rejected": [
+  {
+   "id": "9twjtv92vk",
+   "url": "https://data.mendeley.com/datasets/9twjtv92vk/1",
+   "reason": "CC BY 4.0 but the same images as 355y629ynj (identical class counts and identical Healthy/Dried zips). Use one, not both."
+  },
+  {
+   "id": "zenodo:14964141",
+   "url": "https://zenodo.org/records/14964141",
+   "reason": "CC BY 4.0 but derived: preprocessed mix of Mendeley 9424skmnrk and a Kaggle set (wardaruhin/sugarcane-leaf-diseases) whose licence was not verified."
+  },
+  {
+   "id": "3w9cvy7cvf / prxk8b3cym",
+   "url": "https://data.mendeley.com/datasets/3w9cvy7cvf/1",
+   "reason": "Raw multispectral severity images (1.2 MB each, Yunnan); not phone RGB classification data."
+  },
+  {
+   "id": "ydr8vgg64w",
+   "url": "https://data.mendeley.com/datasets/ydr8vgg64w/2",
+   "reason": "Plant detection (125 annotated plants), no disease labels."
+  },
+  {
+   "id": "hf:lafbarbosa/sugarcane_dataset_northeast_sao_paulo_state_brazil",
+   "url": "https://huggingface.co/datasets/lafbarbosa/sugarcane_dataset_northeast_sao_paulo_state_brazil",
+   "reason": "CC BY-NC 4.0 (non-commercial); not disease images."
+  },
+  {
+   "id": "hf:Project-AgML/sugarcane_leaf_disease_classification, InriaXagriscienceFM/sugarcane_disease_mendeley_classification, InriaXagriscienceFM/sugarcane_disease_a_compre_classification",
+   "url": "https://huggingface.co/Project-AgML",
+   "reason": "Mirrors of 355y629ynj / Mendeley / Dataverse QN1THC (duplicates)."
+  },
+  {
+   "id": "hf:InriaXagriscienceFM/sugarcane_leaf_classification, YaswanthReddy23/Sugarcane_leaf",
+   "url": "https://huggingface.co/api/datasets?search=sugarcane",
+   "reason": "Licence 'unknown' or missing on Hugging Face."
+  },
+  {
+   "id": "hf:InriaXagriscienceFM/sugarcane_plant_diseases_kaggle_classification",
+   "url": "https://huggingface.co/datasets/InriaXagriscienceFM/sugarcane_plant_diseases_kaggle_classification",
+   "reason": "CDLA-Sharing-1.0 - not in the accepted licence list."
+  }
+ ],
+ "coverage": {
+  "healthy": 5812,
+  "red_rot": 1193,
+  "smut": 316,
+  "rust": 1049,
+  "mosaic": 966,
+  "viral_unspecified": 635,
+  "yellow_leaf": 2108,
+  "ring_spot": 762,
+  "pokkah_boeng": 886,
+  "grassy_shoot": 1029,
+  "red_leaf_spot": 243,
+  "red_spot_ambiguous": 601,
+  "eye_spot": 75,
+  "brown_spot": 1434,
+  "banded_chlorosis": 418,
+  "leaf_scald": 428,
+  "sett_rot_ambiguous": 652,
+  "wilt": 200,
+  "white_leaf": 0,
+  "diseased_unspecified": 942,
+  "dried_leaf_non_disease": 744,
+  "pyrilla_damage": 1963,
+  "pyrilla_insect": 3176,
+  "woolly_aphid": 244,
+  "mites": 363,
+  "early_shoot_borer": 221
+ },
+ "coverage_method": "sum of unique original FIELD images per canonical class from 355y629ynj, x98kpjvxxg, 7fbnxcbnhp, n8mpzb7p4k, rzh99cj2rj, v2srybjfsd (leaf folders), Dataverse QN1THC and PyriCane; 9424skmnrk and 69s3nh72rr not counted",
+ "gaps": [
+  "Counts are de-duplicated originals from field datasets only; 9424skmnrk (~2569) and 69s3nh72rr (unknown) are not counted because their archives could not be listed.",
+  "Classes under 150 field images: eye_spot 75; white_leaf 0 counted (only in 69s3nh72rr, uncounted); smut has only 316 from one source with cross-class duplicates.",
+  "Cross-class duplicate images in the Thite et al. set (355y629ynj / 9twjtv92vk, ~544 images) - labels must be cleaned before training.",
+  "red_rot images mix leaf midrib lesions (n8mpzb7p4k, QN1THC) and split stalks (x98kpjvxxg) - consider separate leaf vs stalk classes.",
+  "No AP (coastal Andhra) sugarcane data; nearest is Karnataka (v2srybjfsd, untyped disease) and Maharashtra.",
+  "Missing pests important in AP: internode borer, top shoot borer, white grub, scale insect, whitefly; only early shoot borer (221), woolly aphid (244), mites (363), Pyrilla are covered.",
+  "No bounding-box disease data under an open licence found for sugarcane."
+ ]
+}

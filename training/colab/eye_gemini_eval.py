@@ -92,6 +92,16 @@ if (ok_ := secret("OPENAI_API_KEY")):
     on = [m["id"] for m in requests.get("https://api.openai.com/v1/models", headers={"Authorization": f"Bearer {ok_}"}, timeout=30).json().get("data", [])]
     for OMODEL in [m for m in ("gpt-5.5", "gpt-5.4-mini") if m in on] or [m for m in ("gpt-4.1",) if m in on]:
         PROVIDERS[f"openai:{OMODEL}"] = chat_provider("https://api.openai.com/v1/chat/completions", ok_, OMODEL)
+if (rk := secret("OPENROUTER_API_KEY")):  # one key, several vision models; measure each, never mix them
+    om = {m["id"]: m for m in requests.get("https://openrouter.ai/api/v1/models", timeout=30).json().get("data", [])}
+    credit = requests.get("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {rk}"}, timeout=30).json().get("data", {})
+    print("openrouter key: limit", credit.get("limit"), "usage", credit.get("usage"), "free tier", credit.get("is_free_tier"))
+    vision = lambda m: "image" in (om[m].get("architecture", {}).get("input_modalities") or [])
+    wanted = ["google/gemini-2.5-flash", "qwen/qwen2.5-vl-72b-instruct", "meta-llama/llama-4-maverick"]
+    pool = [m for m in wanted if m in om and vision(m)] if not credit.get("is_free_tier") else []
+    pool += [m for m in sorted(om) if m.endswith(":free") and vision(m) and any(x in m for x in ("gemini", "qwen", "llama-4", "gemma"))][:3]
+    for m in pool:
+        PROVIDERS[f"openrouter:{m}"] = chat_provider("https://openrouter.ai/api/v1/chat/completions", rk, m)
 if (qk := secret("GROQ_API_KEY")):
     qn = [m["id"] for m in requests.get("https://api.groq.com/openai/v1/models", headers={"Authorization": f"Bearer {qk}"}, timeout=30).json().get("data", [])]
     QMODEL = next((m for p in ("llama-4-maverick", "llama-4-scout", "qwen/qwen3") for m in sorted(qn) if p in m), None)
