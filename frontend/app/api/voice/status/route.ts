@@ -1,6 +1,6 @@
 import { asrUrl, ttsUrl } from "@/lib/voice/ports";
 import { latestMarketReport } from "@/lib/market-report-server";
-import { cloudVoice } from "@/lib/assistant/server/sarvam-tts";
+import { cloudVoice, sarvamBudget } from "@/lib/assistant/server/sarvam-tts";
 export const runtime = "nodejs";
 const headers = { "cache-control": "no-store" };
 async function probe(url: string): Promise<Record<string, unknown> | null> {
@@ -25,6 +25,7 @@ export async function GET() {
     asr: !!asr,
     tts: !!tts || !!cloud,
     ...(cloud ? { cloudVoice: `sarvam ${cloud.model} ${cloud.speaker}` } : {}),
+    sarvamChars: sarvamBudget(),
     engines: asr?.engines ?? undefined,
     voices: Array.isArray(tts?.voices) ? tts.voices : [],
   }, { headers });
