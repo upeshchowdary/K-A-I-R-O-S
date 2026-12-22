@@ -12,8 +12,9 @@ from pathlib import Path
 from piper_tts import PiperVoice, SynthesisConfig
 
 ASSETS = Path(__file__).resolve().parents[1] / "artifacts" / "tts"
-# Telugu: our Kaggle fine-tune if present, else "maya" (studio IndicTTS recordings; heard back by
-# our recogniser with 2.2% character errors against 4.3% for venkatesh), else venkatesh.
+# Telugu: our Kaggle fine-tune "kairos" (maya warm-started on AI4Bharat Rasa, CC BY 4.0; the owner
+# chose it by ear on 2026-12-22: 3.1% character errors heard back by our recogniser against 2.1% for
+# maya, all colloquial blurs, and 25% faster), else "maya" (studio IndicTTS), else venkatesh (4.3%).
 TE_CHOICES = [("te_IN-kairos-medium.onnx", (0.5, 0.333)), ("te_IN-maya-medium.onnx", (0.5, 0.333)),
               ("te_IN-venkatesh-medium.onnx", (0.56, 0.65))]
 TE_FILE, (TE_NOISE, TE_NOISE_W) = next(((f, n) for f, n in TE_CHOICES if (ASSETS / "piper-te" / f).is_file()), TE_CHOICES[-1])
