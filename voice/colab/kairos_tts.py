@@ -17,14 +17,17 @@ ap.add_argument("--work", required=True)
 ap.add_argument("--piper-dir")
 ap.add_argument("--hours", type=float, default=4.0)
 ap.add_argument("--max-time", default="00:05:20:00")  # DD:HH:MM:SS, inside Kaggle's 12 h limit
-ap.add_argument("--batch", type=int, default=16)
+ap.add_argument("--batch", type=int, default=12)
 ap.add_argument("--smoke", action="store_true")
 args = ap.parse_args()
 WORK = Path(args.work); WORK.mkdir(parents=True, exist_ok=True)
 random.seed(20261222)
 SR = 22050
 # Strong emotions would colour every reply; keep reading, conversation, news and mild styles.
-SKIP_STYLES = {"ANGER", "DISGUST", "FEAR", "SAD", "SURPRISE"}
+SKIP_STYLES = {"ANGER", "DISGUST", "FEAR", "SAD", "SURPRISE", "PROPER NOUN"}  # name lists are not speech
+# Version 1 ran out of GPU memory at step 3 (one 7 GB attention allocation, batch 16): attention grows
+# with text length squared, so long or text-heavy clips go, and the batch is 12.
+MAX_SECONDS, MAX_CHARS, MAX_CHARS_PER_SECOND = 11.0, 180, 20.0
 BASE_CKPT = "te/te_IN/maya/medium/epoch=3277-step=839202.ckpt"
 
 
@@ -52,7 +55,7 @@ def stage_data():
                 dur = float(row.get("duration") or 0)
             except ValueError:
                 dur = 0
-            if not text or not (1.0 <= dur <= 15.0):
+            if not text or not (1.0 <= dur <= MAX_SECONDS) or len(text) > MAX_CHARS or len(text) / dur > MAX_CHARS_PER_SECOND:
                 continue
             audio_field = row["audio"] or {}
             data = audio_field.get("bytes") if isinstance(audio_field, dict) else None
@@ -108,7 +111,7 @@ def stage_train():
            "--trainer.max_epochs", "100000",
            "--trainer.max_time", "00:00:06:00" if args.smoke else args.max_time]
     print(" ".join(cmd), flush=True)
-    rc = subprocess.run(cmd).returncode
+    rc = subprocess.run(cmd, env={**os.environ, "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"}).returncode
     if rc != 0:
         raise SystemExit(f"training exited with {rc}")
 
