@@ -28,6 +28,7 @@ SKIP_STYLES = {"ANGER", "DISGUST", "FEAR", "SAD", "SURPRISE", "PROPER NOUN"}  # 
 # Version 1 ran out of GPU memory at step 3 (one 7 GB attention allocation, batch 16): attention grows
 # with text length squared, so long or text-heavy clips go, and the batch is 12.
 MAX_SECONDS, MAX_CHARS, MAX_CHARS_PER_SECOND = 11.0, 180, 20.0
+QUOTES = str.maketrans({c: None for c in "\"“”„‟«»"})
 BASE_CKPT = "te/te_IN/maya/medium/epoch=3277-step=839202.ckpt"
 
 
@@ -50,7 +51,9 @@ def stage_data():
         for row in rows:
             if row.get("gender") != "Female" or str(row.get("style", "")).upper() in SKIP_STYLES:
                 continue
-            text = " ".join(str(row["text"]).replace("|", " ").split())
+            # Piper reads metadata.csv with csv.reader: a '"' opening the text swallowed the following lines
+            # into one huge "sentence" (Versions 1 and 2 ran out of GPU memory on it), so quotes go.
+            text = " ".join(str(row["text"]).replace("|", " ").translate(QUOTES).split())
             try:
                 dur = float(row.get("duration") or 0)
             except ValueError:
@@ -79,6 +82,10 @@ def stage_data():
             break
     random.shuffle(lines)
     (WORK / "metadata.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    import csv  # read it back the way Piper does: one row per clip, or training would merge clips
+    with open(WORK / "metadata.csv", encoding="utf-8", newline="") as f:
+        parsed = list(csv.reader(f, delimiter="|"))
+    assert len(parsed) == len(lines) and all(len(r) == 2 for r in parsed), f"metadata.csv parses as {len(parsed)} rows, not {len(lines)}"
     print("clips", len(lines), "hours", round(total / 3600, 2), "styles", styles, flush=True)
 
 
