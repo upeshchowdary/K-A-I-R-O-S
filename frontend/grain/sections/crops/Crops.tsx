@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { blend } from "@/grain/lib/film";
 import { Frames } from "@/grain/lib/frames";
 import { clamp01, gsap, ramp, useStage, useStill, useUpright, UPRIGHT } from "@/grain/lib/stage";
 import { CropIndex } from "@/grain/ui";
@@ -34,7 +35,7 @@ export function Crops() {
       // between two frames while moving, both; at rest, the nearest alone, so a paused picture is always sharp
       const a = F.near(near ? Math.round(f) : Math.floor(f)), b = near ? null : F.near(Math.ceil(f)); if (!a) return !near;
       const draw = (g: { b: ImageBitmap }, o: number) => { const z = Math.max(cv.width / g.b.width, cv.height / g.b.height), w = g.b.width * z, h = g.b.height * z; ctx.globalAlpha = o; ctx.drawImage(g.b, (cv.width - w) / 2, (cv.height - h) / 2, w, h); };
-      ctx.imageSmoothingQuality = "high"; draw(a, alpha); if (b && b.i !== a.i) draw(b, alpha * clamp01(f - a.i)); ctx.globalAlpha = 1; return !near;
+      ctx.imageSmoothingQuality = "high"; draw(a, alpha); if (b && b.i !== a.i) draw(b, alpha * blend(f - a.i)); ctx.globalAlpha = 1; return !near;
     };
     const tick = () => {
       if (!k.on || !films) return; const x = k.x; const v = x / 360; const curtain = x > 0 && x < AT.curtain + 2; const throwing = air ? (curtain ? air.frame(v, performance.now(), 0) : (air.frame(0, performance.now(), 0), false)) : false;

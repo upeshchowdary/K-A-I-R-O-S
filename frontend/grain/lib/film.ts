@@ -1,6 +1,9 @@
 "use client";
 import { Frames, type FrameSource } from "./frames";
 
+/** How much of the next frame shows at `x` of the way to it: a short switch in the middle, or small bright things would be seen twice. */
+export const blend = (x: number) => Math.min(1, Math.max(0, (x - 0.5) * 3.4 + 0.5));
+
 /** A rendered film held by scroll: it eases to the asked frame, shows two frames while it moves and one sharp frame when it rests. */
 export class Film {
   private frames: Frames; private f = 0; readonly last: number;
@@ -10,7 +13,7 @@ export class Film {
     const d = to - this.f, near = Math.abs(d) < 0.03; this.f = near ? to : this.f + d * (o.ease ?? 0.26); const f = this.f; this.frames.seek(f);
     const a = this.frames.near(near ? Math.round(f) : Math.floor(f)), b = near ? null : this.frames.near(Math.ceil(f)); if (!a) return !near;
     const { width: W, height: H } = ctx.canvas; const put = (g: ImageBitmap, alpha: number) => { const z = Math.max(W / g.width, H / g.height) * (o.zoom ?? 1), w = g.width * z, h = g.height * z; ctx.globalAlpha = alpha; ctx.drawImage(g, (W - w) / 2 + (o.dx ?? 0), (H - h) / 2 + (o.dy ?? 0), w, h); };
-    ctx.imageSmoothingQuality = "high"; put(a.b, o.alpha ?? 1); if (b && b.i !== a.i) put(b.b, (o.alpha ?? 1) * Math.min(1, Math.max(0, f - a.i))); ctx.globalAlpha = 1; return !near;
+    ctx.imageSmoothingQuality = "high"; put(a.b, o.alpha ?? 1); if (b && b.i !== a.i) put(b.b, (o.alpha ?? 1) * blend(f - a.i)); ctx.globalAlpha = 1; return !near;
   }
   /** Jump without easing (for a film that plays by itself). */
   set(f: number) { this.f = f; }
