@@ -77,6 +77,14 @@ Grid: 12 columns, `--edge` page margin on both sides, nothing centred by default
 6. Phones get their own framing (390 x 844), not a scaled desktop. Pixel ratio capped at 1.5 (phones 2 for DOM, 1.5 canvas).
 7. Text on a moving picture keeps AA contrast because the picture is composed for it, not because of a dark overlay.
 
+## Speed (measured 2026-12-23 in Chrome and Edge windows, Intel UHD, fresh profiles)
+Median frame 4 ms, 99 % under 38 ms, longest about 160 ms on a first visit. The headless test browser shows single stalls of 1-6 s near the leaf
+that real browsers do not have: judge speed in a visible window. Heavy start-up runs through `grain/lib/prepare.ts` while the reader rests;
+WebGL contexts are opened with `grain/lib/gl.ts`; large pictures are decoded in `frames.worker.ts`.
+
+## Restore point `grain-v2` (2026-12-23, night)
+The three crops, poured paddy, the leaf under the phone, the dawn ending. Return to it like `grain-v1` below, with that name instead.
+
 ## Restore point `grain-v1` (2026-12-23 evening)
 The owner asked for this state to be kept before further changes. To return to it: `git restore --source=grain-v1 --staged --worktree -- frontend docs/frontend/GRAIN.md` on `feat/kairos-grain`, then commit. The branch `grain-v1-backup` points at the same commit. Never move or delete either one.
 
