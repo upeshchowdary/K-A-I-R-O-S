@@ -286,8 +286,10 @@ export class Lens {
   /** Null when the browser has no WebGL2: the page keeps its text and pictures. */
   static open(host: HTMLElement, maxRatio = 1.5): Lens | null {
     const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
-    try { const r = new WebGLRenderer({ canvas: c, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
+    try { const r = new WebGLRenderer({ canvas: c, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
   }
+  /** Build the graphics programs while the scene is still off screen, without stopping the page; they would otherwise be built on the first frame. */
+  async warm(scene: Scene) { const r = this.renderer; r.setRenderTarget(this.pass); const a = r.compileAsync(scene, this.camera); r.setRenderTarget(this.sum); const b = r.compileAsync(this.quadScene, this.ortho); r.setRenderTarget(null); await Promise.all([a, b]); }
   resize(w: number, h: number) {
     this.width = Math.max(1, w); this.height = Math.max(1, h); this.ratio = Math.min(this.maxRatio, window.devicePixelRatio || 1);
     this.renderer.setPixelRatio(1); const x = Math.round(this.width * this.ratio), y = Math.round(this.height * this.ratio); this.renderer.setSize(x, y, false); this.pass.setSize(x, y); this.sum.setSize(x, y);

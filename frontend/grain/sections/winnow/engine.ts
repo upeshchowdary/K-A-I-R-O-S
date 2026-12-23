@@ -50,7 +50,7 @@ export class Air {
       fragmentShader: "precision highp float; uniform sampler2D uTile; uniform float uWall, uZoom, uAspect, uShift, uEdge; in vec2 v; out vec4 o; void main() { vec2 q = v * vec2(uAspect, 1.) * uZoom + vec2(.13, .37 + uShift); vec3 c = texture(uTile, q).rgb; float ragged = dot(textureLod(uTile, q * .37, 3.5).rgb, vec3(1.4)) + dot(c, vec3(.5)); float a = uWall * smoothstep(0., .05, uEdge - v.y + (ragged - 1.2) * .8); o = vec4(c * .62 * a, a); }" })); this.wall.frustumCulled = false; this.wall.renderOrder = -10; this.scene.add(this.wall);
     // what the wind takes: mostly far and small, a few close by
     const loose = (n: number, awn: boolean) => Array.from({ length: n }, (_, i): Husk => ({ x: rnd(), d: awn ? 17 + 28 * rnd() : rnd() < 0.05 ? 9 + rnd() * 4 : 13 + 34 * Math.pow(rnd(), 0.85), speed: 0.75 + rnd() * 0.6, size: awn ? 1.1 + rnd() * 1.9 : 0.8 + rnd() * 0.34, a: rnd(), b: rnd(), c: rnd(), beat: (rnd() < 0.5 ? -1 : 1) * (awn ? 0.7 + rnd() * 1.1 : 2.2 + rnd() * 3.6), gate: Math.pow(i / n, 0.9) * 0.9 }));
-    this.chaff = loose(ph ? 200 : 400, false); this.bits = loose(ph ? 60 : 130, true); this.chaffTint = Float32Array.from({ length: 1260 }, () => 0.92 + rnd() * 0.16);
+    this.chaff = loose(ph ? 200 : 400, false); this.bits = loose(ph ? 60 : 130, true); this.chaffTint = Float32Array.from({ length: 1260 }, () => 0.92 + rnd() * 0.16); await this.lens.warm(this.scene);
   }
 
   /** A square of packed grain that repeats, photographed once. */

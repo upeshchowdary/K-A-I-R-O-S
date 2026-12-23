@@ -1,11 +1,14 @@
 /** Real readings from the 10 December pass, one value for each 10 m pixel. Same numbers the picture is drawn from. */
+import { decode } from "../../lib/frames";
 import { BBOX, LAND, PLACES } from "./places";
 export interface Grid { w: number; h: number; d: Uint8Array }
 export interface Data { health: Grid; mask: Grid; leaf: Grid; height: Grid }
 export interface Reading { field: boolean; health: number; water: number; place: string; at: string }
 
 const idle = () => new Promise<void>((r) => setTimeout(r, 0));
-export async function bitmap(src: string) { const i = new Image(); i.decoding = "async"; i.src = src; await i.decode(); return createImageBitmap(i, { colorSpaceConversion: "none", premultiplyAlpha: "none" }); }
+const AS_IS: ImageBitmapOptions = { colorSpaceConversion: "none", premultiplyAlpha: "none" };
+/** Decoded in a worker; on the page itself only if that fails. */
+export const bitmap = (src: string) => decode(src, AS_IS).catch(async () => { const i = new Image(); i.decoding = "async"; i.src = src; await i.decode(); return createImageBitmap(i, AS_IS); });
 /** The grey values of a picture, read in strips so no single task is long. */
 export async function grid(src: string): Promise<Grid> {
   const b = await bitmap(src), w = b.width, h = b.height, S = 214, c = document.createElement("canvas"); c.width = w; c.height = S; const x = c.getContext("2d", { willReadFrequently: true })!; const d = new Uint8Array(w * h);

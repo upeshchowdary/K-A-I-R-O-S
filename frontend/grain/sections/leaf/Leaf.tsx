@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { LEAF_SAMPLES } from "@/lib/demo/eye";
-import { Frames } from "@/grain/lib/frames";
+import { Frames, decode } from "@/grain/lib/frames";
 import { clamp01, gsap, mix, ramp, useStage, useStill, useUpright } from "@/grain/lib/stage";
 import { STOPS, read, type Reading } from "./look";
 import s from "./leaf.module.css";
@@ -22,7 +22,7 @@ const SAYS: Record<Reading, { title: string; line: string; next: string }> = {
  * and its screen is a true magnifier of what lies beneath. It visits a clean blade and a sick one by itself, then belongs to the reader's hand.
  */
 export function Leaf() {
-  const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLImageElement>(null), phone = useRef<HTMLDivElement>(null), inner = useRef<HTMLImageElement>(null), near = useRef<HTMLDivElement>(null), far = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), veil = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLImageElement>(null), phone = useRef<HTMLDivElement>(null), inner = useRef<HTMLCanvasElement>(null), near = useRef<HTMLDivElement>(null), far = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), veil = useRef<HTMLDivElement>(null);
   const st = useRef({ p: 0, on: false, dirty: true, f: 0, x: 0.62, y: 0.5, tx: 0.62, ty: 0.5, held: false, asked: 0 }); const still = useStill(), small = useUpright(); const set = small ? "tall" : "wide";
   const [says, setSays] = useState<Reading>("healthy"); const map = useRef<ImageData | null>(null);
   useStage(root, (p, on) => { const k = st.current; k.p = p; k.on = on; k.dirty = true; if (p < 0.46) k.held = false; });
@@ -31,10 +31,10 @@ export function Leaf() {
   useEffect(() => { let dead = false; const i = new Image(); map.current = null; i.onload = () => { if (dead) return; const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext("2d", { willReadFrequently: true })!; x.drawImage(i, 0, 0); map.current = x.getImageData(0, 0, c.width, c.height); st.current.dirty = true; }; i.src = `/grain/leaf/look-${set}.png`; return () => { dead = true; }; }, [set]);
 
   useEffect(() => {
-    const box = pin.current, cv = canvas.current, ph = phone.current, img = inner.current; if (!box || !ph || !img) return; const k = st.current; const ctx = cv?.getContext("2d", { alpha: false }) ?? null; let film: Frames | null = null; const z = ZOOM[set]; const stops = STOPS[set]; let was: Reading | "" = "";
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting && !film && !still) { io.disconnect(); film = new Frames({ urls: Array.from({ length: N }, (_, i) => frame(set, i)), keep: small ? 3 : 5, onFrame: () => { k.dirty = true; } }); } }, { rootMargin: "200% 0px" }); io.observe(root.current!);
+    const box = pin.current, cv = canvas.current, ph = phone.current, img = inner.current; const pen = img?.getContext("2d", { alpha: false, willReadFrequently: true }) ?? null; if (!box || !ph || !img || !pen) return; let big: ImageBitmap | null = null, dead = false; const k = st.current; const ctx = cv?.getContext("2d", { alpha: false }) ?? null; let film: Frames | null = null; const z = ZOOM[set]; const stops = STOPS[set]; let was: Reading | "" = "";
+    const io = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) return; io.disconnect(); if (plate.current) plate.current.loading = "eager"; void decode(`/grain/leaf/plate-${set}.avif`).then((b) => { if (dead) b.close(); else { big = b; k.dirty = true; } }, () => {}); if (!film && !still) { film = new Frames({ urls: Array.from({ length: N }, (_, i) => frame(set, i)), keep: small ? 3 : 5, onFrame: () => { k.dirty = true; } }); } }, { rootMargin: "200% 0px" }); io.observe(root.current!);
     let W = 1, H = 1, pw = 1, phh = 1, iw = 1, ih = 1, ox = 0, oy = 0;
-    const size = () => { W = box.clientWidth; H = box.clientHeight; pw = ph.offsetWidth; phh = ph.offsetHeight; const a = small ? 2304 / 4096 : 4608 / 2880, sc = Math.max(W / a, H); ih = sc; iw = sc * a; ox = Math.max(W - iw, Math.min((W - iw) / 2, W - pw * 0.62 - stops.at(-1)![0] * iw)); oy = (H - ih) / 2; if (plate.current) plate.current.style.objectPosition = `${ox}px ${oy}px`; img.style.width = `${iw}px`; img.style.height = `${ih}px`; if (cv) { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(W * d); cv.height = Math.round(H * d); } k.dirty = true; };
+    const size = () => { W = box.clientWidth; H = box.clientHeight; pw = ph.offsetWidth; phh = ph.offsetHeight; const a = small ? 2304 / 4096 : 4608 / 2880, sc = Math.max(W / a, H); ih = sc; iw = sc * a; ox = Math.max(W - iw, Math.min((W - iw) / 2, W - pw * 0.62 - stops.at(-1)![0] * iw)); oy = (H - ih) / 2; if (plate.current) plate.current.style.objectPosition = `${ox}px ${oy}px`; const dp = Math.min(devicePixelRatio, 2); img.width = Math.round(pw * 0.818 * dp); img.height = Math.round(phh * 0.9 * dp); if (cv) { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(W * d); cv.height = Math.round(H * d); } k.dirty = true; };
     const ro = new ResizeObserver(size); ro.observe(box); size();
     const at = (e: PointerEvent) => { const r = box.getBoundingClientRect(); return [(e.clientX - r.left) / W, (e.clientY - r.top) / H] as const; };
     const move = (e: PointerEvent) => { if (k.p < 0.5 && !still) return; if (e.pointerType !== "mouse" && !(e.buttons & 1)) return; const [x, y] = at(e); k.held = true; k.tx = x; k.ty = y; k.dirty = true; };
@@ -54,12 +54,13 @@ export function Leaf() {
       // the phone comes in from below, lies flat over the crop, and what is under its middle fills its screen
       const inn = still ? 1 : ramp(p, PHONE[0], PHONE[1]); const cx = k.x * W, cy = mix(H + phh * 0.62, k.y * H, inn), turn = mix(16, 0, inn) + (still ? 0 : dx * 26);
       ph.style.transform = `translate3d(${(cx - pw / 2).toFixed(1)}px,${(cy - phh / 2).toFixed(1)}px,0) rotate(${turn.toFixed(2)}deg)`; ph.style.visibility = inn > 0 ? "visible" : "hidden";
-      const u = (cx - ox) / iw, v = (cy - oy) / ih; img.style.transform = `translate3d(${(pw * 0.451 - u * iw * z).toFixed(1)}px,${(phh * 0.40 - v * ih * z).toFixed(1)}px,0) scale(${z})`;
+      const u = (cx - ox) / iw, v = (cy - oy) / ih; // only what is under the glass is drawn, so a phone never has to hold the whole picture in its graphics chip
+      if (big && inn > 0) { const q = big.width / (iw * z), w = pw * 0.818 * q, h = phh * 0.9 * q; pen.fillStyle = "#070d06"; pen.fillRect(0, 0, img.width, img.height); pen.imageSmoothingQuality = "high"; pen.drawImage(big, u * big.width - w * 0.5, v * big.height - h * 0.39, w, h, 0, 0, img.width, img.height); }
       if (words.current && !still) { const o = ramp(p, 0.40, 0.47); words.current.style.opacity = o.toFixed(3); words.current.style.transform = `translate3d(0,${(28 * (1 - o)).toFixed(1)}px,0)`; }
       const r = map.current && inn > 0.9 ? read(map.current, u, v, set) : null; if (r && r !== was) { was = r; setSays(r); }
     };
     gsap.ticker.add(tick);
-    return () => { gsap.ticker.remove(tick); io.disconnect(); ro.disconnect(); film?.dispose(); box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", move); ph.removeEventListener("keydown", key); };
+    return () => { dead = true; big?.close(); gsap.ticker.remove(tick); io.disconnect(); ro.disconnect(); film?.dispose(); box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", move); ph.removeEventListener("keydown", key); };
   }, [still, small, set]);
 
   const now = SAYS[says]; const src = `/grain/leaf/plate-${set}.avif`;
@@ -67,7 +68,7 @@ export function Leaf() {
     <section ref={root} id="leaf" className={`g-stage ${s.leaf}`} data-still={still || undefined} aria-labelledby="leaf-h">
       <div ref={pin} className={`g-pin ${s.pin}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img ref={plate} key={src} src={src} alt="A paddy crop seen from straight above. Some blades carry eye-shaped spots of rice blast." className={s.plate} loading="lazy" />
+        <img ref={plate} key={src} src={src} alt="A paddy crop seen from straight above. Some blades carry eye-shaped spots of rice blast." className={s.plate} loading="lazy" decoding="async" />
         <canvas ref={canvas} className={s.film} aria-hidden="true" /><div className={s.shade} aria-hidden="true" />
         <div ref={words} className={s.words}>
           <h2 id="leaf-h" className="g-title">Then go and look at one leaf.</h2>
@@ -77,8 +78,7 @@ export function Leaf() {
         <div ref={phone} className={s.phone} tabIndex={0} role="group" aria-label="A phone held over the crop. Use the arrow keys to move it.">
           <div className={s.shadow} aria-hidden="true" />
           <div className={s.screen}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img ref={inner} key={src} src={src} alt="" loading="lazy" draggable={false} />
+            <canvas ref={inner} aria-hidden="true" />
             <span className={s.mark} data-says={says} aria-hidden="true" />
             <div className={s.sheet} aria-live="polite"><strong>{now.title}</strong><span>{now.line}</span>{now.next ? <span className={s.next}>{now.next}</span> : null}<span className="g-status" data-kind="sample">Sample reading</span></div>
           </div>

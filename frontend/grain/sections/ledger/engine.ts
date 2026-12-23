@@ -36,7 +36,7 @@ export class Table {
     const q = new THREE.PlaneGeometry(1.24, 0.6); this.touch = new THREE.InstancedMesh(q, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: "out vec2 v; out float a; void main() { v = position.xy; a = instanceMatrix[3].w; mat4 m = instanceMatrix; m[3].w = 1.; gl_Position = projectionMatrix * viewMatrix * m * vec4(position, 1.); }",
       fragmentShader: "precision highp float; in vec2 v; in float a; out vec4 o; void main() { float w = .118 * sqrt(max(0., 1. - pow(min(1., abs(v.x) / .5), 2.2))); float d = max(abs(v.y) - w, 0.) + max(abs(v.x) - .46, 0.) * .8; float k = a * .34 * exp(-d * 19.) * smoothstep(.30, .17, abs(v.y)) * smoothstep(.62, .52, abs(v.x)); o = vec4(0., 0., .012 * k, k); }" }), n);
-    this.touch.frustumCulled = false; this.touch.renderOrder = -1; this.scene.add(this.touch); this.free = a.dispose;
+    this.touch.frustumCulled = false; this.touch.renderOrder = -1; this.scene.add(this.touch); this.free = a.dispose; await this.lens.warm(this.scene);
   }
 
   arrange(l: Layout) {

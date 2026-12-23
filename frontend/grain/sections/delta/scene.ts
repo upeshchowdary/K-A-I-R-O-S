@@ -24,7 +24,7 @@ function land(g: Grid, step: number) {
 }
 
 export async function createLand(canvas: HTMLCanvasElement, data: Data, src: { colour: string; weather: string }, tall: boolean) {
-  const gl = new WebGLRenderer({ canvas, antialias: !tall, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" }); gl.autoClear = true; gl.setClearColor(HAZE, 1);
+  const gl = new WebGLRenderer({ canvas, antialias: !tall, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" }); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; gl.autoClear = true; gl.setClearColor(HAZE, 1);
   const tidy = <T extends Texture>(t: T, repeat: boolean) => { t.wrapS = t.wrapT = repeat ? RepeatWrapping : ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.flipY = false; t.anisotropy = repeat ? 2 : Math.min(tall ? 4 : 8, gl.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
   const cb = await bitmap(src.colour), col = tidy(new Texture(cb), false); col.colorSpace = SRGBColorSpace; const size = new Vector2(cb.width, cb.height); await pause(); gl.initTexture(col); cb.close(); // the graphics chip has it now: give the 14 MB back
   const wb = await bitmap(src.weather), wx = tidy(new Texture(wb), true); wx.colorSpace = NoColorSpace; await pause(); gl.initTexture(wx); wb.close();
@@ -36,6 +36,7 @@ export async function createLand(canvas: HTMLCanvasElement, data: Data, src: { c
     uTau: { value: new Vector3() }, uLand: { value: new Vector2(LAND.x, LAND.z) }, uSize: { value: size }, uVeil: { value: [new Vector4(), new Vector4(), new Vector4()] }, uMist: { value: new Vector2(0.32, 0.55) }, uTime: { value: 0 }, uSolid: { value: 1 }, uGround: { value: 0 }, uFront: { value: -99 }, uVeilK: { value: new Vector3() }, uPx: { value: 1 },
   };
   const geo = land(data.height, tall ? 2 : 1), mat = new RawShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, glslVersion: GLSL3 }), mesh = new Mesh(geo, mat); mesh.frustumCulled = false; const scene = new Scene(); scene.add(mesh); const cam = new OrthographicCamera();
+  await gl.compileAsync(scene, cam); // built off screen, or the first sight of the land would wait for it
   let h = 1, ratio = 1;
   return {
     size(cw: number, ch: number, r: number) { h = ch; ratio = r; gl.setPixelRatio(r); gl.setSize(cw, ch, false); uniforms.uPx.value = Math.max(1, 1.25 * r); },

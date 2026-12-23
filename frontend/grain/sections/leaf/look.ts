@@ -1,6 +1,6 @@
 export type Reading = "blast" | "healthy" | "unsure" | "none";
 /** Where the phone goes by itself, in parts of the rendered plate: a clean blade, then one with blast. */
-export const STOPS: Record<"wide" | "tall", readonly (readonly [number, number])[]> = { wide: [[0.527, 0.50], [0.862, 0.38]], tall: [[0.35, 0.73], [0.575, 0.685]] };
+export const STOPS: Record<"wide" | "tall", readonly (readonly [number, number])[]> = { wide: [[0.527, 0.50], [0.861, 0.357]], tall: [[0.35, 0.73], [0.575, 0.685]] };
 /** Half the side of the square that is read, as a part of the plate's width: about what the corner marks on the phone's screen enclose. */
 const REACH = { wide: 0.022, tall: 0.036 };
 

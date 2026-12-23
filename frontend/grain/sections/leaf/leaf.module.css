@@ -11,7 +11,7 @@
 .phone { --w: clamp(15.5rem, min(21vw, 40vh), 21rem); position: absolute; left: 0; top: 0; width: var(--w); aspect-ratio: 816 / 1632; visibility: hidden; will-change: transform; cursor: grab; outline-offset: 8px; border-radius: calc(var(--w) * .17); }
 .body { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .screen { position: absolute; inset: 5% 9.1% 5% 9.1%; border-radius: calc(var(--w) * .095); overflow: clip; background: #0b140a; color: var(--ink); }
-.screen > img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; }
+.screen > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .shadow { position: absolute; inset: 3% -4% -7% 4%; border-radius: calc(var(--w) * .2); background: rgb(2 6 2 / .62); filter: blur(26px); }
 .mark { position: absolute; left: 50%; top: 39%; width: 46%; aspect-ratio: 1; translate: -50% -50%; --c: #fff; --l: 1.15rem; --t: 2.5px; transition: width .45s var(--out), color .2s; color: #fff;
   background: linear-gradient(currentColor, currentColor) 0 0 / var(--l) var(--t), linear-gradient(currentColor, currentColor) 0 0 / var(--t) var(--l), linear-gradient(currentColor, currentColor) 100% 0 / var(--l) var(--t), linear-gradient(currentColor, currentColor) 100% 0 / var(--t) var(--l), linear-gradient(currentColor, currentColor) 0 100% / var(--l) var(--t), linear-gradient(currentColor, currentColor) 0 100% / var(--t) var(--l), linear-gradient(currentColor, currentColor) 100% 100% / var(--l) var(--t), linear-gradient(currentColor, currentColor) 100% 100% / var(--t) var(--l); background-repeat: no-repeat; }

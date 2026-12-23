@@ -37,8 +37,11 @@ async function decode() {
   busy--; void decode();
 }
 
-self.onmessage = (e: MessageEvent<Init | Want | { type: "drop"; i: number }>) => {
-  const m = e.data;
+interface One { type: "one"; url: string; options?: ImageBitmapOptions }
+async function one(m: One) { try { const r = await fetch(m.url); const b = await createImageBitmap(await r.blob(), m.options); post.postMessage({ type: "one", b }, [b]); } catch { post.postMessage({ type: "one", b: null }); } }
+
+self.onmessage = (e: MessageEvent<Init | Want | One | { type: "drop"; i: number }>) => {
+  const m = e.data; if (m.type === "one") { void one(m); return; }
   if (m.type === "init") { urls = m.urls; keep = m.keep; blobs = urls.map(() => null); void load(m.alt); }
   else if (m.type === "want") { at = m.at; void decode(); void decode(); }
   else sent.delete(m.i);
