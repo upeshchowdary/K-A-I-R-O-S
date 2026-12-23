@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { latestMarketReport } from "@/lib/market-report-server";
-import { canonicalDistrict } from "@/lib/market-report";
+import { latestMarketReport, readMarketDay } from "@/lib/market-report-server";
+import { canonicalDistrict, marketDay } from "@/lib/market-report";
 import * as farm from "@/lib/demo/farm";
 import * as money from "@/lib/demo/money";
 import * as mk from "@/lib/demo/markets";
@@ -119,6 +119,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
       parameters: { type: "object", properties: {
         market: { type: "string" }, district: { type: "string" }, crop: { type: "string" },
         variety: { type: "string" }, grade: { type: "string" }, state: { type: "string" },
+        day: { type: "string", description: "Only when they ask about a particular day: \"today\", \"yesterday\" or an IST date YYYY-MM-DD within the last 36 days. Omit for the latest report." },
       } },
     },
   },
@@ -2003,9 +2004,16 @@ export async function executeTool(
         result = { available: false, coverage: "Andhra Pradesh" };
         break;
       }
+      // A named day reads that day's report only, so "yesterday" is never answered with today's prices.
+      const rawDay = typeof args.day === "string" ? args.day.trim().toLowerCase() : "";
+      const day = !rawDay || rawDay === "latest" ? undefined : rawDay === "today" ? marketDay() : rawDay === "yesterday" ? marketDay(1) : rawDay;
+      if (day !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < marketDay(35) || day > marketDay())) {
+        result = { available: false, reason: `Ask for a report date between ${marketDay(35)} and ${marketDay()} (IST).` };
+        break;
+      }
       pushStep(ctx, "Checked reported Andhra Pradesh mandi prices");
       try {
-        const report = await latestMarketReport();
+        const report = day ? await readMarketDay(day) : await latestMarketReport();
         const normalize = (value: unknown) => String(value ?? "").toLowerCase().replace(/[\s.-]+/g, " ").trim();
         const fields = ["market", "district", "crop", "variety", "grade"] as const;
         const matches = report.rows.filter(row => fields.every(field =>
@@ -2025,7 +2033,7 @@ export async function executeTool(
 
         if (matches.length > 0) {
           addCard(ctx, {
-            title: `Reported AP prices (${report.day})`,
+            title: day ? `AP prices on ${day}` : `Reported AP prices (${report.day})`,
             subtitle: `${matches.length} observations · ₹ per quintal (AGMARKNET/DMI)`,
             items: (sortedByModal.length ? sortedByModal : matches).slice(0, 4).map((r) => ({
               label: `${r.market} (${r.district})`,
@@ -2037,6 +2045,7 @@ export async function executeTool(
 
         result = {
           source: "AGMARKNET / DMI via data.gov.in",
+          ...(day ? { requestedDay: day } : {}),
           latestReportedDay: report.day,
           coverage: report.coverage,
           retrieved: report.checked,
