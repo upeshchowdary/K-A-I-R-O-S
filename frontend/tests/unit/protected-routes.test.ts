@@ -15,9 +15,11 @@ const PROTECTED_PATHS = [
   "/app/knowledge", "/app/ask", "/app/schemes", "/app/actions",
 ] as const;
 
-function pageFileFor(routePath: string): string {
+/** Route groups, "(name)", are folders that do not show in the address. Each route must have exactly one page file across them. */
+const ROOTS = [APP_DIR, ...fs.readdirSync(APP_DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && /^\(.+\)$/.test(d.name)).map((d) => path.join(APP_DIR, d.name))];
+function pageFilesFor(routePath: string): string[] {
   const segs = routePath.split("/").filter(Boolean).map((s) => (s.startsWith(":") ? `[${s.slice(1)}]` : s));
-  return path.join(APP_DIR, ...segs, "page.tsx");
+  return ROOTS.map((root) => path.join(root, ...segs, "page.tsx")).filter((file) => fs.existsSync(file));
 }
 
 describe("protected routes (OV-00)", () => {
@@ -26,7 +28,7 @@ describe("protected routes (OV-00)", () => {
   });
 
   it.each(ROUTES.map((r) => [r.id, r.path] as const))("%s (%s) has a page file", (_id, p) => {
-    expect(fs.existsSync(pageFileFor(p))).toBe(true);
+    expect(pageFilesFor(p)).toHaveLength(1);
   });
 
   it("Maps stays in the primary navigation", () => {

@@ -71,7 +71,7 @@ export function Winnow() {
     window.addEventListener("pointermove", move, { passive: true });
     void (async () => {
       await document.fonts.ready; if (dead) return; measure(); wake.current();
-      const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("./engine")]); if (dead) return; const lens = Lens.open(h); if (!lens) { setFlat(true); return; }
+      const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("./engine")]); if (dead) return; const lens = await Lens.open(h); if (dead) { lens?.dispose(); return; } if (!lens) { setFlat(true); return; }
       const a = new Air(lens, phone); clean = () => a.dispose(); try { await a.load(); } catch { if (!dead) setFlat(true); return; } if (dead) return; gl = a; air.current = a; a.fit(box.clientWidth, box.clientHeight); wake.current();
     })();
     let bw = box.clientWidth, bh = box.clientHeight; const ro = new ResizeObserver(() => { if (Math.abs(box.clientWidth - bw) < 1 && Math.abs(box.clientHeight - bh) < (phone ? 90 : 1)) return; bw = box.clientWidth; bh = box.clientHeight; measure(); gl?.fit(bw, bh); wake.current(); }); ro.observe(box);

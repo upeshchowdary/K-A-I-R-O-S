@@ -1,5 +1,5 @@
-"""The two other crops of the opening: a ripe tomato on wet red earth, and a green chilli on a dark banana leaf that reddens. 1 unit = 1 cm.
-python crops.py tomato|chilli|together OUT_DIR W H SPP FRAMES [--portrait] [--draft]     FRAMES: 0-63 or 0,20,40. Existing frames are skipped."""
+"""The two other crops of the opening: a ripe tomato lying on the rest of the harvest, and a green chilli on a dark banana leaf that reddens. 1 unit = 1 cm.
+python crops.py tomato|chilli OUT_DIR W H SPP FRAMES [--portrait] [--draft]     FRAMES: 0-63 or 0,20,40. Existing frames are skipped."""
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np
 from mathutils import Euler, Matrix, Vector
@@ -119,55 +119,58 @@ TILT = math.radians(13)
 def tomato():
     R, Hh = 2.86, 2.40; nu, nv = (1300, 900) if not DRAFT else (420, 300)
     U, V = np.meshgrid(np.linspace(0, TAU, nu), np.linspace(1e-4, math.pi, nv)); c, s = np.cos(V), np.sin(V)
-    lobe = .5 + .5 * np.cos(U * 5 + .7 + .5 * np.sin(U)); shoulder = np.exp(-((V - .62) / .42) ** 2)
-    r = R * s ** .93 * (1 - .030 * shoulder * (1 - lobe)) * (1 + .018 * np.sin(U + 1) + .012 * np.sin(2 * U + 2))
+    lobe = .5 + .5 * np.cos(U * 6 + .7 + .6 * np.sin(U) + .3 * np.sin(2 * U + 1)); shoulder = np.exp(-((V - .46) / .30) ** 2)
+    r = R * s ** .93 * (1 - .017 * shoulder * (1 - lobe)) * (1 + .014 * np.sin(U + 1) + .010 * np.sin(2 * U + 2))
     z = Hh * np.sign(c) * np.abs(c) ** .90 - .62 * np.exp(-(r / .78) ** 2) * (c > 0) * (1 + .22 * (lobe - .5)) + .13 * np.exp(-(r / .5) ** 2) * (c < 0) - .10 * (1 - lobe) * np.exp(-((r - 1.3) / .7) ** 2) * (c > 0)
-    big = (fbm(np.cos(U) * s * 1.3 + 6, np.sin(U) * s * 1.3 + 6 + c, 4) - .47); r = r * (1 + .022 * big)
+    big = (fbm(np.cos(U) * s * 1.3 + 6, np.sin(U) * s * 1.3 + 6 + c, 4) - .47); r = r * (1 + .007 * big)
     P = np.stack([r * np.cos(U), r * np.sin(U), z], -1).reshape(-1, 3)
     body = bpy.data.objects.new("tomato", None); col.objects.link(body)
     streak = fbm(U * 9, V * 1.1 + 3, 8) ; ring = np.exp(-(r / 1.15) ** 2) * (c > 0)
     n = Nodes("skin"); ob = add("skin", [(P, quads(nv, nu), {"ring": ring.ravel(), "streak": streak.ravel()})], n.m, body)
     # deep red skin over wet flesh, paler where it was shaded by the calyx, with the fine gold flecks ripe fruit has
-    base = n.ramp(n.noise(.55, 4, .5), [(.3, (.245, .0030, .0030)), (.7, (.375, .0068, .0045))]); base = n.mix(n.ramp(n.attr("streak"), [(.52, 0.), (.80, .16)]), base, (.50, .034, .008)); base = n.mix(n.ramp(n.attr("ring"), [(.30, 0.), (1., .50)]), base, (.46, .075, .014))
-    vo = n.N.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 9.5; n.K.new(n.co.outputs["Object"], vo.inputs["Vector"]); base = n.mix(n.ramp(vo.outputs["Distance"], [(.035, .34), (.070, 0.)]), base, (.72, .22, .06))
-    pores = n.noise(26, 3, .5); b1 = n.bump(pores, .10, .010); b2 = n.bump(n.noise(3.2, 3, .5), .10, .06, b1)
-    n.set(Base_Color=base, Roughness=.30, Specular_IOR_Level=.5, Subsurface_Weight=.30, Subsurface_Radius=(.55, .06, .03), Subsurface_Scale=.45, Coat_Weight=1.0, Coat_Roughness=.045, Coat_IOR=1.45, Normal=b2, Coat_Normal=b2)
+    base = n.ramp(n.noise(.42, 3, .45), [(.32, (.330, .0030, .0040)), (.70, (.470, .0080, .0055))]); base = n.mix(n.ramp(n.attr("streak"), [(.50, 0.), (.85, .16)]), base, (.66, .055, .012)); base = n.mix(n.ramp(n.attr("ring"), [(.18, 0.), (.80, .55)]), base, (.62, .120, .018)); base = n.mix(n.ramp(n.attr("ring"), [(.72, 0.), (1., .50)]), base, (.34, .230, .035))
+    vo = n.N.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 7.5; n.K.new(n.co.outputs["Object"], vo.inputs["Vector"]); base = n.mix(n.ramp(vo.outputs["Distance"], [(.018, .30), (.055, 0.)]), base, (.78, .20, .05))
+    b1 = n.bump(n.noise(46, 3, .55), .085, .004); b2 = n.bump(n.noise(1.6, 2, .4), .05, .05, b1)
+    n.set(Base_Color=base, Roughness=.36, Specular_IOR_Level=.45, Subsurface_Weight=.55, Subsurface_Radius=(.95, .20, .11), Subsurface_Scale=.38, Coat_Weight=.62, Coat_Roughness=.105, Coat_IOR=1.40, Normal=b1, Coat_Normal=b2)
+    inf = n.N.new("ShaderNodeObjectInfo"); tone = n.ramp(inf.outputs["Random"], [(0, (.80, .72, .80)), (.5, (1., 1., 1.)), (1, (1.18, 1.9, 1.2))]); n.set(Base_Color=n.mix(1.0, base, tone, "MULTIPLY"))
     # calyx: six hairy sepals over the shoulders and the stalk with its knuckle
-    g = Nodes("calyx"); rib = g.attr("rib"); gc = g.ramp(g.noise(5, 6, .65), [(.3, (.022, .058, .008)), (.7, (.058, .118, .018))]); gc = g.mix(g.ramp(rib, [(.3, 0.), (1., .5)]), gc, (.115, .19, .048)); gc = g.mix(g.ramp(g.attr("tip"), [(.86, 0.), (1., .7)]), gc, (.14, .085, .03))
-    g.set(Base_Color=gc, Roughness=.55, Specular_IOR_Level=.35, Subsurface_Weight=.15, Subsurface_Radius=(.08, .12, .03), Subsurface_Scale=.5, Sheen_Weight=.35, Sheen_Roughness=.4, Normal=g.bump(g.noise(38, 5, .7), .35, .012))
+    g = Nodes("calyx"); rib = g.attr("rib"); gc = g.ramp(g.noise(5, 6, .65), [(.3, (.026, .092, .009)), (.7, (.060, .170, .018))]); gc = g.mix(g.ramp(rib, [(.3, 0.), (1., .5)]), gc, (.110, .245, .040)); gc = g.mix(g.ramp(g.attr("tip"), [(.86, 0.), (1., .7)]), gc, (.14, .085, .03))
+    g.set(Base_Color=gc, Roughness=.55, Specular_IOR_Level=.35, Subsurface_Weight=.15, Subsurface_Radius=(.08, .12, .03), Subsurface_Scale=.5, Sheen_Weight=.0, Sheen_Roughness=.4, Normal=g.bump(g.noise(30, 5, .65), .22, .008))
     parts, HP, HD = [], [], []; hub = -.62 + Hh + .03; k = np.random.default_rng(12); ns, nw = (110, 26) if not DRAFT else (40, 12)
     for i in range(6):
-        a = i * TAU / 6 + k.normal(0, .13) + .25; L = k.uniform(2.0, 3.0); wid = k.uniform(.165, .235); s_, w_ = np.meshgrid(np.linspace(0, 1, ns), np.linspace(-1, 1, nw), indexing="ij")
+        a = i * TAU / 6 + k.normal(0, .13) + .25; L = k.uniform(1.55, 2.25); wid = k.uniform(.170, .225); s_, w_ = np.meshgrid(np.linspace(0, 1, ns), np.linspace(-1, 1, nw), indexing="ij")
         rad = .10 + L * .86 * s_ ** .95; prof = np.interp(rad, r[: nv // 2].mean(1), z[: nv // 2].mean(1))                          # follows the shoulder...
-        lift = .085 + .075 * np.sin(s_ * 3.1) + k.uniform(.5, 1.9) * np.clip(s_ - .46, 0, 1) ** 2 * 2.6                                # ...then the tip leaves it
-        ww = wid * (np.sin(math.pi * np.clip(s_ * .80 + .17, 0, 1)) ** .9) * (1 - s_ ** 5) + .004; twist = k.normal(0, 1.0) * s_ ** 1.6; side = k.normal(0, .55) * s_ ** 2 + .05 * np.sin(s_ * 7 + i)
-        ca, sa = math.cos(a), math.sin(a); x_ = rad - .25 * np.clip(s_ - .55, 0, 1) ** 2 * 3 * k.uniform(.2, 1); y_ = w_ * ww * np.cos(twist) + side; zz = prof + lift + np.abs(w_) ** 1.6 * ww * (.45 + .25 * np.sin(s_ * 9 + i * 2)) + w_ * ww * np.sin(twist) - .035 * np.exp(-(w_ / .16) ** 2)
+        lift = .055 + .050 * np.sin(s_ * 3.1) + k.uniform(.55, 1.5) * np.clip(s_ - .30, 0, 1) ** 2 * 2.3 - k.uniform(0, .9) * np.clip(s_ - .74, 0, 1) ** 2 * 5                                # ...then the tip leaves it
+        ww = wid * np.interp(s_, [0, .08, .22, .45, .70, .88, 1.], [.62, .88, 1., .82, .50, .22, .03]) + .003; twist = k.normal(0, 1.0) * s_ ** 1.6; side = k.normal(0, .55) * s_ ** 2 + .05 * np.sin(s_ * 7 + i)
+        ca, sa = math.cos(a), math.sin(a); x_ = rad - .25 * np.clip(s_ - .55, 0, 1) ** 2 * 3 * k.uniform(.2, 1); y_ = w_ * ww * np.cos(twist) + side; zz = prof + lift + np.abs(w_) ** 1.6 * ww * (.55 + .18 * np.sin(s_ * 7 + i * 2)) + w_ * ww * np.sin(twist) - .035 * np.exp(-(w_ / .16) ** 2)
         q = np.stack([x_ * ca - y_ * sa, x_ * sa + y_ * ca, zz], -1).reshape(-1, 3); parts.append((q, quads(ns, nw), {"rib": np.exp(-(w_ / .13) ** 2).ravel(), "tip": s_.ravel()}))
         if i == 4: leaf = q.reshape(ns, nw, 3)[int(ns * .30), nw // 2]                                     # the sepal that faces the lens: the camera ends inside its green
-        nn = normals(q, ns, nw); nn *= np.sign(nn[:, 2:3] + 1e-6); pick = k.integers(0, len(q), 1900 if not DRAFT else 120); HP.append(q[pick]); HD.append(unit(nn[pick] + k.normal(0, .4, (len(pick), 3))))
-    st, sv = (60, 40) if not DRAFT else (24, 16); a_, v_ = np.meshgrid(np.linspace(0, TAU, st), np.linspace(0, 1, sv)); rs = .150 + .115 * np.exp(-(v_ / .09) ** 2) + .060 * np.exp(-((v_ - .62) / .10) ** 2) - .018 * v_; rs = rs * (1 + .06 * np.sin(a_ * 5)) * np.where(v_ > .985, .02, 1)
-    cx = .42 * v_ ** 2; q = np.stack([rs * np.cos(a_) + cx, rs * np.sin(a_) - .12 * v_ ** 2, hub + v_ * 1.45], -1).reshape(-1, 3); parts.append((q, quads(sv, st), {"rib": np.full(st * sv, .25), "tip": np.where(v_ > .96, 1., 0).ravel()}))
-    nn = unit(np.stack([np.cos(a_), np.sin(a_), np.zeros_like(a_)], -1).reshape(-1, 3)); pick = k.integers(0, len(q) - st * 2, 1500 if not DRAFT else 200); HP.append(q[pick]); HD.append(unit(nn[pick] + k.normal(0, .3, (len(pick), 3))))
-    add("calyx", parts, g.m, body); hm = Nodes("down"); hm.set(Base_Color=(.75, .80, .62), Roughness=.35, Transmission_Weight=.4); HP, HD = np.concatenate(HP), np.concatenate(HD); hairs(HP, HD, k.gamma(4, .017, len(HP)).clip(.02, .15), .0015, hm.m, body)
+        nn = normals(q, ns, nw); nn *= np.sign(nn[:, 2:3] + 1e-6); pick = k.integers(0, len(q), 520 if not DRAFT else 120); HP.append(q[pick]); HD.append(unit(nn[pick] + k.normal(0, .4, (len(pick), 3))))
+    st, sv = (60, 40) if not DRAFT else (24, 16); a_, v_ = np.meshgrid(np.linspace(0, TAU, st), np.linspace(0, 1, sv)); rs = .118 + .120 * np.exp(-(v_ / .10) ** 2) + .046 * np.exp(-((v_ - .60) / .09) ** 2) - .010 * v_; rs = rs * (1 + .06 * np.sin(a_ * 5)) * np.where(v_ > .985, .02, 1)
+    cx = .42 * v_ ** 2; q = np.stack([rs * np.cos(a_) + cx, rs * np.sin(a_) - .12 * v_ ** 2, hub + v_ * 1.02], -1).reshape(-1, 3); parts.append((q, quads(sv, st), {"rib": np.full(st * sv, .25), "tip": np.where(v_ > .96, 1., 0).ravel()}))
+    nn = unit(np.stack([np.cos(a_), np.sin(a_), np.zeros_like(a_)], -1).reshape(-1, 3)); pick = k.integers(0, len(q) - st * 2, 600 if not DRAFT else 200); HP.append(q[pick]); HD.append(unit(nn[pick] + k.normal(0, .3, (len(pick), 3))))
+    add("calyx", parts, g.m, body); hm = Nodes("down"); hm.set(Base_Color=(.75, .80, .62), Roughness=.35, Transmission_Weight=.4); HP, HD = np.concatenate(HP), np.concatenate(HD); hairs(HP, HD, k.gamma(4, .0085, len(HP)).clip(.012, .070), .0011, hm.m, body)
     # beads of water, thick on top, none where it sits
     no = normals(P, nv, nu); no *= np.sign((no * (P - [0, 0, 0])).sum(1, keepdims=True)); rr = np.hypot(P[:, 0], P[:, 1]); keep = (np.sin(V).ravel()) * sm(-.55, .25, no[:, 2]) * (rr > .95) * np.clip(3.4 * (fbm(P[:, 0] * 1.1 + 9, P[:, 1] * 1.1 + 9 + P[:, 2] * .8, 31) - .36), .05, 1.4) ** 1.5
     vw = np.array(Euler((TILT, 0, .5)).to_matrix()).T @ np.array([0, -math.cos(math.radians(22)), math.sin(math.radians(22))]); keep = keep * np.maximum(sm(.10, .48, no @ vw), .05 + .75 * sm(.80, .97, no[:, 2]))
-    dp, dn, dr = seats(P, no, 330 if not DRAFT else 200, lambda r_, m: np.exp(r_.normal(-3.25, .86, m)).clip(.010, .235), keep); W_ = water(); add("beads", drops(dp, dn, dr, 5, .70, .04), W_, body)
-    mp, mn, mr = seats(P, no, 3600 if not DRAFT else 300, lambda r_, m: np.exp(r_.normal(-4.75, .42, m)).clip(.004, .022), keep ** .5 * sm(.40, .52, fbm(P[:, 0] * 1.7 + 3, P[:, 1] * 1.7 + 3 + P[:, 2], 37)), 1.05, 11); add("mist", drops(mp, mn, mr, 12, .62, .05, True), W_, body)
+    dp, dn, dr = seats(P, no, 34 if not DRAFT else 34, lambda r_, m: np.exp(r_.normal(-3.15, .50, m)).clip(.016, .092), keep); W_ = water(); add("beads", drops(dp, dn, dr, 5, .66, .03), W_, body)
+    mp, mn, mr = seats(P, no, 60, lambda r_, m: np.exp(r_.normal(-4.75, .42, m)).clip(.004, .022), keep ** .5 * sm(.40, .52, fbm(P[:, 0] * 1.7 + 3, P[:, 1] * 1.7 + 3 + P[:, 2], 37)), 1.05, 11); add("mist", drops(mp, mn, mr, 12, .62, .05, True), W_, body)
     body.rotation_euler = (TILT, 0, .5); low = (np.array(Euler((TILT, 0, .5)).to_matrix()) @ P.T).T[:, 2].min(); body.location = (0, 0, -low - .16); bpy.context.view_layer.update()
-    if KIND == "together": return body
-    # wet red earth: fine crumb and small clods, darker and shinier where it has soaked
-    e = Nodes("earth"); wet = e.ramp(e.noise(.16, 7, .62), [(.40, 0.), (.64, 1.)]); ec = e.ramp(e.noise(2.2, 12, .75), [(.28, (.034, .0052, .0034)), (.55, (.078, .0115, .0062)), (.80, (.135, .025, .012))]); ec = e.mix(wet, ec, (.022, .0034, .0024)); info = e.N.new("ShaderNodeObjectInfo"); ec = e.mix(.55, ec, e.ramp(info.outputs["Random"], [(0, (.55, .5, .5)), (1, (1.5, 1.4, 1.3))]), "MULTIPLY")
-    e.set(Base_Color=ec, Roughness=e.ramp(wet, [(0, .80), (1, .26)]), Specular_IOR_Level=.45, Normal=e.bump(e.noise(9, 14, .8), .9, .06))
-    gn = 520 if not DRAFT else 200; g1 = np.sinh(np.linspace(-4.2, 4.2, gn)) * 3.0; X, Y = np.meshgrid(g1, g1); rr = np.hypot(X, Y); Z = (fbm(X * .22 + 20, Y * .22 + 20, 61) - .47) * 1.5 + (fbm(X * .9 + 5, Y * .9 + 5, 62) - .47) * .40 + (fbm(X * 3.1 + 5, Y * 3.1 + 9, 63) - .47) * .13; Z = Z * sm(1.0, 5, rr) - .16 * sm(3.2, .8, rr) + .12 * np.exp(-((rr - 2.5) / .5) ** 2)
-    add("earth", [(np.stack([X, Y, Z], -1).reshape(-1, 3), quads(gn, gn), {})], e.m); clods = []
-    for j in range(9):
-        uu, vv = np.meshgrid(np.linspace(0, TAU, 30), np.linspace(0, math.pi, 18)); f = .70 + .75 * fbm(np.cos(uu) * np.sin(vv) * 1.5 + 5 + j * 2, np.sin(uu) * np.sin(vv) * 1.5 + 5 + np.cos(vv) * 1.3, 90 + j); clods.append(M.to_mesh(f"clod{j}", [(np.stack([f * np.cos(uu) * np.sin(vv), f * np.sin(uu) * np.sin(vv), .8 * f * np.cos(vv)], -1).reshape(-1, 3), quads(18, 30), {})], e.m))
-    m = 90000 if not DRAFT else 9000; rad = 1.4 + 30 * rng.random(m) ** 1.7; an = rng.uniform(0, TAU, m); x, y = rad * np.cos(an), rad * np.sin(an); sz = np.exp(rng.normal(-3.55, .70, m)).clip(.010, .40); sz[(rad < 3.4)] *= .7
-    zi = np.interp(np.arange(gn), np.arange(gn), g1); ix = np.clip(np.searchsorted(g1, x), 1, gn - 1); iy = np.clip(np.searchsorted(g1, y), 1, gn - 1); zz = Z[iy, ix] + sz * .30
-    scatter("crumb", clods, np.stack([x, y, zz], -1), rng.uniform(0, TAU, (m, 3)), sz[:, None] * rng.uniform(.75, 1.25, (m, 3)), rng.integers(0, 9, m))
-    room((.055, .0045, .004), .35)
-    softbox("key", (-14, 5, 13), (0, 0, 2.2), 15, 11, 3300, (1, .90, .80)); softbox("strip", (12, 9, 6), (0, 0, 2.4), 1.6, 13, 900, (1, .62, .50)); softbox("fill", (3, -20, 9), (0, 0, 2), 16, 8, 780, (1, .50, .42), seen=False); softbox("ground", (-24, 34, 12), (0, 16, 0), 26, 6, 4200, (1, .25, .19))
+    # the harvest under and behind it: the same fruit, every one turned its own way, packed as round things pack
+    fruit = bpy.data.collections.new("fruit")
+    for o in [q for q in col.objects if q.parent == body and q.name.split(".")[0] in ("skin", "calyx", "hair")]:
+        c_ = bpy.data.objects.new("f-" + o.name, o.data); fruit.objects.link(c_)
+    D = 5.78; k2 = np.random.default_rng(44); cz = body.location.z - D * .80
+    for j in range(-3, 16):
+        for i in range(-13, 12):
+            x = (i + .5 * (j % 2)) * D + D * .5; y = j * D * .866 - D * .2887; far_ = max(0., y - 5.); x += k2.normal(0, .10); y += k2.normal(0, .10)
+            if y < -13: continue
+            e = bpy.data.objects.new("t", None); e.instance_type = "COLLECTION"; e.instance_collection = fruit; col.objects.link(e); sc_ = k2.uniform(.90, .995); e.scale = (sc_,) * 3; tip = k2.uniform(.25, 1.35) if k2.random() < .72 else k2.uniform(1.9, 3.1); e.location = (x, y, cz + far_ * .50 + k2.normal(0, .12)); e.rotation_euler = (Euler((0, 0, k2.uniform(0, TAU))).to_matrix() @ Euler((tip, 0, k2.uniform(0, TAU))).to_matrix()).to_euler()
+    bpy.ops.mesh.primitive_plane_add(size=300, location=(0, 0, cz - 3.2)); m_ = bpy.data.materials.new("dark"); m_.use_nodes = True; m_.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.010, .0016, .0014, 1); bpy.context.object.data.materials.append(m_)
+    room((.050, .0060, .0055), .30)
+    softbox("key", (8.5, 7.5, 12.5), (1.0, -.4, 2.4), 9, 8, 780, (1, .92, .83), 44); softbox("edge", (-8, 7.0, 6.0), (0, .4, 2.8), 1.6, 8, 210, (1, .70, .58), 36); softbox("fill", (6, -15, 9), (1.2, 0, 2.0), 9, 7, 330, (1, .72, .62), 40, seen=False)
+    # a black flag, as on any set: the harvest on the left keeps to the shade, where the words are
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(-1.2, 5.2, 9.5)); fl = bpy.context.object; fl.scale = (16, 9, 1); fl.location.x -= 8; fl.rotation_euler = (math.radians(-28), math.radians(24), 0); fl.data.materials.append(m_); fl.visible_camera = fl.visible_glossy = fl.visible_diffuse = fl.visible_transmission = False
     ax = np.array(Euler((TILT, 0, .5)).to_matrix()) @ np.array([0, 0, 1.]); return Vector(body.location), Vector(ax), body.matrix_world.copy(), Vector(leaf)
 
 
@@ -183,30 +186,29 @@ def chilli():
     s_ = np.linspace(0, 1, nv); th = np.linspace(0, TAU, nu); TH, SS = np.meshgrid(th, s_); C = spine(s_); T, B, U = frame(s_)
     r0 = np.interp(SS, [0, .02, .06, .14, .30, .50, .70, .86, .95, .985, 1], [.36, .48, .575, .620, .600, .535, .420, .268, .136, .068, .006])
     ct, st = np.cos(TH), np.sin(TH); warp = 2.2 * (fbm(SS * 2.2 + 4, SS * 0 + 3, 12) - .47)
-    fold = np.sin(TH * 3 + 5 * warp) * .5 + np.sin(TH * 2 - 7 * warp + 1) * .5; r1 = r0 * (1 + .062 * fold * (.35 + 1.3 * fbm(SS * 7 + 9, ct * .8 + 5, 13)))
-    r1 = r1 + r0 * (.22 * (fbm(SS * 13 + 3, ct * 1.1 + 8 + st * .6, 14) - .47) + .075 * (fbm(SS * 38 + 3, ct * 2.4 + 8 + st * 2, 15) - .47)) * (.25 + .75 * sm(0, .12, SS)) - .022 * np.exp(-((SS - .02) / .025) ** 2) * np.cos(TH * 5)
+    fold = np.sin(TH * 3 + 5 * warp) * .5 + np.sin(TH * 2 - 7 * warp + 1) * .5; r1 = r0 * (1 + .030 * fold * (.35 + 1.0 * fbm(SS * 4 + 9, ct * .6 + 5, 13)))
+    r1 = r1 + r0 * (.085 * (fbm(SS * 6 + 3, ct * .9 + 8 + st * .5, 14) - .47) + .012 * (fbm(SS * 30 + 3, ct * 2.4 + 8 + st * 2, 15) - .47)) * (.25 + .75 * sm(0, .12, SS)) - .022 * np.exp(-((SS - .02) / .025) ** 2) * np.cos(TH * 5)
     P = (C[:, None] + (r1 * ct)[..., None] * B[:, None] + (r1 * st)[..., None] * U[:, None]).reshape(-1, 3)
     # it reddens from the shoulder down, the tip last, patch by patch through a near-black brown: this field says when each spot turns
     g["when"] = (.66 * SS + .70 * (fbm(SS * 5 + 2, ct * 1.2 + 4 + st * .9, 16) - .47) + .16 * ct).ravel(); w_ = g["when"]; g["when"] = (w_ - w_.min()) / (w_.max() - w_.min())
     n = Nodes("pod"); g["ob"] = ob = add("pod", [(P, quads(nv, nu), {"ripe": np.zeros(len(P)), "s": SS.ravel()})], n.m)
-    c = n.ramp(n.attr("ripe"), [(0, (.0190, .0860, .0070)), (.22, (.036, .044, .0060)), (.44, (.022, .0095, .0042)), (.68, (.150, .0060, .0040)), (1, (.330, .0050, .0038))])
+    c = n.ramp(n.attr("ripe"), [(0, (.0430, .1650, .0100)), (.22, (.060, .082, .0080)), (.44, (.050, .0160, .0052)), (.68, (.230, .0090, .0050)), (1, (.420, .0062, .0045))])
     c = n.mix(n.ramp(n.noise(1.2, 4, .55), [(.35, 0.), (.75, .34)]), c, (.030, .108, .010), "ADD") if False else c
-    c = n.mix(.55, c, n.ramp(n.noise(1.5, 5, .6), [(.3, (.62, .62, .62)), (.72, (1.5, 1.5, 1.4))]), "MULTIPLY"); c = n.mix(n.ramp(n.attr("s"), [(0, .55), (.09, 0.)]), c, (.055, .120, .014))
-    b1 = n.bump(n.noise(30, 4, .55), .12, .008); b2 = n.bump(n.noise(4.5, 5, .55, .5), .30, .05, b1)
-    n.set(Base_Color=c, Roughness=.27, Specular_IOR_Level=.5, Subsurface_Weight=.22, Subsurface_Radius=(.28, .22, .05), Subsurface_Scale=.35, Coat_Weight=1.0, Coat_Roughness=.05, Coat_IOR=1.45, Normal=b2, Coat_Normal=b2)
+    c = n.mix(.55, c, n.ramp(n.noise(1.5, 5, .6), [(.3, (.84, .84, .84)), (.72, (1.16, 1.14, 1.10))]), "MULTIPLY"); c = n.mix(n.ramp(n.attr("s"), [(0, .50), (.12, 0.)]), c, (.120, .240, .026))
+    b1 = n.bump(n.noise(30, 4, .55), .035, .004); b2 = n.bump(n.noise(1.6, 3, .45, .3), .07, .05, b1)
+    n.set(Base_Color=c, Roughness=.34, Specular_IOR_Level=.45, Subsurface_Weight=.42, Subsurface_Radius=(.40, .45, .08), Subsurface_Scale=.30, Coat_Weight=.85, Coat_Roughness=.085, Coat_IOR=1.42, Normal=b2, Coat_Normal=b2)
     # calyx: a ribbed cup with five blunt teeth, and a curved stalk
-    k = Nodes("cap"); kc = k.ramp(k.noise(6, 6, .65), [(.3, (.030, .078, .010)), (.72, (.075, .150, .022))]); kc = k.mix(k.ramp(k.attr("tip"), [(.7, 0.), (1., .6)]), kc, (.12, .085, .03)); k.set(Base_Color=kc, Roughness=.48, Subsurface_Weight=.12, Subsurface_Radius=(.08, .12, .03), Subsurface_Scale=.4, Coat_Weight=.25, Coat_Roughness=.25, Normal=k.bump(k.noise(26, 6, .7), .35, .015))
+    k = Nodes("cap"); kc = k.ramp(k.noise(6, 6, .65), [(.3, (.052, .140, .014)), (.72, (.105, .235, .030))]); kc = k.mix(k.ramp(k.attr("tip"), [(.7, 0.), (1., .6)]), kc, (.12, .085, .03)); k.set(Base_Color=kc, Roughness=.48, Subsurface_Weight=.12, Subsurface_Radius=(.08, .12, .03), Subsurface_Scale=.4, Coat_Weight=.25, Coat_Roughness=.25, Normal=k.bump(k.noise(26, 6, .7), .35, .015))
     nc, mc = (160, 60) if not DRAFT else (60, 24); th = np.linspace(0, TAU, nc); v = np.linspace(0, 1, mc); TT, VV = np.meshgrid(th, v); edge = .20 + .055 * np.cos(TT * 5) ** 3; d = -.13 + VV * (edge + .16)            # cm along the pod from its shoulder
-    rc = np.interp(d, [-.13, -.09, -.02, .06, .16, .30], [.18, .29, .42, .49, .548, .588]) + .012 * np.cos(TT * 5) * np.sin(VV * 3.1) + .005 * VV ** 6
+    rc = np.interp(d, [-.13, -.09, -.02, .06, .16, .30], [.18, .28, .365, .435, .492, .530]) + .010 * np.cos(TT * 5) * np.sin(VV * 3.1) + .005 * VV ** 6
     T0, B0, U0 = (q[0] for q in frame(np.array([.004]))); O = spine(np.array([0.]))[0]; ss = np.clip(d / L, 0, 1); Cc = np.where(d[..., None] > 0, spine(ss), O + T0 * d[..., None])
     parts = [((Cc + (rc * np.cos(TT))[..., None] * B0 + (rc * np.sin(TT))[..., None] * U0).reshape(-1, 3), quads(mc, nc), {"tip": VV.ravel()})]
     mp_ = 90; q_ = np.linspace(0, 1, mp_); path = O + T0 * (-.10) - T0 * (3.5 * q_)[:, None] + np.array([.25, .75, 0]) * (q_ ** 2)[:, None] + np.array([0, 0, 1.]) * (.95 * q_ ** 1.7 - .1 * q_)[:, None]; tg = unit(np.gradient(path, axis=0)); bb = unit(np.cross(tg, [0, 0, 1.])); uu = np.cross(bb, tg); th = np.linspace(0, TAU, 40)
     rp = np.interp(q_, [0, .05, .16, .5, .9, .97, 1], [.20, .165, .135, .118, .135, .165, .004]); ring = (path[:, None] + (rp[:, None] * (1 + .07 * np.cos(th * 5)) * np.cos(th))[..., None] * bb[:, None] + (rp[:, None] * (1 + .07 * np.cos(th * 5)) * np.sin(th))[..., None] * uu[:, None]).reshape(-1, 3)
     parts.append((ring, quads(mp_, 40), {"tip": np.repeat(np.clip((q_ - .93) / .07, 0, 1), 40)})); add("cap", parts, k.m)
     no = normals(P, nv, nu); cen = np.repeat(C, nu, 0); no *= np.sign((no * (P - cen)).sum(1, keepdims=True)); W_ = water()
-    keep = sm(-.25, .5, no[:, 2]) * (SS.ravel() > .05) * (SS.ravel() < .97) * np.clip(3.2 * (fbm(P[:, 0] * .9 + 9, P[:, 1] * .9 + 9, 33) - .36), .04, 1.4) ** 1.5; dp, dn, dr = seats(P, no, 210 if not DRAFT else 100, lambda r_, m: np.exp(r_.normal(-3.75, .72, m)).clip(.007, .105), keep); add("beads", drops(dp, dn, dr, 6, .66, .02), W_)
-    mp, mn, mr = seats(P, no, 1700 if not DRAFT else 200, lambda r_, m: np.exp(r_.normal(-4.85, .40, m)).clip(.004, .018), keep ** .5 * sm(.38, .52, fbm(P[:, 0] * 1.7 + 3, P[:, 1] * 1.7 + 3, 38)), 1.05, 12); add("mist", drops(mp, mn, mr, 13, .60, .04, True), W_)
-    if KIND == "together": return g
+    keep = sm(-.25, .5, no[:, 2]) * (SS.ravel() > .05) * (SS.ravel() < .97) * np.clip(3.2 * (fbm(P[:, 0] * .9 + 9, P[:, 1] * .9 + 9, 33) - .36), .04, 1.4) ** 1.5; dp, dn, dr = seats(P, no, 16, lambda r_, m: np.exp(r_.normal(-3.30, .45, m)).clip(.014, .070), keep); add("beads", drops(dp, dn, dr, 6, .66, .02), W_)
+    mp, mn, mr = seats(P, no, 24, lambda r_, m: np.exp(r_.normal(-4.85, .40, m)).clip(.004, .018), keep ** .5 * sm(.38, .52, fbm(P[:, 0] * 1.7 + 3, P[:, 1] * 1.7 + 3, 38)), 1.05, 12); add("mist", drops(mp, mn, mr, 13, .60, .04, True), W_)
     # the leaf: a pale channelled midrib running away to the upper left, side veins like ruled lines, wax that throws the light
     gn = 1000 if not DRAFT else 360; a = np.sinh(np.linspace(-3.4, 3.4, gn)) * 3.2; X, Y = np.meshgrid(a, a); ang = math.radians(118); m0 = (X + 6.4) * math.sin(ang) - (Y - 1.0) * math.cos(ang); al = (X + 6.4) * math.cos(ang) + (Y - 1.0) * math.sin(ang)     # across, along the midrib
     side = al + np.abs(m0) * .26 + .16 * np.sin(m0 * .35) + .10 * (fbm(m0 * .3 + 9, al * .3 + 9, 41) - .47); per = .84; ph = side / per
@@ -216,7 +218,7 @@ def chilli():
     bl = f.bump(f.noise(16, 6, .6), .16, .012, f.bump(fine.outputs[0], .16, .006)); f.set(Base_Color=lc, Roughness=f.ramp(f.noise(.6, 7, .65), [(.3, .36), (.75, .54)]), Specular_IOR_Level=.34, Specular_Tint=(.55, 1., .60), Subsurface_Weight=.10, Subsurface_Radius=(.05, .12, .02), Subsurface_Scale=.4, Coat_Weight=.10, Coat_Roughness=.24, Normal=bl)
     V = np.stack([X, Y, Z], -1).reshape(-1, 3); add("leaf", [(V, quads(gn, gn), {"rib": rib.ravel(), "vein": vein.ravel(), "ph": ph.ravel()})], f.m)
     lx, ly = rng.uniform(-9, 10, 900), rng.uniform(-7, 9, 900); dist = np.min(np.hypot(lx[:, None] - C[::20, 0], ly[:, None] - C[::20, 1]), 1); ok = (dist > .75) & ((lx > -2.6) | (ly < -2.4) | PORT) & (fbm(lx * .35 + 4, ly * .35 + 4, 51) > .46); lx, ly = lx[ok], ly[ok]; ix, iy = np.clip(np.searchsorted(a, lx), 1, gn - 1), np.clip(np.searchsorted(a, ly), 1, gn - 1); nl = normals(V, gn, gn).reshape(gn, gn, 3); nl = nl * np.sign(nl[..., 2:3])
-    cand = np.stack([a[ix], a[iy], Z[iy, ix]], -1); lp, ln, lr = seats(cand, nl[iy, ix], 150, lambda r_, m: np.exp(r_.normal(-3.15, .72, m)).clip(.012, .20), np.ones(len(cand)), 1.3, 8); add("dew", drops(lp, ln, lr, 9, .74, .18), W_)
+    cand = np.stack([a[ix], a[iy], Z[iy, ix]], -1); lp, ln, lr = seats(cand, nl[iy, ix], 46, lambda r_, m: np.exp(r_.normal(-2.95, .55, m)).clip(.020, .16), np.ones(len(cand)), 1.3, 8); add("dew", drops(lp, ln, lr, 9, .74, .18), W_)
     room((.0035, .020, .006), .32)
     softbox("key", (15, -3.5, 11), (1.4, .2, .4), 7, 5, 1900, (1, .95, .86), 70); softbox("rim", (7, 15, 4.2), (1, .5, .5), 9, 1.1, 460, (.90, 1, .84), 80); softbox("fill", (-6, -19, 15), (0, 0, 0), 14, 8, 300, (.55, 1, .62), seen=False); g["spine"] = spine; return g
 
@@ -233,31 +235,11 @@ if KIND == "tomato":
     loc, axis, mw, leaf = tomato(); top = mw @ leaf; mid = Vector((0, 0, 2.15))
     skin = mw @ Vector((1.5 * math.cos(-2.35), 1.5 * math.sin(-2.35), 1.72))
     def shot(t):
-        a, b = 1 - (1 - cl(t / .50)) ** 2.4, cl((t - .60) / .40) ** 1.7; lw = mix(math.log(1.9 if not PORT else 3.1), math.log(13.6 if not PORT else 16.6), a); lw = mix(lw, math.log(.40 if not PORT else .52), b)
+        a, b = 1 - (1 - cl(t / .50)) ** 2.4, cl((t - .60) / .40) ** 1.7; lw = mix(math.log(1.9 if not PORT else 3.1), math.log(13.6 if not PORT else 16.6), a); lw = mix(lw, math.log(.23 if not PORT else .30), b)
         tg = skin.lerp(mid, a).lerp(top, seg(t, .58, .88)); yaw = mix(-34, 0, a) + 7 * cl((t - .40) / .3) * (1 - b); e1 = 19 if not PORT else 33; el = mix(34, e1, a) + mix(0, 90 - math.degrees(TILT) - e1, seg(t, .56, .90))
         off = a * (1 - seg(t, .60, .84)); w = math.exp(lw); return tg, yaw * (1 - seg(t, .6, .9)), el, w, (-.20 if not PORT else 0) * off, (.045 if not PORT else .13) * off, mix(.10, .66, a) * (1 - .70 * b), mix(-.05, -2.6, a) * (1 - seg(t, .60, .76)) - .8 * seg(t, .93, 1.0)
     expose = lambda t: .05 - .85 * seg(t, .86, 1.0)
 
-elif KIND == "together":
-    # the closing still: all three crops on the farm's blue sheet, late in the day, the heap glowing behind them
-    husk, tarp = M.husk_material(), M.tarp_material(); before = set(bpy.data.objects); body = tomato(); body.location.x, body.location.y = 5.6, 2.4; body.location.z += .12; body.rotation_euler = (math.radians(9), math.radians(-7), 2.1)
-    before = set(bpy.data.objects); chilli(); hold = bpy.data.objects.new("hold", None); col.objects.link(hold)
-    for o in set(bpy.data.objects) - before - {hold}:
-        if not o.parent: o.parent = hold
-    hold.location = (1.7, -3.4, -.02); hold.rotation_euler = (0, 0, math.radians(-14)); hold.scale = (.94, .94, .94)
-    gx = np.concatenate([np.linspace(-160, -13, 160), np.linspace(-12.9, 13, 900), np.linspace(13.1, 170, 160)]); gy = np.concatenate([np.linspace(-26, -11, 60), np.linspace(-10.9, 8, 700), np.linspace(8.1, 260, 300)]); X, Y = np.meshgrid(gx, gy)
-    fold = lambda x, y: (fbm(x * .06 + 40, y * .06 + 40, 31) - .47) * 1.5 * sm(4, 16, np.hypot(x - 4, y)) + .30 * np.exp(-((x * .3 + y - 9.5) / .8) ** 2); add("sheet", [(np.stack([X, Y, fold(X, Y)], -1).reshape(-1, 3), quads(len(gy), len(gx)), {})], tarp)
-    lib = [M.grain(f"g{k:02d}", husk, 100 + k, "mid") for k in range(8)]; r = np.random.default_rng(21); near = 46; x = np.concatenate([[-3.1], r.uniform(-3.4, 12.5, near)]); y = np.concatenate([[-5.6], r.uniform(-8.5, 7, near)]); ok = (np.hypot(x - 5.6, y - 2.4) > 3.1) & (np.abs((x - 1.7) * math.sin(math.radians(21)) - (y + 3.4) * math.cos(math.radians(21))) > 1.25); ok[0] = True; x, y = x[ok], y[ok]; n1 = len(x)
-    # the heap, far enough back to be only light
-    m = 60000 if not DRAFT else 12000; hx, hy = r.uniform(-120, 130, m), 66 + 84 * r.random(m); hh = 46 * np.clip(1 - np.hypot((hx - 14) / 112, (hy - 122) / 58), 0, 1) ** .95; q = hh > .4; hx, hy, hh = hx[q], hy[q], hh[q]
-    P = np.concatenate([np.stack([x, y, fold(x, y) + .10], -1), np.stack([hx, hy, hh], -1)]); rot = np.concatenate([np.stack([np.full(n1, math.pi / 2), r.normal(0, .06, n1), r.uniform(0, TAU, n1)], -1), r.uniform(0, TAU, (len(hx), 3))]); rot[0, 2] = 1.15
-    scatter("grains", lib, P, rot, np.concatenate([np.ones((n1, 3)), np.full((len(hx), 3), 1.25)]), r.integers(0, 8, len(P)))
-    a_ = np.linspace(-125, 140, 200); b_ = np.linspace(60, 185, 120); HX, HY = np.meshgrid(a_, b_); add("core", [(np.stack([HX, HY, 46 * np.clip(1 - np.hypot((HX - 14) / 112, (HY - 122) / 58), 0, 1) ** .95 - .5], -1).reshape(-1, 3), quads(120, 200), {})], husk)
-    room((.010, .026, .070), .40)                                                                   # the same low sun and dark yard as the pour
-    def pool(name, frm, look, reach, power, color, soft):
-        l = bpy.data.lights.new(name, "SPOT"); D = 900.; l.energy = power * D * D * 39.5; l.color = color; l.shadow_soft_size = D * math.tan(math.radians(soft / 2)); l.spot_size = 2 * math.atan(reach / D); l.spot_blend = 1.0; v = Vector(frm).normalized(); o = bpy.data.objects.new(name, l); o.location = Vector(look) + v * D; o.rotation_euler = v.to_track_quat("Z", "Y").to_euler(); col.objects.link(o)
-    pool("key", (-.80, .46, .40), (5, -1, 1), 34, 9.0, (1, .85, .66), 5); pool("rim", (.86, .44, .26), (4, 0, 1), 28, 2.0, (.60, .78, 1), 7); softbox("lift", (4, -24, 12), (3, 0, 1), 16, 8, 900, (.75, .85, 1), seen=False); mid = Vector((2.4, -1.2, 1.35)) if not PORT else Vector((3.2, -1.4, 1.0))
-    shot = lambda t: (mid, -4 if not PORT else 14, 15.5 if not PORT else 27, 23.5 if not PORT else 23.5, -.135 if not PORT else 0, .03 if not PORT else .13, .95, -1.0); expose = lambda t: 0.0
 else:
     g = chilli(); sp = lambda x: Vector(g["spine"](np.array([x]))[0]); cap = sp(0) + Vector((.05, .05, .10)); mid = Vector((-.05, .15, .35)); ripe = g["ob"].data.attributes["ripe"]
     def redden(t):

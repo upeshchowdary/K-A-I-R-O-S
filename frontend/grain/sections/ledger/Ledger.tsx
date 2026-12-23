@@ -35,7 +35,7 @@ export function Ledger() {
     const box = pin.current, h = host.current; if (!box || !h || flat) return; let dead = false, raf = 0, clean = () => {};
     void (async () => {
       const [{ Lens }, { Table }] = await Promise.all([import("../../lib/grains"), import("./engine")]); if (dead) return;
-      const lens = Lens.open(h); if (!lens) { setFlat(true); return; }
+      const lens = await Lens.open(h); if (dead) { lens?.dispose(); return; } if (!lens) { setFlat(true); return; }
       const t = new Table(lens); table.current = t; clean = () => { cancelAnimationFrame(raf); t.dispose(); table.current = null; };
       try { await t.load(TOTAL); } catch { if (!dead) setFlat(true); return; } if (dead) return;
       const fit = () => {

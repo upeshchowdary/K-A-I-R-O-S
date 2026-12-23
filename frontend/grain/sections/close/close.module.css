@@ -1,7 +1,11 @@
-.close { height: 165vh; height: 165svh; background: #1c3f73; }
-.pin { color: #fff; background: #1c3f73; }
-.pic { position: absolute; inset: 0; will-change: transform; } .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.words { position: absolute; left: var(--edge); top: clamp(6rem, 17vh, 10rem); }
+.close { height: 165vh; height: 165svh; background: #14202f; }
+.pin { color: #fff; background: #14202f; }
+.pin img, .pin canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pin canvas { opacity: 0; } .pin canvas[data-ready] { opacity: 1; }
+/* a trace of film grain, so the dawn sky shows no bands */
+.pin::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .06; background: url(/grain/crops/tooth.png) 0 0 / 128px 128px; }
+.close[data-still] { height: auto; }
+.words { z-index: 1; position: absolute; left: var(--edge); top: clamp(6rem, 17vh, 10rem); }
 .words h2 { max-width: 9ch; } .words p { max-width: 25rem; margin-block: clamp(1.25rem, 3vh, 2rem); }
 .foot { display: grid; grid-template-columns: 3fr 4fr 5fr; gap: var(--gap); align-items: start; padding: clamp(3rem, 8vh, 5rem) var(--edge); background: var(--sheet); }
 .foot img { width: 11rem; height: auto; margin-left: -.35rem; }

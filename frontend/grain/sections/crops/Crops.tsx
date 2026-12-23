@@ -26,7 +26,7 @@ export function Crops() {
   useEffect(() => {
     const cv = canvas.current, box = pin.current; if (still || !cv || !box) return; const k = st.current; const ctx = cv.getContext("2d", { alpha: false })!; const set = phone ? "tall" : "wide"; let films: Record<Film, Frames> | null = null; let air: Air | null = null; let dead = false; let was = -1;
     const load = () => { if (films || dead) return; const make = (f: Film) => new Frames({ ...plan(f, set), keep: phone ? 3 : 5, onFrame: () => { k.dirty = true; } }); films = { tomato: make("tomato"), chilli: make("chilli") };
-      void (async () => { const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("../winnow/engine")]); if (dead || !grain.current) return; const lens = Lens.open(grain.current); if (!lens) return; const a = new Air(lens, phone, "curtain"); try { await a.load(); } catch { return; } if (dead) { a.dispose(); return; } air = a; a.fit(box.clientWidth, box.clientHeight); k.dirty = true; })(); };
+      void (async () => { const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("../winnow/engine")]); if (dead || !grain.current) return; const lens = await Lens.open(grain.current); if (dead) { lens?.dispose(); return; } if (!lens) return; const a = new Air(lens, phone, "curtain"); try { await a.load(); } catch { return; } if (dead) { a.dispose(); return; } air = a; a.fit(box.clientWidth, box.clientHeight); k.dirty = true; })(); };
     const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "250% 0px" }); io.observe(root.current!);
     const size = () => { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(box.clientWidth * d); cv.height = Math.round(box.clientHeight * d); air?.fit(box.clientWidth, box.clientHeight); k.dirty = true; }; const ro = new ResizeObserver(size); ro.observe(box); size();
     const paint = (film: Film, to: number, alpha: number) => {
@@ -63,7 +63,7 @@ export function Crops() {
 
   if (still) return (
     <section ref={root} id="crops" className={s.calm}>
-      <div id="tomato" className={s.plate} aria-labelledby="tomato-h"><picture><source media={UPRIGHT} srcSet="/grain/crops/tomato-tall.webp" /><img src="/grain/crops/tomato-wide.webp" alt="A ripe tomato beaded with water on dark red earth." /></picture><div className={s.words}>{tomatoWords}</div></div>
+      <div id="tomato" className={s.plate} aria-labelledby="tomato-h"><picture><source media={UPRIGHT} srcSet="/grain/crops/tomato-tall.webp" /><img src="/grain/crops/tomato-wide.webp" alt="A ripe tomato resting on a heap of tomatoes in deep red shadow." /></picture><div className={s.words}>{tomatoWords}</div></div>
       <div id="chilli" className={s.plate} aria-labelledby="chilli-h"><picture><source media={UPRIGHT} srcSet="/grain/crops/chilli-tall.webp" /><img src="/grain/crops/chilli-wide.webp" alt="A chilli turning from green to red on a banana leaf." /></picture><div className={s.words}>{chilliWords}</div></div>
     </section>);
   const at = state < 2 ? 1 : 2, now = TAGS[state]!;
@@ -71,7 +71,7 @@ export function Crops() {
     <section ref={root} id="crops" className={`g-stage ${s.crops}`} aria-label="A tomato and a chilli">
       <span id="tomato" className={s.mark} style={{ top: `${AT.tomato.second}svh` }} /><span id="chilli" className={s.mark} style={{ top: `${AT.chilli.second - 14}svh` }} />
       <div ref={pin} className={`g-pin ${s.pin}`}>
-        <canvas ref={canvas} className={s.film} role="img" aria-label="A ripe tomato beaded with water on dark red earth, then a green chilli on a banana leaf that slowly turns red." />
+        <canvas ref={canvas} className={s.film} role="img" aria-label="A ripe tomato resting on a heap of tomatoes in deep red shadow, then a green chilli on a banana leaf that slowly turns red." />
         <div ref={tomato} className={s.words}>{tomatoWords}</div>
         <div ref={chilli} className={s.words}>{chilliWords}</div>
         <div ref={tag} className={s.foot} data-crop={state === 0 || state === 1 || state === 3 ? "red" : "green"}><p className="g-tag" key={state}><span className="g-num">{now.what}</span><span className="g-num">{now.worth}</span><small>{now.note}</small></p><CropIndex at={at} /></div>

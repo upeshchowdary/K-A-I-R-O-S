@@ -1,4 +1,5 @@
 /** The land in WebGL: one mesh, one draw, one shader. Loaded only when the section is near. */
+import { quietContext } from "../../lib/gl";
 import { BufferAttribute, BufferGeometry, Color, ClampToEdgeWrapping, DataTexture, GLSL3, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, OrthographicCamera, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer } from "three";
 import type { View } from "./camera";
 import { LAND, SUN } from "./places";
@@ -24,7 +25,8 @@ function land(g: Grid, step: number) {
 }
 
 export async function createLand(canvas: HTMLCanvasElement, data: Data, src: { colour: string; weather: string }, tall: boolean) {
-  const gl = new WebGLRenderer({ canvas, antialias: !tall, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" }); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; gl.autoClear = true; gl.setClearColor(HAZE, 1);
+  const context = await quietContext(canvas, { antialias: !tall, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" }); if (!context) throw new Error("no WebGL2");
+  const gl = new WebGLRenderer({ canvas, context, antialias: !tall, alpha: false, depth: true, stencil: false }); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; gl.autoClear = true; gl.setClearColor(HAZE, 1);
   const tidy = <T extends Texture>(t: T, repeat: boolean) => { t.wrapS = t.wrapT = repeat ? RepeatWrapping : ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.flipY = false; t.anisotropy = repeat ? 2 : Math.min(tall ? 4 : 8, gl.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
   const cb = await bitmap(src.colour), col = tidy(new Texture(cb), false); col.colorSpace = SRGBColorSpace; const size = new Vector2(cb.width, cb.height); await pause(); gl.initTexture(col); cb.close(); // the graphics chip has it now: give the 14 MB back
   const wb = await bitmap(src.weather), wx = tidy(new Texture(wb), true); wx.colorSpace = NoColorSpace; await pause(); gl.initTexture(wx); wb.close();

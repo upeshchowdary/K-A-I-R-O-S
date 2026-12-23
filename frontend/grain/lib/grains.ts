@@ -13,6 +13,7 @@ import {
   Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Camera, type IUniform, type Object3D, type Texture,
 } from "three";
 
+import { quietContext } from "./gl";
 export * as THREE from "three";
 
 /** Sun direction in screen space (right, up, toward the reader). It is the film's own sun: 33 degrees high, from the upper left. */
@@ -284,9 +285,9 @@ export class Lens {
     this.add = quad(this.pass.texture, true); this.show = quad(this.sum.texture, false); this.quad = new Mesh(screenQuad(), this.add); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
   }
   /** Null when the browser has no WebGL2: the page keeps its text and pictures. */
-  static open(host: HTMLElement, maxRatio = 1.5): Lens | null {
+  static async open(host: HTMLElement, maxRatio = 1.5): Promise<Lens | null> {
     const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
-    try { const r = new WebGLRenderer({ canvas: c, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
+    try { const context = await quietContext(c, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); if (!context) return null; const r = new WebGLRenderer({ canvas: c, context, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
   }
   /** Build the graphics programs while the scene is still off screen, without stopping the page; they would otherwise be built on the first frame. */
   async warm(scene: Scene) { const r = this.renderer; r.setRenderTarget(this.pass); const a = r.compileAsync(scene, this.camera); r.setRenderTarget(this.sum); const b = r.compileAsync(this.quadScene, this.ortho); r.setRenderTarget(null); await Promise.all([a, b]); }
