@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { rupee, SUPPORT_PRICE } from "../../lib/facts";
 import { clamp01, ramp, usePhone, useStage, useStill } from "../../lib/stage";
+import { prepare } from "../../lib/prepare";
 import { useLiveWeather } from "@/lib/data/live";
 import { INVENTORY, PRODUCTS } from "@/lib/demo/inputs";
 import { DEFAULT_POINT, type LiveWeather } from "@/lib/weather";
@@ -69,13 +70,13 @@ export function Winnow() {
     wake.current = () => { if (!raf) raf = requestAnimationFrame(draw); };
     const move = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; const r = box.getBoundingClientRect(), a = hand.current, x = e.clientX - r.left, y = e.clientY - r.top; const g = Math.min(1, Math.max(-1, a.vx + (a.x < -9000 ? 0 : (x - a.x) / 60))), k = Math.min(1, Math.max(-1, a.vy - (a.x < -9000 ? 0 : (y - a.y) / 60))); a.vx = g; a.vy = k; a.x = x; a.y = y; if (gl) gl.hand = { x: (x / r.width) * 2 - 1, y: 1 - (y / r.height) * 2, vx: g, vy: k }; };
     window.addEventListener("pointermove", move, { passive: true });
-    void (async () => {
+    const start = async () => {
       await document.fonts.ready; if (dead) return; measure(); wake.current();
       const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("./engine")]); if (dead) return; const lens = await Lens.open(h); if (dead) { lens?.dispose(); return; } if (!lens) { setFlat(true); return; }
       const a = new Air(lens, phone); clean = () => a.dispose(); try { await a.load(); } catch { if (!dead) setFlat(true); return; } if (dead) return; gl = a; air.current = a; a.fit(box.clientWidth, box.clientHeight); wake.current();
-    })();
+    }; const unready = calm ? (void start(), () => {}) : prepare(root.current!, start);
     let bw = box.clientWidth, bh = box.clientHeight; const ro = new ResizeObserver(() => { if (Math.abs(box.clientWidth - bw) < 1 && Math.abs(box.clientHeight - bh) < (phone ? 90 : 1)) return; bw = box.clientWidth; bh = box.clientHeight; measure(); gl?.fit(bw, bh); wake.current(); }); ro.observe(box);
-    return () => { dead = true; wake.current = () => {}; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener("pointermove", move); clean(); air.current = null; };
+    return () => { dead = true; unready(); wake.current = () => {}; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener("pointermove", move); clean(); air.current = null; };
   }, [calm, phone, flat]);
 
   return (

@@ -30,7 +30,7 @@ export function Close() {
           <canvas ref={canvas} aria-hidden="true" data-ready={ready || undefined} />
           <div className={s.words}>
             <h2 id="close-h" className="g-display">So, what is your crop worth?</h2>
-            <p className="g-lead">Kairos is Greek for the right moment. Try a few decisions on a sample farm, no sign-up needed.</p>
+            <p className="g-lead">Kairos is Greek for the right moment. Try a few decisions on a sample farm, no sign‑up needed.</p>
             <a className="g-btn is-light" href="/app/today">Open the demo <Arrow /></a>
           </div>
         </div>

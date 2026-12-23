@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { rupee, SEASON } from "../../lib/facts";
 import { clamp01, getLenis, ramp, usePhone, useStage, useStill } from "../../lib/stage";
+import { prepare } from "../../lib/prepare";
 import type { Table } from "./engine";
 import type { Spot } from "./table";
 import css from "./ledger.module.css";
@@ -33,7 +34,7 @@ export function Ledger() {
 
   useEffect(() => {
     const box = pin.current, h = host.current; if (!box || !h || flat) return; let dead = false, raf = 0, clean = () => {};
-    void (async () => {
+    const start = async () => {
       const [{ Lens }, { Table }] = await Promise.all([import("../../lib/grains"), import("./engine")]); if (dead) return;
       const lens = await Lens.open(h); if (dead) { lens?.dispose(); return; } if (!lens) { setFlat(true); return; }
       const t = new Table(lens); table.current = t; clean = () => { cancelAnimationFrame(raf); t.dispose(); table.current = null; };
@@ -54,8 +55,8 @@ export function Ledger() {
       await document.fonts.ready; if (dead) return; fit(); let w = box.clientWidth, hh = box.clientHeight;
       const ro = new ResizeObserver(() => { if (Math.abs(box.clientWidth - w) < 1 && Math.abs(box.clientHeight - hh) < (phone ? 90 : 1)) return; w = box.clientWidth; hh = box.clientHeight; fit(); }); ro.observe(box);
       const was = clean; clean = () => { ro.disconnect(); was(); };
-    })();
-    return () => { dead = true; wake.current = () => {}; clean(); };
+    }; const unready = calm ? (void start(), () => {}) : prepare(root.current!, start);
+    return () => { dead = true; unready(); wake.current = () => {}; clean(); };
   }, [calm, flat, phone]);
 
   const show = (k: number) => { setOpen(k); table.current?.hover(k); wake.current(); };

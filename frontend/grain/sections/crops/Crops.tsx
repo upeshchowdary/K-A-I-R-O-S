@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { blend } from "@/grain/lib/film";
 import { Frames } from "@/grain/lib/frames";
 import { clamp01, gsap, ramp, useStage, useStill, useUpright, UPRIGHT } from "@/grain/lib/stage";
+import { prepare } from "@/grain/lib/prepare";
 import { CropIndex } from "@/grain/ui";
 import type { Air } from "../winnow/engine";
 import { AT, CHILLI, TOMATO, chilliFrame, each, tomatoFrame } from "./story";
@@ -27,7 +28,8 @@ export function Crops() {
   useEffect(() => {
     const cv = canvas.current, box = pin.current; if (still || !cv || !box) return; const k = st.current; const ctx = cv.getContext("2d", { alpha: false })!; const set = phone ? "tall" : "wide"; let films: Record<Film, Frames> | null = null; let air: Air | null = null; let dead = false; let was = -1;
     const load = () => { if (films || dead) return; const make = (f: Film) => new Frames({ ...plan(f, set), keep: phone ? 3 : 5, onFrame: () => { k.dirty = true; } }); films = { tomato: make("tomato"), chilli: make("chilli") };
-      void (async () => { const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("../winnow/engine")]); if (dead || !grain.current) return; const lens = await Lens.open(grain.current); if (dead) { lens?.dispose(); return; } if (!lens) return; const a = new Air(lens, phone, "curtain"); try { await a.load(); } catch { return; } if (dead) { a.dispose(); return; } air = a; a.fit(box.clientWidth, box.clientHeight); k.dirty = true; })(); };
+    };
+    const unready = prepare(root.current!, async () => { const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("../winnow/engine")]); if (dead || !grain.current) return; const lens = await Lens.open(grain.current); if (dead) { lens?.dispose(); return; } if (!lens) return; const a = new Air(lens, phone, "curtain"); try { await a.load(); } catch { return; } if (dead) { a.dispose(); return; } air = a; a.fit(box.clientWidth, box.clientHeight); k.dirty = true; }, "150% 0px");
     const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "250% 0px" }); io.observe(root.current!);
     const size = () => { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(box.clientWidth * d); cv.height = Math.round(box.clientHeight * d); air?.fit(box.clientWidth, box.clientHeight); k.dirty = true; }; const ro = new ResizeObserver(size); ro.observe(box); size();
     const paint = (film: Film, to: number, alpha: number) => {
@@ -50,7 +52,7 @@ export function Crops() {
       if (busy) k.dirty = true;
     };
     gsap.ticker.add(tick);
-    return () => { dead = true; gsap.ticker.remove(tick); io.disconnect(); ro.disconnect(); films?.tomato.dispose(); films?.chilli.dispose(); air?.dispose(); };
+    return () => { dead = true; unready(); gsap.ticker.remove(tick); io.disconnect(); ro.disconnect(); films?.tomato.dispose(); films?.chilli.dispose(); air?.dispose(); };
   }, [still, phone]);
 
   const TAGS = [

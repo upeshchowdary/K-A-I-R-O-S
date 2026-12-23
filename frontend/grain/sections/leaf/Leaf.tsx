@@ -63,7 +63,7 @@ export function Leaf() {
     return () => { dead = true; big?.close(); gsap.ticker.remove(tick); io.disconnect(); ro.disconnect(); film?.dispose(); box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", move); ph.removeEventListener("keydown", key); };
   }, [still, small, set]);
 
-  const now = SAYS[says]; const src = `/grain/leaf/plate-${set}.avif`;
+  const now = SAYS[says]; const src = frame(set, N - 1);                                     // the ground; the large plate is only ever read by the phone
   return (
     <section ref={root} id="leaf" className={`g-stage ${s.leaf}`} data-still={still || undefined} aria-labelledby="leaf-h">
       <div ref={pin} className={`g-pin ${s.pin}`}>

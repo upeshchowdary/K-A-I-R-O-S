@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { clamp01, gsap, mix, ramp, usePhone, useStage, useStill, windowed } from "../../lib/stage";
+import { prepare } from "../../lib/prepare";
 import { pick, project, shot, view, type View } from "./camera";
 import { grid, heightAt, inside, read, type Data } from "./readings";
 import type { Land, Veil, Weather } from "./scene";
@@ -92,7 +93,7 @@ export function Delta() {
       if (canvas && code) try { const made = await (await code).createLand(canvas, data, { colour: `${DIR}colour-${kit}.webp`, weather: `${DIR}weather.webp` }, tall); if (dead) return made.dispose(); land = made; } catch { if (!dead) setNoGL(true); return; }
       measure(); paint();
     };
-    const near = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { near.disconnect(); void load(); } }, { rootMargin: "200% 0px" }); near.observe(el);
+    const unready = prepare(el, load);
     const fit = new ResizeObserver(() => { measure(); paint(); }); fit.observe(host);
 
     const open = () => data !== null && (calm || (p > 0.645 && p < 0.885));
@@ -110,7 +111,7 @@ export function Delta() {
     box.addEventListener("pointermove", move); box.addEventListener("pointerdown", aim); box.addEventListener("pointerleave", leave); knob?.addEventListener("keydown", keys); canvas?.addEventListener("webglcontextlost", lost); document.addEventListener("visibilitychange", run);
     L.wake = run; run();
     return () => {
-      dead = true; near.disconnect(); fit.disconnect(); gsap.ticker.remove(tick); L.wake = () => {}; box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", aim); box.removeEventListener("pointerleave", leave); knob?.removeEventListener("keydown", keys); document.removeEventListener("visibilitychange", run);
+      dead = true; unready(); fit.disconnect(); gsap.ticker.remove(tick); L.wake = () => {}; box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", aim); box.removeEventListener("pointerleave", leave); knob?.removeEventListener("keydown", keys); document.removeEventListener("visibilitychange", run);
       land?.dispose(); canvas?.remove(); for (const n of styled) n?.removeAttribute("style");
     };
   }, [calm, noGL, tall, kind]);
