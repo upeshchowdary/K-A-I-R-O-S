@@ -11,6 +11,9 @@ importers:
       '@fontsource-variable/anek-latin':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource-variable/archivo':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource-variable/bodoni-moda':
         specifier: 5.3.1
         version: 5.3.1
@@ -355,6 +358,9 @@ packages:
 
   '@fontsource-variable/anek-latin@5.3.1':
     resolution: {integrity: sha512-lDmFd9E4p4hd9d7gB/2MTGTHrXElLiT/uJQ/tVaBCGjA7A95l00i3DusqIStikvd+f7+J3cvwIMEwa1JXT51Yw==}
+
+  '@fontsource-variable/archivo@5.3.1':
+    resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
 
   '@fontsource-variable/bodoni-moda@5.3.1':
     resolution: {integrity: sha512-EqTx5JD+f4foczINhaKWY4JyuPsrQh6O4cpnDXcIoWR65OI/R0ApYGBOBZsx5eAe0fdg6rnlk3OKvRR76aSdPg==}
@@ -4296,6 +4302,8 @@ snapshots:
   '@floating-ui/utils@0.2.12': {}
 
   '@fontsource-variable/anek-latin@5.3.1': {}
+
+  '@fontsource-variable/archivo@5.3.1': {}
 
   '@fontsource-variable/bodoni-moda@5.3.1': {}
 

@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "5.3.1",
+    "@fontsource-variable/archivo": "5.3.1",
     "@fontsource-variable/bodoni-moda": "5.3.1",
     "@fontsource-variable/fraunces": "5.3.1",
     "@fontsource-variable/host-grotesk": "5.3.1",

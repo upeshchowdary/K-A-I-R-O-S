@@ -1,0 +1,14 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useSmoothScroll } from "./lib/stage";
+const SCENES: Record<string, React.ComponentType> = {
+  film: dynamic(() => import("./sections/film/Film").then((m) => m.Film)), winnow: dynamic(() => import("./sections/winnow/Winnow").then((m) => m.Winnow)),
+  delta: dynamic(() => import("./sections/delta/Delta").then((m) => m.Delta)), season: dynamic(() => import("./sections/season/Season").then((m) => m.Season)),
+  market: dynamic(() => import("./sections/market/Market").then((m) => m.Market)), ledger: dynamic(() => import("./sections/ledger/Ledger").then((m) => m.Ledger)),
+  board: dynamic(() => import("./sections/board/Board").then((m) => m.Board)), close: dynamic(() => import("./sections/close/Close").then((m) => m.Close)),
+};
+export function SceneBench({ id }: { id: string }) {
+  useSmoothScroll();
+  const Scene = SCENES[id];
+  return <main>{Scene ? <Scene /> : null}</main>;
+}

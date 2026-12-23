@@ -11,3 +11,4 @@ public/_animatic/
 # depth-engine test scenes (pipeline/engine fixtures, not product assets)
 public/overview/scenes/test-*/
 public/regional/
+scripts/.*.tmp.mjs
