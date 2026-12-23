@@ -111,6 +111,8 @@ export interface LightSet { sun: Vector3; up: Vector3; sunCol: Color; sky: Color
 export const onSheet = (): LightSet => ({ sun: SUN.clone(), up: new Vector3(0, 0, 1), sunCol: new Color().setRGB(11.2, 8.9, 6.2), sky: new Color().setRGB(0.27, 0.33, 0.44), bounce: new Color().setRGB(0.05, 0.13, 0.3), exposure: 0.66 });
 /** Light in open air on a hazy morning: pale from every side, still one sun. */
 export const inAir = (): LightSet => ({ sun: SUN.clone(), up: new Vector3(0, 1, 0), sunCol: new Color().setRGB(11, 8.8, 6.2), sky: new Color().setRGB(0.42, 0.48, 0.57), bounce: new Color().setRGB(0.3, 0.28, 0.24), exposure: 0.66 });
+/** Grain thrown at the lens out of the evening pour: one warm sun, the rest nearly dark. */
+export const atDusk = (): LightSet => ({ ...inAir(), sunCol: new Color().setRGB(9.4, 6.9, 4.2), sky: new Color().setRGB(0.085, 0.115, 0.19), bounce: new Color().setRGB(0.05, 0.05, 0.06), exposure: 0.62 });
 /** The same air for things that hang in it: haze is bright from below as well, so shadows stay open. */
 export const inHaze = (): LightSet => ({ ...inAir(), sunCol: new Color().setRGB(10, 8.1, 5.6), sky: new Color().setRGB(0.96, 0.95, 0.94), bounce: new Color().setRGB(0.8, 0.72, 0.58) });
 const lightUniforms = (l: LightSet): Record<string, IUniform> => ({ uSun: { value: l.sun }, uUp: { value: l.up }, uSunCol: { value: l.sunCol }, uSky: { value: l.sky }, uBounce: { value: l.bounce }, uExposure: { value: l.exposure } });

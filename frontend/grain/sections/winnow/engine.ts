@@ -3,7 +3,7 @@
  * empty husks across from the left while whole grain falls straight. Two clocks drive it: scroll (the throw, the falling grain)
  * and time (the wind). Bodies are worked out at the opening and the closing of the shutter; the camera does the rest.
  */
-import { Flock, THREE, type GrainAssets, Lens, awnGeometry, disposeScene, grainMaterial, huskGeometry, huskMaterial, inAir, inHaze, instances, loadGrain, qmul, qset, random, tints, type Quat } from "../../lib/grains";
+import { Flock, THREE, type GrainAssets, Lens, awnGeometry, disposeScene, grainMaterial, huskGeometry, huskMaterial, atDusk, inAir, inHaze, instances, loadGrain, qmul, qset, random, tints, type Quat } from "../../lib/grains";
 import { clamp01, mix, ramp, windowed } from "../../lib/stage";
 
 const FOV = 35, TAN = Math.tan((FOV * Math.PI) / 360);
@@ -29,7 +29,7 @@ export class Air {
   private u = { uWall: { value: 0 }, uTile: { value: null as THREE.Texture | null }, uZoom: { value: 1 }, uShift: { value: 0 }, uEdge: { value: 9 }, uAspect: { value: 1.6 } };
   private heavy = false; private quiet = false; private aspect = 1.6; private heap = 0.55; private time = 0; private flow = 0; private was = 0; private last = 0; hand = { x: 0, y: 0, vx: 0, vy: 0 };
   /** "curtain": only the thrown grain (0 to 0.216), for the cut from the film to the tomato. "wind": only what follows it. */
-  constructor(private lens: Lens, private phone: boolean, private part: "curtain" | "wind" = "wind") { lens.camera.fov = FOV; }
+  constructor(private lens: Lens, private phone: boolean, private part: "curtain" | "wind" = "wind") { lens.camera.fov = FOV; if (part === "curtain") Object.assign(this.light, atDusk()); }
 
   async load() {
     const a = await loadGrain(); if (this.gone) { a.dispose(); return; } this.assets = a; const rnd = random(11), ph = this.phone, light = this.light, uniforms = { uShut: Flock.shut };

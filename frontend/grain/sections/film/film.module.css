@@ -10,7 +10,7 @@
 .line > span { display: block; }
 .hero p { max-width: 25.5rem; margin-top: clamp(1.25rem, 2.6vh, 1.9rem); }
 .actions { margin-top: clamp(1.4rem, 3.2vh, 2.2rem); }
-.say { position: absolute; left: var(--edge); top: calc(var(--head) + 12vh); max-width: 11.5ch; opacity: 0; visibility: hidden; }
+.say { position: absolute; left: var(--edge); top: calc(var(--head) + 12vh); max-width: 11.5ch; opacity: 0; visibility: hidden; font-weight: 560; font-stretch: 112%; text-wrap: balance; }
 .scale { position: absolute; left: var(--edge); bottom: clamp(1.25rem, 3.6vh, 2.25rem); }
 .index { position: absolute; right: var(--edge); bottom: clamp(1.25rem, 3.6vh, 2.25rem); }
 .cue { position: absolute; right: var(--edge); bottom: clamp(5.5rem, 13vh, 7.5rem); font-size: 1rem; }

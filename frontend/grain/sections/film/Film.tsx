@@ -35,7 +35,7 @@ export function Film() {
       if (!k.dirty && !drift && !playing && k.landed) return; k.dirty = false; if (!k.landed) reel.set(Math.max(0, to));
       const a = 1 - ramp(p, 0.1, 0.6); const busy = reel.draw(ctx, to, { zoom: 1 + 0.03 * a, dx: -k.mx * cv.width * 0.02 * a, dy: -k.my * cv.height * 0.02 * a, ease: 0.24 }); if (!shown && reel.ready(k.landed ? IN : 0)) { shown = true; setReady(true); }
       const f = Math.max(0, reel.at - IN), i = Math.floor(f), lo = inView[i]!, hi = inView[Math.min(N - 1, i + 1)]!, v = Math.round(Math.exp(mix(Math.log(lo), Math.log(hi), f - i))); if (v !== k.n && num.current && val.current) { k.n = v; num.current.textContent = grains(v); val.current.textContent = worth(v); }
-      put(hero.current, 1 - ramp(p, 0.13, 0.27), -ramp(p, 0.10, 0.28) * 90); put(say.current, ramp(p, 0.72, 0.84), 28 * (1 - ramp(p, 0.72, 0.86))); if (cue.current) cue.current.style.opacity = String(1 - ramp(p, 0.01, 0.06)); if (busy) k.dirty = true;
+      put(hero.current, 1 - ramp(p, 0.07, 0.17), -ramp(p, 0.05, 0.18) * 90); put(say.current, ramp(p, 0.72, 0.84), 28 * (1 - ramp(p, 0.72, 0.86))); if (cue.current) cue.current.style.opacity = String(1 - ramp(p, 0.01, 0.06)); if (busy) k.dirty = true;
     };
     gsap.ticker.add(tick); return () => { gsap.ticker.remove(tick); removeEventListener("pointermove", move); ro.disconnect(); reel.dispose(); };
   }, [still, phone]);
