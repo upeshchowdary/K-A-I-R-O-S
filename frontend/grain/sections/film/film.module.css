@@ -1,0 +1,31 @@
+.film { height: 620vh; height: 620svh; background: var(--tarp); }
+.pin { background: #2f69b3; color: #fff; }
+.picture { position: absolute; inset: 0; will-change: transform; }
+.picture img, .picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.picture canvas { opacity: 0; } .picture canvas[data-ready] { opacity: 1; }
+.hero { position: absolute; left: var(--edge); top: calc(var(--head) + clamp(2.25rem, 9vh, 6.5rem)); max-width: min(56rem, 74vw); }
+.hero h1 { font-weight: 580; }
+.line { display: block; overflow: clip; overflow-clip-margin: .02em; padding-block: .06em .13em; margin-block: -.06em -.13em; }
+.line > span { display: block; }
+.hero p { max-width: 25.5rem; margin-top: clamp(1.25rem, 2.6vh, 1.9rem); }
+.actions { margin-top: clamp(1.4rem, 3.2vh, 2.2rem); }
+.say { position: absolute; opacity: 0; visibility: hidden; font-weight: 560; font-stretch: 112%; text-wrap: balance; }
+.sayA { left: var(--edge); top: 43vh; max-width: 11ch; }
+.sayB { left: var(--edge); top: calc(var(--head) + 10vh); width: calc(20vw - var(--edge) - 1.25rem); min-width: 10.5rem; font-size: clamp(1.25rem, 1.75vw, 2rem); line-height: 1.12; letter-spacing: -.025em; }
+/* The price tag: the page's one instrument, always readable because it is paper, not overlay. */
+.scale { position: absolute; left: var(--edge); bottom: clamp(1.25rem, 3.6vh, 2.25rem); display: grid; grid-template-columns: auto auto; column-gap: 1.75rem; align-items: baseline; padding: .95rem 1.2rem .9rem; background: #fff; color: var(--ink); border-radius: var(--r); }
+.scale span { font-size: clamp(1.25rem, 1.65vw, 1.7rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
+.scale span + span { justify-self: end; color: var(--tarp); }
+.scale small { grid-column: 1 / -1; margin-top: .4rem; font-size: .875rem; color: var(--ink-2); letter-spacing: -.005em; }
+.cue { position: absolute; right: var(--edge); bottom: clamp(1.4rem, 4vh, 2.5rem); font-size: 1rem; }
+.cue::after { content: ""; display: inline-block; width: 1px; height: 2.6rem; margin-left: .8rem; vertical-align: bottom; background: currentColor; transform-origin: top; animation: fall 2.4s var(--inout) infinite; }
+@keyframes fall { 0% { transform: scaleY(0); } 55% { transform: scaleY(1); transform-origin: top; } 56% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+@media (max-width: 760px) {
+  .film { height: 520vh; height: 520svh; }
+  .hero { right: var(--edge); max-width: none; top: calc(var(--head) + 1.5rem); }
+  .hero p { max-width: 21rem; font-size: 1.0625rem; }
+  .sayB { top: calc(var(--head) + 1.25rem); width: auto; right: var(--edge); font-size: 1.5rem; }
+  .scale { right: var(--edge); column-gap: 1rem; } .cue { display: none; }
+}
+.film[data-still] { height: auto; } .film[data-still] .pin { position: relative; }
+.film[data-still] .cue { display: none; }

@@ -1,0 +1,32 @@
+.market { background: var(--sheet); padding: clamp(6rem, 15vh, 10rem) var(--edge) clamp(5rem, 12vh, 8rem); }
+.head { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); align-items: end; }
+.head h2 { max-width: 11ch; }
+.read p:first-child { display: grid; gap: .3rem; }
+.read span { color: var(--ink-2); font-size: 1.0625rem; }
+.read strong { font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 560; font-stretch: 112%; letter-spacing: -.045em; line-height: 1; }
+.gap { margin-top: .7rem; font-size: var(--lead); min-height: 1.5em; }
+.plot { position: relative; margin-top: clamp(2rem, 5vh, 3.5rem); cursor: ew-resize; touch-action: pan-y; }
+.plot svg { width: 100%; height: auto; overflow: visible; }
+.grid line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.grid text { font-size: 14px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.stalk { transition: rotate .5s var(--out); }
+.stalk path { fill: none; stroke: #8f9a55; stroke-width: 1.6; }
+.stalk ellipse { fill: #c4933a; }
+.stalk path, .stalk ellipse { opacity: .62; transition: opacity .2s; }
+.stalk[data-on] path, .stalk[data-on] ellipse { opacity: 1; } .stalk[data-on] path { stroke: var(--leaf); stroke-width: 2.4; }
+.ground { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.now { transition: transform .35s var(--out); } .now line { stroke: var(--ink); stroke-width: 1.5; } .now text { font-size: 16px; font-weight: 560; fill: var(--ink); }
+.plot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; pointer-events: none; }
+.plot:has(input:focus-visible) { outline: 3px solid var(--tarp); outline-offset: 6px; }
+.foot { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); margin-top: 2.25rem; align-items: start; }
+.foot p { color: var(--ink-2); } .foot p > span { display: flex; margin-bottom: .35rem; color: var(--ink); }
+.mandis { display: flex; flex-wrap: wrap; gap: .25rem 2rem; }
+.mandis button { position: relative; background: none; border: 0; padding: .7rem 0; min-height: 2.75rem; cursor: pointer; font-size: 1.25rem; font-weight: 560; letter-spacing: -.02em; color: var(--ink-2); }
+.mandis button span { margin-left: .45rem; font-size: 1rem; font-weight: 400; letter-spacing: 0; }
+.mandis button::after { content: ""; position: absolute; inset: auto 0 .35rem; height: 2px; background: var(--tarp); transform: scaleX(0); transform-origin: left; transition: transform .4s var(--out); }
+.mandis button[aria-pressed="true"] { color: var(--ink); } .mandis button[aria-pressed="true"]::after { transform: scaleX(1); }
+@media (hover: hover) { .mandis button:hover { color: var(--ink); } }
+@media (max-width: 760px) {
+  .head, .foot { grid-template-columns: 1fr; } .read { margin-top: 1rem; } .plot { margin-inline: calc(var(--edge) * -.4); overflow: clip; }
+  .plot svg { width: 178%; margin-left: -78%; } .grid text { transform: translateX(530px); font-size: 20px; } .now text { font-size: 24px; }
+}

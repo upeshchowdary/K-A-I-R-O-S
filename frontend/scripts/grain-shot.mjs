@@ -1,7 +1,8 @@
 // node scripts/grain-shot.mjs OUT.jpg PATH [--w 1440] [--h 900] [--sel "#delta"] [--p 0,.25,.5,.75,1] [--phone] [--still] [--fps] [--wait 1500] [--crop x,y,w,h] [--move x,y]
 // One browser at a time across all agents (lock file). Shots at progress points of a section, tiled into one sheet.
 import { chromium, devices } from "@playwright/test"; import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { execFileSync } from "node:child_process";
-const [out, url, ...rest] = process.argv.slice(2); const o = {}; for (let i = 0; i < rest.length; i++) if (rest[i].startsWith("--")) o[rest[i].slice(2)] = rest[i + 1] && !rest[i + 1].startsWith("--") ? rest[++i] : true;
+const [out, rawUrl, ...rest] = process.argv.slice(2); const url = rawUrl.replace(/^[A-Za-z]:\/.*?Git(?=\/|$)\/?/, "/"); // Git Bash turns "/x" into "D:/Git/x"
+ const o = {}; for (let i = 0; i < rest.length; i++) if (rest[i].startsWith("--")) o[rest[i].slice(2)] = rest[i + 1] && !rest[i + 1].startsWith("--") ? rest[++i] : true;
 const lock = path.join(os.tmpdir(), "grain-shot.lock"); const alive = (p) => { try { process.kill(p, 0); return true; } catch { return false; } };
 for (;;) { try { fs.writeFileSync(lock, String(process.pid), { flag: "wx" }); break; } catch { const p = +fs.readFileSync(lock, "utf8") || 0; if (!alive(p)) { try { fs.unlinkSync(lock); } catch {} continue; } await new Promise((r) => setTimeout(r, 1500)); } }
 const done = () => { try { if (+fs.readFileSync(lock, "utf8") === process.pid) fs.unlinkSync(lock); } catch {} }; process.on("exit", done); process.on("SIGINT", () => process.exit(1));

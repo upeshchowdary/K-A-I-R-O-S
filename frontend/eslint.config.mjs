@@ -13,7 +13,8 @@ const config = [
     },
   },
   {
-    files: ["lib/api/client.ts", "app/api/**", "public/voice/**", "lib/assistant/server/**", "lib/maps/server/**", "scripts/refresh-satellite.mjs"],
+    // grain/lib/frames.worker.ts loads same-origin picture frames only
+    files: ["grain/lib/frames.worker.ts", "lib/api/client.ts", "app/api/**", "public/voice/**", "lib/assistant/server/**", "lib/maps/server/**", "scripts/refresh-satellite.mjs"],
     rules: {
       "no-restricted-globals": "off",
       "no-restricted-syntax": "off",

@@ -9,7 +9,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
-html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html { -webkit-text-size-adjust: 100%; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: clip; }
@@ -38,6 +38,7 @@ p { text-wrap: pretty; }
 .g-btn:active { transform: scale(.975); }
 .g-btn.is-light { background: #fff; color: var(--ink); }
 .g-btn.is-ghost { background: none; color: inherit; padding-inline: 0; }
+.g-arrow { flex: none; width: 1.05em; height: 1.05em; }
 .g-btn .g-arrow { width: 1.05em; height: 1.05em; transition: transform .35s var(--out); }
 .g-line { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; padding-bottom: .12em; transition: background-size .4s var(--out); }
 @media (hover: hover) and (pointer: fine) {
@@ -53,3 +54,4 @@ p { text-wrap: pretty; }
 .g-status[data-kind="estimate"]::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px currentColor; }
 .g-status[data-kind="none"]::before { background: none; border-radius: 0; height: 1.5px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.g-skip { position: fixed; z-index: 60; left: var(--edge); top: -5rem; padding: .8rem 1.2rem; background: var(--ink); color: #fff; border-radius: var(--r); } .g-skip:focus { top: 1rem; }

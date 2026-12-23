@@ -1,0 +1,11 @@
+.close { height: 165vh; height: 165svh; background: #1c3f73; }
+.pin { color: #fff; background: #1c3f73; }
+.pic { position: absolute; inset: 0; will-change: transform; } .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.words { position: absolute; left: var(--edge); top: clamp(6rem, 17vh, 10rem); }
+.words h2 { max-width: 9ch; } .words p { max-width: 25rem; margin-block: clamp(1.25rem, 3vh, 2rem); }
+.foot { display: grid; grid-template-columns: 3fr 4fr 5fr; gap: var(--gap); align-items: start; padding: clamp(3rem, 8vh, 5rem) var(--edge); background: var(--sheet); }
+.foot img { width: 11rem; height: auto; margin-left: -.35rem; }
+.foot nav { display: grid; justify-items: start; gap: .2rem; font-size: 1.125rem; } .foot nav a { padding-block: .4rem; } .foot nav span { background-size: 0 1px; }
+@media (hover: hover) { .foot nav a:hover span { background-size: 100% 1px; background-position: 0 100%; } }
+.foot p { font-size: .9375rem; color: var(--ink-2); }
+@media (max-width: 760px) { .foot { grid-template-columns: 1fr; gap: 2rem; } .words { right: var(--edge); top: 6.5rem; } }

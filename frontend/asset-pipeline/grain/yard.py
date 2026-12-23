@@ -151,7 +151,9 @@ for f in range(min(FR), max(FR) + 1, 2):
     pos, rot, lens, dist = shot(f / (N - 1)); mm = np.array((Matrix.Translation(pos) @ rot.to_matrix().to_4x4()).inverted()); seen |= view(P @ mm[:3, :3].T + mm[:3, 3], lens, .12)
 near = np.hypot(P[:, 0] - HERO[0], P[:, 1] - HERO[1]) < 34                       # off-screen neighbours still cast shadow and reflect
 seen |= near; buried = (LAYER == 0) & (hp > 3.2)                                 # the lowest of three layers never shows through the other two
-keep = seen & ~buried; P, Rm, SCL, KIND, ID = P[keep], Rm[keep], SCL[keep], KIND[keep], ID[keep]; n = len(P); print("kept", n, flush=True)
+pos, rot, lens, dist = shot(0); mm = np.array((Matrix.Translation(pos) @ rot.to_matrix().to_4x4()).inverted()); q0 = P @ mm[:3, :3].T + mm[:3, 3]
+alone = view(q0, lens, .16) & (hp <= .35) & (np.hypot(P[:, 0] - HERO[0], P[:, 1] - HERO[1]) < 40)            # the opening frame holds one grain only
+keep = seen & ~buried & ~alone; P, Rm, SCL, KIND, ID = P[keep], Rm[keep], SCL[keep], KIND[keep], ID[keep]; n = len(P); print("kept", n, flush=True)
 def euler(m): return np.stack([np.arctan2(m[:, 2, 1], m[:, 2, 2]), -np.arcsin(np.clip(m[:, 2, 0], -1, 1)), np.arctan2(m[:, 1, 0], m[:, 0, 0])], -1)
 print("grains placed", n, flush=True)
 
