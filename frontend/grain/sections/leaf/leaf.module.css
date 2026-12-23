@@ -1,7 +1,7 @@
 /* Opens inside the mist that ends the satellite scene: until it begins, its pin is clear. */
 .leaf { height: 360vh; height: 360svh; color: #fff; }
 .leaf:not(:first-child):not([data-still]) { margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
-.leaf:not([data-still]) .pin { visibility: hidden; }
+.leaf:not([data-still]) .pin { opacity: 0; }
 .pin { background: #0b140a; touch-action: pan-y; }
 .plate, .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* evening falls on the left, where the words are; painted light, no panel */

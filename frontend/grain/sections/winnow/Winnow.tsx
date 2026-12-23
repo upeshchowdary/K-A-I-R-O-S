@@ -60,7 +60,7 @@ export function Winnow() {
     });
   };
   // The clock starts where the thrown grain used to end (0.2); before the scene is reached its pin is clear, over the haze that ends the last one.
-  useStage(root, (q, seen) => { const v = q <= 0 ? 0 : 0.2 + 0.70 * Math.min(1, q / 0.88); p.current = v; if (pin.current && !calm) { const o = 1 - ramp(q, 0.88, 0.995); pin.current.style.opacity = o.toFixed(3); pin.current.style.visibility = q >= 1 ? "hidden" : "visible"; } on.current = seen; if (!calm) paint(v, performance.now() / 1000); wake.current(); }, true);
+  useStage(root, (q, seen) => { const v = q <= 0 ? 0 : 0.2 + 0.70 * Math.min(1, q / 0.86); p.current = v; if (pin.current && !calm) { const o = 1 - ramp(q, 0.77, 0.90); pin.current.style.opacity = o.toFixed(3); pin.current.style.visibility = q >= 0.9 ? "hidden" : "visible"; } on.current = seen; if (!calm) paint(v, performance.now() / 1000); wake.current(); }, true);
 
   useEffect(() => {
     const box = pin.current, h = host.current; if (!box || !h) return; let dead = false, raf = 0, clean = () => {}; let gl: Air | null = null;

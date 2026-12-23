@@ -247,14 +247,17 @@ elif KIND == "together":
     hold.location = (1.7, -3.4, -.02); hold.rotation_euler = (0, 0, math.radians(-14)); hold.scale = (.94, .94, .94)
     gx = np.concatenate([np.linspace(-160, -13, 160), np.linspace(-12.9, 13, 900), np.linspace(13.1, 170, 160)]); gy = np.concatenate([np.linspace(-26, -11, 60), np.linspace(-10.9, 8, 700), np.linspace(8.1, 260, 300)]); X, Y = np.meshgrid(gx, gy)
     fold = lambda x, y: (fbm(x * .06 + 40, y * .06 + 40, 31) - .47) * 1.5 * sm(4, 16, np.hypot(x - 4, y)) + .30 * np.exp(-((x * .3 + y - 9.5) / .8) ** 2); add("sheet", [(np.stack([X, Y, fold(X, Y)], -1).reshape(-1, 3), quads(len(gy), len(gx)), {})], tarp)
-    lib = [M.grain(f"g{k:02d}", husk, 100 + k, "mid") for k in range(8)]; r = np.random.default_rng(21); near = 46; x = np.concatenate([[-3.1], r.uniform(-9, 12, near)]); y = np.concatenate([[-5.6], r.uniform(-8.5, 7, near)]); ok = (np.hypot(x - 5.6, y - 2.4) > 3.1) & (np.abs((x - 1.7) * math.sin(math.radians(21)) - (y + 3.4) * math.cos(math.radians(21))) > 1.25); ok[0] = True; x, y = x[ok], y[ok]; n1 = len(x)
+    lib = [M.grain(f"g{k:02d}", husk, 100 + k, "mid") for k in range(8)]; r = np.random.default_rng(21); near = 46; x = np.concatenate([[-3.1], r.uniform(-3.4, 12.5, near)]); y = np.concatenate([[-5.6], r.uniform(-8.5, 7, near)]); ok = (np.hypot(x - 5.6, y - 2.4) > 3.1) & (np.abs((x - 1.7) * math.sin(math.radians(21)) - (y + 3.4) * math.cos(math.radians(21))) > 1.25); ok[0] = True; x, y = x[ok], y[ok]; n1 = len(x)
     # the heap, far enough back to be only light
     m = 60000 if not DRAFT else 12000; hx, hy = r.uniform(-120, 130, m), 66 + 84 * r.random(m); hh = 46 * np.clip(1 - np.hypot((hx - 14) / 112, (hy - 122) / 58), 0, 1) ** .95; q = hh > .4; hx, hy, hh = hx[q], hy[q], hh[q]
     P = np.concatenate([np.stack([x, y, fold(x, y) + .10], -1), np.stack([hx, hy, hh], -1)]); rot = np.concatenate([np.stack([np.full(n1, math.pi / 2), r.normal(0, .06, n1), r.uniform(0, TAU, n1)], -1), r.uniform(0, TAU, (len(hx), 3))]); rot[0, 2] = 1.15
     scatter("grains", lib, P, rot, np.concatenate([np.ones((n1, 3)), np.full((len(hx), 3), 1.25)]), r.integers(0, 8, len(P)))
     a_ = np.linspace(-125, 140, 200); b_ = np.linspace(60, 185, 120); HX, HY = np.meshgrid(a_, b_); add("core", [(np.stack([HX, HY, 46 * np.clip(1 - np.hypot((HX - 14) / 112, (HY - 122) / 58), 0, 1) ** .95 - .5], -1).reshape(-1, 3), quads(120, 200), {})], husk)
-    light.sun(sc, 11.5, 283, 1.0); mid = Vector((2.4, -1.2, 1.35)) if not PORT else Vector((3.2, -1.4, 1.0))
-    shot = lambda t: (mid, -4 if not PORT else 14, 15.5 if not PORT else 27, 23.5 if not PORT else 23.5, -.135 if not PORT else 0, .03 if not PORT else .13, .95, -1.0); expose = lambda t: -2.05
+    room((.010, .026, .070), .40)                                                                   # the same low sun and dark yard as the pour
+    def pool(name, frm, look, reach, power, color, soft):
+        l = bpy.data.lights.new(name, "SPOT"); D = 900.; l.energy = power * D * D * 39.5; l.color = color; l.shadow_soft_size = D * math.tan(math.radians(soft / 2)); l.spot_size = 2 * math.atan(reach / D); l.spot_blend = 1.0; v = Vector(frm).normalized(); o = bpy.data.objects.new(name, l); o.location = Vector(look) + v * D; o.rotation_euler = v.to_track_quat("Z", "Y").to_euler(); col.objects.link(o)
+    pool("key", (-.80, .46, .40), (5, -1, 1), 34, 9.0, (1, .85, .66), 5); pool("rim", (.86, .44, .26), (4, 0, 1), 28, 2.0, (.60, .78, 1), 7); softbox("lift", (4, -24, 12), (3, 0, 1), 16, 8, 900, (.75, .85, 1), seen=False); mid = Vector((2.4, -1.2, 1.35)) if not PORT else Vector((3.2, -1.4, 1.0))
+    shot = lambda t: (mid, -4 if not PORT else 14, 15.5 if not PORT else 27, 23.5 if not PORT else 23.5, -.135 if not PORT else 0, .03 if not PORT else .13, .95, -1.0); expose = lambda t: 0.0
 else:
     g = chilli(); sp = lambda x: Vector(g["spine"](np.array([x]))[0]); cap = sp(0) + Vector((.05, .05, .10)); mid = Vector((-.05, .15, .35)); ripe = g["ob"].data.attributes["ripe"]
     def redden(t):

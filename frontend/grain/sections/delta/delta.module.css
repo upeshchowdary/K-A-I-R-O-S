@@ -1,6 +1,6 @@
 /* It opens under the last breath of the winnowing scene, so its clouds are there before that sky has gone. */
 .stage { height: 400vh; background: var(--haze); }
-.stage:not(:first-child):not([data-calm]) { margin-top: -130vh; margin-top: -130svh; }
+.stage:not(:first-child):not([data-calm]) { margin-top: -160vh; margin-top: -160svh; }
 .pin { background: var(--haze); touch-action: pan-y; }
 .pin[data-aim] { cursor: crosshair; }
 .sky { position: absolute; inset: 0; }

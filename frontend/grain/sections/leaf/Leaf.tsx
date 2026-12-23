@@ -41,7 +41,7 @@ export function Leaf() {
     const key = (e: KeyboardEvent) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); k.held = true; k.tx = clamp01(k.tx + d[0]! * 0.04); k.ty = clamp01(k.ty + d[1]! * 0.05); k.dirty = true; };
     box.addEventListener("pointermove", move); box.addEventListener("pointerdown", move); ph.addEventListener("keydown", key);
     const tick = () => {
-      if (!k.on && !still) return; const p = still ? 1 : k.p; let busy = false; const open = p > 0 || still; if (!still) { box.style.visibility = open ? "visible" : "hidden"; box.style.pointerEvents = p > 0.3 ? "auto" : "none"; }
+      if (!k.on && !still) return; const p = still ? 1 : k.p; let busy = false; const open = p > 0 || still; if (!still) { box.style.opacity = open ? "1" : "0"; box.style.pointerEvents = p > 0.3 ? "auto" : "none"; }
       const to = clamp01((p - FILM[0]) / (FILM[1] - FILM[0])) * (N - 1), d = to - k.f; k.f = Math.abs(d) < 0.02 ? to : k.f + d * 0.22; if (k.f !== to) busy = true;
       if (!k.held && !still) { const q = clamp01((p - 0.50) / 0.42) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(q)), t = ramp(q - i, 0.34, 0.80), a = stops[i]!, b = stops[i + 1]!; k.tx = (ox + mix(a[0], b[0], t) * iw) / W; k.ty = (oy + mix(a[1], b[1], t) * ih) / H; }
       const dx = k.tx - k.x, dy = k.ty - k.y; if (Math.abs(dx) + Math.abs(dy) > 0.0004) { k.x += dx * 0.13; k.y += dy * 0.13; busy = true; }
@@ -50,7 +50,7 @@ export function Leaf() {
       if (cv) cv.style.opacity = still ? "0" : (1 - ramp(p, FILM[1] - 0.015, FILM[1] + 0.02)).toFixed(3);
       // two banks of mist, passed one after the other on the way down
       const m = (e: HTMLDivElement | null, a: number, b: number, s0: number, s1: number) => { if (!e) return; const t = clamp01((p - a) / (b - a)); e.style.transform = `scale(${mix(s0, s1, t * t).toFixed(3)})`; e.style.opacity = (1 - ramp(t, 0.35, 1)).toFixed(3); e.style.visibility = t >= 1 || still ? "hidden" : "visible"; };
-      m(far.current, 0, 0.22, 1, 2.6); m(near.current, 0, 0.30, 1.1, 5); if (veil.current) { veil.current.style.opacity = still ? "0" : (1 - ramp(p, 0, 0.13)).toFixed(3); }
+      m(far.current, 0, 0.22, 1, 2.6); m(near.current, 0, 0.30, 1.1, 5); if (veil.current) { veil.current.style.opacity = still ? "0" : (1 - ramp(p, 0, 0.06)).toFixed(3); }
       // the phone comes in from below, lies flat over the crop, and what is under its middle fills its screen
       const inn = still ? 1 : ramp(p, PHONE[0], PHONE[1]); const cx = k.x * W, cy = mix(H + phh * 0.62, k.y * H, inn), turn = mix(16, 0, inn) + (still ? 0 : dx * 26);
       ph.style.transform = `translate3d(${(cx - pw / 2).toFixed(1)}px,${(cy - phh / 2).toFixed(1)}px,0) rotate(${turn.toFixed(2)}deg)`; ph.style.visibility = inn > 0 ? "visible" : "hidden";
