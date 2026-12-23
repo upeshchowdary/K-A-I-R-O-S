@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LEAF_SAMPLES } from "@/lib/demo/eye";
 import { Frames } from "@/grain/lib/frames";
-import { clamp01, gsap, mix, ramp, usePhone, useStage, useStill } from "@/grain/lib/stage";
+import { clamp01, gsap, mix, ramp, useStage, useStill, useUpright } from "@/grain/lib/stage";
 import { STOPS, read, type Reading } from "./look";
 import s from "./leaf.module.css";
 
@@ -22,7 +22,7 @@ const SAYS: Record<Reading, { title: string; line: string; next: string }> = {
  */
 export function Leaf() {
   const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), plate = useRef<HTMLImageElement>(null), phone = useRef<HTMLDivElement>(null), inner = useRef<HTMLImageElement>(null), near = useRef<HTMLDivElement>(null), far = useRef<HTMLDivElement>(null), words = useRef<HTMLDivElement>(null), veil = useRef<HTMLDivElement>(null);
-  const st = useRef({ p: 0, on: false, dirty: true, f: 0, x: 0.62, y: 0.5, tx: 0.62, ty: 0.5, held: false, asked: 0 }); const still = useStill(), small = usePhone(); const set = small ? "tall" : "wide";
+  const st = useRef({ p: 0, on: false, dirty: true, f: 0, x: 0.62, y: 0.5, tx: 0.62, ty: 0.5, held: false, asked: 0 }); const still = useStill(), small = useUpright(); const set = small ? "tall" : "wide";
   const [says, setSays] = useState<Reading>("healthy"); const map = useRef<ImageData | null>(null);
   useStage(root, (p, on) => { const k = st.current; k.p = p; k.on = on; k.dirty = true; if (p < 0.46) k.held = false; });
 
@@ -34,7 +34,7 @@ export function Leaf() {
     if (plate.current?.complete) learn();
     const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting && !film && !still) { io.disconnect(); film = new Frames({ urls: Array.from({ length: N }, (_, i) => frame(set, i)), keep: small ? 3 : 5, onFrame: () => { k.dirty = true; } }); } }, { rootMargin: "200% 0px" }); io.observe(root.current!);
     let W = 1, H = 1, pw = 1, phh = 1, iw = 1, ih = 1, ox = 0, oy = 0;
-    const size = () => { W = box.clientWidth; H = box.clientHeight; pw = ph.offsetWidth; phh = ph.offsetHeight; const a = small ? 2304 / 4096 : 4608 / 2880, sc = Math.max(W / a, H); ih = sc; iw = sc * a; ox = (W - iw) / 2; oy = (H - ih) / 2; img.style.width = `${iw}px`; img.style.height = `${ih}px`; if (cv) { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(W * d); cv.height = Math.round(H * d); } k.dirty = true; };
+    const size = () => { W = box.clientWidth; H = box.clientHeight; pw = ph.offsetWidth; phh = ph.offsetHeight; const a = small ? 2304 / 4096 : 4608 / 2880, sc = Math.max(W / a, H); ih = sc; iw = sc * a; ox = Math.max(W - iw, Math.min((W - iw) / 2, W - pw * 0.62 - stops.at(-1)![0] * iw)); oy = (H - ih) / 2; if (plate.current) plate.current.style.objectPosition = `${ox}px ${oy}px`; img.style.width = `${iw}px`; img.style.height = `${ih}px`; if (cv) { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(W * d); cv.height = Math.round(H * d); } k.dirty = true; };
     const ro = new ResizeObserver(size); ro.observe(box); size();
     const at = (e: PointerEvent) => { const r = box.getBoundingClientRect(); return [(e.clientX - r.left) / W, (e.clientY - r.top) / H] as const; };
     const move = (e: PointerEvent) => { if (k.p < 0.5 && !still) return; if (e.pointerType !== "mouse" && !(e.buttons & 1)) return; const [x, y] = at(e); k.held = true; k.tx = x; k.ty = y; k.dirty = true; };
@@ -46,7 +46,7 @@ export function Leaf() {
       if (!k.held && !still) { const q = clamp01((p - 0.50) / 0.42) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(q)), t = ramp(q - i, 0.34, 0.80), a = stops[i]!, b = stops[i + 1]!; k.tx = (ox + mix(a[0], b[0], t) * iw) / W; k.ty = (oy + mix(a[1], b[1], t) * ih) / H; }
       const dx = k.tx - k.x, dy = k.ty - k.y; if (Math.abs(dx) + Math.abs(dy) > 0.0004) { k.x += dx * 0.13; k.y += dy * 0.13; busy = true; }
       if (!k.dirty && !busy) return; k.dirty = busy;
-      if (film && ctx && cv && p < FILM[1] + 0.05) { film.seek(k.f); const g = film.near(k.f); if (g) { const zc = Math.max(cv.width / g.b.width, cv.height / g.b.height), w = g.b.width * zc, h = g.b.height * zc; ctx.drawImage(g.b, (cv.width - w) / 2, (cv.height - h) / 2, w, h); } }
+      if (film && ctx && cv && p < FILM[1] + 0.05) { film.seek(k.f); const g = film.near(k.f); if (g) { const zc = Math.max(cv.width / g.b.width, cv.height / g.b.height), w = g.b.width * zc, h = g.b.height * zc; ctx.drawImage(g.b, (ox / W) * cv.width, (cv.height - h) / 2, w, h); } }
       if (cv) cv.style.opacity = still ? "0" : (1 - ramp(p, FILM[1] - 0.015, FILM[1] + 0.02)).toFixed(3);
       // two banks of mist, passed one after the other on the way down
       const m = (e: HTMLDivElement | null, a: number, b: number, s0: number, s1: number) => { if (!e) return; const t = clamp01((p - a) / (b - a)); e.style.transform = `scale(${mix(s0, s1, t * t).toFixed(3)})`; e.style.opacity = (1 - ramp(t, 0.35, 1)).toFixed(3); e.style.visibility = t >= 1 || still ? "hidden" : "visible"; };

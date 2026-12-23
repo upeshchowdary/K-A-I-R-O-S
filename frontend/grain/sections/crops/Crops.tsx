@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Frames } from "@/grain/lib/frames";
-import { clamp01, gsap, ramp, usePhone, useStage, useStill } from "@/grain/lib/stage";
+import { clamp01, gsap, ramp, useStage, useStill, useUpright, UPRIGHT } from "@/grain/lib/stage";
 import { CropIndex } from "@/grain/ui";
 import type { Air } from "../winnow/engine";
 import { AT, CHILLI, TOMATO, chilliFrame, each, tomatoFrame } from "./story";
@@ -19,7 +19,7 @@ const put = (e: HTMLElement | null, o: number, y = 0) => { if (!e) return; e.sty
 export function Crops() {
   const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), grain = useRef<HTMLDivElement>(null), haze = useRef<HTMLDivElement>(null);
   const tomato = useRef<HTMLDivElement>(null), chilli = useRef<HTMLDivElement>(null), t2 = useRef<HTMLSpanElement>(null), c1 = useRef<HTMLSpanElement>(null), c2 = useRef<HTMLSpanElement>(null), tag = useRef<HTMLDivElement>(null);
-  const st = useRef({ x: 0, on: false, dirty: true, f: { tomato: 0, chilli: 0 } as Record<Film, number> }); const still = useStill(), phone = usePhone();
+  const st = useRef({ x: 0, on: false, dirty: true, f: { tomato: 0, chilli: 0 } as Record<Film, number> }); const still = useStill(), phone = useUpright();
   const [state, setState] = useState(0);                                           // which of the four price tags is showing
   useStage(root, (p, on) => { const h = root.current!.offsetHeight / innerHeight - 1; const k = st.current; k.x = p * h * 100; k.on = on; k.dirty = true; });
 
@@ -63,8 +63,8 @@ export function Crops() {
 
   if (still) return (
     <section ref={root} id="crops" className={s.calm}>
-      <div id="tomato" className={s.plate} aria-labelledby="tomato-h"><picture><source media="(max-width: 760px)" srcSet="/grain/crops/tomato-tall.webp" /><img src="/grain/crops/tomato-wide.webp" alt="A ripe tomato beaded with water on dark red earth." /></picture><div className={s.words}>{tomatoWords}</div></div>
-      <div id="chilli" className={s.plate} aria-labelledby="chilli-h"><picture><source media="(max-width: 760px)" srcSet="/grain/crops/chilli-tall.webp" /><img src="/grain/crops/chilli-wide.webp" alt="A chilli turning from green to red on a banana leaf." /></picture><div className={s.words}>{chilliWords}</div></div>
+      <div id="tomato" className={s.plate} aria-labelledby="tomato-h"><picture><source media={UPRIGHT} srcSet="/grain/crops/tomato-tall.webp" /><img src="/grain/crops/tomato-wide.webp" alt="A ripe tomato beaded with water on dark red earth." /></picture><div className={s.words}>{tomatoWords}</div></div>
+      <div id="chilli" className={s.plate} aria-labelledby="chilli-h"><picture><source media={UPRIGHT} srcSet="/grain/crops/chilli-tall.webp" /><img src="/grain/crops/chilli-wide.webp" alt="A chilli turning from green to red on a banana leaf." /></picture><div className={s.words}>{chilliWords}</div></div>
     </section>);
   const at = state < 2 ? 1 : 2, now = TAGS[state]!;
   return (

@@ -76,7 +76,6 @@ export function Winnow() {
     })();
     let bw = box.clientWidth, bh = box.clientHeight; const ro = new ResizeObserver(() => { if (Math.abs(box.clientWidth - bw) < 1 && Math.abs(box.clientHeight - bh) < (phone ? 90 : 1)) return; bw = box.clientWidth; bh = box.clientHeight; measure(); gl?.fit(bw, bh); wake.current(); }); ro.observe(box);
     return () => { dead = true; wake.current = () => {}; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener("pointermove", move); clean(); air.current = null; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `paint` only reads refs and `flat`
   }, [calm, phone, flat]);
 
   return (

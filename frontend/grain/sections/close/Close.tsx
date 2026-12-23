@@ -1,6 +1,6 @@
 "use client";
 import { useRef } from "react";
-import { ramp, mix, useStage, useStill } from "@/grain/lib/stage";
+import { ramp, mix, useStage, useStill, UPRIGHT } from "@/grain/lib/stage";
 import { Arrow } from "@/grain/ui";
 import s from "./close.module.css";
 
@@ -14,7 +14,7 @@ export function Close() {
     <>
       <section ref={root} id="close" className={`g-stage ${s.close}`} aria-labelledby="close-h">
         <div className={`g-pin ${s.pin}`}>
-          <div ref={pic} className={s.pic}><picture><source media="(max-width: 760px)" srcSet="/grain/close/evening-tall.webp" /><img src="/grain/close/evening-wide.webp" alt="A tomato, a green chilli and a few grains of paddy on a blue tarpaulin in low evening sun." loading="lazy" /></picture></div>
+          <div ref={pic} className={s.pic}><picture><source media={UPRIGHT} srcSet="/grain/close/evening-tall.webp" /><img src="/grain/close/evening-wide.webp" alt="A tomato, a green chilli and a few grains of paddy on a blue tarpaulin in low evening sun." loading="lazy" /></picture></div>
           <div className={s.words}>
             <h2 id="close-h" className="g-display">So, what is your crop worth?</h2>
             <p className="g-lead">That depends on the next decision. Try a few on a sample farm. No sign-up needed.</p>

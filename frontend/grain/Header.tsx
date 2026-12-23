@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { getLenis } from "./lib/stage";
 import { Arrow } from "./ui";
 import s from "./header.module.css";
@@ -20,10 +21,11 @@ export function Header() {
   }, [open]);
   return (
     <header className={s.head} data-away={(away && !open) || undefined} data-open={open || undefined}>
-      <a className={s.tag} href="/" aria-label="KAIROS, home">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/brand/kairos-logo-480.webp" alt="" width={480} height={160} /></a>
-      <nav className={s.nav} aria-label="Main">{LINKS.map((l) => <a key={l.href} href={l.href}><span>{l.label}</span></a>)}<a className={s.demo} href="/app/today">Open the demo <Arrow /></a></nav>
+      <Link className={s.tag} href="/" aria-label="KAIROS, home">{/* eslint-disable-next-line @next/next/no-img-element -- the logo exactly as supplied */}
+        <img src="/brand/kairos-logo-480.webp" alt="" width={480} height={160} /></Link>
+      <nav className={s.nav} aria-label="Main">{LINKS.map((l) => <Link key={l.href} href={l.href}><span>{l.label}</span></Link>)}<a className={s.demo} href="/app/today">Open the demo <Arrow /></a></nav>
       <button ref={btn} type="button" className={s.toggle} aria-expanded={open} aria-controls="g-menu" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}</button>
-      <div ref={menu} id="g-menu" className={s.menu} hidden={!open}>{LINKS.map((l) => <a key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>)}<a className="g-btn" href="/app/today">Open the demo <Arrow /></a></div>
+      <div ref={menu} id="g-menu" className={s.menu} hidden={!open}>{LINKS.map((l) => <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</Link>)}<a className="g-btn" href="/app/today">Open the demo <Arrow /></a></div>
     </header>
   );
 }

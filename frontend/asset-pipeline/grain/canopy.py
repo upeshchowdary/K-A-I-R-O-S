@@ -41,5 +41,5 @@ def fr(s): p = s.split("-"); return range(int(p[0]), int(p[-1]) + 1)
 for f in [k for q in WANT.split(",") for k in fr(q)]:
     p = os.path.join(OUT, f"{f:03d}.png")
     if os.path.exists(p): continue
-    t = f / (NF_ - 1); e = 1 - (1 - t) ** 2.6; w = math.exp((1 - e) * math.log(150.) + e * math.log(W1)); d = w * 85 / 36; top = 40.0; cam.location = (3.0 * (1 - e) + 1.5, -6 * (1 - e) - 1.0, top + d); cam.rotation_euler = (0, 0, math.radians(-26 * (1 - e) + 8)); cam.data.shift_x = cam.data.shift_y = 0
+    t = f / (NF_ - 1); e = 1 - (1 - t) ** 2.6; w = math.exp((1 - e) * math.log(150.) + e * math.log(W1)); d = w * 85 / 36; top = 40.0; cam.location = (3.0 * (1 - e) + 1.5 + (8.3 if PORT else 0), -6 * (1 - e) - 1.0 - (1.7 if PORT else 0), top + d); cam.rotation_euler = (0, 0, math.radians(-26 * (1 - e) + 8)); cam.data.shift_x = cam.data.shift_y = 0
     cam.data.dof.focus_distance = d + 3.5; cam.data.dof.aperture_fstop = .085 / (1.5 + 1.2 * (1 - e)); sc.render.filepath = p; bpy.ops.render.render(write_still=True); print("frame", f, flush=True)

@@ -21,7 +21,7 @@
 .mist { position: absolute; inset: -12%; background: url(/grain/leaf/mist.webp) center / cover; will-change: transform, opacity; pointer-events: none; } .nearer { background-position: 20% 70%; scale: -1 1; }
 .veil { position: absolute; inset: 0; background: var(--haze); pointer-events: none; }
 .leaf[data-still] { height: auto; } .leaf[data-still] .words { opacity: 1; } .leaf[data-still] .hint { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .leaf { height: 320vh; height: 320svh; } .words { right: var(--edge); max-width: none; top: calc(var(--head) + 1.2rem); } .words p { margin-top: .8rem; font-size: 1.0625rem; } .words .hint { display: none; }
   .shade { background: linear-gradient(rgb(4 9 4 / .82), rgb(4 9 4 / .55) 26%, transparent 46%); } .phone { --w: min(58vw, 31vh); } .sheet { padding: .8rem .8rem .9rem; font-size: .875rem; min-height: 40%; } .sheet strong { font-size: 1.1875rem; } .next { display: none; }
 }

@@ -1,6 +1,6 @@
 export type Reading = "blast" | "healthy" | "none";
 /** Where the phone goes by itself, in parts of the rendered plate: a clean blade, then one with blast. */
-export const STOPS: Record<"wide" | "tall", readonly (readonly [number, number])[]> = { wide: [[0.527, 0.50], [0.862, 0.38]], tall: [[0.5, 0.62], [0.55, 0.6]] };
+export const STOPS: Record<"wide" | "tall", readonly (readonly [number, number])[]> = { wide: [[0.527, 0.50], [0.862, 0.38]], tall: [[0.35, 0.73], [0.575, 0.685]] };
 
 /** Looks at the picture under the middle of the phone, as a person would: is there a blade, and does it carry brown and ash-grey spots? */
 export function read(m: ImageData, u: number, v: number): Reading {

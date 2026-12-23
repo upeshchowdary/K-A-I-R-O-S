@@ -2,13 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Film as Reel } from "@/grain/lib/film";
 import { HEAP_KG, SUPPORT_PRICE, count, rupee, rupeesForGrains } from "@/grain/lib/facts";
-import { clamp01, gsap, mix, ramp, useIso, usePhone, useStage, useStill } from "@/grain/lib/stage";
+import { clamp01, gsap, mix, ramp, useIso, useStage, useStill, useUpright, UPRIGHT } from "@/grain/lib/stage";
 import { Arrow, CropIndex } from "@/grain/ui";
 import { GRAINS_IN_VIEW, GRAINS_IN_VIEW_TALL } from "./count.generated";
 import s from "./film.module.css";
 
 /** Seventeen frames of the grain landing, then the 64 that scroll holds. */
-const IN = 17, N = 64, LAST = IN + N - 1;
+const IN = 17, N = 64;
 const url = (dir: string, i: number, ext = "avif") => `/grain/pour/${dir}/${String(i).padStart(3, "0")}.${ext}`;
 const plan = (dir: string) => ({ urls: Array.from({ length: IN + N }, (_, i) => url(dir, i)), alt: Array.from({ length: IN + N }, (_, i) => `/grain/pour/${dir}/alt/${String(i).padStart(3, "0")}.webp`) });
 const worth = (n: number) => { const r = rupeesForGrains(n); return r < 0.995 ? `${(r * 100).toFixed(r < 0.01 ? 2 : r < 0.1 ? 1 : 0)} paise` : rupee(r); };
@@ -17,7 +17,7 @@ const grains = (n: number) => (n === 1 ? "1 grain" : `${count(n < 1e4 ? n : n < 
 /** One grain lands. Scroll, and more rain around it until the lens stands before the whole heap, still being poured. */
 export function Film() {
   const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), num = useRef<HTMLSpanElement>(null), val = useRef<HTMLSpanElement>(null), hero = useRef<HTMLDivElement>(null), say = useRef<HTMLParagraphElement>(null), cue = useRef<HTMLSpanElement>(null);
-  const st = useRef({ p: 0, on: true, dirty: true, mx: 0, my: 0, tx: 0, ty: 0, n: 0, start: 0, landed: false }); const still = useStill(), phone = usePhone(); const [ready, setReady] = useState(false);
+  const st = useRef({ p: 0, on: true, dirty: true, mx: 0, my: 0, tx: 0, ty: 0, n: 0, start: 0, landed: false }); const still = useStill(), phone = useUpright(); const [ready, setReady] = useState(false);
   // The last screen of the section is a rest: the heap stays pinned under the grain that the next scene throws at the lens.
   useStage(root, (p, on) => { const h = root.current!.offsetHeight / innerHeight; const k = st.current; k.p = Math.min(1, (p * (h - 1)) / (h - 2)); k.on = on; k.dirty = true; });
 
@@ -47,7 +47,7 @@ export function Film() {
     <section ref={root} id="film" className={`g-stage ${s.film}`} data-still={still || undefined} aria-label="From one grain to the whole heap">
       <div ref={pin} className={`g-pin ${s.pin}`}>
         <div className={s.picture}>
-          <picture><source media="(max-width: 760px)" srcSet={url("tall", first)} /><img src={url("wide", first)} alt="A single grain of paddy in its golden husk on a dark blue woven sheet, in low evening light." fetchPriority="high" /></picture>
+          <picture><source media={UPRIGHT} srcSet={url("tall", first)} /><img src={url("wide", first)} alt="A single grain of paddy in its golden husk on a dark blue woven sheet, in low evening light." fetchPriority="high" /></picture>
           <canvas ref={canvas} aria-hidden="true" data-ready={ready || undefined} />
         </div>
         <div ref={hero} className={s.hero}>

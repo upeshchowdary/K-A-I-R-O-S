@@ -20,3 +20,5 @@
   .words h2 { font-size: clamp(2.6rem, 11.6vw, 3.6rem); } .words p { max-width: 20rem; font-size: 1.0625rem; }
   .foot { display: block; }
 }
+/* film grain lies on the picture, never on the words or the price tag */
+.words, .foot { z-index: 1; } .haze { z-index: 2; } .grain { z-index: 3; }
