@@ -40,7 +40,7 @@ export function growFactsForField(fieldId: string, today: string): GrowFacts | n
   const planted = field.transplantDate ?? field.sowDate;
   const stage = (STAGES as string[]).includes(field.stage) ? (field.stage as StageKey) : "sown";
   const state: FieldState = crop && planted && stage !== "harvested"
-    ? { kind: "crop", crop, stage, plantedOn: planted }
+    ? { kind: "crop", crop, stage, plantedOn: planted, variety: field.variety?.en }
     : { kind: "empty", readyFrom: today, previous: crop ?? extra.previous };
   return {
     fieldId: field.id, fieldName: field.name, areaAcres: field.areaAcres, district: extra.district, zone: extra.zone, soil: extra.soil,
@@ -116,7 +116,7 @@ export function summariseAdvice(a: Advice, about?: string) {
     mode: a.mode,
     ...(a.freeFrom ? { fieldFreeFrom: a.freeFrom } : {}),
     ...(a.crop ? { cropNow: {
-      day: a.crop.day, ofAboutDays: a.crop.cal.days, stage: a.crop.stage, readyAround: a.crop.cal.end,
+      day: a.crop.day, ofAboutDays: a.crop.cal.days, variety: a.crop.variety, stage: a.crop.stage, readyAround: a.crop.cal.end,
       nextCritical: a.crop.next ? { name: a.crop.next.name, from: a.crop.next.from, to: a.crop.next.to, why: a.crop.next.why } : null,
       waterStillNeededMm: a.crop.water ? { normalYear: a.crop.water.needMm, dryYear: a.crop.water.needDryMm } : null,
       watch: texts([...a.crop.outlook, ...a.crop.risks], 3),
@@ -133,6 +133,7 @@ export function summariseAdvice(a: Advice, about?: string) {
       ...(p.climate?.water ? { irrigationMm: { normalYear: p.climate.water.needMm, dryYear: p.climate.water.needDryMm }, rainCoversPct: p.climate.coverPct } : {}),
       ...(p.climate?.heatAtFlower != null ? { highsAtFloweringC: p.climate.heatAtFlower, heatLimitC: p.climate.heatLimit } : {}),
       cautions: texts(p.cautions, 2),
+      ...(p.varieties?.length ? { apVarieties: p.varieties.map((v) => `${v.name} (${v.days[0]}–${v.days[1]} d)`) } : {}),
       ...(p.money ? { moneyPerAcreRs: { price: p.money.price ? `${p.money.price.label} Rs ${p.money.price.rsPerQuintal}/q` : null, yieldQ: p.money.yieldQPerAcre, gross: p.money.grossRs, costA2fl: p.money.costA2flRs, marginA2fl: p.money.marginA2flRs, marginC2: p.money.marginC2Rs, note: "AP state average yield and CACP projected cost; not this field's own numbers" } } : {}),
     })),
     ...(a.plantBlocked.length ? { cropsBlocked: { count: a.plantBlocked.length, items: a.plantBlocked.slice(0, 3).map((b) => ({ crop: cropName(b.crop), reason: texts(b.reasons, 1)[0] ?? null })) } } : {}),

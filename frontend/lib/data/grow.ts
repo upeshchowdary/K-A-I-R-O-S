@@ -61,7 +61,7 @@ function factsFor(field: Field, extra: FieldExtra, today: string): GrowFacts {
   const planted = field.transplantDate ?? field.sowDate;
   const stage = (STAGES as string[]).includes(field.stage) ? (field.stage as StageKey) : "sown";
   const state: FieldState = crop && planted && stage !== "harvested"
-    ? { kind: "crop", crop, stage, plantedOn: planted }
+    ? { kind: "crop", crop, stage, plantedOn: planted, variety: field.variety?.en }
     : { kind: "empty", readyFrom: today, previous: crop ?? extra.previous };
   return {
     fieldId: field.id, fieldName: field.name, areaAcres: field.areaAcres, district: extra.district, zone: extra.zone, soil: extra.soil,

@@ -142,6 +142,9 @@ export default function GrowPage() {
                             </div>
                           </div>
                           <Reasons items={[...p.fit, ...p.cautions]} />
+                          {p.varieties && p.varieties.length > 0 && (
+                            <p className="meta gw-vars"><span className="gf-label">{t.varieties}</span> {p.varieties.map((v) => `${v.name} (${fill(t.varietyDays, { d: v.days[0] === v.days[1] ? v.days[0] : `${v.days[0]}–${v.days[1]}` })})`).join(" · ")}</p>
+                          )}
                           {p.money && <MoneyBlock m={p.money} />}
                           {p.climate?.water && (
                             <details className="gw-climate">

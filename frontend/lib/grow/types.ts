@@ -63,7 +63,7 @@ export type StageKey = "fallow" | "nursery" | "transplanting" | "sown" | "tiller
 /** What is on the field now. */
 export type FieldState =
   | { kind: "empty"; readyFrom: string; previous?: CropId }
-  | { kind: "crop"; crop: CropId; stage: StageKey; plantedOn: string };
+  | { kind: "crop"; crop: CropId; stage: StageKey; plantedOn: string; variety?: string };
 
 export interface GrowFacts {
   fieldId: string;
@@ -201,11 +201,15 @@ export interface PlantPlan {
   climate?: { cal: Calendar; water: WaterBudget | null; heatAtFlower: number | null; heatLimit: number | null; place: string; coverPct: number | null };
   /** official price, Andhra Pradesh yield and CACP cost per acre; information, not a ranking input */
   money?: MoneyRead | null;
+  /** popular Andhra Pradesh varieties for this crop and season, with their durations */
+  varieties?: { name: string; days: [number, number]; notes: string }[];
 }
 
 /** the crop in the field, read against its biology, the climate normals and the forecast */
 export interface CropNow {
   crop: CropId;
+  /** the variety the duration came from, when it was recognised */
+  variety: string | null;
   day: number;
   cal: Calendar;
   stage: "not-sown" | "establishing" | "growing" | "flowering" | "ripening" | "done";

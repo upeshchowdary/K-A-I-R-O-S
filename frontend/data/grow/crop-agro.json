@@ -150,6 +150,51 @@
       "title": "The Hans India, Andhra Pradesh: Rainwater soaks red chilli, maize (8 May 2023)",
       "url": "https://thehansindia.com/andhra-pradesh/andhra-pradesh-rainwater-soaks-red-chilli-maize-796411",
       "year": 2023
+    },
+    "fao33": {
+      "title": "Doorenbos & Kassam, Yield response to water, FAO Irrigation and Drainage Paper 33 - seasonal yield response factors Ky, as reproduced in FAO-56 Chapter 8 Table 24 ('Seasonal yield response functions from FAO Irrigation and Drainage Paper No. 33')",
+      "url": "https://www.fao.org/4/x0490e/x0490e0e.htm",
+      "year": 1979
+    },
+    "pdkvlys": {
+      "title": "Dr. PDKV Akola, Final Report Phase X: Determination of crop coefficients for major crops by lysimetric studies (summer greengram, summer sesame, kharif cotton, kharif pigeon pea; 2022-2023), Nanaji Deshmukh Krishi Sanjeevani Prakalp (PoCRA), Govt. of Maharashtra",
+      "url": "https://mahapocra.gov.in/assets/docs/Determination%20of%20Crop%20Coefficient%20for%20Major%20Crops%20by%20Lysimetric%20Studies/Dr.%20Panjabrao%20Deshmukh%20Krishi%20Vidyapeeth,%20Akola/Phase-X.pdf",
+      "year": 2024
+    },
+    "mpkvlys": {
+      "title": "MPKV Rahuri, Final Report: Determination of crop coefficients for major crops by lysimetric studies (sesame, rabi gram 2021-22 and 2023-24, fodder bajra), Nanaji Deshmukh Krishi Sanjeevani Prakalp (PoCRA), Govt. of Maharashtra",
+      "url": "https://mahapocra.gov.in/assets/docs/Determination%20of%20Crop%20Coefficient%20for%20Major%20Crops%20by%20Lysimetric%20Studies/Mahatma%20Phule%20Krishi%20Vidyapeeth,%20Rahuri/Phase-X.pdf",
+      "year": 2024
+    },
+    "vnmkvlys": {
+      "title": "VNMKV Parbhani, Final Comprehensive Report: Determination of crop coefficients for major crops using lysimetric studies (summer groundnut and okra 2022-2023, kharif soybean and greengram, rabi sorghum), Nanaji Deshmukh Krishi Sanjeevani Prakalp (PoCRA), Govt. of Maharashtra",
+      "url": "https://mahapocra.gov.in/assets/docs/Determination%20of%20Crop%20Coefficient%20for%20Major%20Crops%20by%20Lysimetric%20Studies/Vasantrao%20Naik%20Marathwada%20Krishi%20Vidyapeeth,%20Parbhani/Phase-X.pdf",
+      "year": 2024
+    },
+    "tnaucp": {
+      "title": "TNAU Agritech Portal - Crop Production: Pulses: Cowpea (variety table: 50% flowering, duration)",
+      "url": "https://agritech.tnau.ac.in/agriculture/pulses_cowpea.html",
+      "year": null
+    },
+    "tnaugn": {
+      "title": "TNAU Agritech Portal - Crop Production: Oil Seeds: Groundnut (14. Water management: growth phases)",
+      "url": "https://agritech.tnau.ac.in/CropProduction/Oilseeds/oilseeds_groundnut01.html",
+      "year": null
+    },
+    "tnauirrmz": {
+      "title": "TNAU Agritech Portal - Irrigation Management: Maize (growth phases)",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_irrigationmgt_maize.html",
+      "year": 2016
+    },
+    "tnauirrsor": {
+      "title": "TNAU Agritech Portal - Irrigation Management: Sorghum (growth phases, transplanted and direct sown)",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_irrigationmgt_sorghum.html",
+      "year": 2016
+    },
+    "icrisatpmd43": {
+      "title": "ICRISAT, Pigeonpea Variety ICPL 87119. Plant Material Description no. 43",
+      "url": "https://oar.icrisat.org/566/1/PMD_43.pdf",
+      "year": 1993
     }
   },
   "crops": {
@@ -167,6 +212,7 @@
         "late": 0.2,
         "src": "fao56c6"
       },
+      "ky": null,
       "flowering": {
         "from": 0.65,
         "to": 0.76,
@@ -222,7 +268,7 @@
         "why": "Rain on mature or cut paddy makes grain sprout and straw mould; the AP contingency plan advises spraying 5% common salt on panicles of wet sheaves to stop germination",
         "src": "cridaguntur"
       },
-      "notes": "Kc end FAO range 0.90-0.60 (first value kept). Stages: FAO-56 Table 11 rice, Tropics/Mediterranean (30/30/60/30 = 150 d); FAO also lists Tropics 30/30/80/40 = 180 d. Fractions here count from transplanting. Flowering: the reproductive phase (~35 d) ends at flowering and is followed by ~30 d ripening, so flowering is ~30 d before harvest; for 110-150 d (seed-to-seed) varieties with an assumed ~25 d nursery this is 0.65-0.76 of transplant-to-harvest. Critical window derived the same way for a 120 d variety (panicle initiation ~65 d before harvest to flowering ~30 d before). tOpt from ECOCROP 'Oryza sativa ssp. indica' (generic O. sativa row: 20-30, pH 5.5-7). Salinity: FAO-56/FAO-48 rate rice S; FAO-29 Table 5 lists it moderately sensitive; threshold refers to soil water EC while flooded. TNAU gives 1250 mm total irrigation water for a 110 d crop (includes field losses) vs FAO 450-700 mm crop water need."
+      "notes": "Kc end FAO range 0.90-0.60 (first value kept). Stages: FAO-56 Table 11 rice, Tropics/Mediterranean (30/30/60/30 = 150 d); FAO also lists Tropics 30/30/80/40 = 180 d. Fractions here count from transplanting. Flowering: the reproductive phase (~35 d) ends at flowering and is followed by ~30 d ripening, so flowering is ~30 d before harvest; for 110-150 d (seed-to-seed) varieties with an assumed ~25 d nursery this is 0.65-0.76 of transplant-to-harvest. Critical window derived the same way for a 120 d variety (panicle initiation ~65 d before harvest to flowering ~30 d before). tOpt from ECOCROP 'Oryza sativa ssp. indica' (generic O. sativa row: 20-30, pH 5.5-7). Salinity: FAO-56/FAO-48 rate rice S; FAO-29 Table 5 lists it moderately sensitive; threshold refers to soil water EC while flooded. TNAU gives 1250 mm total irrigation water for a 110 d crop (includes field losses) vs FAO 450-700 mm crop water need. Ky: rice is not in the FAO-33 seasonal Ky table as reproduced in FAO-56 Table 24 (null)."
     },
     "blackgram": {
       "kc": {
@@ -237,6 +283,10 @@
         "mid": 0.3,
         "late": 0.2,
         "src": "fao56c6"
+      },
+      "ky": {
+        "season": 1.15,
+        "src": "fao33"
       },
       "flowering": {
         "from": 0.43,
@@ -284,7 +334,7 @@
         "why": "Rain at pod maturity makes seeds sprout in the pod (pre-harvest sprouting), reported in black gram as in mungbean",
         "src": "patil2025"
       },
-      "notes": "Kc and stages use FAO-56 'Green gram and cowpeas' rows (Kc ini = legume group 0.4; Kc end 0.35 = harvested dry, footnote 6); Table 11 row 20/30/30/20 (FAO lists total 110 though stages sum to 100). Flowering: TNAU varieties reach 50% flowering at 30-40 DAS and mature in 60-75 d, ~0.43-0.57 of duration. Water 280 mm = TNAU total surface-irrigation water for a 65 d crop (single figure). Root depth: FAO 'Green Gram and Cowpeas'. Heat: no blackgram-specific threshold sourced (greengram 40 C)."
+      "notes": "Kc and stages use FAO-56 'Green gram and cowpeas' rows (Kc ini = legume group 0.4; Kc end 0.35 = harvested dry, footnote 6); Table 11 row 20/30/30/20 (FAO lists total 110 though stages sum to 100). Flowering: TNAU varieties reach 50% flowering at 30-40 DAS and mature in 60-75 d, ~0.43-0.57 of duration. Water 280 mm = TNAU total surface-irrigation water for a 65 d crop (single figure). Root depth: FAO 'Green Gram and Cowpeas'. Heat: no blackgram-specific threshold sourced (greengram 40 C). Ky: FAO-33 'Beans' row (1.15) as a stated proxy; no Vigna row in FAO-56 Table 24."
     },
     "greengram": {
       "kc": {
@@ -299,6 +349,10 @@
         "mid": 0.3,
         "late": 0.2,
         "src": "fao56c6"
+      },
+      "ky": {
+        "season": 1.15,
+        "src": "fao33"
       },
       "flowering": {
         "from": 0.42,
@@ -346,7 +400,7 @@
         "why": "Heavy, prolonged rain and high humidity at pod ripening trigger pre-harvest sprouting; losses can reach 60-70%",
         "src": "patil2025"
       },
-      "notes": "Kc/stages: FAO-56 'Green gram and cowpeas' (Kc end 0.35 for dry harvest; 0.60 if picked fresh). Flowering: TNAU varieties 50% flowering 26-40 DAS, duration 62-70 d. Bhardwaj 2023 gives optimum 28-35 C (also 28-30 C); ECOCROP optimum 21-36 C."
+      "notes": "Kc/stages: FAO-56 'Green gram and cowpeas' (Kc end 0.35 for dry harvest; 0.60 if picked fresh). Flowering: TNAU varieties 50% flowering 26-40 DAS, duration 62-70 d. Bhardwaj 2023 gives optimum 28-35 C (also 28-30 C); ECOCROP optimum 21-36 C. Ky: FAO-33 'Beans' row (1.15) as a stated proxy; no Vigna row in FAO-56 Table 24."
     },
     "redgram": {
       "kc": {
@@ -355,8 +409,19 @@
         "end": 0.35,
         "src": "fao56c6"
       },
-      "stages": null,
-      "flowering": null,
+      "stages": {
+        "ini": 0.133,
+        "dev": 0.289,
+        "mid": 0.322,
+        "late": 0.256,
+        "src": "pdkvlys"
+      },
+      "ky": null,
+      "flowering": {
+        "from": 0.61,
+        "to": 0.69,
+        "src": "icrisatpmd43"
+      },
       "critical": [
         {
           "name": "Bud initiation, 50% flowering and pod development",
@@ -386,7 +451,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Pigeon pea is not in FAO-56 Tables 11/12/22; Kc uses the 'Beans, dry and Pulses' row as a proxy. Stage fractions and root depth left null (the pulses row 0.6-0.9 m would understate a deep-rooted crop). FAO IWM4 Table 1 rates pigeon pea low sensitivity to water shortage."
+      "notes": "Pigeon pea is not in FAO-56 Tables 11/12/22; Kc uses the 'Beans, dry and Pulses' row as a proxy. Root depth left null (the pulses row 0.6-0.9 m would understate a deep-rooted crop). FAO IWM4 Table 1 rates pigeon pea low sensitivity to water shortage. Stages: PDKV Akola weighing-lysimeter study (kharif 2022 and 2023, variety PDKV-Ashlesha), Table 3 stage lengths 24/52/58/46 = 180 d (the text gives mid 60 d). Measured stage-average Kc there was 0.53/0.81/1.10/0.79 (ini/dev/mid/late) vs FAO-modified 0.50/0.78/1.08/0.76; FAO-proxy Kc kept above. Flowering: ICRISAT PMD 43 - ICPL 87119 (Asha) reaches 50% flowering at 110-125 d and 75% maturity at 160-202 d (fractions on a 181 d midpoint). Ky: no pigeon pea row in FAO-33/FAO-56 Table 24; the beans/peas rows (1.15) would overstate a deep-rooted crop FAO IWM4 rates low in sensitivity, so null."
     },
     "bengalgram": {
       "kc": {
@@ -395,7 +460,17 @@
         "end": 0.35,
         "src": "fao56c6"
       },
-      "stages": null,
+      "stages": {
+        "ini": 0.182,
+        "dev": 0.318,
+        "mid": 0.318,
+        "late": 0.182,
+        "src": "mpkvlys"
+      },
+      "ky": {
+        "season": 1.15,
+        "src": "fao33"
+      },
       "flowering": {
         "from": 0.41,
         "to": 0.47,
@@ -438,7 +513,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Kc: FAO-56 'Chick pea' (Kc ini = legume group 0.4). No chickpea row in FAO-56 Table 11, so stages null. Flowering: TNAU CO 3/CO 4 reach 50% flowering at 35-40 DAS of an 85 d crop; the end of the critical window is not given by the sources (null)."
+      "notes": "Kc: FAO-56 'Chick pea' (Kc ini = legume group 0.4). No chickpea row in FAO-56 Table 11. Flowering: TNAU CO 3/CO 4 reach 50% flowering at 35-40 DAS of an 85 d crop; the end of the critical window is not given by the sources (null). Stages: MPKV Rahuri lysimeter study of rabi gram (2021-22, 2023-24), 20/35/35/20 = 110 d (Maharashtra, semi-arid; used in place of FAO's lentil/peas rows). Measured stage-average Kc there was 0.48/0.90/1.10/0.57 vs FAO 0.40/0.70/1.00/0.35; FAO Kc kept above. Ky: FAO-33 'Peas' row (1.15) as a stated proxy for a cool-season grain legume; no chickpea row in FAO-56 Table 24."
     },
     "cowpea": {
       "kc": {
@@ -454,7 +529,15 @@
         "late": 0.2,
         "src": "fao56c6"
       },
-      "flowering": null,
+      "ky": {
+        "season": 1.15,
+        "src": "fao33"
+      },
+      "flowering": {
+        "from": 0.52,
+        "to": 0.62,
+        "src": "tnaucp"
+      },
       "critical": [
         {
           "name": "Flowering and pod formation",
@@ -497,7 +580,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Kc/stages/root: FAO-56 'Green gram and cowpeas' (Kc end 0.35 dry harvest). heatFlowerC is a night temperature, not a day maximum. Salinity threshold 4.9 dS/m also in FAO-29 Table 4; forage cowpea is 2.5 dS/m, MS."
+      "notes": "Kc/stages/root: FAO-56 'Green gram and cowpeas' (Kc end 0.35 dry harvest). heatFlowerC is a night temperature, not a day maximum. Salinity threshold 4.9 dS/m also in FAO-29 Table 4; forage cowpea is 2.5 dS/m, MS. Flowering: TNAU variety table - CO 6 50% flowering 35 d of 65-70 d, VBN 2 40-45 of 75-80 d, CO(CP) 7 40-45 of 70-75 d (fractions on duration midpoints). Ky: FAO-33 'Beans' row (1.15) as a stated proxy; no cowpea row in FAO-56 Table 24."
     },
     "groundnut": {
       "kc": {
@@ -513,7 +596,15 @@
         "late": 0.192,
         "src": "fao56c6"
       },
-      "flowering": null,
+      "ky": {
+        "season": 0.7,
+        "src": "fao33"
+      },
+      "flowering": {
+        "from": 0.25,
+        "to": 0.57,
+        "src": "tnaugn"
+      },
       "critical": [
         {
           "name": "Flowering and pod setting",
@@ -564,7 +655,7 @@
         "why": "Even brief rain at maturity or drying makes pods sprout in the soil; Spanish bunch types are most vulnerable; losses 10-20%, up to 50%",
         "src": "icrisat2025"
       },
-      "notes": "Stages: FAO-56 Table 11 groundnut, West Africa dry season (25/35/45/25 = 130 d). Critical window = FAO-56 mid-season stage. TNAU gives 510 mm total irrigation water for a 105 d crop. Flowering start not sourced (null)."
+      "notes": "Stages: FAO-56 Table 11 groundnut, West Africa dry season (25/35/45/25 = 130 d). Critical window = FAO-56 mid-season stage. TNAU gives 510 mm total irrigation water for a 105 d crop. Flowering: TNAU growth phases for a 105 d crop - pre-flowering 1-25 DAS, flowering phase 26-60 DAS (flowering and pegging), maturity 61-105 DAS. Ky: FAO-33 'Groundnut' row (printed 'Groundnet')."
     },
     "maize": {
       "kc": {
@@ -580,7 +671,15 @@
         "late": 0.24,
         "src": "fao56c6"
       },
-      "flowering": null,
+      "ky": {
+        "season": 1.25,
+        "src": "fao33"
+      },
+      "flowering": {
+        "from": 0.42,
+        "to": 0.68,
+        "src": "tnauirrmz"
+      },
       "critical": [
         {
           "name": "Flowering (tasselling-silking) and grain filling",
@@ -627,7 +726,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Kc end 0.35 = grain dried in the field to ~18% (FAO footnote 11); use 0.60 if harvested at high grain moisture. Stages: FAO-56 Table 11 'Maize (grain), India (dry, cool), October' 20/35/40/30 = 125 d. TNAU gives 500 mm total irrigation water for a 100 d crop."
+      "notes": "Kc end 0.35 = grain dried in the field to ~18% (FAO footnote 11); use 0.60 if harvested at high grain moisture. Stages: FAO-56 Table 11 'Maize (grain), India (dry, cool), October' 20/35/40/30 = 125 d. TNAU gives 500 mm total irrigation water for a 100 d crop. Flowering: TNAU growth phases for a 95 d crop - flowering phase 40-65 DAS (critical phase 45-65 DAS); this phase spans tasselling to silking and early grain set. Ky: FAO-33 'Maize' row."
     },
     "sorghum": {
       "kc": {
@@ -643,7 +742,15 @@
         "late": 0.231,
         "src": "fao56c6"
       },
-      "flowering": null,
+      "ky": {
+        "season": 0.9,
+        "src": "fao33"
+      },
+      "flowering": {
+        "from": 0.36,
+        "to": 0.68,
+        "src": "tnauirrsor"
+      },
       "critical": [
         {
           "name": "Flowering and yield formation",
@@ -694,7 +801,7 @@
         "why": "Rain and humidity while grain matures (and delayed harvest) cause grain mold, worst in short-duration rainy-season hybrids",
         "src": "icrisatib72"
       },
-      "notes": "Kc mid FAO 1.00-1.10 (first value kept). Stages: FAO-56 'Sorghum, Arid Region' 20/35/45/30 = 130 d. Water 450-650 is FAO's 'Sorghum/Millet' row; TNAU gives 500 mm for 105 d. ECOCROP row 'Sorghum bicolor' (sweet sorghum row: 27-35 C)."
+      "notes": "Kc mid FAO 1.00-1.10 (first value kept). Stages: FAO-56 'Sorghum, Arid Region' 20/35/45/30 = 130 d. Water 450-650 is FAO's 'Sorghum/Millet' row; TNAU gives 500 mm for 105 d. ECOCROP row 'Sorghum bicolor' (sweet sorghum row: 27-35 C). Flowering: TNAU growth phases for a direct-sown 95 d crop - flowering phase 34-65 DAS (transplanted 41-70 DAS); TNAU's sorghum crop page gives 41-65 d of a 105 d crop for the flowering/reproductive stage. Ky: FAO-33 'Sorghum' row."
     },
     "sunflower": {
       "kc": {
@@ -709,6 +816,10 @@
         "mid": 0.346,
         "late": 0.192,
         "src": "fao56c6"
+      },
+      "ky": {
+        "season": 0.95,
+        "src": "fao33"
       },
       "flowering": null,
       "critical": [
@@ -753,7 +864,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Kc mid FAO 1.0-1.15; lower value is for rainfed, less dense crops (footnote 9). Stages: FAO-56 only has Mediterranean/California 25/35/45/25 = 130 d (no Indian row); AP hybrids run 90-100 d. TNAU gives 450 mm for 110 d (supporting text: tnauirrsf)."
+      "notes": "Kc mid FAO 1.0-1.15; lower value is for rainfed, less dense crops (footnote 9). Stages: FAO-56 only has Mediterranean/California 25/35/45/25 = 130 d (no Indian row); AP hybrids run 90-100 d. TNAU gives 450 mm for 110 d (supporting text: tnauirrsf). Ky: FAO-33 'Sunflower' row."
     },
     "sesame": {
       "kc": {
@@ -769,6 +880,7 @@
         "late": 0.182,
         "src": "fao56c6"
       },
+      "ky": null,
       "flowering": {
         "from": 0.41,
         "to": 0.53,
@@ -816,7 +928,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Stages: FAO-56 'Sesame, China, June' 20/30/40/20 (FAO lists total 100 though stages sum to 110). Flowering/critical fractions computed on TNAU's 85 d crop. waterMm 150 is TNAU's single figure of irrigation water applied for an 85 d crop (likely excludes rain/stored moisture); treat as low-confidence. FAO-48 notes Sesaco 7/8 may be more salt tolerant than the S rating."
+      "notes": "Stages: FAO-56 'Sesame, China, June' 20/30/40/20 (FAO lists total 100 though stages sum to 110). Flowering/critical fractions computed on TNAU's 85 d crop. waterMm 150 is TNAU's single figure of irrigation water applied for an 85 d crop (likely excludes rain/stored moisture); treat as low-confidence. FAO-48 notes Sesaco 7/8 may be more salt tolerant than the S rating. Ky: no sesame row in FAO-56 Table 24 (null)."
     },
     "castor": {
       "kc": {
@@ -832,6 +944,7 @@
         "late": 0.278,
         "src": "fao56c6"
       },
+      "ky": null,
       "flowering": null,
       "critical": [],
       "heatFlowerC": null,
@@ -863,7 +976,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Stages: FAO-56 'Castor beans, (Semi) Arid Climates, March' 25/40/65/50 = 180 d (Indonesia Nov row 20/40/50/25 = 135 d). No sourced critical period. Botrytis grey mould is listed as a castor problem in AP (CRIDA Prakasam plan) but its link to harvest rain was not sourced."
+      "notes": "Stages: FAO-56 'Castor beans, (Semi) Arid Climates, March' 25/40/65/50 = 180 d (Indonesia Nov row 20/40/50/25 = 135 d). No sourced critical period. Botrytis grey mould is listed as a castor problem in AP (CRIDA Prakasam plan) but its link to harvest rain was not sourced. Ky: no castor row in FAO-56 Table 24 (null)."
     },
     "cotton": {
       "kc": {
@@ -878,6 +991,10 @@
         "mid": 0.308,
         "late": 0.282,
         "src": "fao56c6"
+      },
+      "ky": {
+        "season": 0.85,
+        "src": "fao33"
       },
       "flowering": null,
       "critical": [
@@ -930,7 +1047,7 @@
         "why": "Rain at boll opening soaks lint and brings boll rot; the AP contingency plan advises picking opened cotton at the earliest and fungicide sprays against boll rot",
         "src": "cridaguntur"
       },
-      "notes": "Kc mid FAO 1.15-1.20, end 0.70-0.50 (first values kept). Stages: FAO-56 'Cotton, Egypt; Pakistan; Calif., Mar-May' 30/50/60/55 = 195 d. TNAU gives 600 mm total irrigation water for 165 d vs FAO 700-1300 mm crop water need."
+      "notes": "Kc mid FAO 1.15-1.20, end 0.70-0.50 (first values kept). Stages: FAO-56 'Cotton, Egypt; Pakistan; Calif., Mar-May' 30/50/60/55 = 195 d. TNAU gives 600 mm total irrigation water for 165 d vs FAO 700-1300 mm crop water need. Ky: FAO-33 'Cotton' row."
     },
     "chilli": {
       "kc": {
@@ -945,6 +1062,10 @@
         "mid": 0.524,
         "late": 0.143,
         "src": "fao56c6"
+      },
+      "ky": {
+        "season": 1.1,
+        "src": "fao33"
       },
       "flowering": null,
       "critical": [
@@ -997,7 +1118,7 @@
         "why": "Rain on red chillies drying in the field discolours them and traders pay the least price (Guntur/Palnadu)",
         "src": "hans2023"
       },
-      "notes": "FAO-56 has no chilli row; uses 'Sweet peppers (bell)' for Kc (Solanum group Kc ini 0.6), stages (Arid Region, October 30/40/110/30 = 210 d), root depth and water ('Pepper'). Salinity: threshold 1.5 from FAO-29 Table 4 (slope 14 = 100/(8.6-1.5)); FAO-56 gives 1.5-1.7 dS/m and 12-14 %/dS/m; FAO-48 Table 13 gives 1.7 and 12."
+      "notes": "FAO-56 has no chilli row; uses 'Sweet peppers (bell)' for Kc (Solanum group Kc ini 0.6), stages (Arid Region, October 30/40/110/30 = 210 d), root depth and water ('Pepper'). Salinity: threshold 1.5 from FAO-29 Table 4 (slope 14 = 100/(8.6-1.5)); FAO-56 gives 1.5-1.7 dS/m and 12-14 %/dS/m; FAO-48 Table 13 gives 1.7 and 12. Ky: FAO-33 'Pepper' row (same proxy family as Kc)."
     },
     "onion": {
       "kc": {
@@ -1012,6 +1133,10 @@
         "mid": 0.524,
         "late": 0.214,
         "src": "fao56c6"
+      },
+      "ky": {
+        "season": 1.1,
+        "src": "fao33"
       },
       "flowering": null,
       "critical": [
@@ -1056,11 +1181,12 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Kc: FAO-56 'Onions - dry' (small vegetables group Kc ini 0.7). Stages: FAO-56 'Onion (dry), Arid Region, Oct/Jan' 20/35/110/45 = 210 d (Mediterranean row 15/25/70/40 = 150 d). Critical window = FAO mid-season stage. Flowering not relevant for a bulb crop."
+      "notes": "Kc: FAO-56 'Onions - dry' (small vegetables group Kc ini 0.7). Stages: FAO-56 'Onion (dry), Arid Region, Oct/Jan' 20/35/110/45 = 210 d (Mediterranean row 15/25/70/40 = 150 d). Critical window = FAO mid-season stage. Flowering not relevant for a bulb crop. Ky: FAO-33 'Onion' row."
     },
     "coriander": {
       "kc": null,
       "stages": null,
+      "ky": null,
       "flowering": null,
       "critical": [],
       "heatFlowerC": null,
@@ -1083,11 +1209,12 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Not listed in FAO-56, FAO-29 or FAO IWM tables; only ECOCROP values sourced."
+      "notes": "Not listed in FAO-56, FAO-29 or FAO IWM tables; only ECOCROP values sourced. Ky: not in FAO-56 Table 24 (null)."
     },
     "turmeric": {
       "kc": null,
       "stages": null,
+      "ky": null,
       "flowering": null,
       "critical": [],
       "heatFlowerC": null,
@@ -1110,7 +1237,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Not listed in FAO-56, FAO-29 or FAO IWM tables; only ECOCROP values sourced. Rhizome crop: flowering not relevant."
+      "notes": "Not listed in FAO-56, FAO-29 or FAO IWM tables; only ECOCROP values sourced. Rhizome crop: flowering not relevant. Ky: not in FAO-56 Table 24 (null)."
     },
     "sugarcane": {
       "kc": {
@@ -1125,6 +1252,10 @@
         "mid": 0.469,
         "late": 0.296,
         "src": "fao56c6"
+      },
+      "ky": {
+        "season": 1.2,
+        "src": "fao33"
       },
       "flowering": null,
       "critical": [
@@ -1169,7 +1300,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Stages: FAO-56 'Sugarcane, virgin, Low Latitudes' 35/60/190/120 = 405 d (ratoon, Low Latitudes 25/70/135/50 = 280 d). Critical window spans FAO initial-end to mid-season-end of that row. Flowering not relevant (cane is cut). TNAU gives 2200 mm total irrigation water for 360 d."
+      "notes": "Stages: FAO-56 'Sugarcane, virgin, Low Latitudes' 35/60/190/120 = 405 d (ratoon, Low Latitudes 25/70/135/50 = 280 d). Critical window spans FAO initial-end to mid-season-end of that row. Flowering not relevant (cane is cut). TNAU gives 2200 mm total irrigation water for 360 d. Ky: FAO-33 'Sugarcane' row."
     },
     "tomato": {
       "kc": {
@@ -1184,6 +1315,10 @@
         "mid": 0.296,
         "late": 0.185,
         "src": "fao56c6"
+      },
+      "ky": {
+        "season": 1.05,
+        "src": "fao33"
       },
       "flowering": null,
       "critical": [
@@ -1232,11 +1367,23 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Kc end FAO 0.70-0.90 (first value kept). Stages: FAO-56 'Tomato, Arid Region, January' 30/40/40/25 = 135 d (Oct/Nov Arid row 35/45/70/30 = 180 d). Critical window = FAO mid-season stage; real flowering in transplanted tomato starts earlier. Salinity: threshold 2.5 from FAO-29 Table 4, slope 9.0 from FAO-56 Table 23; FAO-56 gives threshold 0.9-2.5; FAO-48 Table 13 prints 0.9 / 9 (Maas & Hoffman original 2.5 / 9.9 not seen)."
+      "notes": "Kc end FAO 0.70-0.90 (first value kept). Stages: FAO-56 'Tomato, Arid Region, January' 30/40/40/25 = 135 d (Oct/Nov Arid row 35/45/70/30 = 180 d). Critical window = FAO mid-season stage; real flowering in transplanted tomato starts earlier. Salinity: threshold 2.5 from FAO-29 Table 4, slope 9.0 from FAO-56 Table 23; FAO-56 gives threshold 0.9-2.5; FAO-48 Table 13 prints 0.9 / 9 (Maas & Hoffman original 2.5 / 9.9 not seen). Ky: FAO-33 'Tomato' row."
     },
     "okra": {
-      "kc": null,
-      "stages": null,
+      "kc": {
+        "ini": 0.66,
+        "mid": 1.34,
+        "end": 0.78,
+        "src": "vnmkvlys"
+      },
+      "stages": {
+        "ini": 0.167,
+        "dev": 0.292,
+        "mid": 0.375,
+        "late": 0.167,
+        "src": "vnmkvlys"
+      },
+      "ky": null,
       "flowering": null,
       "critical": [],
       "heatFlowerC": null,
@@ -1264,11 +1411,12 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Not in FAO-56 Tables 11/12/22. Salinity from FAO-48 Table 13 (FAO-29 Table 5 also rates okra sensitive)."
+      "notes": "Not in FAO-56 Tables 11/12/22. Salinity from FAO-48 Table 13 (FAO-29 Table 5 also rates okra sensitive). Kc and stages: VNMKV Parbhani weighing-lysimeter study of summer okra (2022, 2023), 20/35/45/20 = 120 d; Kc values are the measured stage averages (initial 0.66, development 1.09, mid 1.34, end 0.78), not FAO end-point values, and come from a hot dry Marathwada summer, so they run high for a humid kharif crop. The report notes FAO gives no okra Kc. Ky: not in FAO-56 Table 24 (null)."
     },
     "marigold": {
       "kc": null,
       "stages": null,
+      "ky": null,
       "flowering": {
         "from": 0.4,
         "to": 1.0,
@@ -1287,11 +1435,12 @@
         "src": "tnaumari"
       },
       "harvestRain": null,
-      "notes": "Tagetes erecta is not in ECOCROP or the FAO tables. TNAU: flowers picked every 3 days from 60 days after planting in a 130-150 d crop (flowering fraction 60/150 = 0.40 to the end); soil pH 7.0-7.5; saline and acidic soils not suitable; avoid water stagnation."
+      "notes": "Tagetes erecta is not in ECOCROP or the FAO tables. TNAU: flowers picked every 3 days from 60 days after planting in a 130-150 d crop (flowering fraction 60/150 = 0.40 to the end); soil pH 7.0-7.5; saline and acidic soils not suitable; avoid water stagnation. Ky: not in FAO-56 Table 24 (null)."
     },
     "dhaincha": {
       "kc": null,
       "stages": null,
+      "ky": null,
       "flowering": null,
       "critical": [],
       "heatFlowerC": null,
@@ -1314,7 +1463,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "ECOCROP row 'Sesbania bispinosa' (absolute pH range 4.3-9.9). Green manure ploughed in before flowering, so flowering/harvest fields not relevant. FAO-29/FAO-48/FAO-56 list only 'Sesbania (Sesbania exaltata)' 2.3 dS/m, 7.0 %/dS/m, MS - a different species, so not used."
+      "notes": "ECOCROP row 'Sesbania bispinosa' (absolute pH range 4.3-9.9). Green manure ploughed in before flowering, so flowering/harvest fields not relevant. FAO-29/FAO-48/FAO-56 list only 'Sesbania (Sesbania exaltata)' 2.3 dS/m, 7.0 %/dS/m, MS - a different species, so not used. Ky: not in FAO-56 Table 24; green manure, yield response not applicable (null)."
     },
     "coconut": {
       "kc": {
@@ -1324,6 +1473,7 @@
         "src": "fao56c6"
       },
       "stages": null,
+      "ky": null,
       "flowering": null,
       "critical": [],
       "heatFlowerC": null,
@@ -1355,7 +1505,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Perennial: FAO-56 'Palm Trees' row used for Kc, root depth and salt rating (generic palms, not coconut-specific). Stages/flowering/harvest fields not applicable (continuous bearing)."
+      "notes": "Perennial: FAO-56 'Palm Trees' row used for Kc, root depth and salt rating (generic palms, not coconut-specific). Stages/flowering/harvest fields not applicable (continuous bearing). Ky: no palm row in FAO-56 Table 24 (null)."
     },
     "oilpalm": {
       "kc": {
@@ -1365,6 +1515,7 @@
         "src": "fao56c6"
       },
       "stages": null,
+      "ky": null,
       "flowering": null,
       "critical": [],
       "heatFlowerC": null,
@@ -1391,7 +1542,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Perennial: FAO-56 'Palm Trees' row used for Kc and root depth. FAO's 'Palm trees' salt rating (T) not applied to oil palm (ECOCROP lists low salinity tolerance). Stages/flowering/harvest fields not applicable."
+      "notes": "Perennial: FAO-56 'Palm Trees' row used for Kc and root depth. FAO's 'Palm trees' salt rating (T) not applied to oil palm (ECOCROP lists low salinity tolerance). Stages/flowering/harvest fields not applicable. Ky: no palm row in FAO-56 Table 24 (null)."
     },
     "cocoa": {
       "kc": {
@@ -1401,6 +1552,7 @@
         "src": "fao56c6"
       },
       "stages": null,
+      "ky": null,
       "flowering": null,
       "critical": [],
       "heatFlowerC": null,
@@ -1427,7 +1579,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Perennial: FAO-56 'Cacao' row for Kc and root depth. Stages/flowering/harvest fields not applicable."
+      "notes": "Perennial: FAO-56 'Cacao' row for Kc and root depth. Stages/flowering/harvest fields not applicable. Ky: no cacao row in FAO-56 Table 24 (null)."
     }
   }
 }

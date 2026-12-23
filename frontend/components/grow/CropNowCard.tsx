@@ -24,7 +24,7 @@ export function CropNowCard({ c, today }: { c: CropNow; today: string }) {
         <h2 id="gn-h" className="gw-sh">{t.title}</h2>
         <span className="gn-stage" data-s={c.stage}>{t.stage[c.stage]}</span>
       </div>
-      <p className="meta tnum">{fill(t.day, { crop: name, day: Math.max(0, c.day), days: c.cal.days, end: formatShort(c.cal.end, locale) })}</p>
+      <p className="meta tnum">{fill(c.variety ? t.dayVariety : t.day, { crop: name, variety: c.variety ?? "", day: Math.max(0, c.day), days: c.cal.days, end: formatShort(c.cal.end, locale) })}</p>
       <div className="gn-strip" role="img" aria-label={fill(t.stripLabel, { crop: name, day: Math.max(0, c.day), days: c.cal.days })}>
         {segs.map(([k, a, b]) => <span key={k} className="gn-seg" data-k={k} style={{ left: `${pos(a)}%`, width: `${pos(b) - pos(a)}%` }} />)}
         {c.cal.critical.map((x) => <span key={x.name} className="gn-crit" style={{ left: `${pos(x.from)}%`, width: `${Math.max(1, pos(x.to) - pos(x.from))}%` }} title={x.name} />)}

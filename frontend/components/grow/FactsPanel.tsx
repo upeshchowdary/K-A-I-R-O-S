@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
 import { growChoices, type FactKey } from "@/lib/data/grow";
 import type { CropId, GrowFacts, StageKey } from "@/lib/grow/types";
+import { varietiesFor } from "@/lib/grow/varieties";
 
 type Opt = readonly (readonly [string, string])[];
 
@@ -73,6 +74,11 @@ export function FactsPanel({ facts, assumed, today, onChange }: { facts: GrowFac
         }} />
         {st.kind === "crop" ? (
           <>
+            {varietiesFor(st.crop).length > 0 && (
+              <Row label={t.variety} value={varietiesFor(st.crop).find((v) => v.name === st.variety)?.name ?? ""}
+                options={[["", t.varietyOther], ...[...new Set(varietiesFor(st.crop).map((v) => v.name))].map((n) => [n, n] as const)]}
+                onChange={(v) => set("state", { ...st, variety: v || undefined }, "state")} />
+            )}
             <Row label={t.stage} value={st.stage} assumed={is("state")} options={growChoices.stages.map((s) => [s, o.stage[s]] as const)} onChange={(v) => set("state", { ...st, stage: v as StageKey }, "state")} />
             <div className="gf-row">
               <label htmlFor={dateId} className="gf-label">{t.planted}</label>

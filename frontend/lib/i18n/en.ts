@@ -1625,6 +1625,7 @@ export const en = {
     cropNow: {
       title: "Your crop now",
       day: "{crop}: day {day} of about {days}, ready around {end}.",
+      dayVariety: "{crop} ({variety}): day {day} of about {days} in the field, ready around {end}.",
       stripLabel: "{crop} on day {day} of about {days}, with its growth stages, flowering and critical periods",
       stage: { "not-sown": "Not yet in", establishing: "Establishing", growing: "Growing", flowering: "Flowering", ripening: "Ripening", done: "Ready" },
       legend: { stages: "Growth stages", flowering: "Flowering", critical: "Critical for water and heat" },
@@ -1662,6 +1663,10 @@ export const en = {
       year: "Margin over paid-out cost for the year, at support prices: about {n} per acre.",
       caveat: "State averages and projected costs, not your field's numbers.",
     },
+    variety: "Variety",
+    varietyOther: "Not listed or not sure",
+    varieties: "AP varieties for this season",
+    varietyDays: "{d} days",
     soilPh: "Soil pH (soil card)",
     soilEc: "Salinity, EC (dS/m)",
     notTested: "Not tested",

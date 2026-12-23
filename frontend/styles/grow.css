@@ -255,3 +255,4 @@
 .gm-body { display: grid; gap: 6px; padding-top: 8px; }
 .gm-body p { margin: 0; font: 450 14px/1.5 var(--font-ui); }
 .gm-body p.meta { font-size: 13px; }
+.gw-vars { margin: 0; }

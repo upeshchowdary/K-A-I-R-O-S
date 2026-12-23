@@ -317,3 +317,20 @@ describe("climate-aware reading (30-year normals, crop biology)", () => {
     expect(find(young, "awd")!.fit.some((r) => /skip the next irrigation/.test(r.text.en))).toBe(true);
   });
 });
+
+describe("varieties", () => {
+  it("a named variety sets the crop's duration: MTU 1010 is ready weeks before BPT 5204", () => {
+    const short = advise({ ...paddy51, state: { kind: "crop", crop: "paddy", stage: "tillering", plantedOn: "2026-11-02", variety: "MTU 1010" } }, TODAY);
+    const long = advise({ ...paddy51, state: { kind: "crop", crop: "paddy", stage: "tillering", plantedOn: "2026-11-02", variety: "Samba Mahsuri" } }, TODAY);
+    expect(short.crop?.variety).toBe("MTU 1010");
+    expect(long.crop?.variety).toBe("BPT 5204");
+    expect(short.crop!.cal.days).toBe(95); // 120 days seed to seed less a 25-day nursery
+    expect(long.crop!.cal.end > short.crop!.cal.end).toBe(true);
+  });
+  it("an unknown variety falls back to the crop's range; plans list AP varieties for the season", () => {
+    expect(advise({ ...paddy51, state: { kind: "crop", crop: "paddy", stage: "tillering", plantedOn: "2026-11-02", variety: "XYZ 9" } }, TODAY).crop?.variety).toBeNull();
+    const a = advise({ ...paddy51, soil: "black", state: { kind: "empty", readyFrom: "2026-11-05", previous: "paddy" } }, "2026-11-05");
+    const bg = a.plant.find((p) => p.crop === "blackgram");
+    expect(bg?.varieties?.length).toBeGreaterThan(0);
+  });
+});
