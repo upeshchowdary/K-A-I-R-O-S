@@ -1,0 +1,61 @@
+/* The season: one hill of paddy, a scale of days standing beside it, and the right day for each job. */
+/* --ground is --haze as the frames decode it: one level darker in green and blue, so the picture has no edge on it. */
+.season, .still { --ground: #dfe7eb; background: var(--ground); }
+.season { height: 560vh; }
+/* --soil is the water line in the picture; --tall the height of the picture. Day 0 of the scale stands on the soil. */
+.pin { --tall: min(97svh, 73vw); --soil: calc(var(--tall) * .135); --span: calc(var(--tall) * .8); --x: 48%; }
+.plant { position: absolute; bottom: 0; left: calc(var(--x) - 2.3%); height: var(--tall); aspect-ratio: 1100 / 1500; pointer-events: none; }
+.plant img, .plant canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plant[data-live] img { visibility: hidden; }
+
+.scale { position: absolute; left: var(--x); bottom: var(--soil); height: var(--span); width: 0; }
+.scale i, .scale b { position: absolute; bottom: calc(var(--d) * 100%); right: 0; }
+.scale i { width: 9px; height: 1px; background: var(--ink); opacity: .34; }
+.scale i[data-five] { width: 16px; opacity: .6; }
+.scale b { font-size: .9375rem; font-weight: 500; line-height: 1; padding-right: 38px; transform: translateY(50%); white-space: nowrap; opacity: .62; transition: opacity .3s; }
+.scale b[data-past] { opacity: 1; }
+.scale b::after { content: ""; position: absolute; right: 0; top: 50%; width: 30px; height: 1px; background: var(--ink); }
+.hand { position: absolute; right: 0; bottom: 0; width: 1px; height: 100%; background: var(--ink); transform: scaleY(0); transform-origin: 50% 100%; }
+/* The hand is a full-height box carried up the scale; only its foot is drawn. */
+.now { position: absolute; right: 0; bottom: 0; width: 30px; height: 100%; border-bottom: 3px solid var(--ink); margin-bottom: -1.5px; }
+
+/* The words climb with the season: they stand on the day they belong to. */
+.open { position: absolute; left: var(--edge); bottom: 34svh; width: min(39vw, 44rem); }
+.open h2 { max-width: 11.5em; }
+.say { font-size: clamp(1.25rem, 1.75vw, 1.875rem); line-height: 1.32; letter-spacing: -.014em; max-width: 21em; }
+.open .say { margin-top: 1.6rem; color: var(--ink-2); max-width: 17em; }
+.block { position: absolute; left: var(--edge); top: 0; width: min(36vw, 40rem); height: 17.5rem; opacity: 0; transform: translate3d(0, calc((1 - var(--up, 0)) * (87svh - 17.5rem - 14svh) + 11svh), 0); will-change: transform; }
+.day { font-size: clamp(3.5rem, 7.4vw, 7.75rem); line-height: .9; letter-spacing: -.05em; font-weight: 560; font-stretch: 112%; white-space: nowrap; }
+.list { position: relative; margin-top: 1.75rem; }
+.list li { position: absolute; inset: 0 0 auto; opacity: 0; }
+.list h3 { font-size: clamp(1.5rem, 2.1vw, 2.25rem); letter-spacing: -.028em; line-height: 1.08; }
+.list .say { margin-top: .6rem; color: var(--ink-2); }
+
+/* Phones and upright tablets: the plant stands in the upper two thirds, clear of the numerals, and the words keep still beneath it. */
+@media (max-width: 760px), (max-aspect-ratio: 1 / 1) {
+  .season { height: 480vh; }
+  .pin { --tall: min(60svh, 118vw); --x: calc(var(--edge) + 2.9rem); }
+  .plant { bottom: auto; top: 6.5svh; left: calc(var(--x) + (100vw - var(--x) - var(--tall) * .7333) / 2); }
+  .scale { bottom: auto; top: calc(6.5svh + var(--tall) - var(--soil) - var(--span)); }
+  .scale i { width: 6px; } .scale i[data-five] { width: 11px; } .scale b { font-size: .8125rem; padding-right: 23px; } .scale b::after, .now { width: 18px; }
+  .open, .block { left: var(--edge); right: var(--edge); bottom: auto; top: 69svh; width: auto; }
+  .open .say { margin-top: .9rem; }
+  .block { height: auto; transform: none; }
+  .day { font-size: clamp(3.25rem, 8vw, 5rem); } .list { margin-top: .9rem; } .list .say { margin-top: .4rem; }
+  .say { font-size: clamp(1.1875rem, 2.6vw, 1.625rem); line-height: 1.36; }
+}
+
+/* Without scripts nothing would ever be revealed, so it all stands in the open. */
+@media (scripting: none) {
+  .season { height: auto; } .pin { position: relative; height: auto; overflow: visible; padding: 6rem var(--edge); } .scale, .day { display: none; }
+  .plant { position: relative; inset: auto; height: auto; width: min(100%, 26rem); } .open, .block { position: static; width: auto; height: auto; opacity: 1; transform: none; }
+  .list li { position: static; opacity: 1; margin-top: 2rem; } .list :global(.g-sr) { position: static; width: auto; height: auto; clip-path: none; }
+}
+
+.still { padding-block: clamp(5rem, 11vw, 10rem); }
+.still > h2 { max-width: 12em; } .still > .say { margin-top: 1.5rem; color: var(--ink-2); }
+.row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+.row img { width: 100%; height: auto; } .row p { margin-top: .75rem; }
+.six { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(2.25rem, 4vw, 3.75rem) var(--gap); margin-top: clamp(3rem, 6vw, 5rem); }
+.six h3 { margin: .35rem 0 .5rem; font-size: 1.5rem; letter-spacing: -.028em; line-height: 1.1; } .six p:last-child { max-width: 26em; color: var(--ink-2); font-size: 1.125rem; }
+@media (max-width: 760px) { .row { grid-template-columns: 1fr 1fr; } .six { grid-template-columns: 1fr; } }

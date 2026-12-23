@@ -11,7 +11,7 @@
 .actions { margin-top: clamp(1.4rem, 3.2vh, 2.2rem); }
 .say { position: absolute; opacity: 0; visibility: hidden; font-weight: 560; font-stretch: 112%; text-wrap: balance; }
 .sayA { left: var(--edge); top: 43vh; max-width: 11ch; }
-.sayB { left: var(--edge); top: calc(var(--head) + 10vh); width: calc(20vw - var(--edge) - 1.25rem); min-width: 10.5rem; font-size: clamp(1.25rem, 1.75vw, 2rem); line-height: 1.12; letter-spacing: -.025em; }
+.sayB { left: var(--edge); top: calc(var(--head) + 10vh); width: calc(20vw - var(--edge) - 1.25rem); min-width: 9.5rem; font-size: clamp(1.25rem, 1.7vw, 2rem); line-height: 1.12; letter-spacing: -.025em; }
 /* The price tag: the page's one instrument, always readable because it is paper, not overlay. */
 .scale { position: absolute; left: var(--edge); bottom: clamp(1.25rem, 3.6vh, 2.25rem); display: grid; grid-template-columns: auto auto; column-gap: 1.75rem; align-items: baseline; padding: .95rem 1.2rem .9rem; background: #fff; color: var(--ink); border-radius: var(--r); }
 .scale span { font-size: clamp(1.25rem, 1.65vw, 1.7rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }

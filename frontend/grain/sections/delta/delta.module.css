@@ -1,0 +1,49 @@
+.stage { height: 480vh; background: var(--haze); }
+.pin { background: var(--haze); touch-action: pan-y; }
+.pin[data-aim] { cursor: crosshair; }
+.sky { position: absolute; inset: 0; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Words stand on weather: the shader thickens the mist behind them. */
+.copy { position: absolute; left: var(--edge); top: 15vh; width: min(50rem, 48vw); opacity: 0; will-change: transform, opacity; pointer-events: none; }
+.copy p { margin-top: 1.25rem; max-width: 27em; }
+.b { width: min(44rem, 44vw); }
+
+.out { position: absolute; left: var(--edge); top: 52vh; width: 24rem; padding-top: 1.1rem; opacity: 0; pointer-events: none; }
+.out::before { content: ""; position: absolute; inset: 0 0 auto; height: 1.5px; background: var(--ink); }
+.out dl { display: grid; grid-template-columns: 1fr 1fr; }
+.out dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.out dt { font-size: .9375rem; white-space: nowrap; }
+.out i { font-style: normal; }
+.out dd { margin-bottom: .4rem; font-size: 2.75rem; line-height: 1; font-weight: 560; font-stretch: 106%; letter-spacing: -.035em; }
+.place { margin-top: 1rem; }
+.at { font-size: .9375rem; color: var(--ink); }
+
+.ring { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: none; box-shadow: 0 0 0 1px var(--ink), inset 0 0 0 1px var(--ink); opacity: 0; pointer-events: none; will-change: transform; }
+.ring:focus-visible { border-radius: 50%; }
+.ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--ink); }
+.line { position: absolute; left: 0; top: 0; width: 1px; height: 1.5px; background: var(--ink); transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform; }
+.credit { position: absolute; right: var(--edge); bottom: 1rem; font-size: .8125rem; line-height: 1.35; opacity: 0; }
+
+/* Less motion, or no WebGL: one picture, then the words. The bottom of the picture is already mist. */
+.stage[data-calm] { height: auto; }
+.stage[data-calm] .pin { position: relative; height: auto; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); padding: calc(100svh + 1rem) var(--edge) 4rem; }
+.stage[data-calm] .sky { inset: 0 0 auto; height: 100svh; }
+.stage[data-calm] .copy, .stage[data-calm] .out, .stage[data-calm] .credit { opacity: 1; will-change: auto; }
+.stage[data-calm] .b, .stage[data-calm] .c, .stage[data-calm] .out, .stage[data-calm] .credit { position: static; width: auto; max-width: 36rem; }
+.stage[data-calm] .out { position: relative; left: 0; top: 0; grid-column: 2; grid-row: 1 / span 2; width: min(100%, 26rem); }
+.stage[data-calm] .b { grid-column: 1; }
+.stage[data-calm] .c { grid-column: 1; margin-top: 3rem; }
+.stage[data-calm] .credit { grid-column: 1 / -1; margin-top: 3rem; }
+
+@media (max-width: 760px) {
+  .stage { height: 400vh; }
+  .copy, .b { top: 5.5rem; right: var(--edge); width: auto; }
+  .out { top: auto; right: var(--edge); bottom: 4rem; width: auto; }
+  .out dt { font-size: .875rem; }
+  .credit { left: var(--edge); }
+  .stage[data-calm] .pin { grid-template-columns: 1fr; }
+  .stage[data-calm] .out { order: -2; grid-column: 1; grid-row: auto; width: 100%; bottom: auto; }
+  .stage[data-calm] .c { order: -1; }
+  .stage[data-calm] .b { margin-top: 3rem; }
+}

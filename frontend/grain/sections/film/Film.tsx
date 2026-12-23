@@ -5,10 +5,14 @@ import { SUPPORT_PRICE, count, rupee, rupeesForGrains } from "@/grain/lib/facts"
 import { clamp01, gsap, mix, ramp, useIso, usePhone, useStage, useStill, windowed } from "@/grain/lib/stage";
 import { Arrow } from "@/grain/ui";
 import { GRAINS_IN_VIEW } from "./count.generated";
+import shipped from "./shipped.generated.json";
 import s from "./film.module.css";
 
 const N = 120; const LAST = N - 1;
-const url = (dir: string, i: number) => `/grain/film/${dir}/${String(i).padStart(3, "0")}.webp`;
+const id = (i: number) => String(i).padStart(3, "0");
+const url = (dir: string, i: number, ext = "webp") => `/grain/film/${dir}/${id(i)}.${ext}`;
+/** 0 not shipped, 1 WebP, 2 AVIF with a small WebP in alt/. See asset-pipeline/grain/pack-film.mjs. */
+const plan = (dir: "wide" | "tall") => { const k = [...shipped[dir]]; return { urls: k.map((c, i) => (c === "0" ? null : url(dir, i, c === "2" ? "avif" : "webp"))), alt: k.map((c, i) => (c === "2" ? `/grain/film/${dir}/alt/${id(i)}.webp` : null)) }; };
 /** Scroll to frame: a moment on the one grain, then the climb, then a rest over the whole heap while the next scene arrives. */
 const frameAt = (p: number) => clamp01((p - 0.035) / 0.70) * LAST;
 const ZOOM = Math.exp(Math.log(880 / 7.4) / LAST);                 // how much wider each frame is than the one before
@@ -29,7 +33,7 @@ export function Film() {
   useEffect(() => {
     const cv = canvas.current; const el = pin.current; if (!cv || !el || still) return;
     const x = st.current; const dir = phone ? "tall" : "wide"; const ctx = cv.getContext("2d", { alpha: false })!; let seen = false;
-    const frames = new Frames({ urls: Array.from({ length: N }, (_, i) => url(dir, i)), keep: phone ? 4 : 6, onFrame: () => { x.dirty = true; } });
+    const frames = new Frames({ ...plan(dir), keep: phone ? 4 : 6, onFrame: () => { x.dirty = true; } });
     const size = () => { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(el.clientWidth * d); cv.height = Math.round(el.clientHeight * d); x.dirty = true; };
     const ro = new ResizeObserver(size); ro.observe(el); size();
     const move = (e: PointerEvent) => { if (e.pointerType === "mouse") { x.tx = e.clientX / innerWidth - 0.5; x.ty = e.clientY / innerHeight - 0.5; } };
@@ -40,7 +44,7 @@ export function Film() {
       x.mx += (x.tx - x.mx) * 0.06; x.my += (x.ty - x.my) * 0.06;
       const drift = Math.abs(x.tx - x.mx) + Math.abs(x.ty - x.my) > 0.002;
       if (!x.dirty && !drift && x.f === to) return; x.dirty = false;
-      frames.seek(x.f); const got = frames.near(Math.ceil(x.f)); if (!got) return;
+      frames.seek(x.f); const got = frames.ahead(x.f); if (!got) return;
       // Between two frames, the wider one is magnified about the point the camera looks at, so the pull-back never steps.
       const t = x.f / LAST; const k = 1 - ease(Math.min(1, t / 0.5)); const iw = got.b.width, ih = got.b.height;
       const z = Math.max(1, Math.pow(ZOOM, got.i - x.f)); const cover = Math.max(cv.width / iw, cv.height / ih); const near = mix(1.035, 1.0, ramp(t, 0, 0.5)); const sc = cover * z * near;
@@ -83,7 +87,7 @@ export function Film() {
           <div className={s.actions}><a className="g-btn is-light" href="/app/today">Open the demo <Arrow /></a></div>
         </div>
         <p ref={a} className={`${s.say} ${s.sayA} g-title`}>Not even a tenth of a paisa.</p>
-        <p ref={b} className={`${s.say} ${s.sayB}`}>Sell this heap ₹100 a quintal lower, and ₹265 of it is gone.</p>
+        <p ref={b} className={`${s.say} ${s.sayB}`}>₹100 less a quintal takes ₹265 off this heap.</p>
         <div className={s.scale} aria-hidden="true">
           <span ref={num} className="g-num">1 grain</span><span ref={val} className="g-num">{worth(1)}</span>
           <small>At the 2026–27 support price, {rupee(SUPPORT_PRICE.value)} a quintal</small>
