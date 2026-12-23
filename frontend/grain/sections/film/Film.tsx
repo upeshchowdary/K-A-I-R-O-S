@@ -4,7 +4,7 @@ import { Frames } from "@/grain/lib/frames";
 import { SUPPORT_PRICE, count, rupee, rupeesForGrains } from "@/grain/lib/facts";
 import { clamp01, gsap, mix, ramp, useIso, usePhone, useStage, useStill, windowed } from "@/grain/lib/stage";
 import { Arrow } from "@/grain/ui";
-import { GRAINS_IN_VIEW } from "./count.generated";
+import { GRAINS_IN_VIEW, GRAINS_IN_VIEW_TALL } from "./count.generated";
 import shipped from "./shipped.generated.json";
 import s from "./film.module.css";
 
@@ -33,7 +33,7 @@ export function Film() {
 
   useEffect(() => {
     const cv = canvas.current; const el = pin.current; if (!cv || !el || still) return;
-    const x = st.current; const dir = phone ? "tall" : "wide"; const ctx = cv.getContext("2d", { alpha: false })!; let seen = false;
+    const x = st.current; const dir = phone ? "tall" : "wide"; const inView = phone ? GRAINS_IN_VIEW_TALL : GRAINS_IN_VIEW; const ctx = cv.getContext("2d", { alpha: false })!; let seen = false;
     const frames = new Frames({ ...plan(dir), keep: phone ? 4 : 6, onFrame: () => { x.dirty = true; } });
     const size = () => { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(el.clientWidth * d); cv.height = Math.round(el.clientHeight * d); x.dirty = true; };
     const ro = new ResizeObserver(size); ro.observe(el); size();
@@ -55,7 +55,7 @@ export function Film() {
       const w = iw * sc, h = ih * sc; const X = Math.min(0, Math.max(cv.width - w, px - w * fx + dx)), Y = Math.min(0, Math.max(cv.height - h, py - h * fy + dy));
       ctx.imageSmoothingQuality = "high"; ctx.drawImage(got.b, X, Y, w, h);
       if (!seen) { seen = true; setReady(true); }
-      const n = GRAINS_IN_VIEW[Math.floor(x.f)]!, m = GRAINS_IN_VIEW[Math.min(LAST, Math.ceil(x.f))]!; const v = Math.round(Math.exp(mix(Math.log(n), Math.log(m), x.f % 1)));
+      const n = inView[Math.floor(x.f)]!, m = inView[Math.min(LAST, Math.ceil(x.f))]!; const v = Math.round(Math.exp(mix(Math.log(n), Math.log(m), x.f % 1)));
       if (v !== x.lastN && num.current && val.current) { x.lastN = v; num.current.textContent = grains(v); val.current.textContent = worth(v); }
       const show = (e: HTMLElement | null, o: number, y = 0) => { if (!e) return; e.style.opacity = o.toFixed(3); e.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`; e.style.visibility = o < 0.01 ? "hidden" : "visible"; };
       const p = x.p; show(hero.current, 1 - ramp(p, 0.07, 0.15), -ramp(p, 0.05, 0.16) * 90);

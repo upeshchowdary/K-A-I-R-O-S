@@ -49,4 +49,3 @@
 .calm .talk, .calm .fact { position: static; visibility: visible; }
 .calm .talk, .calm .figure { font-size: var(--title); }
 @media (max-width: 760px) { .calm .rounds > li { grid-template-columns: 1fr; } }
-/*DEV*/ .stage:first-child .pin { background: url(/grain/winnow/_under.png) center / cover; }

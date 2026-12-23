@@ -47,23 +47,19 @@ Grid: 12 columns, `--edge` page margin on both sides, nothing centred by default
 6. Phones get their own framing (390 x 844), not a scaled desktop. Pixel ratio capped at 1.5 (phones 2 for DOM, 1.5 canvas).
 7. Text on a moving picture keeps AA contrast because the picture is composed for it, not because of a dark overlay.
 
-## Handoff: paused 2026-12-23 15:15 at the owner's request (usage limit)
-Raw renders are outside Git in `~/kairos-tools/grain-renders/` (`final/` 120 of 120, `tall/` 31 of 120, `season/`, `winnow/` working files).
+## Restore point `grain-v1` (2026-12-23 evening)
+The owner asked for this state to be kept before further changes. To return to it: `git restore --source=grain-v1 --staged --worktree -- frontend docs/frontend/GRAIN.md` on `feat/kairos-grain`, then commit. The branch `grain-v1-backup` points at the same commit. Never move or delete either one.
 
-| Scene | State |
+| Scene | State at `grain-v1` |
 |---|---|
-| film | Desktop done: 9.8 MB, median 16.7 ms on Intel UHD. Phone frames 31 of 120 rendered, not packed; `shipped.generated.json` uses the desktop list for `tall` until then, so phones show no film yet |
-| delta | Done and looked at. Not tested: touch, arrow keys, real phones |
-| market | Works. Replace the drawn ears with rendered paddy stalks (from `plant.py`), then recheck |
-| board | Done, desktop and phone |
-| close | Page done; needs `public/grain/close/evening-wide.webp` and `evening-tall.webp` from `evening.py` (never run yet) |
-| winnow, ledger | Agent stopped part way: code type-checks, not reviewed, not looked at |
-| season | Agent stopped part way: layouts reported working; final plant render not started; a faint line on phones to fix in `plant_web.mjs` (resize before the alpha cut); not reviewed |
+| film | Done, desktop 9.8 MB and phone 5.3 MB, true grain counts for each |
+| winnow | Done; joined to the film; the rumour about rain follows the live forecast. Known: the status line of the third fact is half hidden by the heap |
+| delta | Done. Touch and real phones not tested |
+| season | Layout done, still on preview frames; the final 96 frames were rendering to `~/kairos-tools/grain-renders/plant` (then `plant_web.mjs`) |
+| market | Done with rendered stalks |
+| ledger, board | Done |
+| close | Needs `evening-wide.webp` and `evening-tall.webp` (tests in `grain-renders/eve`, then `pack-plates.mjs`) |
 
-Next, in order:
-1. Phone film: `yard.py ~/kairos-tools/grain-renders/tall 864 1536 100 RANGE --portrait` for 0-30, 31-60, 61-90, 91-119 (finished frames are skipped), then `pack-film.mjs <that folder> tall`.
-2. Review and finish winnow and ledger, then the season plant render (one Blender job at a time; memory is tight).
-3. Evening stills; market stalks.
-4. The whole page together: joints film to winnow and haze to delta to season, phone, reduced motion, axe (`scripts/.axe.tmp.mjs`), frame times, e2e tests that still expect the old home page, production build.
+axe: no violations in any scene, with and without motion. Not done: the whole page end to end, e2e tests that expect the old home page, production build.
 
 Gotchas: `python` is a broken stub that hangs, use the bpy Python with `</dev/null`; dev server `node node_modules/next/dist/bin/next dev --port 3400`; batches in `yard.py` share fixed grain identities, keep it that way.

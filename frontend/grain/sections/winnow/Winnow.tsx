@@ -21,7 +21,8 @@ function rain(d: LiveWeather | null, failed: boolean): Say {
   const base = { hearsay: "Spray today. It won’t rain." }; const next = d?.hourly.slice(0, HOURS).filter((h) => h.rainProb !== null) ?? [];
   if (!d || failed || !next.length) return { ...base, fact: "Rain chance: not available right now", note: "The forecast for Vijayawada could not be read.", kind: "none", status: "Not recorded" };
   const top = Math.max(...next.map((h) => h.rainProb ?? 0)), until = Date.parse(next.at(-1)!.time) + 3_600_000;
-  return { ...base, fact: `${Math.round(top)}% chance of rain`, note: `Vijayawada, highest hour from now to ${clock(until)}`, kind: "live", status: `Live, read at ${clock(d.fetchedAt)}` };
+  // The rumour is whichever one the forecast contradicts, so the scene stays true in any weather.
+  return { hearsay: top >= 35 ? base.hearsay : "Rain is coming. Don’t spray today.", fact: `${Math.round(top)}% chance of rain`, note: `Vijayawada, highest hour from now to ${clock(until)}`, kind: "live", status: `Live, read at ${clock(d.fetchedAt)}` };
 }
 const urea = PRODUCTS.find((p) => p.id === "prd-urea"), stock = INVENTORY.find((i) => i.productId === "prd-urea"); const bags = urea && stock ? Math.floor(stock.onHandG / urea.packG) : 0; const WORD = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
 const store: Say = { hearsay: "Two bags of urea, same as last year.", fact: `${WORD[bags] ?? bags} bag${bags === 1 ? " is" : "s are"} already in your store.`, note: "From the farm’s own stock record", kind: "sample", status: "Sample" };

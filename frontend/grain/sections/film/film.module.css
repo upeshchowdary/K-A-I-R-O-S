@@ -22,7 +22,7 @@
 @keyframes fall { 0% { transform: scaleY(0); } 55% { transform: scaleY(1); transform-origin: top; } 56% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
 @media (max-width: 760px) {
   .film { height: 620vh; height: 620svh; }
-  .hero { right: var(--edge); max-width: none; top: calc(var(--head) + 1.5rem); }
+  .hero { right: var(--edge); max-width: none; top: max(calc(var(--head) + 1.5rem), 25svh); }
   .hero p { max-width: 21rem; font-size: 1.0625rem; }
   .sayB { top: calc(var(--head) + 1.25rem); width: auto; right: var(--edge); font-size: 1.5rem; }
   .scale { right: var(--edge); column-gap: 1rem; } .cue { display: none; }
