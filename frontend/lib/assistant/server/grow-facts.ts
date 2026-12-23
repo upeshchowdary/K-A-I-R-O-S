@@ -4,9 +4,10 @@
  * engine's answer to a small JSON summary the chat model can read in a few hundred tokens.
  */
 import * as farm from "@/lib/demo/farm";
-import { FIELD_EXTRA, NEW_FIELD } from "@/lib/demo/grow";
+import { FIELD_EXTRA, NEW_FIELD, soilTestFor } from "@/lib/demo/grow";
 import { lt, type Field, type LText } from "@/lib/demo/types";
 import { advise, pairFit } from "@/lib/grow/engine";
+import { yearPlansFor } from "@/lib/grow/sequence";
 import { CROPS } from "@/lib/grow/crops";
 import { PRACTICES } from "@/lib/grow/practices";
 import type { Advice, CropId, FieldState, GrowFacts, Practice, Reason, StageKey, Suggestion, When } from "@/lib/grow/types";
@@ -44,7 +45,7 @@ export function growFactsForField(fieldId: string, today: string): GrowFacts | n
   return {
     fieldId: field.id, fieldName: field.name, areaAcres: field.areaAcres, district: extra.district, zone: extra.zone, soil: extra.soil,
     water: extra.water, waterSure: extra.waterSure, drainage: extra.drainage, state, budget: extra.budget, labour: extra.labour,
-    recentSprays: extra.recentSprays, animalsOk: extra.animalsOk,
+    recentSprays: extra.recentSprays, animalsOk: extra.animalsOk, soilTest: soilTestFor(field.id),
   };
 }
 
@@ -170,7 +171,12 @@ function aboutPractice(a: Advice, about: string) {
 export function growSummaryForField(fieldId: string, today: string, about?: string) {
   const facts = growFactsForField(fieldId, today);
   if (!facts) return null;
-  return summariseAdvice(advise(facts, today), about);
+  const a = advise(facts, today);
+  const year = yearPlansFor(a, today).slice(0, 2).map((y) => ({
+    sequence: y.steps.map((s) => `${cropName(s.crop)} (sow ${s.sowFrom}, harvest by ${s.harvestBy[1]})`).join(" then "),
+    croppedMonths: y.coveredMonths, irrigationMm: y.irrigationMm, why: y.why.map(en),
+  }));
+  return { ...summariseAdvice(a, about), nextTwelveMonths: year };
 }
 
 /** one line per field, for "what can I grow?" with no field named */

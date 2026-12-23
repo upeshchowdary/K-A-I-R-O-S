@@ -457,7 +457,8 @@ export function plantPlans(f: GrowFacts, start: string, previous?: CropId, block
       traitPair = MAIN_CROPS.filter((k) => k !== id && !CROPS[k].perennial && CROPS[k].use !== "cash" && CROPS[k].days[1] <= c.days[1] + 20 && sowableOn(CROPS[k], f.zone, s.from))
         .map((k) => pairFit(id, k)).filter((x) => x.verdict === "good").sort((a, b) => b.score - a.score)[0];
     }
-    const dryPenalty = coverPct != null && f.waterSure !== "assured" ? ((100 - coverPct) / 100) * 1.5 : 0;
+    // missing water data must not be an advantage: an unknown cover takes the average penalty
+    const dryPenalty = f.waterSure === "assured" ? 0 : coverPct != null ? ((100 - coverPct) / 100) * 1.5 : 0.75;
     const base = (c.use === "pulse" ? 0.8 : 0) + (c.water === "low" ? 0.4 : 0) + (major ? 1.5 : 0) + (tested ? EVIDENCE_WEIGHT[tested.practice.evidence] * 0.4 : 0) - dryPenalty;
     const score = Math.round((base + fit.length * 1.1 - cautions.length * 1.2 + (s.from === start ? 0.5 : 0)) * 10) / 10;
     plans.push({ crop: id, score, sowFrom: s.from, sowTo, harvestBy, fit, cautions, with: tested, traitPair, climate });

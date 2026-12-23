@@ -12,7 +12,8 @@ import { CropNowCard } from "@/components/grow/CropNowCard";
 import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
 import { formatDate } from "@/lib/format";
-import { blankField, growChoices, todayIST, useGrowAdvice, useGrowFields, useGrowOutlook, usePairCheck, type FactKey, type GrowField } from "@/lib/data/grow";
+import { blankField, growChoices, todayIST, useGrowAdvice, useGrowFields, useGrowOutlook, usePairCheck, useYearPlans, type FactKey, type GrowField } from "@/lib/data/grow";
+import { YearPlans } from "@/components/grow/YearPlans";
 import { daysBetween } from "@/lib/grow/engine";
 import { PRACTICE_BY_ID } from "@/lib/grow/practices";
 import type { Conflict, CropId, GrowFacts } from "@/lib/grow/types";
@@ -68,6 +69,7 @@ export default function GrowPage() {
   const { outlook, status: wxStatus } = useGrowOutlook(facts.district);
   const withOutlook = useMemo(() => ({ ...facts, outlook }), [facts, outlook]);
   const advice = useGrowAdvice(withOutlook, today).data;
+  const year = useYearPlans(advice, today);
 
   const change = (f: GrowFacts, key: FactKey) =>
     setEdits((e) => ({ ...e, [base.id]: { facts: f, touched: [...new Set([...(e[base.id]?.touched ?? []), key])] } }));
@@ -175,6 +177,8 @@ export default function GrowPage() {
                   )}
                 </section>
               )}
+
+              {year.length > 0 && <YearPlans plans={year} growing={advice.mode === "growing"} />}
 
               {advice.later.length > 0 && (
                 <section aria-labelledby="gw-later">
