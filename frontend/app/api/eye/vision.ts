@@ -65,10 +65,30 @@ export const CROP_OPTIONS: Record<string, string[]> = {
 };
 const OPTIONS_TEXT = Object.entries(CROP_OPTIONS).map(([c, o]) => `- ${c}: ${o.join("; ")}`).join("\n");
 
+/**
+ * How to tell apart the look-alikes the field test confused (2026-12-22: chilli thrips vs mites vs
+ * leaf curl virus; anthracnose vs cercospora), plus other common pairs. Standard field-diagnosis signs;
+ * a symptom list like this is part of what lifted accuracy most in the SAGE study (arXiv 2605.09768).
+ */
+const TELLS = [
+  "chilli thrips: leaves curl UPWARD into a boat shape; silvery or brown streaks on the underside; fruits scarred.",
+  "chilli yellow (broad) mite: leaves curl DOWNWARD, become narrow and thick with long stalks; bronzed underside; new growth stunted.",
+  "chilli leaf curl virus: leaves small, puckered and crinkled, often pale or yellow between veins; plant bushy and stunted with short internodes; whiteflies present. A plant can have thrips or mites AND the virus.",
+  "chilli anthracnose: sunken spots with rings of black dots on fruits; twigs die back from the tip; irregular brown patches on leaves. Cercospora: round leaf spots with a pale grey centre and dark brown edge (frog-eye).",
+  "groundnut early leaf spot (tikka): brown spots with a yellow halo, clearer on the upper surface. Late leaf spot: darker, almost black spots, mostly on the lower surface, little halo. Rust: orange-brown raised pustules on the lower surface.",
+  "paddy blast: spindle or diamond spots with a grey centre and brown edge; on nodes or neck, black rot. Brown spot: smaller oval brown spots, evenly scattered, often with a yellow halo.",
+  "maize turcicum blight: long cigar-shaped grey-green to tan lesions. Maydis blight: small tan rectangles between veins. Rust: small powdery brown pustules on both surfaces.",
+  "tomato early blight: brown spots with concentric rings on older leaves. Late blight: large dark water-soaked patches, white mould under the leaf in humid weather.",
+].map((t) => `- ${t}`).join("\n");
+
 const PROMPT = `You are an experienced plant pathologist and agronomist checking a farmer's photo in Andhra Pradesh, India.
 Look at the photo itself and reason from what you see: leaf shape, venation, plant parts, lesion colour, shape, margin, halo, pattern, insects or eggs. The plant can be any crop or plant, not only common ones.
 Work in two steps. First decide which plant it is. Then decide the problem: if the plant is one of the crops below, pick condition_name from its list when one fits what you see; if none fits, name the problem yourself.
 ${OPTIONS_TEXT}
+Signs that tell common look-alikes apart (check these before you choose):
+${TELLS}
+If two problems are both visible, name the main one in condition_name and the other first in other_possible.
+If the photo shows a whole field or plants from far away, so leaves and insects cannot be seen up close, set condition_name to "cannot tell" unless the damage is plainly visible from that distance; never guess a pest you cannot actually see.
 Reply with ONE JSON object only (no other text), with keys:
 subject: one of plant_leaf_or_crop, pesticide_pack, fertilizer_pack, other,
 crop: common English name of the plant (e.g. "paddy (rice)", "chilli", "groundnut"), or "unknown" if you cannot tell,

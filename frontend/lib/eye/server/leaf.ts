@@ -20,6 +20,8 @@ const labelOf = (v: Vision) => (riceOf(v) && isRiceLabel(v.rice_condition) ? v.r
 const nameOf = (label: string) => (isHealthy(label) || label === "healthy" ? "Healthy leaf" : titleCase(label));
 const kindOf = (v: Vision): LeafGuess["kind"] => (healthyOf(v) ? "healthy" : /insect|mite|pest|nematode/.test(v.condition_type) ? "pest_damage" : "disease");
 const who = (v: Vision) => v.model;
+/** model families strong enough to confirm an answer (with a second, independent family agreeing) */
+const STRONG = ["gemini"];
 
 /** Registered products for the problem, looked up by either model's name for it. */
 function registered(a: Vision, b?: Vision) {
@@ -96,6 +98,28 @@ export function twoLeaf(a: Vision, b: Vision): LeafReading {
   const agree = sameCrop && (rice && isRiceLabel(a.rice_condition) && a.rice_condition === b.rice_condition
     ? true : sameCondition(a.condition_name, b.condition_name));
   const both = `${who(a)} and ${who(b)}`;
+  // Field test 2026-12-23 (45 farmer photos): pairs without Gemini (Gemma + Groq Qwen) were wrong 5 of 9
+  // times when they agreed. Only a pair that includes the strongest model may confirm.
+  const strong = [a, b].some((v) => STRONG.includes(v.family));
+  if (agree && !strong && healthyOf(a)) {
+    // never cleared as healthy without the main check: a missed disease is the costly mistake
+    return {
+      kind: "leaf", crop: { en: cropName(a) }, decision: "UNSUPPORTED", guesses: [], steps: [{ en: "Eye's main check was busy, so it cannot clear this leaf as healthy. Try the same photo again in a minute." }, ASK_AA],
+      registered: [], singleOpinion: true, model: { id: both, version: "1", trainedOn: { en: `Only backup checks (${both}) were available.` } },
+    };
+  }
+  if (agree && !strong) {
+    const label = labelOf(a);
+    const care = careFor(rice && isRiceLabel(label) ? label : null, false);
+    return {
+      kind: "leaf", crop: { en: cropName(a) }, decision: "UNCERTAIN",
+      guesses: [{ label, name: { en: nameOf(label) }, kind: kindOf(a), p: 0 }], singleOpinion: true,
+      seen: a.visible_signs ? { en: a.visible_signs } : undefined, signs: care.signs,
+      steps: [{ en: "Eye's main check was busy, so this is not confirmed. Try the same photo again in a minute." }, ...care.steps],
+      registered: registered(a, b),
+      model: { id: both, version: "1", trainedOn: { en: `Two backup checks (${both}) agree, but Eye's main check was busy, so it is not confirmed.` } },
+    };
+  }
   if (agree) {
     const healthy = healthyOf(a) && healthyOf(b);
     const label = labelOf(a);

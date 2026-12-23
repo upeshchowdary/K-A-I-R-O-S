@@ -61,7 +61,7 @@ const FILLER = new Set(["leaf", "leaves", "disease", "infection", "infected", "d
   "plant", "crop", "possible", "likely", "severe", "mild", "early", "stage", "caused", "by", "fungal", "bacterial", "viral"]);
 const words = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, (m) => ` ${m.slice(1, -1)} `).replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w && !FILLER.has(w));
 
-export const isHealthy = (s: string) => /^\s*(healthy|no (visible )?(disease|problem)|none)\s*$/i.test(s);
+export const isHealthy = (s: string) => /^\s*(healthy( leaf| plant| crop)?|no (visible )?(disease|problem|pest)s?( seen)?|none)\s*$/i.test(s);
 export const isUnknown = (s: string) => !s.trim() || /cannot[ _]tell|^unknown$|not sure|unclear/i.test(s);
 
 /** Same problem? Healthy only matches healthy; "cannot tell" matches nothing. */

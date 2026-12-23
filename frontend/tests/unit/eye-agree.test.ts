@@ -23,6 +23,7 @@ describe("Eye: do two opinions agree?", () => {
     expect(sameCondition("leaf spot", "Cercospora leaf spot")).toBe(true);
     expect(sameCondition("leaf spot", "leaf blight")).toBe(false);
     expect(sameCondition("healthy", "Healthy")).toBe(true);
+    expect(sameCondition("Healthy leaf", "Healthy")).toBe(true);
     expect(sameCondition("healthy", "rust")).toBe(false);
     expect(sameCondition("cannot tell", "cannot tell")).toBe(false);
   });
@@ -31,6 +32,12 @@ describe("Eye: do two opinions agree?", () => {
     expect(r.decision).toBe("ACCEPTED_TRIAGE");
     expect(r.agreedBy).toEqual(["gemini-x", "gemma-4"]);
     expect(r.guesses[0]!.p).toBe(0);
+  });
+  it("never confirms when the main (Gemini) check is missing from the pair", () => {
+    const r = twoLeaf(v({ crop: "brinjal", condition_name: "little leaf" }, "gemma-4"), v({ crop: "brinjal", condition_name: "little leaf" }, "qwen-3"));
+    expect(r.decision).toBe("UNCERTAIN");
+    const h = twoLeaf(v({ crop: "rice", condition_name: "healthy" }, "gemma-4"), v({ crop: "rice", condition_name: "healthy" }, "qwen-3"));
+    expect(h.decision).toBe("UNSUPPORTED");
   });
   it("shows both answers as possible when they disagree, and nothing to buy", () => {
     const r = twoLeaf(v({ crop: "tomato", condition_name: "early blight" }), v({ crop: "tomato", condition_name: "late blight" }, "gemma-4"));
