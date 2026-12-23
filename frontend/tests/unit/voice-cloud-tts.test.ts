@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSarvamCacheForTest, cloudVoice, sarvamSpeak } from "@/lib/assistant/server/sarvam-tts";
+import { clearSarvamCacheForTest, cloudVoice, resetSarvamUsageForTest, sarvamBudget, sarvamSpeak } from "@/lib/assistant/server/sarvam-tts";
+
+// Hermetic: read only what each test stubs, never the developer's ../.env (which may switch Sarvam on).
+vi.mock("@/lib/assistant/server/env", () => ({
+  readServerVar: (name: string) => process.env[name]?.trim() || undefined,
+}));
 
 describe("Sarvam cloud voice", () => {
-  beforeEach(() => { clearSarvamCacheForTest(); vi.unstubAllEnvs(); });
+  beforeEach(() => { clearSarvamCacheForTest(); resetSarvamUsageForTest(); vi.unstubAllEnvs(); });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
   it("stays off unless the owner opts in with both settings", async () => {
@@ -36,5 +41,19 @@ describe("Sarvam cloud voice", () => {
     vi.stubEnv("SARVAM_API_KEY", "test-key");
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 402 })));
     expect(await sarvamSpeak("Okay, opening it.", "en")).toEqual({ ok: false, status: 402 });
+  });
+
+  it("steps aside before the free credit runs out, and after a no-quota reply", async () => {
+    vi.stubEnv("KAIROS_CLOUD_TTS", "sarvam");
+    vi.stubEnv("SARVAM_API_KEY", "test-key");
+    vi.stubEnv("SARVAM_CHAR_BUDGET", "30");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ audios: [Buffer.from("x").toString("base64")] }), { status: 200 })));
+    expect((await sarvamSpeak("సరేనండి, మార్కెట్ ఓపెన్ చేశా ఇప్పుడు చూడండి", "te")).ok).toBe(true);
+    expect(sarvamBudget().available).toBe(false);
+    expect(cloudVoice()).toBeNull();
+    resetSarvamUsageForTest(); vi.stubEnv("SARVAM_CHAR_BUDGET", "40000");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 402 })));
+    await sarvamSpeak("Okay.", "en");
+    expect(cloudVoice()).toBeNull();
   });
 });

@@ -4,6 +4,8 @@
  * assumed, so the page asks the farmer to correct it. Synthetic, like the rest of lib/demo.
  */
 import type { Drainage, Soil, Water, WaterSure, Zone } from "@/lib/grow/types";
+import type { SoilTest } from "@/lib/grow/climate";
+import { SOIL } from "./farm";
 
 export interface FieldExtra {
   zone: Zone; district?: string; soil: Soil; water: Water; waterSure: WaterSure; drainage: Drainage;
@@ -24,3 +26,11 @@ export const FIELD_EXTRA: Record<string, FieldExtra> = {
 
 /** a new field the farmer describes: neutral starting facts, every one to be confirmed */
 export const NEW_FIELD: FieldExtra = { zone: "krishna", district: "Guntur", soil: "loam", water: "borewell", waterSure: "limited", drainage: "normal", budget: "medium", labour: "family", animalsOk: false, recentSprays: [] };
+
+/** the latest soil test card for a field: pH and salinity (EC), when recorded */
+export function soilTestFor(fieldId: string): SoilTest | undefined {
+  const lab = SOIL.filter((s) => s.fieldId === fieldId && s.kind === "lab-sample").sort((a, b) => b.date.localeCompare(a.date));
+  const val = (name: RegExp) => { const r = lab.find((s) => name.test(s.property.en)); const n = r ? Number(r.value) : NaN; return Number.isFinite(n) ? n : undefined; };
+  const t: SoilTest = { ph: val(/^pH$/i), ecDsM: val(/^(EC|electrical conductivity|salinity)/i) };
+  return t.ph == null && t.ecDsM == null ? undefined : t;
+}

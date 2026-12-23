@@ -14,8 +14,12 @@ import type { LText } from "@/lib/demo/types";
 import { CROPS, MAIN_CROPS } from "./crops";
 import { BRAND_ACTIVE, PRACTICES, PRACTICE_BY_ID } from "./practices";
 import { ZONES } from "./zones";
+import { calendar, climateRisks, outlookRisks, soilTestRisks, stageWord, waterBudget, type Job, type Normals } from "./climate";
+import { agroOf, CLIMATE_SOURCE, normalsFor } from "./agro-data";
+import { moneyFor } from "./economics";
+import { fieldDaysOf, findVariety, varietiesFor } from "./varieties";
 import type {
-  Advice, Conflict, Crop, CropId, GrowFacts, NotHere, PairFit, Practice, PlantPlan, Reason, Season, Soil, SowWindow, Suggestion, When, Zone,
+  Advice, Conflict, Crop, CropId, CropNow, GrowFacts, NotHere, PairFit, Practice, PlantPlan, Reason, Season, Soil, SowWindow, Suggestion, When, Zone,
 } from "./types";
 
 // ------------------------------------------------------------------ dates (ISO yyyy-mm-dd, calendar days)
@@ -207,13 +211,20 @@ function scoreOf(p: Practice, fit: Reason[], cautions: Reason[], when: When): nu
 }
 
 // ------------------------------------------------------------------ timing against the crop in the field
+/** the crop's days in the field: its variety's duration when the variety is known, else the crop's range */
+export function cropDays(st: { crop: CropId; variety?: string; plantedOn?: string }): [number, number] {
+  const v = findVariety(st.crop, st.variety, st.plantedOn ? seasonOn(st.plantedOn) : undefined);
+  return v ? fieldDaysOf(v) : CROPS[st.crop].days;
+}
+const seasonOn = (iso: string): Season => { const m = md(iso); return m >= "06-01" && m <= "09-30" ? "kharif" : m >= "10-01" || m <= "01-31" ? "rabi" : "summer"; };
 /** expected harvest window of the crop in the field */
 export function harvestWindow(f: GrowFacts): [string, string] | null {
   if (f.state.kind !== "crop") return null;
   const c = CROPS[f.state.crop];
   if (c.perennial) return null;
   const at = anchorOf(f.state);
-  return [addDays(at, c.days[0]), addDays(at, c.days[1])];
+  const d = cropDays(f.state);
+  return [addDays(at, d[0]), addDays(at, d[1])];
 }
 
 /** when the field is expected to be free: a ripe crop in about a week, grain fill in about three */
@@ -354,8 +365,16 @@ export function evaluate(p: Practice, f: GrowFacts, today: string): { suggestion
 // ------------------------------------------------------------------ planting plans for an empty field
 const ROTATION_FAMILY_NOTE = "Same plant family as the last crop: its pests and diseases carry over.";
 
+/**
+ * Plant-available water held in the root zone at sowing, for crops sown into moisture left by
+ * paddy or stored by the monsoon in heavy soil (planning values per soil class, labelled as such).
+ */
+const STORED_MM: Record<Soil, number> = { clay: 150, black: 150, loam: 100, saline: 80, "red-sandy": 60, sandy: 40 };
+const sort3 = (r: Reason, fit: Reason[], cautions: Reason[], stops: Reason[]) => (r.tone === "plus" ? fit : r.tone === "minus" ? cautions : stops).push(r);
+
 export function plantPlans(f: GrowFacts, start: string, previous?: CropId, blocked?: { crop: CropId; reasons: Reason[] }[]): PlantPlan[] {
   const plans: PlantPlan[] = [];
+  const normals = normalsFor(f.district, f.zone);
   for (const id of MAIN_CROPS) {
     const c = CROPS[id];
     if (c.perennial) continue;
@@ -397,6 +416,41 @@ export function plantPlans(f: GrowFacts, start: string, previous?: CropId, block
     if (f.water === "canal" && (season === "summer" || (md(harvestBy[1]) >= "04-10" && md(harvestBy[1]) <= "06-10"))) cautions.push(minus("Delta canals usually close in April; this crop may need water after that. Plan a borewell or an earlier sowing."));
     const major = MAJOR[f.zone][season]?.includes(id);
     if (major) fit.push(plus(`Widely grown in the ${ZONES[f.zone].name.en} zone in ${season}: seed, buyers and advice are close by.`));
+    // climate, water and soil: the crop's own biology against this place's 30-year normals
+    let climate: PlantPlan["climate"];
+    let coverPct: number | null = null;
+    let dryCoverPct: number | null = null;
+    const agro = agroOf(id);
+    if (normals) {
+      const days = Math.round((c.days[0] + c.days[1]) / 2);
+      const cal = calendar(agro, s.from, days);
+      const water = waterBudget(id, agro, s.from, days, normals, f.soil);
+      const cr = climateRisks(c.name.en, agro, cal, normals);
+      cr.reasons.forEach((r) => sort3(r, fit, cautions, stops));
+      if (water) {
+        const intoMoisture = (c.residualMoisture && previous === "paddy" && (f.soil === "clay" || f.soil === "black")) || (season === "rabi" && c.storedMoisture && (f.soil === "black" || f.soil === "clay"));
+        // kharif rain-fed sowing waits for the first good rains, which leave the root zone about half full
+        const stored = intoMoisture ? STORED_MM[f.soil] : season === "kharif" && (f.water === "rainfed" || f.waterSure === "none") ? STORED_MM[f.soil] / 2 : 0;
+        const demand = water.etcMm + water.paddyExtraMm;
+        coverPct = demand > 0 ? Math.min(100, Math.round(((water.peffMm + stored) / demand) * 100)) : 100;
+        const need = Math.max(0, water.needMm - stored), needDry = Math.max(0, water.needDryMm - stored);
+        if (f.water === "rainfed" || f.waterSure === "none") {
+          const dryCover = demand > 0 ? Math.min(100, Math.round(((demand - needDry) / demand) * 100)) : 100;
+          dryCoverPct = dryCover;
+          // the monthly effective-rain rule is conservative and rain-fed crops yield less rather than die, so only very low cover is a stop
+          const what = `Rain${stored ? " and soil moisture" : ""}`;
+          if (coverPct < 25) stops.push(stop(`${what} cover only about ${coverPct}% of its water need here in a normal year. Without irrigation it fails most years.`));
+          else if (coverPct < 60) cautions.push(minus(`${what} cover about ${coverPct}% of its water need in a normal year and ${dryCover}% in a dry year: expect low yields in dry years; a farm pond for one or two life-saving irrigations makes the difference.`));
+          else if (coverPct < 85) cautions.push(minus(`${what} cover about ${coverPct}% of its water need in a normal year, ${dryCover}% in a dry year: one life-saving irrigation helps.`));
+          else fit.push(plus(`Normal rain${stored ? " and soil moisture" : ""} cover about ${coverPct}% of its water need.`));
+        } else if (need === 0) fit.push(plus("Normal rain covers its water need; irrigate only in a dry spell."));
+        else if (f.waterSure === "limited" && need > 300) cautions.push(minus(`Needs about ${need} mm of irrigation in a normal year (${needDry} mm in a dry year). With limited water, check you can give it at the critical stages.`));
+        else fit.push(plus(`Needs about ${need} mm of irrigation in a normal year, ${needDry} mm in a dry year.`));
+      }
+      climate = { cal, water, heatAtFlower: cr.heatAtFlower, heatLimit: agro?.heatFlowerC ?? null, place: normals.place, coverPct };
+    }
+    soilTestRisks(c.name.en, agro, f.soilTest).forEach((r) => sort3(r, fit, cautions, stops));
+    if (daysBetween(start, s.from) <= 3) outlookRisks("sow", f.outlook, s.from).forEach((r) => sort3(r, fit, cautions, stops));
     // hands and money
     if ((c.use === "vegetable" || c.use === "spice") && f.labour === "family" && f.areaAcres > 1) cautions.push(minus("Picking and care need many hands on more than an acre."));
     const left = daysBetween(s.from, windowEnd(s.from, s.w));
@@ -414,9 +468,15 @@ export function plantPlans(f: GrowFacts, start: string, previous?: CropId, block
       traitPair = MAIN_CROPS.filter((k) => k !== id && !CROPS[k].perennial && CROPS[k].use !== "cash" && CROPS[k].days[1] <= c.days[1] + 20 && sowableOn(CROPS[k], f.zone, s.from))
         .map((k) => pairFit(id, k)).filter((x) => x.verdict === "good").sort((a, b) => b.score - a.score)[0];
     }
-    const base = (c.use === "pulse" ? 0.8 : 0) + (c.water === "low" ? 0.4 : 0) + (major ? 1.5 : 0) + (tested ? EVIDENCE_WEIGHT[tested.practice.evidence] * 0.4 : 0);
+    // missing water data must not be an advantage: an unknown cover takes the average penalty
+    const dryPenalty = f.waterSure === "assured" ? 0 : coverPct != null ? ((100 - coverPct) / 100) * 1.5 : 0.75;
+    const base = (c.use === "pulse" ? 0.8 : 0) + (c.water === "low" ? 0.4 : 0) + (major ? 1.5 : 0) + (tested ? EVIDENCE_WEIGHT[tested.practice.evidence] * 0.4 : 0) - dryPenalty;
     const score = Math.round((base + fit.length * 1.1 - cautions.length * 1.2 + (s.from === start ? 0.5 : 0)) * 10) / 10;
-    plans.push({ crop: id, score, sowFrom: s.from, sowTo, harvestBy, fit, cautions, with: tested, traitPair });
+    const money = moneyFor(id, season, { irrigated: !(f.water === "rainfed" || f.waterSure === "none"), ky: agro?.ky ?? null, dryCoverPct });
+    if (money?.marginA2flRs != null && money.marginA2flRs < 0) cautions.push(minus("At the support price and the state's average yield it does not cover its paid-out cost: grow it only if your yield or price is well above average."));
+    if (money?.dryYearCutPct != null && money.dryYearCutPct >= 10) cautions.push(minus(`In a dry year expect about ${money.dryYearCutPct}% less grain here (FAO yield response to water).`));
+    const varieties = varietiesFor(id, season).slice(0, 4).map((v) => ({ name: v.name, days: v.days, notes: v.notes }));
+    plans.push({ crop: id, score, sowFrom: s.from, sowTo, harvestBy, fit, cautions, with: tested, traitPair, climate, money, varieties });
   }
   return plans.filter((p) => p.score >= 0).sort((a, b) => b.score - a.score || a.crop.localeCompare(b.crop)).slice(0, 7);
 }
@@ -435,7 +495,7 @@ export function advise(input: GrowFacts, today: string): Advice {
   }
   if (f.state.kind === "crop" && !CROPS[f.state.crop].perennial && f.state.stage !== "harvested") {
     const since = daysBetween(anchorOf(f.state), today);
-    if (since > CROPS[f.state.crop].days[1] + 21) {
+    if (since > cropDays(f.state)[1] + 30) {
       assumptions.push(en(`The recorded stage (${f.state.stage}) looks out of date: this crop went in ${since} days ago. It is read as harvested; correct the stage if it is still in the field.`));
       f = { ...f, state: { kind: "empty", readyFrom: today, previous: f.state.crop } };
     } else if (since < -40) {
@@ -469,6 +529,15 @@ export function advise(input: GrowFacts, today: string): Advice {
       if (r.suggestion) later.push({ ...r.suggestion, when: r.suggestion.when.kind === "now" ? { kind: "soon", from: freeFrom } : r.suggestion.when });
     }
   }
+  // the forecast against today's jobs
+  const JOB: Record<string, Job> = { "rice-fallow-pulse": "sow", "rice-fallow-maize": "sow", "paddy-bund": "sow", "drone-spray": "spray", awd: "awd", "rice-fish": "stock-animals", "rice-duck": "stock-animals" };
+  for (const s of now) {
+    const job = JOB[s.practice.id] ?? (s.practice.timing.kind === "with-sowing" ? "sow" : null);
+    if (!job) continue;
+    for (const r of outlookRisks(job, f.outlook, today)) (r.tone === "plus" ? s.fit : s.cautions).push(r);
+  }
+  const normals = normalsFor(f.district, f.zone);
+  const cropRead = cropNow(f, today, normals);
   const byScore = (a: Suggestion, b: Suggestion) => b.score - a.score || a.practice.id.localeCompare(b.practice.id);
   const byDate = (a: Suggestion, b: Suggestion) => ("from" in a.when ? a.when.from : "").localeCompare("from" in b.when ? b.when.from : "") || byScore(a, b);
   now.sort(byScore);
@@ -504,8 +573,60 @@ export function advise(input: GrowFacts, today: string): Advice {
         : `${hubTitle} does not go with ${joined} in the same field and season. Choose one.`) });
     }
   }
-  return { facts: f, mode, freeFrom, now, later, plant, plantBlocked, notHere, conflicts, assumptions };
+  if (normals) {
+    const where = normals.level === "district" ? normals.place + " district" : normals.place;
+    assumptions.push(en(normals.station
+      ? `Climate: temperatures are the IMD ${normals.station.name} observatory's ${normals.station.period} normals${normals.station.km ? ` (${normals.station.km} km from the district town)` : ""}; rain and evaporation are ${CLIMATE_SOURCE.period} grid estimates for ${where} (${CLIMATE_SOURCE.title}).`
+      : `Climate: ${CLIMATE_SOURCE.period} monthly normals for ${where} (${CLIMATE_SOURCE.title}); gridded estimates, not a station record, so heat is only a hard stop well above a crop's limit.`));
+  }
+  else assumptions.push(en("No climate normals for this place: water and heat checks are skipped."));
+  if (f.outlook?.days.length) assumptions.push(en(`Forecast: the next ${f.outlook.days.length} days for ${f.outlook.place}.`));
+  return {
+    facts: f, mode, freeFrom, now, later, plant, plantBlocked, notHere, conflicts, assumptions, crop: cropRead,
+    climate: { place: normals?.place ?? null, level: normals?.level ?? null, station: normals?.station ? { name: normals.station.name, period: normals.station.period, url: normals.station.url } : null, outlookPlace: f.outlook?.days.length ? f.outlook.place : null },
+  };
 }
 
 /** ideas from abroad that were changed for Andhra Pradesh, with what to use instead */
 export const ADAPTED = PRACTICES.filter((p) => p.kind === "adapted");
+
+// ------------------------------------------------------------------ the crop in the field
+/** where the crop is, what comes next, what the climate holds for the rest of its season */
+export function cropNow(f: GrowFacts, today: string, normals: Normals | null): CropNow | undefined {
+  if (f.state.kind !== "crop") return undefined;
+  const c = CROPS[f.state.crop];
+  if (c.perennial) return undefined;
+  const agro = agroOf(f.state.crop);
+  const at = anchorOf(f.state);
+  const cd = cropDays(f.state);
+  const days = Math.round((cd[0] + cd[1]) / 2);
+  const cal = calendar(agro, at, days);
+  const day = daysBetween(at, today);
+  const variety = findVariety(f.state.crop, f.state.variety, seasonOn(f.state.plantedOn))?.name ?? null;
+  const next = cal.critical.find((x) => x.to >= today) ?? null;
+  const risks: Reason[] = [];
+  let water: CropNow["water"] = null;
+  if (normals) {
+    const ahead = climateRisks(c.name.en, agro, cal, normals).reasons
+      .filter((r) => !/flower/i.test(r.text.en) || (cal.flowering && cal.flowering.to >= today))
+      .filter((r) => !/Harvest falls/.test(r.text.en) || cal.end >= today)
+      .filter((r) => !/season averages/.test(r.text.en));
+    risks.push(...ahead.map((r) => (r.tone === "stop" ? { ...r, tone: "minus" as const } : r)));
+    if (day < days) water = waterBudget(f.state.crop, agro, at, days, normals, f.soil, today > at ? today : at);
+  }
+  const outlook: Reason[] = [];
+  const o = f.outlook;
+  if (o?.days.length) {
+    const soon = o.days.filter((d) => d.date >= today && d.date < addDays(today, 3));
+    const rain3 = soon.reduce((x, d) => x + (d.rainMm ?? 0), 0);
+    const hottest = Math.max(...o.days.slice(0, 5).map((d) => d.tMax ?? -99));
+    const stage = stageWord(cal, today);
+    if (rain3 >= 50) outlook.push(minus(`About ${Math.round(rain3)} mm of rain in the next 3 days: open the field drains${stage === "ripening" ? " and delay harvest until it dries" : ""}.`));
+    const warmFrom = agro?.heatFlowerC != null ? agro.heatFlowerC - (agro.heatIsFailure ? 4 : 0) : null;
+    if (agro?.heatFlowerC != null && warmFrom != null && hottest >= warmFrom && (stage === "flowering" || (cal.flowering && cal.flowering.from <= addDays(today, 5) && cal.flowering.to >= today))) {
+      outlook.push(minus(`Highs of ${Math.round(hottest)}°C are forecast while it flowers (limit ${agro.heatFlowerC}°C): irrigate in the evening to cool the crop.`));
+    }
+    for (const a of o.alerts.slice(0, 1)) outlook.push(minus(`Official alert: ${a.title}.`));
+  }
+  return { crop: f.state.crop, variety, day, cal, stage: stageWord(cal, today), next, water, heatLimit: agro?.heatFlowerC ?? null, risks, outlook };
+}

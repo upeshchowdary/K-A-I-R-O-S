@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { latestMarketReport } from "@/lib/market-report-server";
-import { canonicalDistrict } from "@/lib/market-report";
+import { latestMarketReport, readMarketDay } from "@/lib/market-report-server";
+import { canonicalDistrict, marketDay } from "@/lib/market-report";
 import * as farm from "@/lib/demo/farm";
 import * as money from "@/lib/demo/money";
 import * as mk from "@/lib/demo/markets";
@@ -119,6 +119,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
       parameters: { type: "object", properties: {
         market: { type: "string" }, district: { type: "string" }, crop: { type: "string" },
         variety: { type: "string" }, grade: { type: "string" }, state: { type: "string" },
+        day: { type: "string", description: "Only when they ask about a particular day: \"today\", \"yesterday\" or an IST date YYYY-MM-DD within the last 36 days. Omit for the latest report." },
       } },
     },
   },
@@ -182,7 +183,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "grow_suggestions",
       description:
-        "Suggest what to plant in an empty field, what to grow beside the crop already in a field (intercrops, relay, border and trap crops), and proven systems from India and abroad (fish or ducks in paddy, azolla, AWD, drip) checked against that field, with timing, reasons, evidence and what does not fit. Omit field for a one-line overview of every field.",
+        "Suggest what to plant in an empty field, what to grow beside the crop already in a field (intercrops, relay, border and trap crops), and proven systems from India and abroad (fish or ducks in paddy, azolla, AWD, drip) checked against that field, with timing, reasons, evidence and what does not fit. Also reads the crop against its biology and the district's 30-year climate: cropNow (day, stage, next critical period, water still needed) and, per planting plan, irrigation mm in a normal and a dry year, how much rain covers, and daytime highs at flowering against the crop's heat limit. Omit field for a one-line overview of every field.",
       parameters: {
         type: "object",
         properties: {
@@ -1984,6 +1985,18 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
   };
 }
 
+/** One card line for a reported price, worded like the Market page: "₹1,152.95 · tomato (local)". */
+export function reportedPriceLine(r: { modal: string | null; crop: string | null; variety: string | null }): string {
+  const name = (id: string | null) => id?.split(".").at(-1)?.replaceAll("-", " ") ?? "";
+  const v = Number(r.modal);
+  const price = r.modal !== null && Number.isFinite(v)
+    ? `₹${v.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`
+    : "₹—";
+  const crop = name(r.crop) || "—";
+  const variety = name(r.variety);
+  return `${price} · ${crop}${variety && variety.toLowerCase() !== crop.toLowerCase() ? ` (${variety})` : ""}`;
+}
+
 export async function executeTool(
   name: string,
   rawArgs: string,
@@ -2003,9 +2016,16 @@ export async function executeTool(
         result = { available: false, coverage: "Andhra Pradesh" };
         break;
       }
+      // A named day reads that day's report only, so "yesterday" is never answered with today's prices.
+      const rawDay = typeof args.day === "string" ? args.day.trim().toLowerCase() : "";
+      const day = !rawDay || rawDay === "latest" ? undefined : rawDay === "today" ? marketDay() : rawDay === "yesterday" ? marketDay(1) : rawDay;
+      if (day !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < marketDay(35) || day > marketDay())) {
+        result = { available: false, reason: `Ask for a report date between ${marketDay(35)} and ${marketDay()} (IST).` };
+        break;
+      }
       pushStep(ctx, "Checked reported Andhra Pradesh mandi prices");
       try {
-        const report = await latestMarketReport();
+        const report = day ? await readMarketDay(day) : await latestMarketReport();
         const normalize = (value: unknown) => String(value ?? "").toLowerCase().replace(/[\s.-]+/g, " ").trim();
         const fields = ["market", "district", "crop", "variety", "grade"] as const;
         const matches = report.rows.filter(row => fields.every(field =>
@@ -2025,11 +2045,11 @@ export async function executeTool(
 
         if (matches.length > 0) {
           addCard(ctx, {
-            title: `Reported AP prices (${report.day})`,
+            title: day ? `AP prices on ${day}` : `Reported AP prices (${report.day})`,
             subtitle: `${matches.length} observations · ₹ per quintal (AGMARKNET/DMI)`,
             items: (sortedByModal.length ? sortedByModal : matches).slice(0, 4).map((r) => ({
               label: `${r.market} (${r.district})`,
-              value: `₹${r.modal ?? "—"} · ${r.crop ?? "—"} ${r.variety ? `(${r.variety})` : ""}`.trim(),
+              value: reportedPriceLine(r),
             })),
             links: [{ label: "Open Markets", href: "/app/markets", variant: "primary" }],
           });
@@ -2037,6 +2057,7 @@ export async function executeTool(
 
         result = {
           source: "AGMARKNET / DMI via data.gov.in",
+          ...(day ? { requestedDay: day } : {}),
           latestReportedDay: report.day,
           coverage: report.coverage,
           retrieved: report.checked,
@@ -2153,5 +2174,5 @@ RULES:
 11. Give the date of every price or record. Never call it "today" unless that date equals today above. A price range from the forecast is a forecast, never today's trading range.
 12. Only help with this farm and this app. Politely decline unrelated requests (poems, general chat, coding).
 13. Deleting individual records is not supported (except reversing posted actual ledger entries via reverse_ledger_entry); say so. Use reset_demo_data only when asked to reset the demo.
-14. WHAT TO GROW: for what to plant, what to grow beside a crop, intercrops, fish/ducks/azolla in paddy or other farming methods, call grow_suggestions (with field, and about for a named practice); for "is X and Y a good pair" call crop_pair_check. Say when each step fits and its evidence level; give the main reason something does not fit; say zone, water certainty, drainage, budget and labour are starting guesses to confirm on /app/farm/grow. Open /app/farm/grow only when asked.`;
+14. WHAT TO GROW: for what to plant, what to grow beside a crop, intercrops, fish/ducks/azolla in paddy or other farming methods, call grow_suggestions (with field, and about for a named practice); for "is X and Y a good pair" call crop_pair_check. Say when each step fits and its evidence level; when cropNow is present, say the crop's stage and the next critical period; quote water and heat numbers as normal-year estimates; give the main reason something does not fit; say zone, water certainty, drainage, budget and labour are starting guesses to confirm on /app/farm/grow. Open /app/farm/grow only when asked.`;
 }

@@ -4,9 +4,10 @@
  * engine's answer to a small JSON summary the chat model can read in a few hundred tokens.
  */
 import * as farm from "@/lib/demo/farm";
-import { FIELD_EXTRA, NEW_FIELD } from "@/lib/demo/grow";
+import { FIELD_EXTRA, NEW_FIELD, soilTestFor } from "@/lib/demo/grow";
 import { lt, type Field, type LText } from "@/lib/demo/types";
 import { advise, pairFit } from "@/lib/grow/engine";
+import { yearPlansFor } from "@/lib/grow/sequence";
 import { CROPS } from "@/lib/grow/crops";
 import { PRACTICES } from "@/lib/grow/practices";
 import type { Advice, CropId, FieldState, GrowFacts, Practice, Reason, StageKey, Suggestion, When } from "@/lib/grow/types";
@@ -39,12 +40,12 @@ export function growFactsForField(fieldId: string, today: string): GrowFacts | n
   const planted = field.transplantDate ?? field.sowDate;
   const stage = (STAGES as string[]).includes(field.stage) ? (field.stage as StageKey) : "sown";
   const state: FieldState = crop && planted && stage !== "harvested"
-    ? { kind: "crop", crop, stage, plantedOn: planted }
+    ? { kind: "crop", crop, stage, plantedOn: planted, variety: field.variety?.en }
     : { kind: "empty", readyFrom: today, previous: crop ?? extra.previous };
   return {
     fieldId: field.id, fieldName: field.name, areaAcres: field.areaAcres, district: extra.district, zone: extra.zone, soil: extra.soil,
     water: extra.water, waterSure: extra.waterSure, drainage: extra.drainage, state, budget: extra.budget, labour: extra.labour,
-    recentSprays: extra.recentSprays, animalsOk: extra.animalsOk,
+    recentSprays: extra.recentSprays, animalsOk: extra.animalsOk, soilTest: soilTestFor(field.id),
   };
 }
 
@@ -114,6 +115,12 @@ export function summariseAdvice(a: Advice, about?: string) {
     },
     mode: a.mode,
     ...(a.freeFrom ? { fieldFreeFrom: a.freeFrom } : {}),
+    ...(a.crop ? { cropNow: {
+      day: a.crop.day, ofAboutDays: a.crop.cal.days, variety: a.crop.variety, stage: a.crop.stage, readyAround: a.crop.cal.end,
+      nextCritical: a.crop.next ? { name: a.crop.next.name, from: a.crop.next.from, to: a.crop.next.to, why: a.crop.next.why } : null,
+      waterStillNeededMm: a.crop.water ? { normalYear: a.crop.water.needMm, dryYear: a.crop.water.needDryMm } : null,
+      watch: texts([...a.crop.outlook, ...a.crop.risks], 3),
+    } } : {}),
     now: a.now.slice(0, 3).map(brief),
     planAhead: a.later.slice(0, 3).map((s) => ({ id: s.practice.id, title: en(s.practice.title), when: whenText(s.when), evidence: s.practice.evidence, origin: en(s.practice.origin.where) })),
     plantPlans: a.plant.slice(0, 3).map((p) => ({
@@ -123,6 +130,11 @@ export function summariseAdvice(a: Advice, about?: string) {
       testedPartner: p.with ? en(p.with.practice.title) : null,
       ...(!p.with && p.traitPair ? { traitPartnerUntested: cropName(p.traitPair.a === p.crop ? p.traitPair.b : p.traitPair.a) } : {}),
       reason: texts(p.fit, 1)[0] ?? null,
+      ...(p.climate?.water ? { irrigationMm: { normalYear: p.climate.water.needMm, dryYear: p.climate.water.needDryMm }, rainCoversPct: p.climate.coverPct } : {}),
+      ...(p.climate?.heatAtFlower != null ? { highsAtFloweringC: p.climate.heatAtFlower, heatLimitC: p.climate.heatLimit } : {}),
+      cautions: texts(p.cautions, 2),
+      ...(p.varieties?.length ? { apVarieties: p.varieties.map((v) => `${v.name} (${v.days[0]}–${v.days[1]} d)`) } : {}),
+      ...(p.money ? { moneyPerAcreRs: { price: p.money.price ? `${p.money.price.label} Rs ${p.money.price.rsPerQuintal}/q` : null, yieldQ: p.money.yieldQPerAcre, gross: p.money.grossRs, costA2fl: p.money.costA2flRs, marginA2fl: p.money.marginA2flRs, marginC2: p.money.marginC2Rs, breakEvenPriceRsPerQ: p.money.breakEvenRsPerQ, costC2: p.money.costC2Rs, note: "AP state average yield and published cost (CACP projected, or a DES/ANGRAU cost study); not this field's own numbers" } } : {}),
     })),
     ...(a.plantBlocked.length ? { cropsBlocked: { count: a.plantBlocked.length, items: a.plantBlocked.slice(0, 3).map((b) => ({ crop: cropName(b.crop), reason: texts(b.reasons, 1)[0] ?? null })) } } : {}),
     conflicts: a.conflicts.map((c) => en(c.why)),
@@ -161,7 +173,12 @@ function aboutPractice(a: Advice, about: string) {
 export function growSummaryForField(fieldId: string, today: string, about?: string) {
   const facts = growFactsForField(fieldId, today);
   if (!facts) return null;
-  return summariseAdvice(advise(facts, today), about);
+  const a = advise(facts, today);
+  const year = yearPlansFor(a, today).slice(0, 2).map((y) => ({
+    sequence: y.steps.map((s) => `${cropName(s.crop)} (sow ${s.sowFrom}, harvest by ${s.harvestBy[1]})`).join(" then "),
+    croppedMonths: y.coveredMonths, irrigationMm: y.irrigationMm, marginOverPaidCostRsPerAcre: y.marginA2flRs, why: y.why.map(en),
+  }));
+  return { ...summariseAdvice(a, about), nextTwelveMonths: year };
 }
 
 /** one line per field, for "what can I grow?" with no field named */

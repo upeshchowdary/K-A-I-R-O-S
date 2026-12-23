@@ -9,10 +9,15 @@
  * does not change.
  */
 import { useMemo } from "react";
+import { useLiveWeather } from "@/lib/data/live";
+import { DEFAULT_POINT } from "@/lib/weather";
+import { districtPoint } from "@/lib/grow/agro-data";
+import type { Outlook } from "@/lib/grow/climate";
 import type { Field, Result, SourceRef } from "@/lib/demo/types";
 import { useFields } from "@/lib/data";
-import { FIELD_EXTRA, NEW_FIELD, type FieldExtra } from "@/lib/demo/grow";
+import { FIELD_EXTRA, NEW_FIELD, soilTestFor, type FieldExtra } from "@/lib/demo/grow";
 import { advise, ADAPTED, pairFit } from "@/lib/grow/engine";
+import { yearPlansFor, type YearPlan } from "@/lib/grow/sequence";
 import { CROPS, MAIN_CROPS } from "@/lib/grow/crops";
 import { DISTRICTS, DISTRICT_ZONE, ZONES } from "@/lib/grow/zones";
 import type { Advice, CropId, FieldState, GrowFacts, StageKey } from "@/lib/grow/types";
@@ -39,17 +44,29 @@ function cropIdOf(name: string | undefined): CropId | null {
   return (Object.keys(CROPS) as CropId[]).find((id) => n.startsWith(CROPS[id].name.en.toLowerCase().split(" ")[0]!)) ?? null;
 }
 
+/** the next days' forecast for the field's district (or the sample farm's area), as the engine reads it */
+export function useGrowOutlook(district: string | undefined): { outlook: Outlook | undefined; status: "loading" | "ready" | "error" } {
+  const pt = districtPoint(district) ?? DEFAULT_POINT;
+  const w = useLiveWeather(pt.lat, pt.lon);
+  const outlook = useMemo<Outlook | undefined>(() => (w.data ? {
+    place: district ? `${district} district` : "the sample farm's area",
+    days: w.data.days.map((x) => ({ date: x.date, tMax: x.tMax, tMin: x.tMin, rainMm: x.rainMm, rainProb: x.rainProb, windKmh: x.windKmh })),
+    alerts: w.data.alerts.map((a) => ({ title: a.title, level: a.level })),
+  } : undefined), [w.data, district]);
+  return { outlook, status: w.status };
+}
+
 function factsFor(field: Field, extra: FieldExtra, today: string): GrowFacts {
   const crop = cropIdOf(field.crop?.en);
   const planted = field.transplantDate ?? field.sowDate;
   const stage = (STAGES as string[]).includes(field.stage) ? (field.stage as StageKey) : "sown";
   const state: FieldState = crop && planted && stage !== "harvested"
-    ? { kind: "crop", crop, stage, plantedOn: planted }
+    ? { kind: "crop", crop, stage, plantedOn: planted, variety: field.variety?.en }
     : { kind: "empty", readyFrom: today, previous: crop ?? extra.previous };
   return {
     fieldId: field.id, fieldName: field.name, areaAcres: field.areaAcres, district: extra.district, zone: extra.zone, soil: extra.soil,
     water: extra.water, waterSure: extra.waterSure, drainage: extra.drainage, state, budget: extra.budget, labour: extra.labour,
-    recentSprays: extra.recentSprays, animalsOk: extra.animalsOk, tenant: false,
+    recentSprays: extra.recentSprays, animalsOk: extra.animalsOk, tenant: false, soilTest: soilTestFor(field.id),
   };
 }
 
@@ -81,6 +98,11 @@ export function useGrowAdvice(facts: GrowFacts | null, today = todayIST()): Resu
   const data = useMemo(() => (facts ? advise(facts, today) : null), [facts, today]);
   if (!data) return { status: "empty", data: null, demoOnly: true };
   return { status: "ok", data, source: GROW_SOURCE, asOf: today, assumptions: data.assumptions, demoOnly: true };
+}
+
+/** the best crop sequences for the next twelve months on this field */
+export function useYearPlans(a: Advice | null, today = todayIST()): YearPlan[] {
+  return useMemo(() => (a ? yearPlansFor(a, today) : []), [a, today]);
 }
 
 export const usePairCheck = (a: CropId, b: CropId) => useMemo(() => pairFit(a, b), [a, b]);

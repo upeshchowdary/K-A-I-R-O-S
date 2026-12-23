@@ -82,7 +82,7 @@ RNG = np.random.default_rng(20261221)
 
 
 NOISE_FLOOR = 0.01  # about -40 dBFS, a quiet room
-HOTWORD_WEIGHT = 6.0  # tuned on noisy, fast and slow spoken commands; 9+ starts inventing app words in noise
+HOTWORD_WEIGHT = float(os.environ.get("KAIROS_TE_HOTWORD_WEIGHT", "6.0"))  # tuned on noisy, fast and slow spoken commands; 9+ starts inventing app words in noise
 # The beam decoder splits case endings off boosted names ("గుంటూరు లో"); join them back.
 SPLIT_ENDING = re.compile(r"(?<=[\u0C00-\u0C7F]) (లోనే|లోని|లోకి|లో|కి|కు|ని|ను|తో|లు|ల)(?= |$)")
 

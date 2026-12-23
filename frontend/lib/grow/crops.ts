@@ -13,7 +13,8 @@ const UPLAND: Zone[] = ["scarce-rainfall", "southern", "krishna"];
 
 export const CROPS: Record<CropId, Crop> = {
   paddy: {
-    id: "paddy", name: { en: "Paddy" }, family: "poaceae", use: "cereal", days: [110, 150], height: "mid", root: "shallow", fixesN: false,
+    // field days from transplanting: 115–150-day (seed to seed) varieties less a ~25-day nursery
+    id: "paddy", name: { en: "Paddy" }, family: "poaceae", use: "cereal", days: [90, 125], height: "mid", root: "shallow", fixesN: false,
     water: "high", waterlog: "tolerant", shade: "none", soils: ["clay", "black", "loam"], pests: ["stem-borer"],
     windows: [{ season: "kharif", from: "06-10", to: "08-20" }, { season: "rabi", from: "11-15", to: "01-20", zones: [...DELTA, "southern"], note: { en: "Delta second crop; Nellore's main paddy season" } }],
   },

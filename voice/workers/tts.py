@@ -12,13 +12,19 @@ from pathlib import Path
 from piper_tts import PiperVoice, SynthesisConfig
 
 ASSETS = Path(__file__).resolve().parents[1] / "artifacts" / "tts"
+# Telugu: our Kaggle fine-tune "kairos" (maya warm-started on AI4Bharat Rasa, CC BY 4.0; the owner
+# chose it by ear on 2026-12-22: 3.1% character errors heard back by our recogniser against 2.1% for
+# maya, all colloquial blurs, and 25% faster), else "maya" (studio IndicTTS), else venkatesh (4.3%).
+TE_CHOICES = [("te_IN-kairos-medium.onnx", (0.5, 0.333)), ("te_IN-maya-medium.onnx", (0.5, 0.333)),
+              ("te_IN-venkatesh-medium.onnx", (0.56, 0.65))]
+TE_FILE, (TE_NOISE, TE_NOISE_W) = next(((f, n) for f, n in TE_CHOICES if (ASSETS / "piper-te" / f).is_file()), TE_CHOICES[-1])
 VOICES = {
     "en": ASSETS / "piper-en" / "en_US-lessac-medium.onnx",
-    "te": ASSETS / "piper-te" / "te_IN-venkatesh-medium.onnx",
+    "te": ASSETS / "piper-te" / TE_FILE,
 }
 CONFIG = {
     "en": SynthesisConfig(length_scale=1.04, noise_scale=0.58, noise_w_scale=0.65, volume=0.88),
-    "te": SynthesisConfig(length_scale=1.03, noise_scale=0.56, noise_w_scale=0.65, volume=0.88),
+    "te": SynthesisConfig(length_scale=1.03, noise_scale=TE_NOISE, noise_w_scale=TE_NOISE_W, volume=0.88),
 }
 LOCK = threading.Lock()
 PORT = int(os.environ.get("KAIROS_TTS_PORT", "8792"))

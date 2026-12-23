@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
 import { growChoices, type FactKey } from "@/lib/data/grow";
 import type { CropId, GrowFacts, StageKey } from "@/lib/grow/types";
+import { varietiesFor } from "@/lib/grow/varieties";
 
 type Opt = readonly (readonly [string, string])[];
 
@@ -17,6 +18,17 @@ function Row({ label, value, options, onChange, assumed }: { label: string; valu
       <select id={id} className={`select${assumed ? " uncertain" : ""}`} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
+    </div>
+  );
+}
+
+function NumIn({ label, value, min, max, step, placeholder, onChange }: { label: string; value: number | undefined; min: number; max: number; step: number; placeholder: string; onChange: (v: number | undefined) => void }) {
+  const id = useId();
+  return (
+    <div className="gf-row">
+      <label htmlFor={id} className="gf-label">{label}</label>
+      <input id={id} className="input" type="number" inputMode="decimal" min={min} max={max} step={step} placeholder={placeholder} value={value ?? ""}
+        onChange={(e) => { const raw = e.target.value; if (raw === "") return onChange(undefined); const n = Number(raw); if (Number.isFinite(n) && n >= min && n <= max) onChange(n); }} />
     </div>
   );
 }
@@ -62,6 +74,11 @@ export function FactsPanel({ facts, assumed, today, onChange }: { facts: GrowFac
         }} />
         {st.kind === "crop" ? (
           <>
+            {varietiesFor(st.crop).length > 0 && (
+              <Row label={t.variety} value={varietiesFor(st.crop).find((v) => v.name === st.variety)?.name ?? ""}
+                options={[["", t.varietyOther], ...[...new Set(varietiesFor(st.crop).map((v) => v.name))].map((n) => [n, n] as const)]}
+                onChange={(v) => set("state", { ...st, variety: v || undefined }, "state")} />
+            )}
             <Row label={t.stage} value={st.stage} assumed={is("state")} options={growChoices.stages.map((s) => [s, o.stage[s]] as const)} onChange={(v) => set("state", { ...st, stage: v as StageKey }, "state")} />
             <div className="gf-row">
               <label htmlFor={dateId} className="gf-label">{t.planted}</label>
@@ -78,6 +95,12 @@ export function FactsPanel({ facts, assumed, today, onChange }: { facts: GrowFac
             </div>
           </>
         )}
+        <div className="gf-row gf-two">
+          <NumIn label={t.soilPh} value={facts.soilTest?.ph} min={3} max={11} step={0.1} placeholder={t.notTested}
+            onChange={(v) => onChange({ ...facts, soilTest: { ...facts.soilTest, ph: v } }, "soil")} />
+          <NumIn label={t.soilEc} value={facts.soilTest?.ecDsM} min={0} max={40} step={0.1} placeholder={t.notTested}
+            onChange={(v) => onChange({ ...facts, soilTest: { ...facts.soilTest, ecDsM: v } }, "soil")} />
+        </div>
         <Row label={t.budget} value={facts.budget} assumed={is("budget")} options={entries(o.budget)} onChange={(v) => set("budget", v as GrowFacts["budget"], "budget")} />
         <Row label={t.labour} value={facts.labour} assumed={is("labour")} options={entries(o.labour)} onChange={(v) => set("labour", v as GrowFacts["labour"], "labour")} />
       </div>

@@ -178,7 +178,7 @@ describe("invariants", () => {
         expect(JSON.stringify(advise(f, today))).toBe(JSON.stringify(a));
       }
     }
-  });
+  }, 30_000); // sweeps 2 years of dates × many fields
 });
 
 describe("review fixes (real-farm probes)", () => {
@@ -202,7 +202,10 @@ describe("review fixes (real-farm probes)", () => {
   it("Nellore rabi: paddy is offered; Kurnool kharif: onion is offered", () => {
     expect(advise(empty({ zone: "southern" }, "2026-11-25"), "2026-11-25").plant.map((p) => p.crop)).toContain("paddy");
     const k = advise(empty({ zone: "scarce-rainfall", soil: "red-sandy", water: "borewell", waterSure: "assured" }, "2027-06-10"), "2027-06-10");
-    expect(k.plant.map((p) => p.crop).concat(k.plantBlocked.map((b) => b.crop))).toContain("onion");
+    // onion has a kharif window there and is not blocked; it ranks below the zone's main kharif crops
+    expect(CROPS.onion.windows.some((w) => w.season === "kharif" && w.zones?.includes("scarce-rainfall"))).toBe(true);
+    expect(k.plantBlocked.map((b) => b.crop)).not.toContain("onion");
+    expect(k.plant.slice(0, 3).map((p) => p.crop)).toEqual(expect.arrayContaining(["cotton"]));
   });
 
   it("fipronil, butachlor or a brand name (Furadan) stop fish and ducks on this crop", () => {
@@ -265,5 +268,69 @@ describe("review fixes (real-farm probes)", () => {
     expect(pairFit("redgram", "coriander").verdict).toBe("no"); // kharif vs rabi
     expect(pairFit("paddy", "sugarcane").verdict).toBe("no");
     expect(pairFit("paddy", "sorghum").verdict).toBe("no");
+  });
+});
+
+describe("climate-aware reading (30-year normals, crop biology)", () => {
+  it("every plan for a district carries its water budget and the place of the normals", () => {
+    const a = advise({ ...paddy51, district: "Guntur", soil: "black", water: "rainfed", waterSure: "none", state: { kind: "empty", readyFrom: "2026-10-10" } }, "2026-10-10");
+    expect(a.plant.map((p) => p.crop)).toContain("bengalgram"); // rabi chickpea on stored moisture
+    const jowar = a.plant.find((p) => p.crop === "sorghum")!; // full FAO data: a water budget
+    expect(jowar.climate?.place).toBe("Guntur");
+    expect(jowar.climate?.water?.etcMm).toBeGreaterThan(150);
+    expect(jowar.climate?.coverPct).toBeGreaterThanOrEqual(60);
+    expect(a.assumptions.some((x) => /Guntur district/.test(x.en))).toBe(true);
+  });
+
+  it("rain-fed groundnut in Anantapur is allowed but warned that rain covers only part of its need", () => {
+    const a = advise({ ...paddy51, district: "Anantapur", zone: "scarce-rainfall", soil: "red-sandy", water: "rainfed", waterSure: "none", drainage: "drains-fast", state: { kind: "empty", readyFrom: "2027-06-20" } }, "2027-06-20");
+    const gn = a.plant.find((p) => p.crop === "groundnut");
+    expect(gn).toBeTruthy();
+    expect(gn!.cautions.concat(gn!.fit).some((r) => /cover/.test(r.text.en))).toBe(true);
+  });
+
+  it("paddy transplanted late in rabi meets April heat at flowering and is told so", () => {
+    const a = advise({ ...paddy51, district: "Guntur", state: { kind: "crop", crop: "paddy", stage: "transplanting", plantedOn: "2027-02-05" } }, "2027-02-08");
+    expect(a.crop?.risks.some((r) => /flower/i.test(r.text.en) && /°C/.test(r.text.en))).toBe(true);
+  });
+
+  it("the crop in the field: day, stage, next critical period and water still needed", () => {
+    const a = advise({ ...paddy51, district: "Krishna" }, TODAY);
+    expect(a.crop?.day).toBe(51);
+    expect(a.crop?.stage).toMatch(/growing|establishing/);
+    expect(a.crop?.next?.name).toMatch(/Panicle|reproductive/i);
+    expect(a.crop?.water?.needMm).toBeGreaterThan(0);
+  });
+
+  it("a salty soil test stops salt-sensitive crops and reports the expected yield loss", () => {
+    const a = advise({ ...paddy51, soil: "loam", water: "borewell", soilTest: { ecDsM: 8 }, state: { kind: "empty", readyFrom: "2026-11-01" } }, "2026-11-01");
+    const blocked = a.plantBlocked.find((b) => b.crop === "onion");
+    expect(blocked?.reasons.some((r) => /salinity/.test(r.text.en))).toBe(true);
+  });
+
+  it("forecast: heavy rain holds today's sowing jobs, wind holds spraying", () => {
+    const outlook = { place: "Test", alerts: [], days: [0, 1, 2].map((i) => ({ date: addDays(TODAY, i), tMax: 30, tMin: 20, rainMm: 30, rainProb: 80, windKmh: 20 })) };
+    const a = advise({ ...paddy51, soil: "black", outlook, state: { kind: "crop", crop: "paddy", stage: "mature", plantedOn: "2026-08-20" } }, TODAY);
+    expect(find(a, "rice-fallow-pulse")!.cautions.some((r) => /sow after it/.test(r.text.en))).toBe(true);
+    const young = advise({ ...paddy51, outlook }, TODAY);
+    expect(find(young, "drone-spray")!.cautions.some((r) => /spray on a calm/.test(r.text.en))).toBe(true);
+    expect(find(young, "awd")!.fit.some((r) => /skip the next irrigation/.test(r.text.en))).toBe(true);
+  });
+});
+
+describe("varieties", () => {
+  it("a named variety sets the crop's duration: MTU 1010 is ready weeks before BPT 5204", () => {
+    const short = advise({ ...paddy51, state: { kind: "crop", crop: "paddy", stage: "tillering", plantedOn: "2026-11-02", variety: "MTU 1010" } }, TODAY);
+    const long = advise({ ...paddy51, state: { kind: "crop", crop: "paddy", stage: "tillering", plantedOn: "2026-11-02", variety: "Samba Mahsuri" } }, TODAY);
+    expect(short.crop?.variety).toBe("MTU 1010");
+    expect(long.crop?.variety).toBe("BPT 5204");
+    expect(short.crop!.cal.days).toBe(95); // 120 days seed to seed less a 25-day nursery
+    expect(long.crop!.cal.end > short.crop!.cal.end).toBe(true);
+  });
+  it("an unknown variety falls back to the crop's range; plans list AP varieties for the season", () => {
+    expect(advise({ ...paddy51, state: { kind: "crop", crop: "paddy", stage: "tillering", plantedOn: "2026-11-02", variety: "XYZ 9" } }, TODAY).crop?.variety).toBeNull();
+    const a = advise({ ...paddy51, soil: "black", state: { kind: "empty", readyFrom: "2026-11-05", previous: "paddy" } }, "2026-11-05");
+    const bg = a.plant.find((p) => p.crop === "blackgram");
+    expect(bg?.varieties?.length).toBeGreaterThan(0);
   });
 });

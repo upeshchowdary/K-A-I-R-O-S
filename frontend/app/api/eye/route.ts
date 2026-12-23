@@ -17,7 +17,7 @@ import { describePesticide } from "@/lib/eye/server/reference";
 import { describeFertilizer } from "@/lib/eye/fertilizers";
 import type { EyeKind, EyeReading, Quality } from "@/lib/eye/types";
 import { classifyLeaf } from "@/lib/eye/server/m04";
-import { labelSays, m04On, riceLeaf, riceOf, singleLeaf, titleCase, twoLeaf } from "@/lib/eye/server/leaf";
+import { labelSays, m04On, riceLeaf, riceOf, singleLeaf, STRONG, titleCase, twoLeaf } from "@/lib/eye/server/leaf";
 
 export const runtime = "nodejs";
 const MAX = 4 * 1024 * 1024;
@@ -56,6 +56,13 @@ export async function POST(req: Request) {
   const route = { guess, confidence: want ? 1 : Math.max(0.5, v.confidence), ask: kind === "other" };
   let answer: EyeReading["answer"];
   let provider = v.model;
+  if (kind === "leaf" && !STRONG.includes(v.family)) {
+    // Backup models cannot confirm a leaf (leaf.ts). When the main model was busy, give it one more
+    // chance after a short pause (2026-12-23 test: it was busy for about half the photos).
+    await new Promise((ok) => setTimeout(ok, 8000));
+    const again = await askVision(bytes, [], STRONG).catch(() => null);
+    if (again) { v = again; provider = v.model; }
+  }
   if (kind === "leaf") {
     const m = riceOf(v) && m04On() ? await classifyLeaf(bytes).catch(() => null) : null;
     const fromM04 = m && riceLeaf(m, v);
