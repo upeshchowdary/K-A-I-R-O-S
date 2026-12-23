@@ -1,0 +1,2 @@
+/** Written by asset-pipeline/grain/stalk_web.mjs: size of each cut-out and where the top of its ear is across its width; cm is its real width. */
+export const STALKS = [{"w":285,"h":839,"tip":0.596,"cm":29.43},{"w":285,"h":813,"tip":0.593,"cm":29.43},{"w":280,"h":806,"tip":0.517,"cm":28.93},{"w":285,"h":830,"tip":0.478,"cm":29.43},{"w":285,"h":815,"tip":0.618,"cm":29.43},{"w":280,"h":827,"tip":0.517,"cm":28.93}];

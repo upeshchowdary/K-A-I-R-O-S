@@ -35,7 +35,7 @@ def nrm(P):
     du = np.roll(P, -1, 1) - np.roll(P, 1, 1); dv = np.gradient(P, axis=0); n = np.cross(du, dv); return n / np.maximum(1e-9, np.linalg.norm(n, axis=-1, keepdims=True)), du, dv
 nf, _, _ = nrm(F); ng, du, dv = nrm(G); t = du / np.maximum(1e-9, np.linalg.norm(du, axis=-1, keepdims=True)); bt = np.cross(ng, t)
 tn = np.stack([(nf * t).sum(-1), (nf * bt).sum(-1), (nf * ng).sum(-1)], -1); png("grain-normal", tn * .5 + .5)
-stain = M.fbm(TH / math.pi * 1.5 + 2, V * 7 + 1, 7); lin = np.stack([np.interp(stain, [.20, .38, .56, .80], c) for c in ((.33, .60, .76, .84), (.150, .325, .455, .58), (.022, .046, .072, .150))], -1)
+stain = M.fbm(TH / math.pi * 1.5 + 2, V * 7 + 1, 7); lin = np.stack([np.interp(stain, [.20, .38, .56, .80], c) for c in ((.33, .62, .80, .88), (.142, .312, .445, .56), (.016, .030, .050, .105))], -1)
 mix = lambda a, b, f: a * (1 - f[..., None]) + np.array(b) * f[..., None]
 lin = mix(lin, (.88, .64, .27), ridge * .45); lin = mix(lin, (.88, .64, .27), bump * .3); lin = mix(lin, (.16, .07, .02), seam * .55)
 lin = mix(lin, (.80, .66, .38), M.smooth(.20, .02, V) * (np.abs(np.cos(TH)) ** 3)); lin = mix(lin, (.30, .135, .042), M.smooth(.93, .995, V) * .6)

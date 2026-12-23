@@ -87,7 +87,10 @@ uniform vec3 uSun, uUp, uSunCol, uSky, uBounce; uniform float uExposure;
 const mat3 IN = mat3(.54481, .14042, .08882, .37380, .75411, .17886, .08138, .10540, .73232), OUT = mat3(1.8854, -.3861, -.2284, -.7968, 1.4220, -.4798, -.0744, -.0326, 1.7569);
 vec3 grade(vec3 c) {
   c = clamp((log2(max(IN * (c * uExposure), 1e-6)) + 12.47393) / 16.5, 0., 1.); vec3 a = c * c, b = a * a;
-  c = 15.5 * b * a - 40.14 * b * c + 31.96 * b - 6.868 * a * c + .4298 * a + .1191 * c - .00232; return clamp(OUT * pow(max(c, 0.), vec3(1.16)) - vec3(.002, .001, .0068), 0., 1.);
+  c = 15.5 * b * a - 40.14 * b * c + 31.96 * b - 6.868 * a * c + .4298 * a + .1191 * c - .00232; c = clamp(OUT * pow(max(c, 0.), vec3(1.16)) - vec3(.002, .001, .0068), 0., 1.);
+  // the print grade of the shipped film (asset-pipeline/grain/pack-film.mjs): warm shadows, contrast 1.06, saturation 1.10, gamma .86
+  c = clamp(c + (vec3(.034, .004, -.028) * (1. - c) + vec3(.012, 0., -.010)) * (1. - c), 0., 1.); float y = dot(c, vec3(.299, .587, .114)); c = (y - .5) * 1.06 + .5 + (c - y) * 1.17;
+  return pow(clamp(c, 0., 1.), vec3(1.163));
 }
 /* Sun, open sky, light thrown back by the ground, and sun that has passed through the husk; the mirror part comes out as glint. */
 vec3 lit(vec3 n, vec3 v, vec3 alb, float rough, float sun, float ao, float thin, out vec3 glint) {

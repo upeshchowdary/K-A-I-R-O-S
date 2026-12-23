@@ -1,6 +1,6 @@
 .head { position: fixed; z-index: 50; inset: 0 0 auto; height: var(--head); display: flex; justify-content: space-between; align-items: flex-start; padding-inline: var(--edge); transition: transform .5s var(--out); pointer-events: none; }
 .head > * { pointer-events: auto; }
-.head[data-away] { transform: translateY(-105%); }
+.head[data-away] { transform: translateY(-8rem); }
 .head:focus-within { transform: none; }
 .tag { display: block; background: #fff; padding: 1.35rem 1.05rem .85rem; border-radius: 0 0 var(--r) var(--r); }
 .tag img { width: 9.25rem; height: auto; }

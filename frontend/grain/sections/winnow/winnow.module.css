@@ -1,6 +1,6 @@
 .stage { height: 460vh; z-index: 1; }
 /* The pin starts as clear air over the last frame of the film, which stays pinned underneath. */
-.stage:not(:first-child) { margin-top: -100vh; margin-top: -100svh; }
+.stage:not(:first-child) { margin-top: -200vh; margin-top: -200svh; }
 .pin { width: 100%; }
 .sky, .flat, .host { position: absolute; inset: 0; pointer-events: none; }
 .sky { background: linear-gradient(#cddde8, #dfe8ec 62%); opacity: 0; }
@@ -8,12 +8,12 @@
 .words { position: absolute; inset: 0; }
 .title { position: absolute; top: calc(var(--head) + 2.75vh); opacity: 0; }
 
-.title .head { margin: 0; font-size: 1.1875rem; line-height: 1.3; font-weight: 560; letter-spacing: -.02em; font-stretch: 106%; color: var(--ink); }
-.title p { margin-top: .15rem; font-size: 1.0625rem; line-height: 1.4; color: var(--ink-2); }
+.title .head { margin: 0; font-size: clamp(1.375rem, 1.75vw, 1.75rem); line-height: 1.2; font-weight: 560; letter-spacing: -.02em; font-stretch: 106%; color: var(--ink); }
+.title p { margin-top: .35rem; font-size: 1.125rem; line-height: 1.4; color: var(--ink-2); }
 
 .rounds > li { position: absolute; inset: 0 var(--edge); perspective: 1100px; perspective-origin: 50% 40%; }
 .talk, .fact { position: absolute; left: 0; visibility: hidden; }
-.talk { top: 21vh; font-size: clamp(3rem, min(7.6vw, 13.5vh), 9rem); max-width: 9.4em; text-wrap: balance; font-weight: 330; font-stretch: 108%; letter-spacing: -.045em; line-height: 1.0; color: var(--ink-2); transform-style: preserve-3d; }
+.talk { top: 24vh; font-size: clamp(3rem, min(7.6vw, 13.5vh), 9rem); max-width: 9.4em; text-wrap: balance; font-weight: 330; font-stretch: 108%; letter-spacing: -.045em; line-height: 1.0; color: var(--ink-2); transform-style: preserve-3d; }
 .word { display: inline-block; white-space: nowrap; transform-style: preserve-3d; }
 .letter { position: relative; display: inline-block; will-change: transform; }
 .letter > span { display: block; }
@@ -29,7 +29,7 @@
 @media (max-width: 760px) {
   .stage { height: 400vh; }
   .title { top: 5.5rem; left: var(--edge); right: var(--edge); }
-  .title .head { font-size: 1.0625rem; }
+  .title .head { font-size: 1.25rem; }
   .title p { font-size: 1rem; }
   .talk { top: 25svh; font-size: clamp(3rem, 14.4vw, 4.25rem); right: 0; }
   .fact { top: 46svh; right: 0; }

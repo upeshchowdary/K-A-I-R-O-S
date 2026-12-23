@@ -28,7 +28,8 @@ export function Film() {
   const st = useRef({ p: 0, f: 0, on: true, dirty: true, mx: 0, my: 0, tx: 0, ty: 0, lastN: 0 });
   const still = useStill(); const phone = usePhone(); const [ready, setReady] = useState(false);
 
-  useStage(root, (p, on) => { const x = st.current; x.p = p; x.on = on; x.dirty = true; });
+  // The last screen of the section is a rest: the heap stays pinned under the grain that the next scene throws at the lens.
+  useStage(root, (p, on) => { const x = st.current; const h = root.current!.offsetHeight / innerHeight; x.p = Math.min(1, (p * (h - 1)) / (h - 2)); x.on = on; x.dirty = true; });
 
   useEffect(() => {
     const cv = canvas.current; const el = pin.current; if (!cv || !el || still) return;
