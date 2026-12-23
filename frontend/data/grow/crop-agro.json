@@ -1,0 +1,1433 @@
+{
+  "version": "2026-12-23",
+  "sources": {
+    "fao56c6": {
+      "title": "FAO Irrigation and Drainage Paper 56 (Allen, Pereira, Raes, Smith) - Chapter 6: ETc, single crop coefficient (Table 11 stage lengths, Table 12 Kc)",
+      "url": "https://www.fao.org/4/x0490e/x0490e0b.htm",
+      "year": 1998
+    },
+    "fao56c8": {
+      "title": "FAO Irrigation and Drainage Paper 56 - Chapter 8: ETc under soil water stress (Table 22 rooting depth, Table 23 salt tolerance, Table 24 Ky)",
+      "url": "https://www.fao.org/4/x0490e/x0490e0e.htm",
+      "year": 1998
+    },
+    "fao29": {
+      "title": "Ayers & Westcot, Water quality for agriculture, FAO Irrigation and Drainage Paper 29 Rev.1 - Section 2.4.3 (Table 4 crop salt tolerance, Table 5 relative salt tolerance, after Maas & Hoffman 1977, Maas 1984)",
+      "url": "https://www.fao.org/4/t0234e/T0234E03.htm",
+      "year": 1985
+    },
+    "fao48": {
+      "title": "Rhoades, Kandiah & Mashali, The use of saline waters for crop production, FAO Irrigation and Drainage Paper 48 - Table 13 Salt tolerance of herbaceous crops (after Maas 1986)",
+      "url": "https://www.fao.org/4/t0667e/t0667e07.htm",
+      "year": 1992
+    },
+    "faoiwm3": {
+      "title": "Brouwer & Heibloem, Irrigation Water Management Training Manual No. 3: Irrigation Water Needs, FAO - Chapter 2, Table 5 Approximate values of seasonal crop water needs",
+      "url": "https://www.fao.org/4/s2022e/s2022e02.htm",
+      "year": 1986
+    },
+    "faoiwm4": {
+      "title": "Brouwer, Prins & Heibloem, Irrigation Water Management Training Manual No. 4: Irrigation Scheduling, FAO - Chapter 2, Table 2 Periods sensitive to water shortages",
+      "url": "https://www.fao.org/4/t7202e/t7202e05.htm",
+      "year": 1989
+    },
+    "ecocrop": {
+      "title": "FAO ECOCROP database (optimal temperature TOPMN-TOPMX, absolute minimum TMIN, optimal soil pH PHOPMN-PHOPMX), snapshot published as EcoCrop_DB.csv by OpenCLIM",
+      "url": "https://raw.githubusercontent.com/OpenCLIM/ecocrop/main/EcoCrop_DB.csv",
+      "year": null
+    },
+    "luo2011": {
+      "title": "Luo Q., Temperature thresholds and crop production: a review. Climatic Change 109:583-598",
+      "url": "https://pagesperso.locean-ipsl.upmc.fr/escape/luo2011.climaticchange.pdf",
+      "year": 2011
+    },
+    "hatfield2015": {
+      "title": "Hatfield J.L. & Prueger J.H., Temperature extremes: Effect on plant growth and development. Weather and Climate Extremes 10:4-10",
+      "url": "https://pages.uoregon.edu/chendon/coffee_literature/old_literature/2015%20Weather%20Clim.%20Extremes,%20Temperature%20extremes%20on%20plant%20growth.pdf",
+      "year": 2015
+    },
+    "zeng2017": {
+      "title": "Zeng Y. et al., Effects of Low Temperature Stress on Spikelet-Related Parameters during Anthesis in Indica-Japonica Hybrid Rice. Frontiers in Plant Science 8:1350",
+      "url": "https://www.frontiersin.org/articles/10.3389/fpls.2017.01350/full",
+      "year": 2017
+    },
+    "rani2020": {
+      "title": "Rani A. et al., Developing Climate-Resilient Chickpea Involving Physiological and Molecular Approaches With a Focus on Temperature and Drought Stresses. Frontiers in Plant Science 10:1759",
+      "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2019.01759/full",
+      "year": 2020
+    },
+    "bhardwaj2023": {
+      "title": "Bhardwaj R. et al., Insights into morphological and physio-biochemical adaptive responses in mungbean (Vigna radiata L.) under heat stress. Frontiers in Genetics 14",
+      "url": "https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2023.1206451/full",
+      "year": 2023
+    },
+    "yamazaki2024": {
+      "title": "Yamazaki A. et al., Pollen Dispersion is a Key Factor for Autonomous Fruit Set under High Temperatures in the Capsicum annuum 'Takanotsume'. The Horticulture Journal 93(1):49-57 (cites Erickson & Markhart 2002)",
+      "url": "https://www.jstage.jst.go.jp/article/hortj/93/1/93_QH-094/_html/-char/en",
+      "year": 2024
+    },
+    "tnauwr": {
+      "title": "TNAU Agritech Portal - Irrigation Management: Water Requirements of Agricultural Crops in Surface Irrigation Methods",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_irrigationmgt_waterrequirements.html",
+      "year": 2016
+    },
+    "tnauirrbg": {
+      "title": "TNAU Agritech Portal - Irrigation Management: Blackgram",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_irrigationmgt_blackgram.html",
+      "year": 2016
+    },
+    "tnauirrgg": {
+      "title": "TNAU Agritech Portal - Irrigation Management: Greengram",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_irrigationmgt_greengram.html",
+      "year": 2016
+    },
+    "tnauirrcp": {
+      "title": "TNAU Agritech Portal - Irrigation Management: Cowpea",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_irrigationmgt_cowpea.html",
+      "year": 2016
+    },
+    "tnauirrrg": {
+      "title": "TNAU Agritech Portal - Irrigation Management: Redgram",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_irrigationmgt_redgram.html",
+      "year": 2016
+    },
+    "tnauirrsf": {
+      "title": "TNAU Agritech Portal - Irrigation Management: Sunflower",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_irrigationmgt_sunflower.html",
+      "year": 2016
+    },
+    "tnauirrses": {
+      "title": "TNAU Agritech Portal - Crop Production: Oil Seeds: Sesame - Irrigation",
+      "url": "https://agritech.tnau.ac.in/agriculture/oilseeds_cropproduction_irrigation.html",
+      "year": 2023
+    },
+    "tnaubg": {
+      "title": "TNAU Agritech Portal - Crop Production: Pulses: Blackgram (variety table: 50% flowering, maturity duration)",
+      "url": "https://agritech.tnau.ac.in/agriculture/pulses_blackgram.html",
+      "year": null
+    },
+    "tnaugg": {
+      "title": "TNAU Agritech Portal - Crop Production: Pulses: Greengram (variety table: 50% flowering, duration)",
+      "url": "https://agritech.tnau.ac.in/agriculture/pulses_greengram.html",
+      "year": null
+    },
+    "tnaucg": {
+      "title": "TNAU Agritech Portal - Crop Production: Pulses: Bengalgram (variety table: 50% flowering, duration)",
+      "url": "https://agritech.tnau.ac.in/agriculture/pulses_bengalgram.html",
+      "year": null
+    },
+    "tnaumari": {
+      "title": "TNAU Agritech Portal - Horticulture: Flower Crops: Marigold",
+      "url": "https://agritech.tnau.ac.in/horticulture/horti_flower%20crops_marigold.html",
+      "year": null
+    },
+    "rkbassam": {
+      "title": "Rice Fact Sheet - Rice Morphology (growth stages and phase durations), Rice Knowledge Bank Assam (AAU, with IRRI)",
+      "url": "https://rkbassam.aau.ac.in/uploads/factsheets/pdf/66576da6e47e2.pdf",
+      "year": null
+    },
+    "cridaguntur": {
+      "title": "ICAR-CRIDA, Agriculture Contingency Plan for District Guntur, Andhra Pradesh (2.2 Unusual rains - crop maturity / post harvest measures)",
+      "url": "https://www.icar-crida.res.in/CP/AndhraPradesh/Guntur.pdf",
+      "year": null
+    },
+    "patil2025": {
+      "title": "Patil D.K. et al., Pre-breeding efforts through introgression of pre-harvest sprouting resistance genes from wild Vigna radiata var. sublobata into cultivated mungbean. Frontiers in Plant Science 16",
+      "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2025.1689852/full",
+      "year": 2025
+    },
+    "icrisat2025": {
+      "title": "ICRISAT press release: New Genomic Discovery from ICRISAT Could Save Farmers Millions by Preventing Groundnut Sprouting Before Harvest (2 Dec 2025)",
+      "url": "https://pressroom.icrisat.org/new-genomic-discovery-from-icrisat-could-save-farmers-millions-by-preventing-groundnut-sprouting-before-harvest",
+      "year": 2025
+    },
+    "icrisatib72": {
+      "title": "Thakur R.P. et al., Sorghum Grain Mold. ICRISAT Information Bulletin No. 72",
+      "url": "https://oar.icrisat.org/4942/1/Sorg%20Grain%20Mold%202006%20IB%2072.pdf",
+      "year": 2006
+    },
+    "hans2023": {
+      "title": "The Hans India, Andhra Pradesh: Rainwater soaks red chilli, maize (8 May 2023)",
+      "url": "https://thehansindia.com/andhra-pradesh/andhra-pradesh-rainwater-soaks-red-chilli-maize-796411",
+      "year": 2023
+    }
+  },
+  "crops": {
+    "paddy": {
+      "kc": {
+        "ini": 1.05,
+        "mid": 1.2,
+        "end": 0.9,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.2,
+        "dev": 0.2,
+        "mid": 0.4,
+        "late": 0.2,
+        "src": "fao56c6"
+      },
+      "flowering": {
+        "from": 0.65,
+        "to": 0.76,
+        "src": "rkbassam"
+      },
+      "critical": [
+        {
+          "name": "Panicle development to flowering (reproductive phase)",
+          "from": 0.32,
+          "to": 0.68,
+          "why": "FAO: rice is most sensitive to water shortage at head development and flowering; heat at heading causes empty grains",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 35,
+        "basis": "air temperature at anthesis above which spikelet sterility is high if it lasts more than 1 h (Yoshida 1981); pollen viability starts to fall when daytime Tmax exceeds 33 C (Kim et al. 1996)",
+        "src": "luo2011"
+      },
+      "coldC": {
+        "value": 17,
+        "basis": "low-temperature threshold at the reproductive stage (booting/heading), often given as 17 C; night air 15 C for 4 nights sterilises even cold-tolerant genotypes, 17-19 C sensitive ones",
+        "src": "zeng2017"
+      },
+      "tOpt": {
+        "min": 25,
+        "max": 35,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 450,
+        "max": 700,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 0.5,
+        "max": 1.0,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 3.0,
+        "slopePct": 12.0,
+        "class": "sensitive",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5,
+        "max": 8,
+        "src": "ecocrop"
+      },
+      "harvestRain": {
+        "sensitive": true,
+        "why": "Rain on mature or cut paddy makes grain sprout and straw mould; the AP contingency plan advises spraying 5% common salt on panicles of wet sheaves to stop germination",
+        "src": "cridaguntur"
+      },
+      "notes": "Kc end FAO range 0.90-0.60 (first value kept). Stages: FAO-56 Table 11 rice, Tropics/Mediterranean (30/30/60/30 = 150 d); FAO also lists Tropics 30/30/80/40 = 180 d. Fractions here count from transplanting. Flowering: the reproductive phase (~35 d) ends at flowering and is followed by ~30 d ripening, so flowering is ~30 d before harvest; for 110-150 d (seed-to-seed) varieties with an assumed ~25 d nursery this is 0.65-0.76 of transplant-to-harvest. Critical window derived the same way for a 120 d variety (panicle initiation ~65 d before harvest to flowering ~30 d before). tOpt from ECOCROP 'Oryza sativa ssp. indica' (generic O. sativa row: 20-30, pH 5.5-7). Salinity: FAO-56/FAO-48 rate rice S; FAO-29 Table 5 lists it moderately sensitive; threshold refers to soil water EC while flooded. TNAU gives 1250 mm total irrigation water for a 110 d crop (includes field losses) vs FAO 450-700 mm crop water need."
+    },
+    "blackgram": {
+      "kc": {
+        "ini": 0.4,
+        "mid": 1.05,
+        "end": 0.35,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.2,
+        "dev": 0.3,
+        "mid": 0.3,
+        "late": 0.2,
+        "src": "fao56c6"
+      },
+      "flowering": {
+        "from": 0.43,
+        "to": 0.57,
+        "src": "tnaubg"
+      },
+      "critical": [
+        {
+          "name": "Flowering and pod formation",
+          "from": 0.5,
+          "to": 0.8,
+          "why": "TNAU: flowering and pod formation are critical periods when irrigation is a must",
+          "src": "tnauirrbg"
+        }
+      ],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 8,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 22,
+        "max": 35,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 280,
+        "max": 280,
+        "src": "tnauwr"
+      },
+      "rootDepthM": {
+        "min": 0.6,
+        "max": 1.0,
+        "src": "fao56c8"
+      },
+      "salinity": null,
+      "ph": {
+        "min": 5.5,
+        "max": 6.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": {
+        "sensitive": true,
+        "why": "Rain at pod maturity makes seeds sprout in the pod (pre-harvest sprouting), reported in black gram as in mungbean",
+        "src": "patil2025"
+      },
+      "notes": "Kc and stages use FAO-56 'Green gram and cowpeas' rows (Kc ini = legume group 0.4; Kc end 0.35 = harvested dry, footnote 6); Table 11 row 20/30/30/20 (FAO lists total 110 though stages sum to 100). Flowering: TNAU varieties reach 50% flowering at 30-40 DAS and mature in 60-75 d, ~0.43-0.57 of duration. Water 280 mm = TNAU total surface-irrigation water for a 65 d crop (single figure). Root depth: FAO 'Green Gram and Cowpeas'. Heat: no blackgram-specific threshold sourced (greengram 40 C)."
+    },
+    "greengram": {
+      "kc": {
+        "ini": 0.4,
+        "mid": 1.05,
+        "end": 0.35,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.2,
+        "dev": 0.3,
+        "mid": 0.3,
+        "late": 0.2,
+        "src": "fao56c6"
+      },
+      "flowering": {
+        "from": 0.42,
+        "to": 0.57,
+        "src": "tnaugg"
+      },
+      "critical": [
+        {
+          "name": "Flowering and pod formation",
+          "from": 0.5,
+          "to": 0.8,
+          "why": "TNAU: flowering and pod formation are critical periods when irrigation is a must",
+          "src": "tnauirrgg"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 40,
+        "basis": "air temperature above which flower shedding begins in mungbean (optimum 28-35 C)",
+        "src": "bhardwaj2023"
+      },
+      "coldC": {
+        "value": 8,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 21,
+        "max": 36,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": {
+        "min": 0.6,
+        "max": 1.0,
+        "src": "fao56c8"
+      },
+      "salinity": null,
+      "ph": {
+        "min": 5.5,
+        "max": 6.2,
+        "src": "ecocrop"
+      },
+      "harvestRain": {
+        "sensitive": true,
+        "why": "Heavy, prolonged rain and high humidity at pod ripening trigger pre-harvest sprouting; losses can reach 60-70%",
+        "src": "patil2025"
+      },
+      "notes": "Kc/stages: FAO-56 'Green gram and cowpeas' (Kc end 0.35 for dry harvest; 0.60 if picked fresh). Flowering: TNAU varieties 50% flowering 26-40 DAS, duration 62-70 d. Bhardwaj 2023 gives optimum 28-35 C (also 28-30 C); ECOCROP optimum 21-36 C."
+    },
+    "redgram": {
+      "kc": {
+        "ini": 0.4,
+        "mid": 1.15,
+        "end": 0.35,
+        "src": "fao56c6"
+      },
+      "stages": null,
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Bud initiation, 50% flowering and pod development",
+          "from": null,
+          "to": null,
+          "why": "TNAU: irrigate at bud initiation, 50% flowering and pod development stages",
+          "src": "tnauirrrg"
+        }
+      ],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 10,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 18,
+        "max": 38,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": null,
+      "salinity": null,
+      "ph": {
+        "min": 5,
+        "max": 7,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Pigeon pea is not in FAO-56 Tables 11/12/22; Kc uses the 'Beans, dry and Pulses' row as a proxy. Stage fractions and root depth left null (the pulses row 0.6-0.9 m would understate a deep-rooted crop). FAO IWM4 Table 1 rates pigeon pea low sensitivity to water shortage."
+    },
+    "bengalgram": {
+      "kc": {
+        "ini": 0.4,
+        "mid": 1.0,
+        "end": 0.35,
+        "src": "fao56c6"
+      },
+      "stages": null,
+      "flowering": {
+        "from": 0.41,
+        "to": 0.47,
+        "src": "tnaucg"
+      },
+      "critical": [
+        {
+          "name": "Flowering and pod set (reproductive stage)",
+          "from": 0.41,
+          "to": null,
+          "why": "Heat above 35 C and cold below 15 C during the reproductive stage cut pod set",
+          "src": "rani2020"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 35,
+        "basis": "air temperature during the reproductive stage above which chickpea productivity is constrained; above 45 C pollen fertility and stigma function fail",
+        "src": "rani2020"
+      },
+      "coldC": {
+        "value": 15,
+        "basis": "temperature below which chickpea flowers abort; 15 C is treated as the threshold for reproduction",
+        "src": "rani2020"
+      },
+      "tOpt": {
+        "min": 15,
+        "max": 29,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": {
+        "min": 0.6,
+        "max": 1.0,
+        "src": "fao56c8"
+      },
+      "salinity": null,
+      "ph": {
+        "min": 6,
+        "max": 8.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Kc: FAO-56 'Chick pea' (Kc ini = legume group 0.4). No chickpea row in FAO-56 Table 11, so stages null. Flowering: TNAU CO 3/CO 4 reach 50% flowering at 35-40 DAS of an 85 d crop; the end of the critical window is not given by the sources (null)."
+    },
+    "cowpea": {
+      "kc": {
+        "ini": 0.4,
+        "mid": 1.05,
+        "end": 0.35,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.2,
+        "dev": 0.3,
+        "mid": 0.3,
+        "late": 0.2,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Flowering and pod formation",
+          "from": 0.5,
+          "to": 0.8,
+          "why": "TNAU: flowering and pod formation are critical periods when irrigation is a must; heat in the week before anthesis cuts pod set",
+          "src": "tnauirrcp"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 30,
+        "basis": "NIGHT air temperature: high nights of about 30 C during floral bud development (most sensitive 7-9 days before anthesis) reduce pod set",
+        "src": "luo2011"
+      },
+      "coldC": {
+        "value": 15,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 25,
+        "max": 35,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": {
+        "min": 0.6,
+        "max": 1.0,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 4.9,
+        "slopePct": 12.0,
+        "class": "moderately tolerant",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5.5,
+        "max": 7.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Kc/stages/root: FAO-56 'Green gram and cowpeas' (Kc end 0.35 dry harvest). heatFlowerC is a night temperature, not a day maximum. Salinity threshold 4.9 dS/m also in FAO-29 Table 4; forage cowpea is 2.5 dS/m, MS."
+    },
+    "groundnut": {
+      "kc": {
+        "ini": 0.4,
+        "mid": 1.15,
+        "end": 0.6,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.192,
+        "dev": 0.269,
+        "mid": 0.346,
+        "late": 0.192,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Flowering and pod setting",
+          "from": 0.46,
+          "to": 0.81,
+          "why": "FAO: groundnut is most sensitive to water shortage at flowering and pod setting; each flower is heat-sensitive from 6 days before opening to the day after",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 37,
+        "basis": "maximum air temperature above which the proportion of flowers setting fruit falls rapidly; no fruit set at 44 C (Vara Prasad et al. 2000)",
+        "src": "luo2011"
+      },
+      "coldC": {
+        "value": 10,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 22,
+        "max": 32,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 500,
+        "max": 700,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 0.5,
+        "max": 1.0,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 3.2,
+        "slopePct": 29.0,
+        "class": "moderately sensitive",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5.5,
+        "max": 6.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": {
+        "sensitive": true,
+        "why": "Even brief rain at maturity or drying makes pods sprout in the soil; Spanish bunch types are most vulnerable; losses 10-20%, up to 50%",
+        "src": "icrisat2025"
+      },
+      "notes": "Stages: FAO-56 Table 11 groundnut, West Africa dry season (25/35/45/25 = 130 d). Critical window = FAO-56 mid-season stage. TNAU gives 510 mm total irrigation water for a 105 d crop. Flowering start not sourced (null)."
+    },
+    "maize": {
+      "kc": {
+        "ini": 0.3,
+        "mid": 1.2,
+        "end": 0.35,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.16,
+        "dev": 0.28,
+        "mid": 0.32,
+        "late": 0.24,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Flowering (tasselling-silking) and grain filling",
+          "from": 0.44,
+          "to": 0.76,
+          "why": "FAO: maize is most sensitive at flowering and grain filling; heat above 35 C kills pollen",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 35,
+        "basis": "air temperature above which maize pollen viability decreases",
+        "src": "hatfield2015"
+      },
+      "coldC": {
+        "value": 10,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 18,
+        "max": 33,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 500,
+        "max": 800,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 1.0,
+        "max": 1.7,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 1.7,
+        "slopePct": 12.0,
+        "class": "moderately sensitive",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5,
+        "max": 7,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Kc end 0.35 = grain dried in the field to ~18% (FAO footnote 11); use 0.60 if harvested at high grain moisture. Stages: FAO-56 Table 11 'Maize (grain), India (dry, cool), October' 20/35/40/30 = 125 d. TNAU gives 500 mm total irrigation water for a 100 d crop."
+    },
+    "sorghum": {
+      "kc": {
+        "ini": 0.3,
+        "mid": 1.0,
+        "end": 0.55,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.154,
+        "dev": 0.269,
+        "mid": 0.346,
+        "late": 0.231,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Flowering and yield formation",
+          "from": 0.42,
+          "to": 0.77,
+          "why": "FAO: sorghum is most sensitive at flowering and yield formation",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 33,
+        "basis": "instantaneous hourly air temperature above which pollen viability and seed set first fall (rice and sorghum); zero at 40 C",
+        "src": "hatfield2015"
+      },
+      "coldC": {
+        "value": 8,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 22,
+        "max": 35,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 450,
+        "max": 650,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 1.0,
+        "max": 2.0,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 6.8,
+        "slopePct": 16.0,
+        "class": "moderately tolerant",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5.5,
+        "max": 7.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": {
+        "sensitive": true,
+        "why": "Rain and humidity while grain matures (and delayed harvest) cause grain mold, worst in short-duration rainy-season hybrids",
+        "src": "icrisatib72"
+      },
+      "notes": "Kc mid FAO 1.00-1.10 (first value kept). Stages: FAO-56 'Sorghum, Arid Region' 20/35/45/30 = 130 d. Water 450-650 is FAO's 'Sorghum/Millet' row; TNAU gives 500 mm for 105 d. ECOCROP row 'Sorghum bicolor' (sweet sorghum row: 27-35 C)."
+    },
+    "sunflower": {
+      "kc": {
+        "ini": 0.35,
+        "mid": 1.0,
+        "end": 0.35,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.192,
+        "dev": 0.269,
+        "mid": 0.346,
+        "late": 0.192,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Flowering (two weeks before to two weeks after)",
+          "from": 0.46,
+          "to": 0.81,
+          "why": "FAO: flowering is more sensitive than yield formation; TNAU: flowering period is critical, irrigate two weeks before and after flowering",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 5,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 17,
+        "max": 34,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 600,
+        "max": 1000,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 0.8,
+        "max": 1.5,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": null,
+        "slopePct": null,
+        "class": "moderately sensitive",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 6,
+        "max": 7.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Kc mid FAO 1.0-1.15; lower value is for rainfed, less dense crops (footnote 9). Stages: FAO-56 only has Mediterranean/California 25/35/45/25 = 130 d (no Indian row); AP hybrids run 90-100 d. TNAU gives 450 mm for 110 d (supporting text: tnauirrsf)."
+    },
+    "sesame": {
+      "kc": {
+        "ini": 0.35,
+        "mid": 1.1,
+        "end": 0.25,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.182,
+        "dev": 0.273,
+        "mid": 0.364,
+        "late": 0.182,
+        "src": "fao56c6"
+      },
+      "flowering": {
+        "from": 0.41,
+        "to": 0.53,
+        "src": "tnauirrses"
+      },
+      "critical": [
+        {
+          "name": "Pre-flowering to pod setting",
+          "from": 0.29,
+          "to": 0.76,
+          "why": "TNAU: critical irrigations at pre-flowering (25 DAS), peak flowering (35-45 DAS) and pod setting; stop at 65 DAS for good seed filling",
+          "src": "tnauirrses"
+        }
+      ],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 10,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 20,
+        "max": 30,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 150,
+        "max": 150,
+        "src": "tnauwr"
+      },
+      "rootDepthM": {
+        "min": 1.0,
+        "max": 1.5,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": null,
+        "slopePct": null,
+        "class": "sensitive",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5.5,
+        "max": 7.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Stages: FAO-56 'Sesame, China, June' 20/30/40/20 (FAO lists total 100 though stages sum to 110). Flowering/critical fractions computed on TNAU's 85 d crop. waterMm 150 is TNAU's single figure of irrigation water applied for an 85 d crop (likely excludes rain/stored moisture); treat as low-confidence. FAO-48 notes Sesaco 7/8 may be more salt tolerant than the S rating."
+    },
+    "castor": {
+      "kc": {
+        "ini": 0.35,
+        "mid": 1.15,
+        "end": 0.55,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.139,
+        "dev": 0.222,
+        "mid": 0.361,
+        "late": 0.278,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 15,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 20,
+        "max": 30,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": {
+        "min": 1.0,
+        "max": 2.0,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": null,
+        "slopePct": null,
+        "class": "moderately sensitive",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5,
+        "max": 6.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Stages: FAO-56 'Castor beans, (Semi) Arid Climates, March' 25/40/65/50 = 180 d (Indonesia Nov row 20/40/50/25 = 135 d). No sourced critical period. Botrytis grey mould is listed as a castor problem in AP (CRIDA Prakasam plan) but its link to harvest rain was not sourced."
+    },
+    "cotton": {
+      "kc": {
+        "ini": 0.35,
+        "mid": 1.15,
+        "end": 0.7,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.154,
+        "dev": 0.256,
+        "mid": 0.308,
+        "late": 0.282,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Flowering and boll formation",
+          "from": 0.41,
+          "to": 0.72,
+          "why": "FAO: cotton is most sensitive at flowering and boll formation; hot hours above 32 C cut pollen viability",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 32,
+        "basis": "instantaneous air temperature above which cotton pollen viability falls; above 29 C pollen tube growth slows; 40/32 C day/night gave zero boll yield",
+        "src": "luo2011"
+      },
+      "coldC": {
+        "value": 15,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 22,
+        "max": 36,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 700,
+        "max": 1300,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 1.0,
+        "max": 1.7,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 7.7,
+        "slopePct": 5.2,
+        "class": "tolerant",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 6,
+        "max": 7.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": {
+        "sensitive": true,
+        "why": "Rain at boll opening soaks lint and brings boll rot; the AP contingency plan advises picking opened cotton at the earliest and fungicide sprays against boll rot",
+        "src": "cridaguntur"
+      },
+      "notes": "Kc mid FAO 1.15-1.20, end 0.70-0.50 (first values kept). Stages: FAO-56 'Cotton, Egypt; Pakistan; Calif., Mar-May' 30/50/60/55 = 195 d. TNAU gives 600 mm total irrigation water for 165 d vs FAO 700-1300 mm crop water need."
+    },
+    "chilli": {
+      "kc": {
+        "ini": 0.6,
+        "mid": 1.05,
+        "end": 0.9,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.143,
+        "dev": 0.19,
+        "mid": 0.524,
+        "late": 0.143,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Whole season",
+          "from": 0.0,
+          "to": 1.0,
+          "why": "FAO: pepper is sensitive to water shortage throughout the season",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 33,
+        "basis": "temperature above which Capsicum annuum fruit set is poor (Erickson & Markhart 2002: 33 C for 48-120 h at bud meiosis or anthesis)",
+        "src": "yamazaki2024"
+      },
+      "coldC": {
+        "value": 8,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 17,
+        "max": 30,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 600,
+        "max": 900,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 0.5,
+        "max": 1.0,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 1.5,
+        "slopePct": 14.0,
+        "class": "moderately sensitive",
+        "src": "fao29"
+      },
+      "ph": {
+        "min": 5.5,
+        "max": 6.8,
+        "src": "ecocrop"
+      },
+      "harvestRain": {
+        "sensitive": true,
+        "why": "Rain on red chillies drying in the field discolours them and traders pay the least price (Guntur/Palnadu)",
+        "src": "hans2023"
+      },
+      "notes": "FAO-56 has no chilli row; uses 'Sweet peppers (bell)' for Kc (Solanum group Kc ini 0.6), stages (Arid Region, October 30/40/110/30 = 210 d), root depth and water ('Pepper'). Salinity: threshold 1.5 from FAO-29 Table 4 (slope 14 = 100/(8.6-1.5)); FAO-56 gives 1.5-1.7 dS/m and 12-14 %/dS/m; FAO-48 Table 13 gives 1.7 and 12."
+    },
+    "onion": {
+      "kc": {
+        "ini": 0.7,
+        "mid": 1.05,
+        "end": 0.75,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.095,
+        "dev": 0.167,
+        "mid": 0.524,
+        "late": 0.214,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Bulb enlargement",
+          "from": 0.26,
+          "to": 0.79,
+          "why": "FAO: onion is most sensitive to water shortage during bulb enlargement",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 4,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 12,
+        "max": 25,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 350,
+        "max": 550,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 0.3,
+        "max": 0.6,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 1.2,
+        "slopePct": 16.0,
+        "class": "sensitive",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 6,
+        "max": 7,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Kc: FAO-56 'Onions - dry' (small vegetables group Kc ini 0.7). Stages: FAO-56 'Onion (dry), Arid Region, Oct/Jan' 20/35/110/45 = 210 d (Mediterranean row 15/25/70/40 = 150 d). Critical window = FAO mid-season stage. Flowering not relevant for a bulb crop."
+    },
+    "coriander": {
+      "kc": null,
+      "stages": null,
+      "flowering": null,
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 4,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 15,
+        "max": 25,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": null,
+      "salinity": null,
+      "ph": {
+        "min": 5.5,
+        "max": 7.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Not listed in FAO-56, FAO-29 or FAO IWM tables; only ECOCROP values sourced."
+    },
+    "turmeric": {
+      "kc": null,
+      "stages": null,
+      "flowering": null,
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 18,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 20,
+        "max": 28,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": null,
+      "salinity": null,
+      "ph": {
+        "min": 6,
+        "max": 7,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Not listed in FAO-56, FAO-29 or FAO IWM tables; only ECOCROP values sourced. Rhizome crop: flowering not relevant."
+    },
+    "sugarcane": {
+      "kc": {
+        "ini": 0.4,
+        "mid": 1.25,
+        "end": 0.75,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.086,
+        "dev": 0.148,
+        "mid": 0.469,
+        "late": 0.296,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Tillering and stem elongation (vegetative period)",
+          "from": 0.09,
+          "to": 0.7,
+          "why": "FAO: sugarcane is most sensitive to water shortage during the vegetative period (tillering and stem elongation)",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 15,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 24,
+        "max": 37,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 1500,
+        "max": 2500,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 1.2,
+        "max": 2.0,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 1.7,
+        "slopePct": 5.9,
+        "class": "moderately sensitive",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5,
+        "max": 8,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Stages: FAO-56 'Sugarcane, virgin, Low Latitudes' 35/60/190/120 = 405 d (ratoon, Low Latitudes 25/70/135/50 = 280 d). Critical window spans FAO initial-end to mid-season-end of that row. Flowering not relevant (cane is cut). TNAU gives 2200 mm total irrigation water for 360 d."
+    },
+    "tomato": {
+      "kc": {
+        "ini": 0.6,
+        "mid": 1.15,
+        "end": 0.7,
+        "src": "fao56c6"
+      },
+      "stages": {
+        "ini": 0.222,
+        "dev": 0.296,
+        "mid": 0.296,
+        "late": 0.185,
+        "src": "fao56c6"
+      },
+      "flowering": null,
+      "critical": [
+        {
+          "name": "Flowering and fruit set",
+          "from": 0.52,
+          "to": 0.81,
+          "why": "FAO: tomato is more sensitive at flowering than at yield formation; warm days with warm nights stop fruit set",
+          "src": "faoiwm4"
+        }
+      ],
+      "heatFlowerC": {
+        "value": 32,
+        "basis": "DAY/NIGHT 32/26 C: fruit set at 32/26 C was only 10% of that at 28/22 C (Peet et al. 1998)",
+        "src": "luo2011"
+      },
+      "coldC": {
+        "value": 7,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 20,
+        "max": 27,
+        "src": "ecocrop"
+      },
+      "waterMm": {
+        "min": 400,
+        "max": 800,
+        "src": "faoiwm3"
+      },
+      "rootDepthM": {
+        "min": 0.7,
+        "max": 1.5,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": 2.5,
+        "slopePct": 9.0,
+        "class": "moderately sensitive",
+        "src": "fao29"
+      },
+      "ph": {
+        "min": 5.5,
+        "max": 6.8,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Kc end FAO 0.70-0.90 (first value kept). Stages: FAO-56 'Tomato, Arid Region, January' 30/40/40/25 = 135 d (Oct/Nov Arid row 35/45/70/30 = 180 d). Critical window = FAO mid-season stage; real flowering in transplanted tomato starts earlier. Salinity: threshold 2.5 from FAO-29 Table 4, slope 9.0 from FAO-56 Table 23; FAO-56 gives threshold 0.9-2.5; FAO-48 Table 13 prints 0.9 / 9 (Maas & Hoffman original 2.5 / 9.9 not seen)."
+    },
+    "okra": {
+      "kc": null,
+      "stages": null,
+      "flowering": null,
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 12,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 20,
+        "max": 30,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": null,
+      "salinity": {
+        "thresholdDsM": 1.2,
+        "slopePct": 16.0,
+        "class": "sensitive",
+        "src": "fao48"
+      },
+      "ph": {
+        "min": 5.5,
+        "max": 7,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Not in FAO-56 Tables 11/12/22. Salinity from FAO-48 Table 13 (FAO-29 Table 5 also rates okra sensitive)."
+    },
+    "marigold": {
+      "kc": null,
+      "stages": null,
+      "flowering": {
+        "from": 0.4,
+        "to": 1.0,
+        "src": "tnaumari"
+      },
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": null,
+      "tOpt": null,
+      "waterMm": null,
+      "rootDepthM": null,
+      "salinity": null,
+      "ph": {
+        "min": 7.0,
+        "max": 7.5,
+        "src": "tnaumari"
+      },
+      "harvestRain": null,
+      "notes": "Tagetes erecta is not in ECOCROP or the FAO tables. TNAU: flowers picked every 3 days from 60 days after planting in a 130-150 d crop (flowering fraction 60/150 = 0.40 to the end); soil pH 7.0-7.5; saline and acidic soils not suitable; avoid water stagnation."
+    },
+    "dhaincha": {
+      "kc": null,
+      "stages": null,
+      "flowering": null,
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 10,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 18,
+        "max": 30,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": null,
+      "salinity": null,
+      "ph": {
+        "min": 5.5,
+        "max": 7,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "ECOCROP row 'Sesbania bispinosa' (absolute pH range 4.3-9.9). Green manure ploughed in before flowering, so flowering/harvest fields not relevant. FAO-29/FAO-48/FAO-56 list only 'Sesbania (Sesbania exaltata)' 2.3 dS/m, 7.0 %/dS/m, MS - a different species, so not used."
+    },
+    "coconut": {
+      "kc": {
+        "ini": 0.95,
+        "mid": 1.0,
+        "end": 1.0,
+        "src": "fao56c6"
+      },
+      "stages": null,
+      "flowering": null,
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 14,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 22,
+        "max": 34,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": {
+        "min": 0.7,
+        "max": 1.1,
+        "src": "fao56c8"
+      },
+      "salinity": {
+        "thresholdDsM": null,
+        "slopePct": null,
+        "class": "tolerant",
+        "src": "fao56c8"
+      },
+      "ph": {
+        "min": 5,
+        "max": 8,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Perennial: FAO-56 'Palm Trees' row used for Kc, root depth and salt rating (generic palms, not coconut-specific). Stages/flowering/harvest fields not applicable (continuous bearing)."
+    },
+    "oilpalm": {
+      "kc": {
+        "ini": 0.95,
+        "mid": 1.0,
+        "end": 1.0,
+        "src": "fao56c6"
+      },
+      "stages": null,
+      "flowering": null,
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 12,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 20,
+        "max": 35,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": {
+        "min": 0.7,
+        "max": 1.1,
+        "src": "fao56c8"
+      },
+      "salinity": null,
+      "ph": {
+        "min": 4.5,
+        "max": 6,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Perennial: FAO-56 'Palm Trees' row used for Kc and root depth. FAO's 'Palm trees' salt rating (T) not applied to oil palm (ECOCROP lists low salinity tolerance). Stages/flowering/harvest fields not applicable."
+    },
+    "cocoa": {
+      "kc": {
+        "ini": 1.0,
+        "mid": 1.05,
+        "end": 1.05,
+        "src": "fao56c6"
+      },
+      "stages": null,
+      "flowering": null,
+      "critical": [],
+      "heatFlowerC": null,
+      "coldC": {
+        "value": 10,
+        "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
+        "src": "ecocrop"
+      },
+      "tOpt": {
+        "min": 21,
+        "max": 32,
+        "src": "ecocrop"
+      },
+      "waterMm": null,
+      "rootDepthM": {
+        "min": 0.7,
+        "max": 1.0,
+        "src": "fao56c8"
+      },
+      "salinity": null,
+      "ph": {
+        "min": 5,
+        "max": 6.5,
+        "src": "ecocrop"
+      },
+      "harvestRain": null,
+      "notes": "Perennial: FAO-56 'Cacao' row for Kc and root depth. Stages/flowering/harvest fields not applicable."
+    }
+  }
+}

@@ -21,6 +21,17 @@ function Row({ label, value, options, onChange, assumed }: { label: string; valu
   );
 }
 
+function NumIn({ label, value, min, max, step, placeholder, onChange }: { label: string; value: number | undefined; min: number; max: number; step: number; placeholder: string; onChange: (v: number | undefined) => void }) {
+  const id = useId();
+  return (
+    <div className="gf-row">
+      <label htmlFor={id} className="gf-label">{label}</label>
+      <input id={id} className="input" type="number" inputMode="decimal" min={min} max={max} step={step} placeholder={placeholder} value={value ?? ""}
+        onChange={(e) => { const raw = e.target.value; if (raw === "") return onChange(undefined); const n = Number(raw); if (Number.isFinite(n) && n >= min && n <= max) onChange(n); }} />
+    </div>
+  );
+}
+
 export function FactsPanel({ facts, assumed, today, onChange }: { facts: GrowFacts; assumed: FactKey[]; today: string; onChange: (f: GrowFacts, key: FactKey) => void }) {
   const { d, locale } = useI18n();
   const t = d.grow;
@@ -78,6 +89,12 @@ export function FactsPanel({ facts, assumed, today, onChange }: { facts: GrowFac
             </div>
           </>
         )}
+        <div className="gf-row gf-two">
+          <NumIn label={t.soilPh} value={facts.soilTest?.ph} min={3} max={11} step={0.1} placeholder={t.notTested}
+            onChange={(v) => onChange({ ...facts, soilTest: { ...facts.soilTest, ph: v } }, "soil")} />
+          <NumIn label={t.soilEc} value={facts.soilTest?.ecDsM} min={0} max={40} step={0.1} placeholder={t.notTested}
+            onChange={(v) => onChange({ ...facts, soilTest: { ...facts.soilTest, ecDsM: v } }, "soil")} />
+        </div>
         <Row label={t.budget} value={facts.budget} assumed={is("budget")} options={entries(o.budget)} onChange={(v) => set("budget", v as GrowFacts["budget"], "budget")} />
         <Row label={t.labour} value={facts.labour} assumed={is("labour")} options={entries(o.labour)} onChange={(v) => set("labour", v as GrowFacts["labour"], "labour")} />
       </div>

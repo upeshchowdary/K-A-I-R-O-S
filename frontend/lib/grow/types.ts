@@ -9,6 +9,7 @@
  * does not fit the field is listed with the reason, so nothing is hidden.
  */
 import type { LText } from "@/lib/demo/types";
+import type { Calendar, Outlook, SoilTest, WaterBudget } from "./climate";
 
 /** ANGRAU agro-climatic zones of Andhra Pradesh (one regional research station each). */
 export type Zone = "north-coastal" | "godavari" | "krishna" | "southern" | "scarce-rainfall" | "high-altitude";
@@ -83,6 +84,10 @@ export interface GrowFacts {
   animalsOk: boolean;
   /** the farmer leases this field (koulu): long-term changes need the landowner's agreement */
   tenant?: boolean;
+  /** latest soil test card values, when there is one */
+  soilTest?: SoilTest;
+  /** the next days' forecast and official alerts for the field's area */
+  outlook?: Outlook;
 }
 
 export type EvidenceLevel = "ap-recommended" | "india-trials" | "abroad-proven" | "traditional" | "mixed";
@@ -191,6 +196,21 @@ export interface PlantPlan {
   with?: Suggestion;
   /** a companion the plant traits point to, when no tested system exists; labelled as such */
   traitPair?: PairFit;
+  /** the crop's season on this field: stages, water budget and the climate it meets */
+  climate?: { cal: Calendar; water: WaterBudget | null; heatAtFlower: number | null; heatLimit: number | null; place: string; coverPct: number | null };
+}
+
+/** the crop in the field, read against its biology, the climate normals and the forecast */
+export interface CropNow {
+  crop: CropId;
+  day: number;
+  cal: Calendar;
+  stage: "not-sown" | "establishing" | "growing" | "flowering" | "ripening" | "done";
+  next: { name: string; from: string; to: string; why: string } | null;
+  water: WaterBudget | null;
+  heatLimit: number | null;
+  risks: Reason[];
+  outlook: Reason[];
 }
 
 export interface NotHere { practice: Practice; reasons: Reason[] }
@@ -209,4 +229,6 @@ export interface Advice {
   notHere: NotHere[];
   conflicts: Conflict[];
   assumptions: LText[];
+  crop?: CropNow;
+  climate: { place: string | null; level: "district" | "zone" | null; outlookPlace: string | null };
 }

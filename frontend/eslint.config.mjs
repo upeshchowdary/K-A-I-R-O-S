@@ -13,7 +13,7 @@ const config = [
     },
   },
   {
-    files: ["lib/api/client.ts", "app/api/**", "public/voice/**", "lib/assistant/server/**", "lib/maps/server/**", "scripts/refresh-satellite.mjs"],
+    files: ["lib/api/client.ts", "app/api/**", "public/voice/**", "lib/assistant/server/**", "lib/maps/server/**", "scripts/refresh-satellite.mjs", "scripts/grow-climate.mjs"],
     rules: {
       "no-restricted-globals": "off",
       "no-restricted-syntax": "off",

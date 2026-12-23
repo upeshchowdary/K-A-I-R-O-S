@@ -183,3 +183,54 @@
 .gw-verdict[data-v="can-work"] { background: var(--paddy-wash); color: var(--paddy-deep); }
 .gw-verdict[data-v="poor"] { background: var(--amber-wash); color: var(--amber-ink); }
 .gw-verdict[data-v="no"] { background: var(--kumkum-wash); color: var(--kumkum); }
+
+/* ---------------------------------------------------------------- crop now */
+.grow-src { margin: 8px 0 0; }
+.gn { background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 20px; display: grid; gap: 10px; }
+.gn-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gn-stage { font: 600 12.5px/1 var(--font-ui); padding: 6px 10px; border-radius: 999px; background: var(--paddy-wash); color: var(--paddy-deep); }
+.gn-stage[data-s="flowering"] { background: var(--amber-wash); color: var(--amber-ink); }
+.gn-stage[data-s="ripening"], .gn-stage[data-s="done"] { background: var(--gold, #c9a227); color: #fff; }
+.gn-strip { position: relative; height: 26px; margin: 18px 0 4px; border-radius: 8px; overflow: visible; background: var(--stone-100); }
+.gn-seg { position: absolute; top: 0; bottom: 0; }
+.gn-seg[data-k="ini"] { background: color-mix(in srgb, var(--paddy) 22%, #fff); border-radius: 8px 0 0 8px; }
+.gn-seg[data-k="dev"] { background: color-mix(in srgb, var(--paddy) 45%, #fff); }
+.gn-seg[data-k="mid"] { background: var(--paddy); }
+.gn-seg[data-k="late"] { background: color-mix(in srgb, var(--gold, #c9a227) 70%, #fff); border-radius: 0 8px 8px 0; }
+.gn-crit { position: absolute; top: -5px; bottom: -5px; border: 1.5px dashed var(--ink); border-radius: 6px; pointer-events: none; }
+.gn-flower { position: absolute; top: 7px; bottom: 7px; background: var(--amber); border-radius: 999px; opacity: 0.95; }
+.gn-today { position: absolute; top: -12px; bottom: -6px; border-left: 2px solid var(--kumkum); }
+.gn-today span { position: absolute; top: -14px; left: -14px; font: 600 10.5px/1 var(--font-mono); color: var(--kumkum); text-transform: uppercase; letter-spacing: 0.06em; }
+.gn-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; }
+.gn-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.gn-legend i { width: 14px; height: 8px; border-radius: 3px; display: inline-block; }
+.gn-legend i[data-k="grow"] { background: linear-gradient(90deg, color-mix(in srgb, var(--paddy) 22%, #fff), var(--paddy)); }
+.gn-legend i[data-k="flower"] { background: var(--amber); }
+.gn-legend i[data-k="crit"] { border: 1.5px dashed var(--ink); }
+.gn-next { margin: 0; display: grid; gap: 2px; font: 450 14.5px/1.45 var(--font-ui); }
+.gn-water { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--water-surface); color: var(--water-ink); font: 480 14px/1.45 var(--font-ui); }
+
+/* ---------------------------------------------------------------- climate chart */
+.gw-climate { border-top: 1px solid var(--border); padding-top: 8px; }
+.gw-climate > summary { cursor: pointer; font: 560 13.5px/1.4 var(--font-ui); color: var(--ink); }
+.gc { margin: 8px 0 0; }
+.gc svg { display: block; width: 100%; max-width: 460px; height: auto; }
+.gc-grid { stroke: var(--border); stroke-width: 1; }
+.gc-ax { font: 500 9.5px var(--font-mono); fill: var(--ink-muted); }
+.gc-rain { fill: color-mix(in srgb, var(--water) 55%, #fff); }
+.gc-dry { stroke: var(--water-ink); stroke-width: 1.5; }
+.gc-use { fill: color-mix(in srgb, var(--paddy) 70%, #fff); }
+.gc-temp { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.gc-dot { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
+.gc-limit { stroke: var(--kumkum); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.gc-flower { fill: var(--amber-wash); }
+.gc-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.gc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.gc-legend i { width: 12px; height: 8px; border-radius: 2px; display: inline-block; }
+.gc-legend i[data-k="rain"] { background: color-mix(in srgb, var(--water) 55%, #fff); }
+.gc-legend i[data-k="dry"] { height: 2px; background: var(--water-ink); }
+.gc-legend i[data-k="use"] { background: color-mix(in srgb, var(--paddy) 70%, #fff); }
+.gc-legend i[data-k="temp"] { height: 2px; background: var(--ink); }
+.gc-legend i[data-k="limit"] { height: 0; border-top: 1.5px dashed var(--kumkum); }
+.gc-legend i[data-k="flower"] { background: var(--amber-wash); border: 1px solid var(--amber); }
+.gf-two { grid-template-columns: 1fr 1fr; gap: 10px; }

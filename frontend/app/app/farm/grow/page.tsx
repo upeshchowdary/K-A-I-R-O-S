@@ -7,10 +7,12 @@ import { Notice } from "@/components/ui/primitives";
 import { FactsPanel } from "@/components/grow/FactsPanel";
 import { GrowCard, Reasons } from "@/components/grow/GrowCard";
 import { YearRibbon } from "@/components/grow/YearRibbon";
+import { ClimateChart } from "@/components/grow/ClimateChart";
+import { CropNowCard } from "@/components/grow/CropNowCard";
 import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
 import { formatDate } from "@/lib/format";
-import { blankField, growChoices, todayIST, useGrowAdvice, useGrowFields, usePairCheck, type FactKey, type GrowField } from "@/lib/data/grow";
+import { blankField, growChoices, todayIST, useGrowAdvice, useGrowFields, useGrowOutlook, usePairCheck, type FactKey, type GrowField } from "@/lib/data/grow";
 import { daysBetween } from "@/lib/grow/engine";
 import { PRACTICE_BY_ID } from "@/lib/grow/practices";
 import type { Conflict, CropId, GrowFacts } from "@/lib/grow/types";
@@ -63,7 +65,9 @@ export default function GrowPage() {
   const base = fields.find((f) => f.id === sel) ?? fields[0]!;
   const facts = edits[base.id]?.facts ?? base.facts;
   const assumed = base.assumed.filter((k) => !edits[base.id]?.touched.includes(k));
-  const advice = useGrowAdvice(facts, today).data;
+  const { outlook, status: wxStatus } = useGrowOutlook(facts.district);
+  const withOutlook = useMemo(() => ({ ...facts, outlook }), [facts, outlook]);
+  const advice = useGrowAdvice(withOutlook, today).data;
 
   const change = (f: GrowFacts, key: FactKey) =>
     setEdits((e) => ({ ...e, [base.id]: { facts: f, touched: [...new Set([...(e[base.id]?.touched ?? []), key])] } }));
@@ -100,7 +104,13 @@ export default function GrowPage() {
                 <h2 id="grow-lead-h" className="grow-headline">{head}</h2>
                 <p className="meta tnum">{fill(t.counts, { now: advice.now.length, later: advice.later.length })}</p>
                 <YearRibbon advice={advice} today={today} />
+                <p className="meta grow-src">
+                  {advice.climate.place ? fill(t.climateFrom, { place: advice.climate.level === "district" ? `${advice.climate.place} district` : advice.climate.place }) : ""}{" "}
+                  {advice.climate.outlookPlace ? fill(t.forecastFrom, { n: outlook?.days.length ?? 0, place: advice.climate.outlookPlace }) : wxStatus === "error" ? t.noForecast : ""}
+                </p>
               </section>
+
+              {advice.crop && <CropNowCard c={advice.crop} today={today} />}
 
               {advice.mode !== "empty" && (
                 <section aria-labelledby="gw-now">
@@ -129,6 +139,12 @@ export default function GrowPage() {
                             </div>
                           </div>
                           <Reasons items={[...p.fit, ...p.cautions]} />
+                          {p.climate?.water && (
+                            <details className="gw-climate">
+                              <summary>{t.chart.title}</summary>
+                              <ClimateChart c={p.climate} name={lt(growChoices.cropInfo[p.crop].name, locale)} />
+                            </details>
+                          )}
                           {p.with && (
                             <div className="gw-with">
                               <span className="gw-with-k">{t.pairTested}</span>

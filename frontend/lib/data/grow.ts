@@ -9,6 +9,11 @@
  * does not change.
  */
 import { useMemo } from "react";
+import { useLiveWeather } from "@/lib/data/live";
+import { DEFAULT_POINT } from "@/lib/weather";
+import { SOIL } from "@/lib/demo/farm";
+import { districtPoint } from "@/lib/grow/agro-data";
+import type { Outlook, SoilTest } from "@/lib/grow/climate";
 import type { Field, Result, SourceRef } from "@/lib/demo/types";
 import { useFields } from "@/lib/data";
 import { FIELD_EXTRA, NEW_FIELD, type FieldExtra } from "@/lib/demo/grow";
@@ -39,6 +44,26 @@ function cropIdOf(name: string | undefined): CropId | null {
   return (Object.keys(CROPS) as CropId[]).find((id) => n.startsWith(CROPS[id].name.en.toLowerCase().split(" ")[0]!)) ?? null;
 }
 
+/** the latest soil test card for a field: pH and salinity (EC), when recorded */
+export function soilTestFor(fieldId: string): SoilTest | undefined {
+  const lab = SOIL.filter((s) => s.fieldId === fieldId && s.kind === "lab-sample").sort((a, b) => b.date.localeCompare(a.date));
+  const val = (name: RegExp) => { const r = lab.find((s) => name.test(s.property.en)); const n = r ? Number(r.value) : NaN; return Number.isFinite(n) ? n : undefined; };
+  const t: SoilTest = { ph: val(/^pH$/i), ecDsM: val(/^(EC|electrical conductivity|salinity)/i) };
+  return t.ph == null && t.ecDsM == null ? undefined : t;
+}
+
+/** the next days' forecast for the field's district (or the sample farm's area), as the engine reads it */
+export function useGrowOutlook(district: string | undefined): { outlook: Outlook | undefined; status: "loading" | "ready" | "error" } {
+  const pt = districtPoint(district) ?? DEFAULT_POINT;
+  const w = useLiveWeather(pt.lat, pt.lon);
+  const outlook = useMemo<Outlook | undefined>(() => (w.data ? {
+    place: district ? `${district} district` : "the sample farm's area",
+    days: w.data.days.map((x) => ({ date: x.date, tMax: x.tMax, tMin: x.tMin, rainMm: x.rainMm, rainProb: x.rainProb, windKmh: x.windKmh })),
+    alerts: w.data.alerts.map((a) => ({ title: a.title, level: a.level })),
+  } : undefined), [w.data, district]);
+  return { outlook, status: w.status };
+}
+
 function factsFor(field: Field, extra: FieldExtra, today: string): GrowFacts {
   const crop = cropIdOf(field.crop?.en);
   const planted = field.transplantDate ?? field.sowDate;
@@ -49,7 +74,7 @@ function factsFor(field: Field, extra: FieldExtra, today: string): GrowFacts {
   return {
     fieldId: field.id, fieldName: field.name, areaAcres: field.areaAcres, district: extra.district, zone: extra.zone, soil: extra.soil,
     water: extra.water, waterSure: extra.waterSure, drainage: extra.drainage, state, budget: extra.budget, labour: extra.labour,
-    recentSprays: extra.recentSprays, animalsOk: extra.animalsOk, tenant: false,
+    recentSprays: extra.recentSprays, animalsOk: extra.animalsOk, tenant: false, soilTest: soilTestFor(field.id),
   };
 }
 

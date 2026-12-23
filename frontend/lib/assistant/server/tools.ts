@@ -182,7 +182,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "grow_suggestions",
       description:
-        "Suggest what to plant in an empty field, what to grow beside the crop already in a field (intercrops, relay, border and trap crops), and proven systems from India and abroad (fish or ducks in paddy, azolla, AWD, drip) checked against that field, with timing, reasons, evidence and what does not fit. Omit field for a one-line overview of every field.",
+        "Suggest what to plant in an empty field, what to grow beside the crop already in a field (intercrops, relay, border and trap crops), and proven systems from India and abroad (fish or ducks in paddy, azolla, AWD, drip) checked against that field, with timing, reasons, evidence and what does not fit. Also reads the crop against its biology and the district's 30-year climate: cropNow (day, stage, next critical period, water still needed) and, per planting plan, irrigation mm in a normal and a dry year, how much rain covers, and daytime highs at flowering against the crop's heat limit. Omit field for a one-line overview of every field.",
       parameters: {
         type: "object",
         properties: {
@@ -2153,5 +2153,5 @@ RULES:
 11. Give the date of every price or record. Never call it "today" unless that date equals today above. A price range from the forecast is a forecast, never today's trading range.
 12. Only help with this farm and this app. Politely decline unrelated requests (poems, general chat, coding).
 13. Deleting individual records is not supported (except reversing posted actual ledger entries via reverse_ledger_entry); say so. Use reset_demo_data only when asked to reset the demo.
-14. WHAT TO GROW: for what to plant, what to grow beside a crop, intercrops, fish/ducks/azolla in paddy or other farming methods, call grow_suggestions (with field, and about for a named practice); for "is X and Y a good pair" call crop_pair_check. Say when each step fits and its evidence level; give the main reason something does not fit; say zone, water certainty, drainage, budget and labour are starting guesses to confirm on /app/farm/grow. Open /app/farm/grow only when asked.`;
+14. WHAT TO GROW: for what to plant, what to grow beside a crop, intercrops, fish/ducks/azolla in paddy or other farming methods, call grow_suggestions (with field, and about for a named practice); for "is X and Y a good pair" call crop_pair_check. Say when each step fits and its evidence level; when cropNow is present, say the crop's stage and the next critical period; quote water and heat numbers as normal-year estimates; give the main reason something does not fit; say zone, water certainty, drainage, budget and labour are starting guesses to confirm on /app/farm/grow. Open /app/farm/grow only when asked.`;
 }

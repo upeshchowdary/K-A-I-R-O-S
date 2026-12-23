@@ -114,6 +114,12 @@ export function summariseAdvice(a: Advice, about?: string) {
     },
     mode: a.mode,
     ...(a.freeFrom ? { fieldFreeFrom: a.freeFrom } : {}),
+    ...(a.crop ? { cropNow: {
+      day: a.crop.day, ofAboutDays: a.crop.cal.days, stage: a.crop.stage, readyAround: a.crop.cal.end,
+      nextCritical: a.crop.next ? { name: a.crop.next.name, from: a.crop.next.from, to: a.crop.next.to, why: a.crop.next.why } : null,
+      waterStillNeededMm: a.crop.water ? { normalYear: a.crop.water.needMm, dryYear: a.crop.water.needDryMm } : null,
+      watch: texts([...a.crop.outlook, ...a.crop.risks], 3),
+    } } : {}),
     now: a.now.slice(0, 3).map(brief),
     planAhead: a.later.slice(0, 3).map((s) => ({ id: s.practice.id, title: en(s.practice.title), when: whenText(s.when), evidence: s.practice.evidence, origin: en(s.practice.origin.where) })),
     plantPlans: a.plant.slice(0, 3).map((p) => ({
@@ -123,6 +129,9 @@ export function summariseAdvice(a: Advice, about?: string) {
       testedPartner: p.with ? en(p.with.practice.title) : null,
       ...(!p.with && p.traitPair ? { traitPartnerUntested: cropName(p.traitPair.a === p.crop ? p.traitPair.b : p.traitPair.a) } : {}),
       reason: texts(p.fit, 1)[0] ?? null,
+      ...(p.climate?.water ? { irrigationMm: { normalYear: p.climate.water.needMm, dryYear: p.climate.water.needDryMm }, rainCoversPct: p.climate.coverPct } : {}),
+      ...(p.climate?.heatAtFlower != null ? { highsAtFloweringC: p.climate.heatAtFlower, heatLimitC: p.climate.heatLimit } : {}),
+      cautions: texts(p.cautions, 2),
     })),
     ...(a.plantBlocked.length ? { cropsBlocked: { count: a.plantBlocked.length, items: a.plantBlocked.slice(0, 3).map((b) => ({ crop: cropName(b.crop), reason: texts(b.reasons, 1)[0] ?? null })) } } : {}),
     conflicts: a.conflicts.map((c) => en(c.why)),
