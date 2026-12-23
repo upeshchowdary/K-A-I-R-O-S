@@ -48,4 +48,19 @@ describe("requests that no free Groq key could accept", () => {
     const ms: GroqMessage[] = [{ role: "system", content: "rules" }, { role: "user", content: "hi" }];
     expect(fitMessagesToBudget(ms, undefined, 700, 8000)).toBe(ms);
   });
+  it("ends even when the limit cannot be met (results just over 800 characters hung the server)", () => {
+    const ms: GroqMessage[] = [
+      { role: "system", content: "rules ".repeat(3000) },
+      { role: "user", content: "prices" },
+      { role: "assistant", content: null, tool_calls: [{ id: "a", type: "function", function: { name: "reported_market_prices", arguments: "{}" } }] },
+      { role: "tool", tool_call_id: "a", content: "r".repeat(850) },
+      { role: "tool", tool_call_id: "b", content: "s".repeat(1700) },
+    ];
+    const started = Date.now();
+    const out = fitMessagesToBudget(ms, undefined, 1600, 1000);
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(out[3]!.content).toBe("r".repeat(850));
+    expect(out[4]!.content!.startsWith("s".repeat(850))).toBe(true);
+    expect(out[4]!.content).toMatch(/cut to fit/);
+  });
 });

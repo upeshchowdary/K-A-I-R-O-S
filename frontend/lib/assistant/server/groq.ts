@@ -124,14 +124,22 @@ export function fitMessagesToBudget(
     if (i < 0) break;
     out = out.filter((_, idx) => idx !== i);
   }
+  // Each cut halves a result's original text and keeps at least 800 characters of it, so every
+  // pass shrinks something and the loop ends (a cut that re-adds the note must never grow it back).
+  const CUT_NOTE = " …[cut to fit; ask for fewer markets or crops for the full list]";
+  const kept = new Map<GroqMessage, string>();
   while (size(out) > target) {
-    let big = -1;
-    out.forEach((m, idx) => {
-      if (idx > lastUser() && m.role === "tool" && (m.content?.length ?? 0) > 800 && (big < 0 || (m.content!.length > out[big]!.content!.length))) big = idx;
-    });
-    if (big < 0) break;
-    const c = out[big]!.content!;
-    out[big]!.content = `${c.slice(0, Math.max(800, Math.floor(c.length / 2)))} …[cut to fit; ask for fewer markets or crops for the full list]`;
+    let big: GroqMessage | null = null;
+    for (let idx = lastUser() + 1; idx < out.length; idx++) {
+      const m = out[idx]!;
+      const text = kept.get(m) ?? m.content ?? "";
+      if (m.role === "tool" && Math.floor(text.length / 2) >= 800 && (!big || text.length > (kept.get(big) ?? big.content ?? "").length)) big = m;
+    }
+    if (!big) break;
+    const text = kept.get(big) ?? big.content ?? "";
+    const half = text.slice(0, Math.floor(text.length / 2));
+    kept.set(big, half);
+    big.content = half + CUT_NOTE;
   }
   return out;
 }
