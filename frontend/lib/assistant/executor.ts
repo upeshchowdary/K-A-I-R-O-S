@@ -18,6 +18,7 @@ import type {
   ClientSnapshot,
   ConfirmationProposal,
 } from "./types";
+import { HISTORY_CONTENT_MAX } from "./types";
 
 let activeTurnController: AbortController | null = null;
 let activeTurnBotMsgId: string | null = null;
@@ -363,6 +364,18 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
   }
 }
 
+/** The last 12 settled messages as the route expects them, each clipped to what the route accepts. */
+export function historyForRequest(messages: AssistantChatMessage[]): AssistantTurnRequest["history"] {
+  return messages
+    .filter((m) => !m.ephemeral && m.state !== "pending" && m.text)
+    .slice(-12)
+    .map((m) => ({
+      role: (m.who === "you" ? "user" : "assistant") as "user" | "assistant",
+      content: m.text.slice(0, HISTORY_CONTENT_MAX),
+      meta: summarizeHistoryMeta(m),
+    }));
+}
+
 function summarizeHistoryMeta(m: AssistantChatMessage): string | undefined {
   if (m.who !== "kairos") return undefined;
   const parts: string[] = [];
@@ -419,15 +432,9 @@ export async function runAssistantTurn(params: {
 
   const demo = useDemo.getState();
   const memState = useAssistantMemory.getState();
-  const history = useAssistant
-    .getState()
-    .messages.filter((m) => !m.ephemeral && m.id !== botMsgId && m.id !== userMsgId && m.state !== "pending" && m.text)
-    .slice(-12)
-    .map((m) => ({
-      role: (m.who === "you" ? "user" : "assistant") as "user" | "assistant",
-      content: m.text,
-      meta: summarizeHistoryMeta(m),
-    }));
+  const history = historyForRequest(
+    useAssistant.getState().messages.filter((m) => m.id !== botMsgId && m.id !== userMsgId),
+  );
 
   const body: AssistantTurnRequest = {
     message: query,

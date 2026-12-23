@@ -9,6 +9,7 @@ import {
   type ToolRunContext,
 } from "@/lib/assistant/server/tools";
 import {
+  HISTORY_CONTENT_MAX,
   memoryCategorySchema,
   type AssistantTurnResponse,
   type TaskPlanItem,
@@ -27,7 +28,7 @@ const requestSchema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().max(2500),
+        content: z.string().max(HISTORY_CONTENT_MAX),
         meta: z.string().max(600).optional(),
       }),
     )
