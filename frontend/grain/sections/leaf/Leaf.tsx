@@ -8,11 +8,12 @@ import s from "./leaf.module.css";
 
 const N = 30; const FILM = [0.02, 0.36] as const, PHONE = [0.34, 0.50] as const, ZOOM = { wide: 2.7, tall: 2.3 };
 const frame = (set: string, i: number) => `/grain/leaf/${set}/${String(i).padStart(3, "0")}.avif`;
-const blast = LEAF_SAMPLES.blast!, healthy = LEAF_SAMPLES.healthy!;
-/** What Eye answers. The words are the app's own sample answers for rice blast and for a healthy leaf. */
+const blast = LEAF_SAMPLES.blast!, healthy = LEAF_SAMPLES.healthy!, unsure = LEAF_SAMPLES.unsure!;
+/** What Eye answers. The advice is the app's own sample advice for rice blast, a healthy leaf and a doubtful photo. */
 const SAYS: Record<Reading, { title: string; line: string; next: string }> = {
   blast: { title: "Likely blast", line: "Spots shaped like an eye: grey centre, brown edge.", next: blast.steps[0]!.en },
   healthy: { title: healthy.guesses[0]!.name.en, line: "Nothing to spray.", next: "Look again in 5 to 7 days." },
+  unsure: { title: "Not sure", line: "Move closer to one leaf.", next: unsure.steps[1]!.en },
   none: { title: "No leaf in view", line: "Hold the phone over one leaf.", next: "" },
 };
 
@@ -26,12 +27,11 @@ export function Leaf() {
   const [says, setSays] = useState<Reading>("healthy"); const map = useRef<ImageData | null>(null);
   useStage(root, (p, on) => { const k = st.current; k.p = p; k.on = on; k.dirty = true; if (p < 0.46) k.held = false; });
 
-  // a small copy of the plate, to look at what is under the glass
-  const learn = () => { const i = plate.current; if (!i || !i.naturalWidth) return; const c = document.createElement("canvas"); c.width = small ? 360 : 720; c.height = Math.round((c.width * i.naturalHeight) / i.naturalWidth); const x = c.getContext("2d", { willReadFrequently: true })!; x.drawImage(i, 0, 0, c.width, c.height); map.current = x.getImageData(0, 0, c.width, c.height); st.current.dirty = true; };
+  // the map of what is under the glass, rendered with the plate
+  useEffect(() => { let dead = false; const i = new Image(); map.current = null; i.onload = () => { if (dead) return; const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext("2d", { willReadFrequently: true })!; x.drawImage(i, 0, 0); map.current = x.getImageData(0, 0, c.width, c.height); st.current.dirty = true; }; i.src = `/grain/leaf/look-${set}.png`; return () => { dead = true; }; }, [set]);
 
   useEffect(() => {
     const box = pin.current, cv = canvas.current, ph = phone.current, img = inner.current; if (!box || !ph || !img) return; const k = st.current; const ctx = cv?.getContext("2d", { alpha: false }) ?? null; let film: Frames | null = null; const z = ZOOM[set]; const stops = STOPS[set]; let was: Reading | "" = "";
-    if (plate.current?.complete) learn();
     const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting && !film && !still) { io.disconnect(); film = new Frames({ urls: Array.from({ length: N }, (_, i) => frame(set, i)), keep: small ? 3 : 5, onFrame: () => { k.dirty = true; } }); } }, { rootMargin: "200% 0px" }); io.observe(root.current!);
     let W = 1, H = 1, pw = 1, phh = 1, iw = 1, ih = 1, ox = 0, oy = 0;
     const size = () => { W = box.clientWidth; H = box.clientHeight; pw = ph.offsetWidth; phh = ph.offsetHeight; const a = small ? 2304 / 4096 : 4608 / 2880, sc = Math.max(W / a, H); ih = sc; iw = sc * a; ox = Math.max(W - iw, Math.min((W - iw) / 2, W - pw * 0.62 - stops.at(-1)![0] * iw)); oy = (H - ih) / 2; if (plate.current) plate.current.style.objectPosition = `${ox}px ${oy}px`; img.style.width = `${iw}px`; img.style.height = `${ih}px`; if (cv) { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(W * d); cv.height = Math.round(H * d); } k.dirty = true; };
@@ -56,11 +56,10 @@ export function Leaf() {
       ph.style.transform = `translate3d(${(cx - pw / 2).toFixed(1)}px,${(cy - phh / 2).toFixed(1)}px,0) rotate(${turn.toFixed(2)}deg)`; ph.style.visibility = inn > 0 ? "visible" : "hidden";
       const u = (cx - ox) / iw, v = (cy - oy) / ih; img.style.transform = `translate3d(${(pw * 0.451 - u * iw * z).toFixed(1)}px,${(phh * 0.40 - v * ih * z).toFixed(1)}px,0) scale(${z})`;
       if (words.current && !still) { const o = ramp(p, 0.40, 0.47); words.current.style.opacity = o.toFixed(3); words.current.style.transform = `translate3d(0,${(28 * (1 - o)).toFixed(1)}px,0)`; }
-      const r = map.current && inn > 0.9 ? read(map.current, u, v) : null; if (r && r !== was) { was = r; setSays(r); }
+      const r = map.current && inn > 0.9 ? read(map.current, u, v, set) : null; if (r && r !== was) { was = r; setSays(r); }
     };
     gsap.ticker.add(tick);
     return () => { gsap.ticker.remove(tick); io.disconnect(); ro.disconnect(); film?.dispose(); box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", move); ph.removeEventListener("keydown", key); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `learn` reads refs and the set
   }, [still, small, set]);
 
   const now = SAYS[says]; const src = `/grain/leaf/plate-${set}.avif`;
@@ -68,7 +67,7 @@ export function Leaf() {
     <section ref={root} id="leaf" className={`g-stage ${s.leaf}`} data-still={still || undefined} aria-labelledby="leaf-h">
       <div ref={pin} className={`g-pin ${s.pin}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img ref={plate} key={src} src={src} alt="A paddy crop seen from straight above. Some blades carry eye-shaped spots of rice blast." className={s.plate} loading="lazy" onLoad={learn} />
+        <img ref={plate} key={src} src={src} alt="A paddy crop seen from straight above. Some blades carry eye-shaped spots of rice blast." className={s.plate} loading="lazy" />
         <canvas ref={canvas} className={s.film} aria-hidden="true" /><div className={s.shade} aria-hidden="true" />
         <div ref={words} className={s.words}>
           <h2 id="leaf-h" className="g-title">Then go and look at one leaf.</h2>

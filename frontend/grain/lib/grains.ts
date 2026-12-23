@@ -107,8 +107,8 @@ vec3 lit(vec3 n, vec3 v, vec3 alb, float rough, float sun, float ao, float thin,
 const PLACE = /* glsl */ `void place(out vec3 P, out mat3 R, out float S, out float ao) { mat4 m = instanceMatrix; S = length(m[0].xyz); P = m[3].xyz; R = mat3(m) / S; ao = 1.; }`;
 
 export interface LightSet { sun: Vector3; up: Vector3; sunCol: Color; sky: Color; bounce: Color; exposure: number }
-/** Light on the drying sheet, seen from above: blue comes back up from the tarpaulin. */
-export const onSheet = (): LightSet => ({ sun: SUN.clone(), up: new Vector3(0, 0, 1), sunCol: new Color().setRGB(11.2, 8.9, 6.2), sky: new Color().setRGB(0.27, 0.33, 0.44), bounce: new Color().setRGB(0.05, 0.13, 0.3), exposure: 0.66 });
+/** Evening on the drying sheet, seen from above: one low warm sun, and a little blue back from the tarpaulin. */
+export const onSheet = (): LightSet => ({ sun: SUN.clone(), up: new Vector3(0, 0, 1), sunCol: new Color().setRGB(9.6, 7.3, 4.6), sky: new Color().setRGB(0.10, 0.14, 0.24), bounce: new Color().setRGB(0.02, 0.055, 0.14), exposure: 0.66 });
 /** Light in open air on a hazy morning: pale from every side, still one sun. */
 export const inAir = (): LightSet => ({ sun: SUN.clone(), up: new Vector3(0, 1, 0), sunCol: new Color().setRGB(11, 8.8, 6.2), sky: new Color().setRGB(0.42, 0.48, 0.57), bounce: new Color().setRGB(0.3, 0.28, 0.24), exposure: 0.66 });
 /** Grain thrown at the lens out of the evening pour: one warm sun, the rest nearly dark. */

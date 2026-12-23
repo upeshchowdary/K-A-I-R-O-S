@@ -1,5 +1,5 @@
 """Plates for the real-time scenes, in the film's own materials and light. 1 unit = 1 cm.
-python tarp.py sheet OUT.png W H SPP WIDTH_CM     the empty drying sheet from straight above
+python tarp.py sheet OUT.png W H SPP WIDTH_CM     the empty drying sheet from straight above, in the evening light of pour.py
 python tarp.py crest OUT.png W H SPP              the settled heap from the side, on transparency, for the camera of winnow/engine.ts
 """
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,9 +25,16 @@ def sheet_plate():
         X, Y = x + cx, y + cy
         f = (M.fbm(X * .035 + 40, Y * .035 + 40, 31) - .47) * 2.6 + (M.fbm(X * .11 + 60, Y * .11 + 60, 32) - .47) * .8 + (M.fbm(X * .30 + 10, Y * .30 + 90, 33) - .47) * .10
         d = (x * .26 + y * .966) + tall * .30; return f * .55 + .16 * np.exp(-(d / .42) ** 2) - .05 * np.exp(-((d + .9) / .7) ** 2)
-    ob = grid("tarp", -r, r, -r, r, 900, 900, z, M.tarp_material()); ob.data.transform(Matrix.Translation((cx, cy, 0))); ob.location = (-cx, -cy, 0)
+    M.weave_images.__defaults__ = (4096, 16); mat = M.tarp_material(tapes=48)                     # from straight above a short repeat would show, and the tapes' tones must stay quiet under text
+    im = bpy.data.images["weave_t"]; px = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(px); px = .5 + (px - .5) * .42; px[3::4] = 1; im.pixels.foreach_set(px); im.pack()
+    ob = grid("tarp", -r, r, -r, r, 900, 900, z, mat); ob.data.transform(Matrix.Translation((cx, cy, 0))); ob.location = (-cx, -cy, 0)
     dist = 120.0; cam.location = (0, 0, dist); cam.data.sensor_width = 36; cam.data.sensor_fit = "HORIZONTAL"; cam.data.lens = 36 * dist / wide
-    light.sun(sc, 33, 296); light.settings(sc, W, H, SPP, exposure=-3.05)
+    # evening, as in pour.py: a pool of low warm sun from the upper left, a cool sliver from the right, almost no sky. The key keeps the direction of SUN in grain/lib/grains.ts.
+    w = bpy.data.worlds.new("dusk"); sc.world = w; w.use_nodes = True; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (.010, .026, .070, 1); b.inputs[1].default_value = .50
+    def pool(frm, look, reach, power, color, soft):
+        l = bpy.data.lights.new("pool", "SPOT"); D = 900.; l.energy = power * D * D * 39.5; l.color = color; l.shadow_soft_size = D * math.tan(math.radians(soft / 2)); l.spot_size = 2 * math.atan(reach / D); l.spot_blend = 1.0; v = Vector(frm).normalized(); o = bpy.data.objects.new("pool", l); o.location = Vector(look) + v * D; o.rotation_euler = v.to_track_quat("Z", "Y").to_euler(); col.objects.link(o)
+    big = max(wide, tall); pool((-.754, .368, .545), (wide * .17, tall * .04, 0), big * .66, 12.5, (1, .86, .66), 3.2); pool((.86, .30, .40), (wide * .1, 0, 0), big * .8, 1.6, (.55, .74, 1), 6)
+    light.settings(sc, W, H, SPP, exposure=0)
 
 
 G = M.L                                                  # winnow/engine.ts counts in grain lengths

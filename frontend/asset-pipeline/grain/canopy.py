@@ -1,6 +1,6 @@
 """A stand of paddy from straight above, some blades with rice blast: the ground the phone is held over. Built from plant.py's own leaves.
-python canopy.py OUT_DIR W H SPP FRAMES [--portrait] [--plate]     frames 0-29 fall from 1.5 m wide to the last framing; --plate renders that last framing alone (f029 at any size)."""
-import sys, os, math; here = os.path.dirname(os.path.abspath(__file__)); a = [x for x in sys.argv[1:] if not x.startswith("--")]; PORT = "--portrait" in sys.argv; WANT = a[4]
+python canopy.py OUT_DIR W H SPP FRAMES [--portrait] [--plate]     frames 0-29 fall from 1.5 m wide to the last framing; --mask writes, for the last framing, where there is a blade (green) and where it is diseased (red): what the phone in Leaf.tsx reads."""
+import sys, os, math; here = os.path.dirname(os.path.abspath(__file__)); a = [x for x in sys.argv[1:] if not x.startswith("--")]; PORT = "--portrait" in sys.argv; MASK = "--mask" in sys.argv; WANT = a[4]
 src = open(os.path.join(here, "plant.py")).read()
 def r(x, y):
     global src
@@ -11,7 +11,7 @@ r("    b = n.shader(\"ShaderNodeBsdfPrincipled\", Base_Color=refl, Roughness=n.f
     wob_ = n.f("MULTIPLY", n.f("SUBTRACT", n.noise(P, 6.5, 5, .7), .5), .42); bv = n.N.new("ShaderNodeTexVoronoi"); bv.voronoi_dimensions = "2D"; bv.distance = "MANHATTAN"; bv.inputs["Randomness"].default_value = .82; bv.inputs["Scale"].default_value = 1; n.K.new(n.vec(n.f("ADD", n.f("DIVIDE", across, .92), key), n.f("DIVIDE", q, 3.1), key), bv.inputs["Vector"])
     sc_ = n.N.new("ShaderNodeSeparateColor"); n.K.new(bv.outputs["Color"], sc_.inputs[0]); big_ = n.f("ADD", .55, n.f("MULTIPLY", sc_.outputs[1], .85)); dd = n.f("ADD", n.f("DIVIDE", bv.outputs["Distance"], big_), wob_); on_ = n.f("MULTIPLY", n.f("MULTIPLY", sick, n.f("GREATER_THAN", sc_.outputs[0], .30)), n.f("MULTIPLY", n.f("SUBTRACT", 1.0, yng), blade))
     core = n.ramp(dd, [(0, (.50, .46, .37)), (.13, (.42, .36, .26)), (.20, (.27, .15, .060)), (.265, (.085, .030, .012)), (.31, (.20, .10, .022)), (.37, (.42, .38, .050)), (.50, (.22, .28, .045))]); how = n.f("MULTIPLY", n.ramp(dd, [(0, 1.0), (.33, 1.0), (.38, .72), (.52, 0.0)]), on_)
-    refl = n.mix(how, refl, core); tran = n.mix(how, tran, n.ramp(dd, [(0, (.62, .50, .30)), (.16, (.44, .27, .10)), (.27, (.10, .030, .010)), (.36, (.52, .46, .04)), (.5, (.2, .4, .03))]))
+    globals()["HOW"] = (n, how); refl = n.mix(how, refl, core); tran = n.mix(how, tran, n.ramp(dd, [(0, (.62, .50, .30)), (.16, (.44, .27, .10)), (.27, (.10, .030, .010)), (.36, (.52, .46, .04)), (.5, (.2, .4, .03))]))
     b = n.shader("ShaderNodeBsdfPrincipled", Base_Color=refl, Roughness=n.f("ADD", .40""")
 sys.argv = [sys.argv[0], a[0], a[1], a[2], a[3], "44", "--clean"]; exec(compile(src, os.path.join(here, "plant.py"), "exec"))
 import re
@@ -37,6 +37,12 @@ for o in list(bpy.data.objects):
     if o.type == "LIGHT": bpy.data.objects.remove(o)
 light.sun(sc, 24, 305, .95); NF_ = 30; cam.data.lens = 85; cam.data.dof.aperture_blades = 9; cam.data.clip_end = 5000
 light.settings(sc, W, H, SPP, exposure=-2.75); sc.render.film_transparent = False; sc.cycles.max_bounces = 9; sc.cycles.transmission_bounces = 6; sc.render.image_settings.color_depth = "16"; W1 = 36.0 if not PORT else 40.0                                     # centimetres across the long side at the end
+if MASK:
+    net, how_ = HOW; cc = net.N.new("ShaderNodeCombineColor"); net.K.new(how_, cc.inputs[0]); cc.inputs[1].default_value = 1; em = net.N.new("ShaderNodeEmission"); net.K.new(cc.outputs[0], em.inputs[0]); net.K.new(em.outputs[0], next(q for q in net.N if q.type == "OUTPUT_MATERIAL").inputs[0])
+    b.inputs["Base Color"].links and nt.links.remove(b.inputs["Base Color"].links[0]); b.inputs["Base Color"].default_value = (0, 0, 0, 1); b.inputs["Specular IOR Level"].default_value = 0; nt.nodes["Material Output"]; hold = nt.nodes.new("ShaderNodeEmission"); hold.inputs[1].default_value = 0; nt.links.new(hold.outputs[0], nt.nodes["Material Output"].inputs[0])
+    for o in list(bpy.data.objects):
+        if o.name.startswith("dew") or o.type == "LIGHT": bpy.data.objects.remove(o)
+    sc.world = None; sc.cycles.use_denoising = False; sc.cycles.samples = 24; sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"; sc.view_settings.exposure = 0; cam.data.dof.use_dof = False; sc.render.image_settings.color_depth = "8"
 def fr(s): p = s.split("-"); return range(int(p[0]), int(p[-1]) + 1)
 for f in [k for q in WANT.split(",") for k in fr(q)]:
     p = os.path.join(OUT, f"{f:03d}.png")

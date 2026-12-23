@@ -4,11 +4,37 @@ Built without reference to any earlier KAIROS design. Lives in `frontend/grain/`
 The previous site sits untouched in `app/(current)`.
 
 ## Idea
-The overview asks one question a farmer really asks: **what is one grain of paddy worth?** The page is one continuous
-move: a single grain on a blue drying tarpaulin, the heap, advice winnowed from facts, the real delta from satellite, one
-plant's season, the day of sale, and what was kept. It ends back on the grain.
+The overview asks what a farmer really asks of a crop: **what is it worth?** Three crops, each with its own question, its own
+ground and its own light, then the page shows how KAIROS answers. It ends with all three on one sheet at evening.
 
-Why it can only be this product: the palette, the materials and every number come from a paddy drying yard in the delta.
+## The story, scene by scene (owner's review of 2026-12-23 applied)
+| Scene | What happens | Scroll (screens) | Joined to the next by |
+|---|---|---|---|
+| film | One grain of paddy lands on a dark blue sheet; the lens pulls back through falling grain to a heap still being poured | 1.6 | grain thrown at the lens |
+| crops: tomato | Wet skin, the whole fruit on dark red earth, then up and into its green star. Real 2023 prices: ₹168 and ₹3 a kg | 1.6 | the green of the sepal |
+| crops: chilli | Out of that green, along the fruit on a banana leaf; it reddens from the shoulder down | 1.6 | haze blown in from the left |
+| winnow | Hearsay blows away, facts with a source stay | 2.5 | its sky opens straight on the clouds |
+| delta | Real Sentinel-2 flight; point at any field | 2.4 | the mist closes |
+| leaf | Out of the mist onto the crop; a phone over it reads one healthy and one sick leaf, then follows the hand | 2.6 | plain scroll |
+| market, ledger, board, close | Selling day, eighty grains, the questions, the three crops at evening | | |
+
+The three crops get the same screen time on purpose; the clock is `grain/sections/crops/story.ts`. The season plant was replaced
+by the leaf at the owner's request. No scene may rest on an empty sky.
+
+Looks: every rendered scene is one low warm key light from the upper left, a thin cool rim from the right, almost no sky.
+Water is flat and irregular when large, round only when tiny. Rice blast is a spindle: ash grey centre, brown rim, yellow halo.
+What the phone reads is not guessed from colour: `look-*.png` is rendered from the lesion pattern itself (`tests/unit/grain-look.test.ts`).
+
+## Making the pictures (`frontend/asset-pipeline/grain`; raw renders in `~/kairos-tools/grain-renders`)
+| Script | Makes | Packed by |
+|---|---|---|
+| `pour.py` | paddy film, 17 landing frames `i7-i23` + 64 | `pack-pour.mjs pour` |
+| `crops.py tomato\|chilli\|together` | the two crop films, the closing still | `pack-crops.mjs`, `pack-plates.mjs evening-*` |
+| `canopy.py` (`--mask`) | the fall to the crop, the plate, the reading map | `pack-pour.mjs leaf`, sharp, `pack-look.mjs` |
+| `phone.py` | the phone's body, screen cut out | sharp |
+| `tarp.py` | the ledger's sheet, the winnowing heap | `pack-plates.mjs` |
+| `stalk.py` | the price field | `stalk_web.mjs` |
+Upright screens (`UPRIGHT` in `grain/lib/stage.ts`) use the portrait renders, all others the landscape ones.
 
 ## What the study of 12 award sites taught (frames captured and measured, 2026-12-23)
 - One object is held while the world around it changes (Oryzo). One light and one hue per scene (Igloo, Montfort).
@@ -21,7 +47,7 @@ Why it can only be this product: the palette, the materials and every number com
 ## System
 | Token | Value | Use |
 |---|---|---|
-| `--tarp` | `#1558b0` | the drying sheet: brand ground, primary button on light |
+| `--tarp` | `#1558b0` | the drying sheet by day: primary button, links; the rendered sheets are the same blue at evening |
 | `--tarp-deep` | `#0b356f` | text and hovers on haze, pressed |
 | `--haze` | `#dfe8ec` | morning haze: the joint between scenes, light ground |
 | `--sheet` | `#ffffff` | reading ground |
