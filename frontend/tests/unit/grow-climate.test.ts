@@ -119,3 +119,57 @@ describe("official money per acre", () => {
     expect(moneyFor("groundnut", "kharif", { irrigated: true, ky: 0.7, dryCoverPct: 50 })!.dryYearCutPct).toBeNull();
   });
 });
+
+describe("station temperatures, cost studies and the new crop data", () => {
+  it("coastal districts read IMD station highs; a shoreline-only station is not used for an inland town", async () => {
+    const { normalsFor, agroOf } = await import("@/lib/grow/agro-data");
+    const krishna = normalsFor("Krishna", "krishna")!;
+    expect(krishna.station?.name).toBe("Machilipatnam");
+    expect(krishna.months[4]!.tMax).toBe(37.8); // May at Machilipatnam, IMD 1991-2020
+    expect(krishna.months[4]!.rainMm).toBeGreaterThan(0); // rain stays from the grid
+    expect(normalsFor("Srikakulam", "north-coastal")!.station ?? null).toBeNull();
+    expect(normalsFor("Guntur", "krishna")!.station ?? null).toBeNull();
+    // cotton's 40 °C is a failure point; sesame and okra gained sourced values
+    expect(agroOf("cotton")!.heatIsFailure).toBe(true);
+    expect(agroOf("sesame")!.ky).toBe(0.83);
+    expect(agroOf("okra")!.heatFlowerC).toBe(40);
+    for (const c of ["sunflower", "cotton", "chilli", "tomato", "okra"] as const) expect(agroOf(c)!.flowering, c).not.toBeNull();
+  });
+
+  it("a failure-point heat value warns 4 °C below it and stops at it on station data", () => {
+    const cal = calendar(agro, "2026-06-01", 100);
+    const at = (t: number, station: boolean): Normals => ({ place: "x", level: "district", station: station ? { name: "S", km: 1, period: "1991-2020", title: "", url: "" } : null,
+      months: Array.from({ length: 12 }, (_, i) => ({ m: i + 1, tMax: t, tMin: 24, rainMm: 50, rainP20Mm: 20, rainP80Mm: 80, et0Mm: 150, hotYearsPct: 0 })) });
+    const fail = { ...agro, heatFlowerC: 40, heatIsFailure: true };
+    const tones = (t: number, s: boolean) => climateRisks("Cotton", fail, cal, at(t, s)).reasons.filter((r) => /flower/i.test(typeof r.text === "string" ? r.text : r.text.en)).map((r) => r.tone);
+    expect(tones(33, true)).toEqual(["plus"]);
+    expect(tones(36.5, true)).toEqual(["minus"]);
+    expect(tones(40.2, true)).toEqual(["stop"]);
+    expect(tones(40.2, false)).toEqual(["minus"]); // grid data keeps a 2 °C margin
+    // an ordinary limit stops 3 °C above it on station data, 5 °C on the grid
+    expect(climateRisks("X", agro, cal, at(38.5, true)).reasons.some((r) => r.tone === "stop")).toBe(true);
+    expect(climateRisks("X", agro, cal, at(38.5, false)).reasons.some((r) => r.tone === "stop")).toBe(false);
+  });
+
+  it("crops without an MSP get a cost and a break-even price from a published cost study", () => {
+    const onion = moneyFor("onion", "rabi", { irrigated: true })!;
+    expect(onion.costA2flRs).toBeGreaterThan(40000);
+    expect(onion.breakEvenBasis).toBe("a2fl");
+    expect(onion.breakEvenRsPerQ).toBe(1000); // Rs 1,09,757/ha over 113.7 q/ha, DES cost study 2021-22
+    expect(onion.notes.join(" ")).toMatch(/only 10 farms/);
+    const chilli = moneyFor("chilli", "kharif", { irrigated: true })!;
+    expect(chilli.costA2flRs).toBeNull();
+    expect(chilli.breakEvenBasis).toBe("c2");
+    expect(chilli.breakEvenRsPerQ).toBe(14400);
+    const cane = moneyFor("sugarcane", "kharif", { irrigated: true })!;
+    expect(cane.marginA2flRs).not.toBeNull();
+    expect(cane.breakEvenRsPerQ).toBeNull(); // it has the FRP
+  });
+
+  it("hybrid durations time maize, cotton and sunflower", async () => {
+    const { findVariety, varietiesFor } = await import("@/lib/grow/varieties");
+    expect(findVariety("maize", "DHM-117")!.days).toEqual([90, 100]);
+    expect(findVariety("sunflower", "KBSH 1", "rabi")!.days).toEqual([90, 95]);
+    expect(varietiesFor("cotton", "kharif").length).toBeGreaterThanOrEqual(4);
+  });
+});

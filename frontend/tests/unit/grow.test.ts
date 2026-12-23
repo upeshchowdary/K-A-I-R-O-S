@@ -178,7 +178,7 @@ describe("invariants", () => {
         expect(JSON.stringify(advise(f, today))).toBe(JSON.stringify(a));
       }
     }
-  });
+  }, 30_000); // sweeps 2 years of dates × many fields
 });
 
 describe("review fixes (real-farm probes)", () => {

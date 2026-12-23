@@ -237,5 +237,5 @@ export interface Advice {
   conflicts: Conflict[];
   assumptions: LText[];
   crop?: CropNow;
-  climate: { place: string | null; level: "district" | "zone" | null; outlookPlace: string | null };
+  climate: { place: string | null; level: "district" | "zone" | null; station: { name: string; period: string; url: string } | null; outlookPlace: string | null };
 }

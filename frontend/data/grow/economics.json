@@ -35,6 +35,26 @@
       "title": "DES, Ministry of Agriculture & Farmers Welfare, Agricultural Statistics at a Glance 2024-25 (cross-check only: Tables 2.7(b), 2.19(b), 2.31-2.45, 2.50(b), 2.51(b))",
       "url": "https://desagri.gov.in/wp-content/uploads/2024/11/Agricultural-Statisitcs-at-a-Glance-2024-25_%E0%A4%95%E0%A5%83%E0%A4%B7%E0%A4%BF-%E0%A4%B8%E0%A4%BE%E0%A4%82%E0%A4%96%E0%A5%8D%E0%A4%AF%E0%A4%BF%E0%A4%95%E0%A5%80-%E0%A4%8F%E0%A4%95-%E0%A4%9D%E0%A4%B2%E0%A4%95-2024%E2%80%9325-1.pdf",
       "year": 2026
+    },
+    "ap_des_asag_2425": {
+      "title": "Agricultural Statistics at a Glance - Andhra Pradesh 2024-25, Directorate of Economics & Statistics, Govt of AP",
+      "url": "https://des.ap.gov.in/jsp/social/ASAG_2024-25.pdf",
+      "year": 2025
+    },
+    "angrau_amic_chilli_2324": {
+      "title": "ANGRAU Chilli Outlook Report - June to May 2023-24 (CARP / AMIC, ANGRAU)",
+      "url": "https://angrau.ac.in/downloads/AMIC/OutlookReports/2023_24/chillis%20outlook-June-july-2023-24.pdf",
+      "year": 2024
+    },
+    "angrau_amic_turmeric_2324": {
+      "title": "ANGRAU Turmeric Outlook Report - June to May 2023-24 (CARP / AMIC, ANGRAU)",
+      "url": "https://angrau.ac.in/downloads/AMIC/OutlookReports/2023_24/turmeric%20outlook%20-June-july-2023-24.pdf",
+      "year": 2024
+    },
+    "des_ccs_2122": {
+      "title": "Estimates of Cost of Cultivation/Production & Related Data 2021-22 (Comprehensive Scheme / Cost Study, ES&E Division, DA&FW) - CS-Consolidated-Crop-year-wise-2021-22.xlsx",
+      "url": "https://desagri.gov.in/wp-content/uploads/2023/06/CS-Consolidated-Crop-year-wise-2021-22-4.xlsx",
+      "year": 2023
     }
   },
   "msp": {
@@ -227,6 +247,42 @@
       "cacpYieldQtlPerHa": 16.4,
       "src": "cacp_rabi_2728",
       "note": "Projected cost of production, CACP Price Policy for Rabi Crops RMS 2027-28, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Rabi Crops for RMS2027-28' (Rs/qtl); crop row 'Gram'. cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "onion": {
+      "season": "2021-22",
+      "state": "Andhra Pradesh",
+      "a2flRsPerHa": 109757.03,
+      "c2RsPerHa": 136576.01,
+      "ownYieldQtlPerHa": 113.71,
+      "src": "des_ccs_2122",
+      "note": "Sheet 'Onion' rows 1.2 A2 (=paid-out), 1.3 A2+FL, 1.7 C2 (C2 Revised same), 2.3/2.7 per-qtl, 9 Derived Yield 113.70628 qtl/ha. Small sample: 10 holdings, 4 tehsils. Derived yield is well below ASAG's 18505 kg/ha for 2021-22.",
+      "farmsSampled": 10
+    },
+    "sugarcane": {
+      "season": "2021-22",
+      "state": "Andhra Pradesh",
+      "a2flRsPerHa": 125212.28,
+      "c2RsPerHa": 158747.78,
+      "ownYieldQtlPerHa": 365.39,
+      "src": "des_ccs_2122",
+      "note": "Sheet 'Sugarcane', column Andhra Pradesh: 2.2 A2, 2.3 A2+FL, 2.7 C2 (Rs/qtl); 9 Derived Yield 365.39101 qtl/ha. WARNING: sample only 13 holdings / 3 tehsils and derived yield 365 qtl/ha is less than half the ASAG 2021-22 cane yield (77550 kg/ha = 775.5 qtl/ha), so per-quintal cost is likely inflated. Used per hectare (the farms' actual spend), not per quintal. CACP 2026-27 sugarcane projections do not cover Andhra Pradesh (all-India A2+FL Rs 194/q, C2 Rs 276/q).",
+      "farmsSampled": 13
+    },
+    "chilli": {
+      "season": "2023-24",
+      "state": "Andhra Pradesh",
+      "c2RsPerHa": 295717.74,
+      "ownYieldQtlPerHa": 20.48,
+      "src": "angrau_amic_chilli_2324",
+      "note": "Table 4. Cost-return structure of Chilli in Andhra Pradesh 2023-24 (Rs./ha): Total cost 2,95,717.74; Variable costs 2,30,052.44 (labour 1,00,109.17 + material 1,21,323.93 + others); Fixed 65,665.30; COP [C2] 14,439.34 Rs/qtl; price used 15,984 Rs/qtl. ANGRAU survey data, not DES CCS (CCS does not cover chillies). Variable cost is not the same as A2/paid-out, so paidOutRs left null."
+    },
+    "turmeric": {
+      "season": "2023-24",
+      "state": "Andhra Pradesh (Krishna Zone)",
+      "c2RsPerHa": 310670.42,
+      "ownYieldQtlPerHa": 48,
+      "src": "angrau_amic_turmeric_2324",
+      "note": "Table 4. Cost-return structure of Turmeric in Krishna Zone of AP during 2023-24 (Rs./ha): 'Total cost (Rs/ha) | Cost C2' 3,10,670.42; Variable 2,72,189.54; Fixed 38,480.88; COP [C2] 6,472.30 Rs/qtl; price used 7,339.40 Rs/qtl. ANGRAU survey data; product form (dry) implied by price, not stated."
     }
   },
   "yield": {
@@ -585,5 +641,5 @@
       }
     }
   },
-  "notes": "Official numbers only, copied as published; nothing estimated. MSP/FRP in Rs per quintal (Govt of India). Cost = CACP projected cost of production for Andhra Pradesh (A2 = paid-out, A2+FL = plus family labour, C2 = comprehensive incl. rent and interest on owned land/capital), Rs per quintal. Yield = AP DES state averages in kg/ha; kgPerHa is the 3-year mean of byYear (2022-23, 2023-24, 2024-25), rounded; kharifByYear/rabiByYear are the season rows of the same table. No MSP exists for castor, chilli, onion, coriander, turmeric, tomato, okra, cowpea. Not found: coriander yield; AP cost of production for sugarcane, castor and the horticulture crops."
+  "notes": "Official numbers only, copied as published; nothing estimated. MSP/FRP in Rs per quintal (Govt of India). Cost = CACP projected cost of production for Andhra Pradesh (A2 = paid-out, A2+FL = plus family labour, C2 = comprehensive incl. rent and interest on owned land/capital), Rs per quintal. Yield = AP DES state averages in kg/ha; kgPerHa is the 3-year mean of byYear (2022-23, 2023-24, 2024-25), rounded; kharifByYear/rabiByYear are the season rows of the same table. No MSP exists for castor, chilli, onion, coriander, turmeric, tomato, okra, cowpea. Crops CACP does not cost (onion, sugarcane in AP, chilli, turmeric) use per-hectare cost studies: DES Cost of Cultivation Scheme 2021-22 (onion 10 farms, sugarcane 13 farms) and ANGRAU 2023-24 outlook surveys (C2 only). Not found: coriander yield; cost of production for castor, coriander, tomato, okra."
 }

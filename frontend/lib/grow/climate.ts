@@ -15,13 +15,19 @@ import type { CropId, Reason, Soil } from "./types";
 
 // ------------------------------------------------------------------ data shapes
 export interface MonthNormal { m: number; tMax: number; tMin: number; rainMm: number; rainP20Mm: number; rainP80Mm: number; et0Mm: number; hotYearsPct: number }
-export interface Normals { place: string; level: "district" | "zone"; months: MonthNormal[] }
+export interface Normals {
+  place: string; level: "district" | "zone"; months: MonthNormal[];
+  /** the IMD observatory whose temperatures replace the grid's (rain and evaporation stay from the grid) */
+  station?: { name: string; km: number | null; period: string; title: string; url: string } | null;
+}
 export interface Agro {
   kc: { ini: number; mid: number; end: number } | null;
   stages: { ini: number; dev: number; mid: number; late: number } | null;
   flowering: { from: number; to: number } | null;
   critical: { name: string; from: number; to: number; why: string }[];
   heatFlowerC: number | null;
+  /** the heat value is a failure point (yield near zero there), not the start of damage */
+  heatIsFailure?: boolean;
   coldC: number | null;
   tOpt: { min: number; max: number } | null;
   waterMm: { min: number; max: number } | null;
@@ -158,10 +164,16 @@ export function climateRisks(name: string, agro: Agro | null, cal: Calendar, nor
     heatAtFlower = r1(tx);
     const when = monthsSpan(fw.from, fw.to);
     if (agro.heatFlowerC != null) {
-      // normals are ~50 km grid estimates (coast reads cool, inland March warm), so only a wide margin is a hard stop
-      if (tx >= agro.heatFlowerC + 5) reasons.push({ tone: "stop", text: en(`${name} would flower in ${when}, when days here normally reach ${r1(tx)}°C, well above the ${agro.heatFlowerC}°C it can take at flowering. Seed set would fail.`) });
-      else if (tx >= agro.heatFlowerC) reasons.push({ tone: "minus", text: en(`Flowering falls in ${when}: normal highs of ${r1(tx)}°C are at or above its ${agro.heatFlowerC}°C limit. Sow at the start of the window.`) });
-      else if (hot >= 30 && tx >= agro.heatFlowerC - 3) reasons.push({ tone: "minus", text: en(`Flowering in ${when} is usually fine (${r1(tx)}°C highs), but about ${Math.round(hot / 10)} years in 10 turn very hot then.`) });
+      // grid estimates (~50 km; coast reads cool, inland March warm) need a wide margin before a hard stop;
+      // an IMD station's own normals need less
+      // a failure point (cotton: 40/32 °C, zero bolls) is itself the stop, and damage starts about 4 °C below it
+      const margin = agro.heatIsFailure ? (normals.station ? 0 : 2) : normals.station ? 3 : 5;
+      const warnAt = agro.heatIsFailure ? agro.heatFlowerC - 4 : agro.heatFlowerC;
+      if (tx >= agro.heatFlowerC + margin) reasons.push({ tone: "stop", text: en(`${name} would flower in ${when}, when days here normally reach ${r1(tx)}°C, well above the ${agro.heatFlowerC}°C it can take at flowering. Seed set would fail.`) });
+      else if (tx >= warnAt) reasons.push({ tone: "minus", text: en(agro.heatIsFailure
+        ? `Flowering falls in ${when}: normal highs of ${r1(tx)}°C are close to the ${agro.heatFlowerC}°C at which it sets no fruit; expect flower and boll shedding. Time sowing so flowering misses the hottest weeks.`
+        : `Flowering falls in ${when}: normal highs of ${r1(tx)}°C are at or above its ${agro.heatFlowerC}°C limit. Time sowing so flowering misses the hottest weeks.`) });
+      else if (hot >= 30 && tx >= warnAt - 3) reasons.push({ tone: "minus", text: en(`Flowering in ${when} is usually fine (${r1(tx)}°C highs), but about ${Math.round(hot / 10)} years in 10 turn very hot then.`) });
       else reasons.push({ tone: "plus", text: en(`Flowers in ${when}, when normal highs (${r1(tx)}°C) stay below its ${agro.heatFlowerC}°C limit.`) });
     }
     if (agro.coldC != null) {

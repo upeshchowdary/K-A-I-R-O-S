@@ -195,6 +195,41 @@
       "title": "ICRISAT, Pigeonpea Variety ICPL 87119. Plant Material Description no. 43",
       "url": "https://oar.icrisat.org/566/1/PMD_43.pdf",
       "year": 1993
+    },
+    "berhane2023": {
+      "title": "Berhane A., Worku W., Abrha B., Hadgu G. (2023) Determining crop coefficient, yield response factor to water stress and water productivity of sesame in the lowland areas of Humera, Tigray. Vegetos 37:1319-1328",
+      "url": "https://link.springer.com/article/10.1007/s42535-023-00661-x",
+      "year": 2023
+    },
+    "tnau_acpg2020": {
+      "title": "TNAU / TN Dept of Agriculture. Crop Production Guide - Agriculture 2020 (sunflower section: COH 3 duration, mid-flowering phase, completion of flowering, climate)",
+      "url": "https://tnau.ac.in/site/research/wp-content/uploads/sites/60/2020/02/Agriculture-CPG-2020.pdf",
+      "year": 2020
+    },
+    "tnau_cotton_irr": {
+      "title": "TNAU Agritech Portal - Cotton irrigation management (vegetative 16-44 d; flowering phase 45-100 d for hybrids / to 87 d for varieties; maturity beyond 100 d hybrids). Updated Apr 2023",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_cotton_irri_irrigation%20management.html",
+      "year": 2023
+    },
+    "tnau_chilli_fert": {
+      "title": "TNAU Agritech Portal - Chilli (Capsicum annuum) fertigation schedule, crop stage durations. Updated Jun 2023",
+      "url": "https://agritech.tnau.ac.in/horticulture/horti_vegetables_chilli_fertigation.html",
+      "year": 2023
+    },
+    "tnau_tomato_fert": {
+      "title": "TNAU Agritech Portal - Tomato hybrids fertigation schedule, crop stage durations. Updated Jun 2023",
+      "url": "https://agritech.tnau.ac.in/horticulture/horti_vegetables_tomato_fertigation.html",
+      "year": 2023
+    },
+    "tnau_hcpg2020": {
+      "title": "TNAU / TN Dept of Horticulture. Crop Production Guide - Horticulture Crops 2020 (fertigation crop-stage tables for tomato, bhendi F1 hybrid, chilli F1 hybrid)",
+      "url": "https://tnau.ac.in/site/research/wp-content/uploads/sites/60/2020/02/Horticulture-CPG-2020.pdf",
+      "year": 2020
+    },
+    "tnau_bhendi_org": {
+      "title": "TNAU Agritech Portal - Organic farming: Bhendi climate and varieties (beyond 40-42 oC flowers drop)",
+      "url": "https://agritech.tnau.ac.in/org_farm/orgfarm_bhendi_climate.html",
+      "year": null
     }
   },
   "crops": {
@@ -249,12 +284,12 @@
       },
       "rootDepthM": {
         "min": 0.5,
-        "max": 1.0,
+        "max": 1,
         "src": "fao56c8"
       },
       "salinity": {
-        "thresholdDsM": 3.0,
-        "slopePct": 12.0,
+        "thresholdDsM": 3,
+        "slopePct": 12,
         "class": "sensitive",
         "src": "fao56c8"
       },
@@ -268,7 +303,7 @@
         "why": "Rain on mature or cut paddy makes grain sprout and straw mould; the AP contingency plan advises spraying 5% common salt on panicles of wet sheaves to stop germination",
         "src": "cridaguntur"
       },
-      "notes": "Kc end FAO range 0.90-0.60 (first value kept). Stages: FAO-56 Table 11 rice, Tropics/Mediterranean (30/30/60/30 = 150 d); FAO also lists Tropics 30/30/80/40 = 180 d. Fractions here count from transplanting. Flowering: the reproductive phase (~35 d) ends at flowering and is followed by ~30 d ripening, so flowering is ~30 d before harvest; for 110-150 d (seed-to-seed) varieties with an assumed ~25 d nursery this is 0.65-0.76 of transplant-to-harvest. Critical window derived the same way for a 120 d variety (panicle initiation ~65 d before harvest to flowering ~30 d before). tOpt from ECOCROP 'Oryza sativa ssp. indica' (generic O. sativa row: 20-30, pH 5.5-7). Salinity: FAO-56/FAO-48 rate rice S; FAO-29 Table 5 lists it moderately sensitive; threshold refers to soil water EC while flooded. TNAU gives 1250 mm total irrigation water for a 110 d crop (includes field losses) vs FAO 450-700 mm crop water need. Ky: rice is not in the FAO-33 seasonal Ky table as reproduced in FAO-56 Table 24 (null)."
+      "notes": "Kc end FAO range 0.90-0.60 (first value kept). Stages: FAO-56 Table 11 rice, Tropics/Mediterranean (30/30/60/30 = 150 d); FAO also lists Tropics 30/30/80/40 = 180 d. Fractions here count from transplanting. Flowering: the reproductive phase (~35 d) ends at flowering and is followed by ~30 d ripening, so flowering is ~30 d before harvest; for 110-150 d (seed-to-seed) varieties with an assumed ~25 d nursery this is 0.65-0.76 of transplant-to-harvest. Critical window derived the same way for a 120 d variety (panicle initiation ~65 d before harvest to flowering ~30 d before). tOpt from ECOCROP 'Oryza sativa ssp. indica' (generic O. sativa row: 20-30, pH 5.5-7). Salinity: FAO-56/FAO-48 rate rice S; FAO-29 Table 5 lists it moderately sensitive; threshold refers to soil water EC while flooded. TNAU gives 1250 mm total irrigation water for a 110 d crop (includes field losses) vs FAO 450-700 mm crop water need. Ky: rice is not in the FAO-33 seasonal Ky table as reproduced in FAO-56 Table 24 (null). Ky (2026-12-23 search): FAO-66 rice chapter gives no Ky; Anupoju & Kambhammettu 2020 (Irrigation Science, south India) give stage-wise Ky 1.02-1.14 only, no seasonal value, so it stays null."
     },
     "blackgram": {
       "kc": {
@@ -320,7 +355,7 @@
       },
       "rootDepthM": {
         "min": 0.6,
-        "max": 1.0,
+        "max": 1,
         "src": "fao56c8"
       },
       "salinity": null,
@@ -386,7 +421,7 @@
       "waterMm": null,
       "rootDepthM": {
         "min": 0.6,
-        "max": 1.0,
+        "max": 1,
         "src": "fao56c8"
       },
       "salinity": null,
@@ -456,7 +491,7 @@
     "bengalgram": {
       "kc": {
         "ini": 0.4,
-        "mid": 1.0,
+        "mid": 1,
         "end": 0.35,
         "src": "fao56c6"
       },
@@ -503,7 +538,7 @@
       "waterMm": null,
       "rootDepthM": {
         "min": 0.6,
-        "max": 1.0,
+        "max": 1,
         "src": "fao56c8"
       },
       "salinity": null,
@@ -565,12 +600,12 @@
       "waterMm": null,
       "rootDepthM": {
         "min": 0.6,
-        "max": 1.0,
+        "max": 1,
         "src": "fao56c8"
       },
       "salinity": {
         "thresholdDsM": 4.9,
-        "slopePct": 12.0,
+        "slopePct": 12,
         "class": "moderately tolerant",
         "src": "fao56c8"
       },
@@ -636,12 +671,12 @@
       },
       "rootDepthM": {
         "min": 0.5,
-        "max": 1.0,
+        "max": 1,
         "src": "fao56c8"
       },
       "salinity": {
         "thresholdDsM": 3.2,
-        "slopePct": 29.0,
+        "slopePct": 29,
         "class": "moderately sensitive",
         "src": "fao56c8"
       },
@@ -710,13 +745,13 @@
         "src": "faoiwm3"
       },
       "rootDepthM": {
-        "min": 1.0,
+        "min": 1,
         "max": 1.7,
         "src": "fao56c8"
       },
       "salinity": {
         "thresholdDsM": 1.7,
-        "slopePct": 12.0,
+        "slopePct": 12,
         "class": "moderately sensitive",
         "src": "fao56c8"
       },
@@ -731,7 +766,7 @@
     "sorghum": {
       "kc": {
         "ini": 0.3,
-        "mid": 1.0,
+        "mid": 1,
         "end": 0.55,
         "src": "fao56c6"
       },
@@ -781,13 +816,13 @@
         "src": "faoiwm3"
       },
       "rootDepthM": {
-        "min": 1.0,
-        "max": 2.0,
+        "min": 1,
+        "max": 2,
         "src": "fao56c8"
       },
       "salinity": {
         "thresholdDsM": 6.8,
-        "slopePct": 16.0,
+        "slopePct": 16,
         "class": "moderately tolerant",
         "src": "fao56c8"
       },
@@ -806,7 +841,7 @@
     "sunflower": {
       "kc": {
         "ini": 0.35,
-        "mid": 1.0,
+        "mid": 1,
         "end": 0.35,
         "src": "fao56c6"
       },
@@ -821,7 +856,11 @@
         "season": 0.95,
         "src": "fao33"
       },
-      "flowering": null,
+      "flowering": {
+        "from": 0.58,
+        "to": 0.69,
+        "src": "tnau_acpg2020"
+      },
       "critical": [
         {
           "name": "Flowering (two weeks before to two weeks after)",
@@ -864,7 +903,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Kc mid FAO 1.0-1.15; lower value is for rainfed, less dense crops (footnote 9). Stages: FAO-56 only has Mediterranean/California 25/35/45/25 = 130 d (no Indian row); AP hybrids run 90-100 d. TNAU gives 450 mm for 110 d (supporting text: tnauirrsf). Ky: FAO-33 'Sunflower' row."
+      "notes": "Kc mid FAO 1.0-1.15; lower value is for rainfed, less dense crops (footnote 9). Stages: FAO-56 only has Mediterranean/California 25/35/45/25 = 130 d (no Indian row); AP hybrids run 90-100 d. TNAU gives 450 mm for 110 d (supporting text: tnauirrsf). Ky: FAO-33 'Sunflower' row. Flowering (54-64 of 92.5 d from sowing): TNAU CPG 2020 gives mid-flowering 58-60 days after planting for long-duration types (45-48 d for short-duration), hybrid COH 3 duration 90-95 d (midpoint 92.5 used), and says flowering takes 7-10 days to complete (seed production section). FAO-66 sunflower chapter agrees: anthesis begins and lasts 8-12 days. Start and end are DERIVED: mid-flowering 59 +/- 5 d (half of the 10-day upper flowering spell), so 54-64 DAS. TNAU also says to irrigate during flowering and seed development, two weeks before and after flowering. For short-duration varieties (mid-flowering 45-48 d) the window comes earlier; their duration was not given in the same source. No TNAU/ICAR source gave explicit start and end DAS."
     },
     "sesame": {
       "kc": {
@@ -880,7 +919,10 @@
         "late": 0.182,
         "src": "fao56c6"
       },
-      "ky": null,
+      "ky": {
+        "season": 0.83,
+        "src": "berhane2023"
+      },
       "flowering": {
         "from": 0.41,
         "to": 0.53,
@@ -912,7 +954,7 @@
         "src": "tnauwr"
       },
       "rootDepthM": {
-        "min": 1.0,
+        "min": 1,
         "max": 1.5,
         "src": "fao56c8"
       },
@@ -928,7 +970,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Stages: FAO-56 'Sesame, China, June' 20/30/40/20 (FAO lists total 100 though stages sum to 110). Flowering/critical fractions computed on TNAU's 85 d crop. waterMm 150 is TNAU's single figure of irrigation water applied for an 85 d crop (likely excludes rain/stored moisture); treat as low-confidence. FAO-48 notes Sesaco 7/8 may be more salt tolerant than the S rating. Ky: no sesame row in FAO-56 Table 24 (null)."
+      "notes": "Stages: FAO-56 'Sesame, China, June' 20/30/40/20 (FAO lists total 100 though stages sum to 110). Flowering/critical fractions computed on TNAU's 85 d crop. waterMm 150 is TNAU's single figure of irrigation water applied for an 85 d crop (likely excludes rain/stored moisture); treat as low-confidence. FAO-48 notes Sesaco 7/8 may be more salt tolerant than the S rating. Ky: no sesame row in FAO-56 Table 24 (null). Ky: 0.83 = seasonal Ky of sesame, Humera lowland, Tigray, Ethiopia (hot semi-arid tropics, dry seasons 2018-2019; lysimeter plus furrow deficit trials). Chosen because it is the tropical study. Other peer-reviewed seasonal values read: 0.849 without mulch and 0.785 with mulch (cjes2023, semi-arid Iraqi Kurdistan, 2021); 1.28 (kumraltekin2022, second-crop sesame, Bursa, Turkey, sub-humid). A preprint (akin_cemek_preprint, not peer reviewed, Turkey, subsurface drip) gives 1.27 (2019), 1.21 (2020) and 1.24 pooled, and says literature values run from 0.45 (Simsek et al. 2003) to 1.28. No India-specific sesame Ky was found."
     },
     "castor": {
       "kc": {
@@ -960,8 +1002,8 @@
       },
       "waterMm": null,
       "rootDepthM": {
-        "min": 1.0,
-        "max": 2.0,
+        "min": 1,
+        "max": 2,
         "src": "fao56c8"
       },
       "salinity": {
@@ -996,7 +1038,11 @@
         "season": 0.85,
         "src": "fao33"
       },
-      "flowering": null,
+      "flowering": {
+        "from": 0.29,
+        "to": 0.65,
+        "src": "tnau_cotton_irr"
+      },
       "critical": [
         {
           "name": "Flowering and boll formation",
@@ -1007,8 +1053,9 @@
         }
       ],
       "heatFlowerC": {
-        "value": 32,
-        "basis": "instantaneous air temperature above which cotton pollen viability falls; above 29 C pollen tube growth slows; 40/32 C day/night gave zero boll yield",
+        "value": 40,
+        "kind": "failure",
+        "basis": "Day/night 40/32 °C gave zero boll yield (Reddy et al. 1992a,b, as reviewed in Luo 2011). Luo also gives an instantaneous 32 °C above which pollen viability falls (Kakani et al. 2005), but that is an hourly threshold that kharif afternoons in AP pass on most days while cotton still yields, so it is not compared with normal daily highs.",
         "src": "luo2011"
       },
       "coldC": {
@@ -1027,7 +1074,7 @@
         "src": "faoiwm3"
       },
       "rootDepthM": {
-        "min": 1.0,
+        "min": 1,
         "max": 1.7,
         "src": "fao56c8"
       },
@@ -1047,7 +1094,7 @@
         "why": "Rain at boll opening soaks lint and brings boll rot; the AP contingency plan advises picking opened cotton at the earliest and fungicide sprays against boll rot",
         "src": "cridaguntur"
       },
-      "notes": "Kc mid FAO 1.15-1.20, end 0.70-0.50 (first values kept). Stages: FAO-56 'Cotton, Egypt; Pakistan; Calif., Mar-May' 30/50/60/55 = 195 d. TNAU gives 600 mm total irrigation water for 165 d vs FAO 700-1300 mm crop water need. Ky: FAO-33 'Cotton' row."
+      "notes": "Kc mid FAO 1.15-1.20, end 0.70-0.50 (first values kept). Stages: FAO-56 'Cotton, Egypt; Pakistan; Calif., Mar-May' 30/50/60/55 = 195 d. TNAU gives 600 mm total irrigation water for 165 d vs FAO 700-1300 mm crop water need. Ky: FAO-33 'Cotton' row. Flowering (45-100 of 155 d from sowing): TNAU: flowering phase 45-100 days for hybrids (to 87 d for varieties), maturity phase beyond 100 d; critical stages are square formation and boll maturity. Duration 155 = midpoint of the TNAU irrigated-season duration 150-160 d (tnau_cotton_season); 150 d gives 0.30-0.67, 160 d gives 0.28-0.63. FAO-66 cotton chapter corroborates: first square 35-50 d after planting, flowering begins 55-70 d and continues through boll growth, bolls open 100-120 d, total 150-180 d. The 45-day start therefore covers late squaring plus first flower. ICAR-CICR pages could not be reached (DNS failure on icar.gov.in) to check Bt-hybrid-specific days."
     },
     "chilli": {
       "kc": {
@@ -1067,12 +1114,16 @@
         "season": 1.1,
         "src": "fao33"
       },
-      "flowering": null,
+      "flowering": {
+        "from": 0.27,
+        "to": 0.47,
+        "src": "tnau_chilli_fert"
+      },
       "critical": [
         {
           "name": "Whole season",
-          "from": 0.0,
-          "to": 1.0,
+          "from": 0,
+          "to": 1,
           "why": "FAO: pepper is sensitive to water shortage throughout the season",
           "src": "faoiwm4"
         }
@@ -1099,12 +1150,12 @@
       },
       "rootDepthM": {
         "min": 0.5,
-        "max": 1.0,
+        "max": 1,
         "src": "fao56c8"
       },
       "salinity": {
         "thresholdDsM": 1.5,
-        "slopePct": 14.0,
+        "slopePct": 14,
         "class": "moderately sensitive",
         "src": "fao29"
       },
@@ -1118,7 +1169,7 @@
         "why": "Rain on red chillies drying in the field discolours them and traders pay the least price (Guntur/Palnadu)",
         "src": "hans2023"
       },
-      "notes": "FAO-56 has no chilli row; uses 'Sweet peppers (bell)' for Kc (Solanum group Kc ini 0.6), stages (Arid Region, October 30/40/110/30 = 210 d), root depth and water ('Pepper'). Salinity: threshold 1.5 from FAO-29 Table 4 (slope 14 = 100/(8.6-1.5)); FAO-56 gives 1.5-1.7 dS/m and 12-14 %/dS/m; FAO-48 Table 13 gives 1.7 and 12. Ky: FAO-33 'Pepper' row (same proxy family as Kc)."
+      "notes": "FAO-56 has no chilli row; uses 'Sweet peppers (bell)' for Kc (Solanum group Kc ini 0.6), stages (Arid Region, October 30/40/110/30 = 210 d), root depth and water ('Pepper'). Salinity: threshold 1.5 from FAO-29 Table 4 (slope 14 = 100/(8.6-1.5)); FAO-56 gives 1.5-1.7 dS/m and 12-14 %/dS/m; FAO-48 Table 13 gives 1.7 and 12. Ky: FAO-33 'Pepper' row (same proxy family as Kc). Flowering (40-70 of 150 d from transplanting): TNAU fertigation stages (days after transplanting): establishment 10 d (0-10), flower initiation to flowering 30 d (10-40), flowering to fruit set 30 d (40-70), picking 80 d (70-150); total 150 d. Window = flowering to fruit set (40-70 DAT). The TNAU CPG 2020 chilli F1 hybrid table (tnau_hcpg2020) has the same day blocks (10/30/30/80) but names stage 3 'fruit set to first picking'. Note the TNAU web chilli table is identical to its tomato table. Chilli keeps flowering during the 80-day picking phase. AP (Guntur) long-duration chilli may run longer than 150 d; no AP-specific source was opened."
     },
     "onion": {
       "kc": {
@@ -1171,7 +1222,7 @@
       },
       "salinity": {
         "thresholdDsM": 1.2,
-        "slopePct": 16.0,
+        "slopePct": 16,
         "class": "sensitive",
         "src": "fao56c8"
       },
@@ -1285,7 +1336,7 @@
       },
       "rootDepthM": {
         "min": 1.2,
-        "max": 2.0,
+        "max": 2,
         "src": "fao56c8"
       },
       "salinity": {
@@ -1320,7 +1371,11 @@
         "season": 1.05,
         "src": "fao33"
       },
-      "flowering": null,
+      "flowering": {
+        "from": 0.27,
+        "to": 0.47,
+        "src": "tnau_tomato_fert"
+      },
       "critical": [
         {
           "name": "Flowering and fruit set",
@@ -1357,7 +1412,7 @@
       },
       "salinity": {
         "thresholdDsM": 2.5,
-        "slopePct": 9.0,
+        "slopePct": 9,
         "class": "moderately sensitive",
         "src": "fao29"
       },
@@ -1367,7 +1422,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Kc end FAO 0.70-0.90 (first value kept). Stages: FAO-56 'Tomato, Arid Region, January' 30/40/40/25 = 135 d (Oct/Nov Arid row 35/45/70/30 = 180 d). Critical window = FAO mid-season stage; real flowering in transplanted tomato starts earlier. Salinity: threshold 2.5 from FAO-29 Table 4, slope 9.0 from FAO-56 Table 23; FAO-56 gives threshold 0.9-2.5; FAO-48 Table 13 prints 0.9 / 9 (Maas & Hoffman original 2.5 / 9.9 not seen). Ky: FAO-33 'Tomato' row."
+      "notes": "Kc end FAO 0.70-0.90 (first value kept). Stages: FAO-56 'Tomato, Arid Region, January' 30/40/40/25 = 135 d (Oct/Nov Arid row 35/45/70/30 = 180 d). Critical window = FAO mid-season stage; real flowering in transplanted tomato starts earlier. Salinity: threshold 2.5 from FAO-29 Table 4, slope 9.0 from FAO-56 Table 23; FAO-56 gives threshold 0.9-2.5; FAO-48 Table 13 prints 0.9 / 9 (Maas & Hoffman original 2.5 / 9.9 not seen). Ky: FAO-33 'Tomato' row. Flowering (40-70 of 150 d from transplanting): TNAU tomato hybrid fertigation stages (DAT): establishment 0-10, flower initiation to flowering 10-40, flowering to fruit set 40-70, alternate-day picking 70-150; total 150 d. Same day blocks in TNAU CPG Horticulture 2020. FAO-66 tomato chapter: flowering starts 25-40 d after transplanting; life cycle 95-115 d (processing) to more than 145 d (indeterminate fresh market). Flowers and fruit set overlap vegetative growth for the whole picking period; the window is the main flowering/fruit-set block only."
     },
     "okra": {
       "kc": {
@@ -1384,9 +1439,17 @@
         "src": "vnmkvlys"
       },
       "ky": null,
-      "flowering": null,
+      "flowering": {
+        "from": 0.4,
+        "to": 0.7,
+        "src": "tnau_hcpg2020"
+      },
       "critical": [],
-      "heatFlowerC": null,
+      "heatFlowerC": {
+        "value": 40,
+        "basis": "TNAU: 'very high temperatures are not favourable and beyond 40-42 oC, flowers drop, causing yield loss' (lower bound 40 used; preferred growth 24-28 oC).",
+        "src": "tnau_bhendi_org"
+      },
       "coldC": {
         "value": 12,
         "basis": "ECOCROP absolute minimum temperature for growth (TMIN); below it the crop does not grow",
@@ -1401,7 +1464,7 @@
       "rootDepthM": null,
       "salinity": {
         "thresholdDsM": 1.2,
-        "slopePct": 16.0,
+        "slopePct": 16,
         "class": "sensitive",
         "src": "fao48"
       },
@@ -1411,7 +1474,7 @@
         "src": "ecocrop"
       },
       "harvestRain": null,
-      "notes": "Not in FAO-56 Tables 11/12/22. Salinity from FAO-48 Table 13 (FAO-29 Table 5 also rates okra sensitive). Kc and stages: VNMKV Parbhani weighing-lysimeter study of summer okra (2022, 2023), 20/35/45/20 = 120 d; Kc values are the measured stage averages (initial 0.66, development 1.09, mid 1.34, end 0.78), not FAO end-point values, and come from a hot dry Marathwada summer, so they run high for a humid kharif crop. The report notes FAO gives no okra Kc. Ky: not in FAO-56 Table 24 (null)."
+      "notes": "Not in FAO-56 Tables 11/12/22. Salinity from FAO-48 Table 13 (FAO-29 Table 5 also rates okra sensitive). Kc and stages: VNMKV Parbhani weighing-lysimeter study of summer okra (2022, 2023), 20/35/45/20 = 120 d; Kc values are the measured stage averages (initial 0.66, development 1.09, mid 1.34, end 0.78), not FAO end-point values, and come from a hot dry Marathwada summer, so they run high for a humid kharif crop. The report notes FAO gives no okra Kc. Ky: not in FAO-56 Table 24 (null). Flowering (40-70 of 100 d from sowing): TNAU CPG Horticulture 2020, bhendi F1 hybrid fertigation table: sowing to establishment 10 d (0-10), flower initiation to flowering 30 d (10-40), flowering to fruit set 30 d (40-70), alternate-day picking 30 d (70-100); total duration 100 d. TNAU organic-farming page gives total crop duration 90-120 d; with 120 d the window would be 0.33-0.58. Okra keeps flowering during picking."
     },
     "marigold": {
       "kc": null,
@@ -1419,7 +1482,7 @@
       "ky": null,
       "flowering": {
         "from": 0.4,
-        "to": 1.0,
+        "to": 1,
         "src": "tnaumari"
       },
       "critical": [],
@@ -1430,7 +1493,7 @@
       "rootDepthM": null,
       "salinity": null,
       "ph": {
-        "min": 7.0,
+        "min": 7,
         "max": 7.5,
         "src": "tnaumari"
       },
@@ -1468,8 +1531,8 @@
     "coconut": {
       "kc": {
         "ini": 0.95,
-        "mid": 1.0,
-        "end": 1.0,
+        "mid": 1,
+        "end": 1,
         "src": "fao56c6"
       },
       "stages": null,
@@ -1510,8 +1573,8 @@
     "oilpalm": {
       "kc": {
         "ini": 0.95,
-        "mid": 1.0,
-        "end": 1.0,
+        "mid": 1,
+        "end": 1,
         "src": "fao56c6"
       },
       "stages": null,
@@ -1546,7 +1609,7 @@
     },
     "cocoa": {
       "kc": {
-        "ini": 1.0,
+        "ini": 1,
         "mid": 1.05,
         "end": 1.05,
         "src": "fao56c6"
@@ -1569,7 +1632,7 @@
       "waterMm": null,
       "rootDepthM": {
         "min": 0.7,
-        "max": 1.0,
+        "max": 1,
         "src": "fao56c8"
       },
       "salinity": null,

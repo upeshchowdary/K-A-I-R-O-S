@@ -16,7 +16,8 @@ const HA_PER_ACRE = 0.40468564224;
 const QTL_PER_HA_TO_ACRE = HA_PER_ACRE; // q/ha × ha/acre = q/acre
 
 interface RawYield { years: string; kgPerHa: number; byYear?: Record<string, number>; kharifByYear?: Record<string, number>; rabiByYear?: Record<string, number>; src: string }
-interface RawCost { season: string; a2flRsPerQuintal?: number; c2RsPerQuintal?: number; cacpYieldQtlPerHa?: number; src: string }
+/** per quintal at CACP's yield (CACP crops), or per hectare as published (crops CACP does not cost) */
+interface RawCost { season: string; a2flRsPerQuintal?: number; c2RsPerQuintal?: number; cacpYieldQtlPerHa?: number; a2flRsPerHa?: number; c2RsPerHa?: number; ownYieldQtlPerHa?: number; farmsSampled?: number; state?: string; src: string }
 interface RawPrice { season: string; rsPerQuintal: number; src: string }
 const E = econRaw as unknown as {
   sources: Record<string, { title: string; url: string; year?: number }>;
@@ -34,6 +35,10 @@ export interface MoneyRead {
   marginA2flRs: number | null;
   marginC2Rs: number | null;
   breakEvenQPerAcre: number | null;
+  /** crops without an MSP: the price per quintal that just pays the cost, at the cost study's own yield */
+  breakEvenRsPerQ: number | null;
+  /** which cost the break-even price covers */
+  breakEvenBasis: "a2fl" | "c2" | null;
   /** expected yield cut in a dry year on this field (FAO-33 Ky), percent */
   dryYearCutPct: number | null;
   sources: SourceLink[];
@@ -86,15 +91,29 @@ export function moneyFor(crop: CropId, season: Season, opts: { dryCoverPct?: num
     if (cost.a2flRsPerQuintal) costA2flRs = round100(cost.a2flRsPerQuintal * qAcre);
     if (cost.c2RsPerQuintal) costC2Rs = round100(cost.c2RsPerQuintal * qAcre);
     if (!sources.some((s) => s.url === E.sources[cost.src]?.url)) sources.push(...src(cost.src));
+  } else if (cost) {
+    // a cost study published per hectare (DES cost of cultivation scheme, ANGRAU surveys)
+    if (cost.a2flRsPerHa) costA2flRs = round100(cost.a2flRsPerHa * HA_PER_ACRE);
+    if (cost.c2RsPerHa) costC2Rs = round100(cost.c2RsPerHa * HA_PER_ACRE);
+    notes.push(`Cost: ${cost.season}${cost.state && cost.state !== "Andhra Pradesh" ? `, ${cost.state}` : ""} cost study${cost.farmsSampled ? ` of only ${cost.farmsSampled} farms` : ""}; prices have risen since, so today's cost is higher.`);
+    if (!sources.some((s) => s.url === E.sources[cost.src]?.url)) sources.push(...src(cost.src));
   }
   const marginA2flRs = grossRs != null && costA2flRs != null ? grossRs - costA2flRs : null;
   const marginC2Rs = grossRs != null && costC2Rs != null ? grossRs - costC2Rs : null;
   const breakEvenQPerAcre = price && costA2flRs != null ? Math.round((costA2flRs / price.rsPerQuintal) * 10) / 10 : null;
+
+  // break-even price at the cost study's own yield (cost rises with yield, so the two belong together)
+  let breakEvenRsPerQ: number | null = null, breakEvenBasis: MoneyRead["breakEvenBasis"] = null;
+  if (!price && cost && !cost.cacpYieldQtlPerHa) {
+    const perHa = cost.a2flRsPerHa ?? cost.c2RsPerHa;
+    const q = cost.ownYieldQtlPerHa ?? (kgHa != null ? kgHa / 100 : null);
+    if (perHa && q) { breakEvenRsPerQ = round100(perHa / q); breakEvenBasis = cost.a2flRsPerHa ? "a2fl" : "c2"; }
+  }
 
   let dryYearCutPct: number | null = null;
   if (!opts.irrigated && opts.ky != null && opts.dryCoverPct != null) {
     const rel = Math.max(0, Math.min(1, 1 - opts.ky * (1 - Math.min(100, opts.dryCoverPct) / 100)));
     dryYearCutPct = Math.round((1 - rel) * 100);
   }
-  return { price, yieldQPerAcre, yieldLabel, grossRs, costA2flRs, costC2Rs, marginA2flRs, marginC2Rs, breakEvenQPerAcre, dryYearCutPct, sources, notes };
+  return { price, yieldQPerAcre, yieldLabel, grossRs, costA2flRs, costC2Rs, marginA2flRs, marginC2Rs, breakEvenQPerAcre, breakEvenRsPerQ, breakEvenBasis, dryYearCutPct, sources, notes };
 }

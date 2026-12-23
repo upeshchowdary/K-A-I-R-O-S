@@ -109,6 +109,7 @@ export default function GrowPage() {
                 <YearRibbon advice={advice} today={today} />
                 <p className="meta grow-src">
                   {advice.climate.place ? fill(t.climateFrom, { place: advice.climate.level === "district" ? `${advice.climate.place} district` : advice.climate.place }) : ""}{" "}
+                  {advice.climate.station ? <>{fill(t.climateStation, { station: advice.climate.station.name, period: advice.climate.station.period })}{" "}</> : null}
                   {advice.climate.outlookPlace ? fill(t.forecastFrom, { n: outlook?.days.length ?? 0, place: advice.climate.outlookPlace }) : wxStatus === "error" ? t.noForecast : ""}
                 </p>
               </section>

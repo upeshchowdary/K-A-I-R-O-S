@@ -573,12 +573,17 @@ export function advise(input: GrowFacts, today: string): Advice {
         : `${hubTitle} does not go with ${joined} in the same field and season. Choose one.`) });
     }
   }
-  if (normals) assumptions.push(en(`Climate: ${CLIMATE_SOURCE.period} monthly normals for ${normals.level === "district" ? normals.place + " district" : normals.place} (${CLIMATE_SOURCE.title}); gridded estimates, not a station record.`));
+  if (normals) {
+    const where = normals.level === "district" ? normals.place + " district" : normals.place;
+    assumptions.push(en(normals.station
+      ? `Climate: temperatures are the IMD ${normals.station.name} observatory's ${normals.station.period} normals${normals.station.km ? ` (${normals.station.km} km from the district town)` : ""}; rain and evaporation are ${CLIMATE_SOURCE.period} grid estimates for ${where} (${CLIMATE_SOURCE.title}).`
+      : `Climate: ${CLIMATE_SOURCE.period} monthly normals for ${where} (${CLIMATE_SOURCE.title}); gridded estimates, not a station record, so heat is only a hard stop well above a crop's limit.`));
+  }
   else assumptions.push(en("No climate normals for this place: water and heat checks are skipped."));
   if (f.outlook?.days.length) assumptions.push(en(`Forecast: the next ${f.outlook.days.length} days for ${f.outlook.place}.`));
   return {
     facts: f, mode, freeFrom, now, later, plant, plantBlocked, notHere, conflicts, assumptions, crop: cropRead,
-    climate: { place: normals?.place ?? null, level: normals?.level ?? null, outlookPlace: f.outlook?.days.length ? f.outlook.place : null },
+    climate: { place: normals?.place ?? null, level: normals?.level ?? null, station: normals?.station ? { name: normals.station.name, period: normals.station.period, url: normals.station.url } : null, outlookPlace: f.outlook?.days.length ? f.outlook.place : null },
   };
 }
 
@@ -617,7 +622,8 @@ export function cropNow(f: GrowFacts, today: string, normals: Normals | null): C
     const hottest = Math.max(...o.days.slice(0, 5).map((d) => d.tMax ?? -99));
     const stage = stageWord(cal, today);
     if (rain3 >= 50) outlook.push(minus(`About ${Math.round(rain3)} mm of rain in the next 3 days: open the field drains${stage === "ripening" ? " and delay harvest until it dries" : ""}.`));
-    if (agro?.heatFlowerC != null && hottest >= agro.heatFlowerC && (stage === "flowering" || (cal.flowering && cal.flowering.from <= addDays(today, 5) && cal.flowering.to >= today))) {
+    const warmFrom = agro?.heatFlowerC != null ? agro.heatFlowerC - (agro.heatIsFailure ? 4 : 0) : null;
+    if (agro?.heatFlowerC != null && warmFrom != null && hottest >= warmFrom && (stage === "flowering" || (cal.flowering && cal.flowering.from <= addDays(today, 5) && cal.flowering.to >= today))) {
       outlook.push(minus(`Highs of ${Math.round(hottest)}°C are forecast while it flowers (limit ${agro.heatFlowerC}°C): irrigate in the evening to cool the crop.`));
     }
     for (const a of o.alerts.slice(0, 1)) outlook.push(minus(`Official alert: ${a.title}.`));

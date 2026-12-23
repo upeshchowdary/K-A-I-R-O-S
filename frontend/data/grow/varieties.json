@@ -65,6 +65,21 @@
       "title": "ICRISAT, Pigeonpea Variety ICPL 87119. Plant Material Description no. 43",
       "url": "https://oar.icrisat.org/566/1/PMD_43.pdf",
       "year": 1993
+    },
+    "angrau_rars_tpt_2016": {
+      "title": "ANGRAU Southern Zone Production Recommendations for Kharif & Rabi 2016-17, Regional Agricultural Research Station, Tirupati (copy hosted on rarstpt.org, RARS Tirupati site)",
+      "url": "https://rarstpt.org/files/rars/reports/Management%20practices%20for%202015-16.pdf",
+      "year": 2016
+    },
+    "iimr_hybrids_page": {
+      "title": "ICAR-IIMR Technologies - Maize Hybrids",
+      "url": "https://www.iimr.res.in/technologies/maize-hybrids",
+      "year": 2026
+    },
+    "cicr_tech_2026": {
+      "title": "50 years of Cotton Research: Technologies developed and commercialized by ICAR-CICR (ICAR-Central Institute for Cotton Research, Nagpur)",
+      "url": "https://cicr.org.in/wp-content/uploads/2026/05/Cotton-Tech-book.pdf",
+      "year": 2026
     }
   },
   "varieties": [
@@ -1171,6 +1186,265 @@
       ],
       "notes": "CVRC 2019; interspecific hirsutum x barbadense hybrid, extra-long staple; irrigated",
       "src": "angraucot"
+    },
+    {
+      "crop": "maize",
+      "name": "DHM 117",
+      "aliases": [
+        "BH-40625"
+      ],
+      "durationDays": [
+        90,
+        100
+      ],
+      "counted": "as published (crop duration class; not stated whether sowing-to-harvest)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Public single-cross hybrid; listed by ANGRAU RARS Tirupati 2016-17 under Medium duration. NAARM/AICMIP list: released 2010, maturity 'Medium', adaptation Andhra Pradesh. Recommendation covers kharif (mid-June to mid-July) and rabi (Oct 15-Nov 15) sowing; days not split by season.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "DHM 111",
+      "aliases": [
+        "BH-1576"
+      ],
+      "durationDays": [
+        90,
+        100
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Public hybrid (ANGRAU Maize Research Centre); NAARM/AICMIP list: released 2010, Medium, Andhra Pradesh.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "DHM 113",
+      "aliases": [
+        "BH-1620"
+      ],
+      "durationDays": [
+        100,
+        120
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Public hybrid; NAARM/AICMIP list: released 2010, maturity 'Late', Andhra Pradesh.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "IMH 234",
+      "aliases": [],
+      "durationDays": [
+        106,
+        106
+      ],
+      "counted": "as published (maturity)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "ICAR-IIMR hybrid notified S.O. 6123(E) 31-12-2025; recommended for PZ (Maharashtra, Karnataka, Andhra Pradesh, Tamil Nadu, Telangana) under irrigated conditions; yield 10.2 t/ha in PZ. New release, adoption in AP unknown.",
+      "src": "iimr_hybrids_page"
+    },
+    {
+      "crop": "maize",
+      "name": "900 M Gold",
+      "aliases": [],
+      "durationDays": [
+        100,
+        120
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Private hybrid; maturity class as stated by ANGRAU recommendation.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "30 B 07",
+      "aliases": [
+        "30B07"
+      ],
+      "durationDays": [
+        100,
+        120
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Private hybrid; maturity class per ANGRAU recommendation.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "NK 6240",
+      "aliases": [],
+      "durationDays": [
+        100,
+        120
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Private hybrid; maturity class per ANGRAU recommendation.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "Bisco 855",
+      "aliases": [],
+      "durationDays": [
+        90,
+        100
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Private hybrid; same Medium list also names KH 510, Bio 9637, KH 9541, MCH 2, Kohinoor, Prabhal, KMH 25K60, JKMH 175.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "cotton",
+      "name": "Samrat Bt",
+      "aliases": [
+        "CICR-H Bt Cotton 63"
+      ],
+      "durationDays": [
+        140,
+        150
+      ],
+      "counted": "crop duration as published",
+      "season": [
+        "kharif"
+      ],
+      "notes": "ICAR-CICR Bt cotton VARIETY (non-hybrid, cry1Ac MON531), released 2022, S.O. 4065(E) 31-08-2022; recommended Rainfed South Zone (Karnataka, Telangana, Andhra Pradesh, Tamil Nadu); avg yield 13.73 q/ha; early & compact, HDPS-suitable. Season not printed; kharif assumed from rainfed recommendation - verify.",
+      "src": "cicr_tech_2026"
+    },
+    {
+      "crop": "cotton",
+      "name": "ICAR-CICR 25 Bt",
+      "aliases": [
+        "CNDTS 25 x Bikaneri Narma Bt"
+      ],
+      "durationDays": [
+        150,
+        160
+      ],
+      "counted": "crop duration as published",
+      "season": [
+        "kharif"
+      ],
+      "notes": "ICAR-CICR Bt cotton VARIETY (non-hybrid), released 2021, S.O. 8(E) 24-12-2021; Rainfed South Zone (TN, Karnataka, Telangana, AP); avg yield 1575.68 kg/ha. Season not printed; kharif assumed - verify.",
+      "src": "cicr_tech_2026"
+    },
+    {
+      "crop": "sunflower",
+      "name": "DRSH-1",
+      "aliases": [],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "Public hybrid (IIOR); 1500 kg/ha rainfed, oil 42-44%; resistant to downy mildew, tolerant to Alternaria. Doc's sowing time: September to first fortnight of October (rainfed).",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "KBSH-1",
+      "aliases": [],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "Public hybrid (UAS Bangalore); 1500 kg/ha, oil 40-42%, high oil content. Duration printed as ditto mark under DRSF-108's 90-95.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "NDSH-1",
+      "aliases": [],
+      "durationDays": [
+        80,
+        85
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "Public hybrid; 1500 kg/ha, oil 40-42%; resistant to downy mildew, tolerant to rust and moisture stress.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "APSH-66",
+      "aliases": [],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "Public hybrid (ANGRAU); 2000 kg/ha, oil 40-42%; tolerant to Alternaria leaf spot.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "DRSF-108",
+      "aliases": [],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "VARIETY (not hybrid), IIOR; 1250 kg/ha, oil 40%.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "Morden",
+      "aliases": [],
+      "durationDays": [
+        80,
+        85
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "VARIETY (not hybrid); 1000 kg/ha, oil 35-38%; suitable for intercropping.",
+      "src": "angrau_rars_tpt_2016"
     }
   ]
 }

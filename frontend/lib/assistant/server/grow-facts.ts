@@ -134,7 +134,7 @@ export function summariseAdvice(a: Advice, about?: string) {
       ...(p.climate?.heatAtFlower != null ? { highsAtFloweringC: p.climate.heatAtFlower, heatLimitC: p.climate.heatLimit } : {}),
       cautions: texts(p.cautions, 2),
       ...(p.varieties?.length ? { apVarieties: p.varieties.map((v) => `${v.name} (${v.days[0]}–${v.days[1]} d)`) } : {}),
-      ...(p.money ? { moneyPerAcreRs: { price: p.money.price ? `${p.money.price.label} Rs ${p.money.price.rsPerQuintal}/q` : null, yieldQ: p.money.yieldQPerAcre, gross: p.money.grossRs, costA2fl: p.money.costA2flRs, marginA2fl: p.money.marginA2flRs, marginC2: p.money.marginC2Rs, note: "AP state average yield and CACP projected cost; not this field's own numbers" } } : {}),
+      ...(p.money ? { moneyPerAcreRs: { price: p.money.price ? `${p.money.price.label} Rs ${p.money.price.rsPerQuintal}/q` : null, yieldQ: p.money.yieldQPerAcre, gross: p.money.grossRs, costA2fl: p.money.costA2flRs, marginA2fl: p.money.marginA2flRs, marginC2: p.money.marginC2Rs, breakEvenPriceRsPerQ: p.money.breakEvenRsPerQ, costC2: p.money.costC2Rs, note: "AP state average yield and published cost (CACP projected, or a DES/ANGRAU cost study); not this field's own numbers" } } : {}),
     })),
     ...(a.plantBlocked.length ? { cropsBlocked: { count: a.plantBlocked.length, items: a.plantBlocked.slice(0, 3).map((b) => ({ crop: cropName(b.crop), reason: texts(b.reasons, 1)[0] ?? null })) } } : {}),
     conflicts: a.conflicts.map((c) => en(c.why)),
