@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Longest history message the assistant route accepts; the client clips to it so one long reply cannot block the chat. */
+export const HISTORY_CONTENT_MAX = 2500;
+
 export const uiTargetSchema = z.enum([
   "today",
   "markets",

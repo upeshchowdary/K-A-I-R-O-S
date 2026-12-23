@@ -60,3 +60,65 @@ sources:
     evidence: [https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast, https://www.weather.gov/disclaimer]
     usage_limits: "NOMADS limits NOT_FOUND; NWS guidance: request only needed data, retry at >= 1 minute intervals"
     accessed: "2026-12-06"
+  # --- Map sources used by the Atlas map (frontend/features/atlas, lib/maps/server/geo.ts). Read 2026-12-23. ---
+  # owner_acceptance PENDING: recorded for the owner's review before any public deploy; nothing here accepts terms.
+  - source_ids: [atlas_openfreemap_tiles]
+    dataset: OpenFreeMap public vector tiles and fonts (tiles.openfreemap.org, OpenMapTiles schema)
+    licence: "Map data from OpenStreetMap (ODbL); OpenFreeMap project code MIT"  # homepage: "Map data is from OpenStreetMap." / "The license of this project is MIT"
+    owner_acceptance: PENDING
+    attribution: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"  # homepage: "Attribution is required." and "The OpenMapTiles and OpenStreetMap parts are required by their licenses."
+    redistribution: "Commercial use: homepage FAQ 'Is commercial usage allowed?' 'Yes.'"
+    usage_limits: "Homepage: 'there are no limits on the number of map views or requests.' ToS (Last Updated December 19, 2026): do not 'Collect data from the service in automated ways, except for offline downloads'; offline downloads at most 3,000 tiles / 50 MB, at most 4 parallel requests. No SLA."
+    terms_operator: "Hyperknot Software Kft. (Hungary); governed by Hungarian law; integrators must be at least 18"
+    evidence: [https://openfreemap.org/, https://openfreemap.org/tos/]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_openstreetmap]
+    dataset: OpenStreetMap data (via OpenFreeMap tiles and Photon search)
+    licence: Open Data Commons Open Database License (ODbL)
+    owner_acceptance: PENDING
+    attribution: "credit OpenStreetMap and its contributors"  # copyright page: "Provide credit to OpenStreetMap by displaying our attribution notice."
+    redistribution: "Copyright page: 'If you alter or build upon our data, you may distribute the result only under the same license.'"
+    evidence: [https://www.openstreetmap.org/copyright]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_openmaptiles_schema]
+    dataset: OpenMapTiles vector schema (used by OpenFreeMap)
+    licence: NOT_FOUND  # openmaptiles.org homepage read gives no schema licence; OpenFreeMap says the OpenMapTiles credit is required by its licence
+    owner_acceptance: PENDING
+    attribution: "© OpenMapTiles"
+    evidence: [https://openmaptiles.org/, https://openfreemap.org/]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_mapterhorn_terrain]
+    dataset: Mapterhorn terrain tiles (tiles.mapterhorn.com, terrarium webp); over India the source is Copernicus GLO-30
+    licence: "Per source; glo30 entry: 'COPERNICUS full, free and open license'"  # attribution.json; Mapterhorn code BSD-3
+    owner_acceptance: PENDING
+    attribution: >-
+      © Mapterhorn; Copernicus DEM GLO-30: DLR e.V. 2010-2014, Airbus Defence and Space GmbH 2014-2018, provided under
+      COPERNICUS by the European Union and ESA (attribution.json producer text for glo30)
+    usage_limits: NOT_FOUND  # homepage and attribution page give no rate or usage limits
+    evidence: [https://mapterhorn.com/, https://mapterhorn.com/attribution, https://download.mapterhorn.com/attribution.json]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_terrain_tiles_fallback]
+    dataset: Mapzen/Tilezen Terrain Tiles on AWS Open Data (s3 elevation-tiles-prod, terrarium), Atlas fallback DEM
+    licence: "Per source (joerd attribution.md); SRTM and ETOPO1 are public domain"
+    owner_acceptance: PENDING
+    attribution: "SRTM terrain data courtesy of the U.S. Geological Survey"  # joerd: "Attribution is required for many terrain tile data providers."
+    evidence: [https://registry.opendata.aws/terrain-tiles/, https://github.com/tilezen/joerd/blob/master/docs/attribution.md]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_photon_search]
+    dataset: Photon public geocoding API (photon.komoot.io), search-as-you-type suggestions
+    licence: "OpenStreetMap data (ODbL); Photon software Apache-2.0"
+    owner_acceptance: PENDING
+    attribution: "Photon (komoot) · OpenStreetMap (ODbL)"
+    usage_limits: "photon.komoot.io: 'please be fair - extensive usage will be throttled.' README: 'There are no guarantees for availability of the demo server'. Atlas debounces typing 280 ms and caches each query 10 min on the server."
+    evidence: [https://photon.komoot.io/, https://github.com/komoot/photon]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_esri_world_imagery]
+    dataset: Esri World Imagery basemap (server.arcgisonline.com, item 10df2279f9684e4a9f6a7f08febac2a9)
+    licence: Esri Master License Agreement  # item licenseInfo: "This work is licensed under the Esri Master License Agreement."
+    owner_acceptance: PENDING
+    attribution: "Esri, Vantor, Earthstar Geographics, and the GIS User Community"  # item accessInformation
+    redistribution: "Item: 'This layer is not intended to be used to export tiles for offline.'"
+    open_items:
+      - "Not an open licence. Whether a public non-ArcGIS web app may use these tiles without an ArcGIS account or Location Platform key is NOT_FOUND in the item text; the Esri terms of use page could not be read here. Settle before a public deploy, or switch the public site's imagery to a source whose licence has been read and recorded here."
+    evidence: ["https://www.arcgis.com/sharing/rest/content/items/10df2279f9684e4a9f6a7f08febac2a9?f=json"]
+    accessed: "2026-12-23"

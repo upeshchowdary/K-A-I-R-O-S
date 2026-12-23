@@ -92,6 +92,17 @@ clicks or permission prompts, better Telugu understanding, and replies within 1�
 - "Training": no fine-tune was needed for these gains. The next step that needs Colab is
   a fine-tune on real farmer recordings (IndicVoices-te + consented field clips).
 
+## Own Telugu voice (2026-12-22)
+- `voice/colab/kairos_tts.py` (Kaggle notebook `telugu_tts_finetune.ipynb`) fine-tunes Piper
+  "maya" on AI4Bharat Rasa Telugu female speech (CC BY 4.0, credited in the app's credits line):
+  2,725 clips, 62 epochs in 5 h 20 min on one T4, validation mel loss 0.51 → 0.45.
+- Result `te_IN-kairos-medium.onnx` (+ `.json`) goes in `voice/artifacts/tts/piper-te/`;
+  `workers/tts.py` prefers it over maya. Heard back by our recogniser on 12 farm lines: 3.1%
+  character errors (maya 2.1%; the extra ones are spoken-style blurs such as తీసే → తీసి),
+  269 ms to make each second of audio (maya 358). The owner chose it by ear.
+- Sarvam cloud TTS stays the first choice when configured; this is the local voice and the
+  fallback when the Sarvam budget runs out.
+
 ## What the voice agent did after the first pass
 - **Hears Telugu properly.** Telugu goes to AI4Bharat IndicConformer-Telugu (MIT, local ONNX,
   ~250 ms on CPU); English goes to faster-whisper. In Auto mode Whisper picks the language.

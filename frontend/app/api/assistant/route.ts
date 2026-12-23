@@ -9,6 +9,7 @@ import {
   type ToolRunContext,
 } from "@/lib/assistant/server/tools";
 import {
+  HISTORY_CONTENT_MAX,
   memoryCategorySchema,
   type AssistantTurnResponse,
   type TaskPlanItem,
@@ -27,7 +28,7 @@ const requestSchema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().max(2500),
+        content: z.string().max(HISTORY_CONTENT_MAX),
         meta: z.string().max(600).optional(),
       }),
     )
@@ -301,7 +302,8 @@ export async function POST(request: Request): Promise<Response> {
     contextPatch: {},
   };
 
-  const hints = voice ? transcriptHints(message) : undefined;
+  // Spoken turns: pin the reply language to what they just said (history may be in the other one).
+  const hints = voice ? [transcriptHints(message), `[Reply in ${replyLocale === "te" ? "Telugu" : "English"}]`].filter(Boolean).join(" ") : undefined;
   const userPrompt = attachment
     ? `${message}\n[Attached ${attachment.kind}: ${attachment.name}. Note: image bytes stay local on the device; do not diagnose crop disease or invent OCR values — guide to /app/inputs/documents for receipt/label review or /app/farm/fields for observation.]`
     : hints ? `${message}\n${hints}` : message;
@@ -325,6 +327,7 @@ export async function POST(request: Request): Promise<Response> {
   let fallbackUsed = false;
   let finalReply = "";
   const toolNames: string[] = [];
+  let lastPriceArgs: string | undefined;
   let promptTokens = 0;
   let llmMs = 0;
   const toolMs: Record<string, number> = {};
@@ -403,6 +406,7 @@ export async function POST(request: Request): Promise<Response> {
     let failed = false;
     for (const tc of toolCalls.slice(0, 8)) {
       toolNames.push(tc.function.name);
+      if (tc.function.name === "reported_market_prices") lastPriceArgs = tc.function.arguments;
       const toolStarted = Date.now();
       const toolOutput = await executeTool(tc.function.name, tc.function.arguments, ctx);
       toolMs[tc.function.name] = (toolMs[tc.function.name] ?? 0) + Date.now() - toolStarted;
@@ -418,6 +422,17 @@ export async function POST(request: Request): Promise<Response> {
     // second model call to say so: answer at once, in fixed words that cannot overclaim.
     const said = voice && !failed ? screenOnlyReply(toolCalls, replyLocale, ctx) : undefined;
     if (said) { finalReply = said; break; }
+  }
+
+  // Spoken prices are also shown (rule 3 of the voice prompt). When the model looked prices up but
+  // did not open the page, or found none and said "showing the market page", open it here so what
+  // the caller hears matches the screen.
+  if (voice && lastPriceArgs && !ctx.uiActions.some(a => JSON.stringify(a).includes("/app/markets"))) {
+    let price: Record<string, unknown> = {};
+    try { price = JSON.parse(lastPriceArgs) as Record<string, unknown>; } catch { /* keep the page unfiltered */ }
+    const patch: Record<string, string> = {};
+    for (const k of ["district", "crop", "market"] as const) if (typeof price[k] === "string" && price[k]) patch[k] = price[k] as string;
+    await executeTool("navigate_and_control_ui", JSON.stringify({ route: "/app/markets", ui_target: "markets", patch, step_label: "Opened Markets" }), ctx);
   }
 
   // Read aloud, "వరి (paddy)" sounds like a stutter: drop English glosses in brackets.

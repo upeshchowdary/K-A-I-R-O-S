@@ -59,7 +59,7 @@ export const DEM_FALLBACK = {
   encoding: "terrarium" as const,
   minzoom: 0,
   maxzoom: 14,
-  attribution: "Elevation: Mapzen Terrain Tiles (SRTM, AWS Open Data)",
+  attribution: "Elevation: Mapzen Terrain Tiles on AWS Open Data; SRTM terrain data courtesy of the U.S. Geological Survey",
 };
 
 /** English first (the deferred Telugu/Hindi pass will add a script-aware stack); then the romanised name, then local. */

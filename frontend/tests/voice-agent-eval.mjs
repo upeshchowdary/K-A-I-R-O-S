@@ -15,6 +15,8 @@ const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => a.start
 const BASE = args.base ?? "http://127.0.0.1:3400";
 /** "ephemeral" mimics the call before the history fix: quick-path turns never reach the assistant. */
 const HISTORY = args.history ?? "full";
+/** Milliseconds between turns: a person listens to the reply before speaking again. */
+const PACE = Number(args.pace ?? 0);
 
 const te = s => /[\u0C00-\u0C7F]/u.test(s);
 const S = (id, title, turns) => ({ id, title, turns });
@@ -91,6 +93,32 @@ export const SCENARIOS = [
     { say: "నిన్న కృష్ణా ఝిల్లా ఫత్తి రేటు", expect: { act: /Krishna/, actAlso: /cotton/ } },
     { say: "ఈరోజు ణెల్లూరు వరి దరలు", expect: { act: /Nellore/, actAlso: /paddy/ } },
   ]),
+  // Harder flows: two asks in one breath, corrections, chained follow-ups, memory recall.
+  S("S19", "Two asks in one sentence: price and weather", [
+    { say: "గుంటూరు మిర్చి రేటు చెప్పి, అలాగే రేపు అక్కడ వర్షం పడుతుందో కూడా చెప్పు", expect: { tools: ["reported_market_prices"], toolsAll: ["get_weather_forecast"] } },
+  ]),
+  S("S20", "Correction replaces the last request", [
+    { say: "కర్నూలు టమాటా రేటు ఎంత", expect: { act: /Kurnool/, actAlso: /tomato/ } },
+    { say: "కాదు, అనంతపురం", expect: { act: /Ananthapuramu|Anantapur/, actAlso: /tomato/ } },
+  ]),
+  S("S21", "Two writes in one sentence", [
+    { say: "ఈరోజు ఎరువులకి మూడు వేల రూపాయలు ఖర్చు అయింది, అలాగే రేపు నీళ్లు పెట్టాలి అని గుర్తు పెట్టు", expect: { confirm: "add_ledger_entry", confirmAlso: "add_farm_task" } },
+  ]),
+  S("S22", "Map: place, then layer, then my field", [
+    { say: "మ్యాప్ లో గుంటూరు చూపించు", expect: { act: /map|maps/i } },
+    { say: "శాటిలైట్ వ్యూ పెట్టు", expect: { act: /satellite|hybrid/i } },
+    { say: "ఇప్పుడు నా పొలానికి వెళ్ళు", expect: { act: /field|focus|my_fields/i } },
+  ]),
+  S("S23", "Remember a budget, recall it later", [
+    { say: "యూరియాకి నా బడ్జెట్ ఐదు వేల రూపాయలు అని గుర్తుంచుకో", expect: { tools: ["manage_memory"] } },
+    { say: "ఓపెన్ మార్కెట్స్", expect: { act: /markets/ } },
+    { say: "నా యూరియా బడ్జెట్ ఎంత", expect: { reply: /5,?000|ఐదు వేల/ } },
+  ]),
+  S("S24", "English chained follow-ups", [
+    { say: "show onion prices in Kurnool", expect: { act: /Kurnool/, actAlso: /onion/ } },
+    { say: "and what about yesterday", expect: { act: /yesterday|\d{4}-\d{2}-\d{2}/, actAlso: /onion/ } },
+    { say: "now open the weather for Kurnool", expect: { tools: ["get_weather_forecast", "navigate_and_control_ui"] } },
+  ]),
 ];
 
 function actionsText(list = []) {
@@ -110,6 +138,7 @@ async function runScenario(sc) {
   const state = { route: "/app/today", history: [], facts: [], prior: undefined, pending: undefined, context: {} };
   const out = [];
   for (const turn of sc.turns) {
+    if (PACE) await new Promise(done => setTimeout(done, PACE));
     const locale = te(turn.say) ? "te" : "en";
     const quick = await post("/api/voice/command", {
       text: turn.say, locale, currentRoute: state.route, planOnly: false,
@@ -170,6 +199,8 @@ async function runScenario(sc) {
     if (e.actAlso && !e.actAlso.test(act)) fails.push(`act !~ ${e.actAlso}`);
     if (e.tools && !e.toolsOptional && !e.tools.some(t => tools.includes(t))) fails.push(`tools ${JSON.stringify(tools)} lack ${e.tools.join("|")}`);
     if (e.confirm && !confirmations.some(c => c.operation === e.confirm)) fails.push(`no ${e.confirm} proposal (${confirmations.map(c => c.operation).join(",") || "none"})`);
+    if (e.confirmAlso && !confirmations.some(c => c.operation === e.confirmAlso)) fails.push(`no ${e.confirmAlso} proposal`);
+    if (e.toolsAll && !e.toolsAll.every(t => tools.includes(t))) fails.push(`tools ${JSON.stringify(tools)} lack all of ${e.toolsAll.join("+")}`);
     if (e.detail && !confirmations.some(c => e.detail.test(JSON.stringify(c)))) fails.push(`proposal !~ ${e.detail}`);
     if (e.reply && !e.reply.test(reply)) fails.push(`reply !~ ${e.reply}`);
     if (e.ask && !/[?？]\s*$|ఏ జిల్లా|which/u.test(reply.trim())) fails.push("did not ask");
