@@ -193,7 +193,7 @@ export const isBusy = (e: unknown) => e instanceof Busy;
  */
 export async function askVision(jpeg: Buffer, exclude: string[] = [], only?: string[]): Promise<Vision> {
   let last: unknown = new Error("not configured");
-  let busyOnly = true;
+  let sawBusy = false;
   for (const name of order()) {
     const p = PROVIDERS[name]!;
     for (const model of p.models().map((m) => m.trim()).filter(Boolean)) {
@@ -203,10 +203,11 @@ export async function askVision(jpeg: Buffer, exclude: string[] = [], only?: str
         return { ...visionSchema.parse(await p.run(model, jpeg, env(p.key)!)), provider: name, family, model };
       } catch (e) {
         last = e;
-        if (!(e instanceof Busy) && !(e instanceof Error && e.name === "TimeoutError")) busyOnly = false;
+        if (e instanceof Busy || (e instanceof Error && e.name === "TimeoutError")) sawBusy = true;
       }
     }
   }
-  if (busyOnly && last instanceof Error && last.message !== "not configured") throw new Busy(last.message);
+  // the main model busy or over its limit and the backups failed too: "try again", not "cannot read"
+  if (sawBusy) throw new Busy(last instanceof Error ? last.message : "busy");
   throw last;
 }
