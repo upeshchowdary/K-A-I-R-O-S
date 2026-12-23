@@ -1985,6 +1985,18 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
   };
 }
 
+/** One card line for a reported price, worded like the Market page: "₹1,152.95 · tomato (local)". */
+export function reportedPriceLine(r: { modal: string | null; crop: string | null; variety: string | null }): string {
+  const name = (id: string | null) => id?.split(".").at(-1)?.replaceAll("-", " ") ?? "";
+  const v = Number(r.modal);
+  const price = r.modal !== null && Number.isFinite(v)
+    ? `₹${v.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`
+    : "₹—";
+  const crop = name(r.crop) || "—";
+  const variety = name(r.variety);
+  return `${price} · ${crop}${variety && variety.toLowerCase() !== crop.toLowerCase() ? ` (${variety})` : ""}`;
+}
+
 export async function executeTool(
   name: string,
   rawArgs: string,
@@ -2037,7 +2049,7 @@ export async function executeTool(
             subtitle: `${matches.length} observations · ₹ per quintal (AGMARKNET/DMI)`,
             items: (sortedByModal.length ? sortedByModal : matches).slice(0, 4).map((r) => ({
               label: `${r.market} (${r.district})`,
-              value: `₹${r.modal ?? "—"} · ${r.crop ?? "—"} ${r.variety ? `(${r.variety})` : ""}`.trim(),
+              value: reportedPriceLine(r),
             })),
             links: [{ label: "Open Markets", href: "/app/markets", variant: "primary" }],
           });

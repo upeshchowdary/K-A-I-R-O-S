@@ -45,3 +45,13 @@ describe("Ask KAIROS prices for a named day", () => {
     expect(server.latestMarketReport).not.toHaveBeenCalled();
   });
 });
+
+describe("price card lines", async () => {
+  const { reportedPriceLine } = await import("@/lib/assistant/server/tools");
+  it("reads like the Market page: grouped rupees, no raw ids, no repeated crop", () => {
+    expect(reportedPriceLine({ modal: "1152.9500", crop: "tomato", variety: "tomato.tomato" })).toBe("₹1,152.95 · tomato");
+    expect(reportedPriceLine({ modal: "1577.00", crop: "onion", variety: "onion.local" })).toBe("₹1,577 · onion (local)");
+    expect(reportedPriceLine({ modal: "14000", crop: "chilli", variety: null })).toBe("₹14,000 · chilli");
+    expect(reportedPriceLine({ modal: null, crop: "paddy", variety: "paddy.bpt-5204" })).toBe("₹— · paddy (bpt 5204)");
+  });
+});

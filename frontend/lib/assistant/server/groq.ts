@@ -80,11 +80,60 @@ function projectedBudget(ck: string, now: number): number {
   return Math.min(b.limit, b.remaining + refilled);
 }
 
-/** Rough prompt size: Groq counts prompt tokens plus room for the reply. Telugu packs fewer characters per token. */
+/**
+ * Rough request size as Groq counts it against tokens per minute: the prompt plus the whole
+ * max_tokens allowance (Groq's 413 "Requested" figure includes it). Telugu packs fewer characters per token.
+ */
 export function estimateRequestTokens(messages: GroqMessage[], tools: GroqToolDefinition[] | undefined, maxTokens: number): number {
   const text = JSON.stringify(messages);
   const telugu = (text.match(/[\u0C00-\u0C7F]/g) ?? []).length;
-  return Math.ceil((text.length - telugu) / 3.6 + telugu / 1.6 + (tools ? JSON.stringify(tools).length / 3.8 : 0) + Math.min(maxTokens, 400));
+  return Math.ceil((text.length - telugu) / 3.6 + telugu / 1.6 + (tools ? JSON.stringify(tools).length / 3.8 : 0) + maxTokens);
+}
+
+/** A free Groq key allows 8,000 tokens a minute per model; Groq refuses (413) any single request above it. */
+const DEFAULT_TPM_LIMIT = 8_000;
+
+/** The largest per-minute token limit any key has reported for this model (free keys: 8,000). */
+function tokenLimitFor(model: string): number {
+  let limit = 0;
+  for (const [ck, b] of tokenBudgets) if (ck.startsWith(model + ":")) limit = Math.max(limit, b.limit);
+  return limit || DEFAULT_TPM_LIMIT;
+}
+
+/**
+ * Shrinks a request that no key could ever accept, so a long chat is answered instead of failing.
+ * Order: clip older chat messages, then drop the oldest, then shorten this turn's largest tool
+ * results. The system prompt and the farmer's latest message are never changed.
+ */
+export function fitMessagesToBudget(
+  messages: GroqMessage[], tools: GroqToolDefinition[] | undefined, maxTokens: number, limit: number,
+): GroqMessage[] {
+  const target = Math.floor(limit * 0.92);
+  const size = (ms: GroqMessage[]) => estimateRequestTokens(ms, tools, maxTokens);
+  if (size(messages) <= target) return messages;
+  let out = messages.map((m) => ({ ...m }));
+  const lastUser = () => out.findLastIndex((m) => m.role === "user");
+  const isHistory = (i: number) => i > 0 && i < lastUser() && out[i]!.role !== "system";
+
+  for (let i = 1; i < lastUser() && size(out) > target; i++) {
+    const c = out[i]!.content;
+    if (isHistory(i) && c && c.length > 400) out[i]!.content = `${c.slice(0, 400)} …[earlier message shortened]`;
+  }
+  while (size(out) > target) {
+    const i = out.findIndex((_, idx) => isHistory(idx));
+    if (i < 0) break;
+    out = out.filter((_, idx) => idx !== i);
+  }
+  while (size(out) > target) {
+    let big = -1;
+    out.forEach((m, idx) => {
+      if (idx > lastUser() && m.role === "tool" && (m.content?.length ?? 0) > 800 && (big < 0 || (m.content!.length > out[big]!.content!.length))) big = idx;
+    });
+    if (big < 0) break;
+    const c = out[big]!.content!;
+    out[big]!.content = `${c.slice(0, Math.max(800, Math.floor(c.length / 2)))} …[cut to fit; ask for fewer markets or crops for the full list]`;
+  }
+  return out;
 }
 
 function parseRetryAfterMs(headerVal: string | null): number {
@@ -133,7 +182,9 @@ export async function callGroqChat(params: {
     const actualIdx = (startOffset + idx) % cfg.keys.length;
     return { key: cfg.keys[actualIdx]!, slot: actualIdx + 1 };
   });
-  const need = estimateRequestTokens(params.messages, params.tools, params.maxTokens ?? 700);
+  const maxTokens = params.maxTokens ?? 700;
+  const messages = fitMessagesToBudget(params.messages, params.tools, maxTokens, tokenLimitFor(cfg.model));
+  const need = estimateRequestTokens(messages, params.tools, maxTokens);
   const fits = (model: string, key: string, now: number) => projectedBudget(cooldownKey(model, key), now) >= need;
   // The preferred model first, unless none of its keys has room this minute and a fallback does.
   const modelsToTry = [cfg.model, ...cfg.fallbackModels]
@@ -193,9 +244,9 @@ export async function callGroqChat(params: {
 
         const body: Record<string, unknown> = {
           model,
-          messages: params.messages,
+          messages,
           temperature: params.temperature ?? 0.15,
-          max_tokens: params.maxTokens ?? 700,
+          max_tokens: maxTokens,
         };
         if (params.reasoningEffort && model.startsWith("openai/gpt-oss")) body.reasoning_effort = params.reasoningEffort;
         if (params.tools && params.tools.length > 0) {

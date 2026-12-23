@@ -341,6 +341,7 @@ export async function POST(request: Request): Promise<Response> {
       tools: useTools ? (voice ? VOICE_TOOLS : ASSISTANT_TOOLS) : undefined,
       temperature: 0.15,
       maxTokens: voice ? 900 : 1600,
+      signal: request.signal,
       ...(voice ? { reasoningEffort: "low" as const, maxWaitMs: 2500 } : {}),
     });
 
