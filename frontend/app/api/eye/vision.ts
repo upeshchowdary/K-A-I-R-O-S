@@ -191,14 +191,14 @@ export const isBusy = (e: unknown) => e instanceof Busy;
  * First configured provider (and model) that answers, skipping model families in `exclude` so a
  * second opinion is independent of the first. An overloaded model moves on to the next one.
  */
-export async function askVision(jpeg: Buffer, exclude: string[] = []): Promise<Vision> {
+export async function askVision(jpeg: Buffer, exclude: string[] = [], only?: string[]): Promise<Vision> {
   let last: unknown = new Error("not configured");
   let busyOnly = true;
   for (const name of order()) {
     const p = PROVIDERS[name]!;
     for (const model of p.models().map((m) => m.trim()).filter(Boolean)) {
       const family = familyOf(model);
-      if (exclude.includes(family)) continue;
+      if (exclude.includes(family) || (only && !only.includes(family))) continue;
       try {
         return { ...visionSchema.parse(await p.run(model, jpeg, env(p.key)!)), provider: name, family, model };
       } catch (e) {

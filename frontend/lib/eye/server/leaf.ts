@@ -21,7 +21,7 @@ const nameOf = (label: string) => (isHealthy(label) || label === "healthy" ? "He
 const kindOf = (v: Vision): LeafGuess["kind"] => (healthyOf(v) ? "healthy" : /insect|mite|pest|nematode/.test(v.condition_type) ? "pest_damage" : "disease");
 const who = (v: Vision) => v.model;
 /** model families strong enough to confirm an answer (with a second, independent family agreeing) */
-const STRONG = ["gemini"];
+export const STRONG = ["gemini"];
 
 /** Registered products for the problem, looked up by either model's name for it. */
 function registered(a: Vision, b?: Vision) {
