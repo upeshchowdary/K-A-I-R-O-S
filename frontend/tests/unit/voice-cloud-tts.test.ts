@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearSarvamCacheForTest, cloudVoice, resetSarvamUsageForTest, sarvamBudget, sarvamSpeak } from "@/lib/assistant/server/sarvam-tts";
 
+// Hermetic: read only what each test stubs, never the developer's ../.env (which may switch Sarvam on).
+vi.mock("@/lib/assistant/server/env", () => ({
+  readServerVar: (name: string) => process.env[name]?.trim() || undefined,
+}));
+
 describe("Sarvam cloud voice", () => {
   beforeEach(() => { clearSarvamCacheForTest(); resetSarvamUsageForTest(); vi.unstubAllEnvs(); });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
