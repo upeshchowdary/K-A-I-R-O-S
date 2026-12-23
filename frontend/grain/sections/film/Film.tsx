@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Frames } from "@/grain/lib/frames";
 import { SUPPORT_PRICE, count, rupee, rupeesForGrains } from "@/grain/lib/facts";
 import { clamp01, gsap, mix, ramp, useIso, usePhone, useStage, useStill, windowed } from "@/grain/lib/stage";
-import { Arrow } from "@/grain/ui";
+import { Arrow, CropIndex } from "@/grain/ui";
 import { GRAINS_IN_VIEW, GRAINS_IN_VIEW_TALL } from "./count.generated";
 import shipped from "./shipped.generated.json";
 import s from "./film.module.css";
@@ -84,16 +84,16 @@ export function Film() {
         </div>
         <div ref={hero} className={s.hero}>
           <h1 className="g-display"><span className={s.line}><span>What is one</span></span> <span className={s.line}><span>grain of paddy</span></span> <span className={s.line}><span>worth?</span></span></h1>
-          <p className="g-lead">KAIROS works it out with paddy farmers in the Krishna delta, from live weather, satellite maps, mandi prices and their own records.</p>
+          <p className="g-lead">KAIROS works it out with farmers in Andhra Pradesh, from live weather, satellite maps, mandi prices and their own records.</p>
           <div className={s.actions}><a className="g-btn is-light" href="/app/today">Open the demo <Arrow /></a></div>
         </div>
         <p ref={a} className={`${s.say} ${s.sayA} g-title`}>Not even a tenth of a paisa.</p>
         <p ref={b} className={`${s.say} ${s.sayB}`}>₹100 less a quintal takes ₹265 off this heap.</p>
-        <div className={s.scale} aria-hidden="true">
+        <div className={`g-tag ${s.scale}`} aria-hidden="true">
           <span ref={num} className="g-num">1 grain</span><span ref={val} className="g-num">{worth(1)}</span>
           <small>At the 2026–27 support price, {rupee(SUPPORT_PRICE.value)} a quintal</small>
         </div>
-        <span ref={cue} className={s.cue} aria-hidden="true">Scroll</span>
+        <div className={s.index}><CropIndex at={0} /></div><span ref={cue} className={s.cue} aria-hidden="true">Scroll</span>
       </div>
       <p className="g-sr">One grain is worth about 0.06 paise at the support price of ₹2,441 a quintal. The whole heap, about {count(Math.round(total / 1e5) * 1e5)} grains or 265 kilograms, is worth {rupee(rupeesForGrains(total))}.</p>
     </section>

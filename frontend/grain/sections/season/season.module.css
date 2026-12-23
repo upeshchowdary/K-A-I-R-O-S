@@ -1,7 +1,7 @@
 /* The season: one hill of paddy, a scale of days standing beside it, and the right day for each job. */
 /* --ground is --haze as the frames decode it: one level darker in green and blue, so the picture has no edge on it. */
 .season, .still { --ground: #dfe7eb; background: var(--ground); }
-.season { height: 560vh; }
+.season { height: 440vh; }
 /* --soil is the water line in the picture; --tall the height of the picture. Day 0 of the scale stands on the soil. */
 .pin { --tall: min(97svh, 73vw); --soil: calc(var(--tall) * .135); --span: calc(var(--tall) * .8); --x: 48%; }
 .plant { position: absolute; bottom: 0; left: calc(var(--x) - 2.3%); height: var(--tall); aspect-ratio: 1100 / 1500; pointer-events: none; }
@@ -33,7 +33,7 @@
 
 /* Phones and upright tablets: the plant stands in the upper two thirds, clear of the numerals, and the words keep still beneath it. */
 @media (max-width: 760px), (max-aspect-ratio: 1 / 1) {
-  .season { height: 480vh; }
+  .season { height: 400vh; }
   .pin { --tall: min(60svh, 118vw); --x: calc(var(--edge) + 2.9rem); }
   .plant { bottom: auto; top: 6.5svh; left: calc(var(--x) + (100vw - var(--x) - var(--tall) * .7333) / 2); }
   .scale { bottom: auto; top: calc(6.5svh + var(--tall) - var(--soil) - var(--span)); }

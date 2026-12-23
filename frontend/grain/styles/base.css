@@ -55,3 +55,8 @@ p { text-wrap: pretty; }
 .g-status[data-kind="none"]::before { background: none; border-radius: 0; height: 1.5px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 .g-skip { position: fixed; z-index: 60; left: var(--edge); top: -5rem; padding: .8rem 1.2rem; background: var(--ink); color: #fff; border-radius: var(--r); } .g-skip:focus { top: 1rem; }
+/* The price tag: one instrument for every crop. Paper, so it reads on any picture. */
+.g-tag { display: grid; grid-template-columns: auto auto; column-gap: 1.75rem; align-items: baseline; padding: .95rem 1.2rem .9rem; background: #fff; color: var(--ink); border-radius: var(--r); }
+.g-tag span { font-size: clamp(1.25rem, 1.65vw, 1.7rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
+.g-tag span + span { justify-self: end; color: var(--crop, var(--tarp)); }
+.g-tag small { grid-column: 1 / -1; margin-top: .4rem; font-size: .875rem; color: var(--ink-2); letter-spacing: -.005em; }

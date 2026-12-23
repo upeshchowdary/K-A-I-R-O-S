@@ -28,7 +28,8 @@ export class Air {
   private thrown: Thrown[] = []; private thrownTint = new Float32Array(0); private chaff: Husk[] = []; private bits: Husk[] = []; private chaffTint = new Float32Array(0); private falling: Falling[] = []; private fallTint = new Float32Array(0); private fallAxis: [number, number, number][] = [];
   private u = { uWall: { value: 0 }, uTile: { value: null as THREE.Texture | null }, uZoom: { value: 1 }, uShift: { value: 0 }, uEdge: { value: 9 }, uAspect: { value: 1.6 } };
   private heavy = false; private quiet = false; private aspect = 1.6; private heap = 0.55; private time = 0; private flow = 0; private was = 0; private last = 0; hand = { x: 0, y: 0, vx: 0, vy: 0 };
-  constructor(private lens: Lens, private phone: boolean) { lens.camera.fov = FOV; }
+  /** "curtain": only the thrown grain (0 to 0.216), for the cut from the film to the tomato. "wind": only what follows it. */
+  constructor(private lens: Lens, private phone: boolean, private part: "curtain" | "wind" = "wind") { lens.camera.fov = FOV; }
 
   async load() {
     const a = await loadGrain(); if (this.gone) { a.dispose(); return; } this.assets = a; const rnd = random(11), ph = this.phone, light = this.light, uniforms = { uShut: Flock.shut };
@@ -101,15 +102,15 @@ export class Air {
 
   /** One screen refresh; false when there was nothing to draw. `sink` is how far the settled heap has gone down, in half heights of the picture. */
   frame(p: number, now: number, sink: number, still = false) {
-    const L = this.lens, u = this.u, dt = Math.min(0.05, Math.max(0, now - this.last) / 1000); this.last = now; if (!this.assets) return false; this.quiet = still; const g = still ? 0.5 : gust(p), air = still ? 1 : ramp(p, 0.13, 0.2) * (1 - ramp(p, 0.8, 0.9)); const dp = Math.max(-0.006, Math.min(0.006, p - this.was)); this.was = p;
-    if (p > 0.95 || (p <= 0 && !still)) { L.clear(); return false; } L.pace(now); const heavy = p > 0.04 && p < 0.2; if (heavy !== this.heavy) { this.heavy = heavy; L.level = 0; } // the curtain may cost sharpness; the calm after it should not
+    const L = this.lens, u = this.u, dt = Math.min(0.05, Math.max(0, now - this.last) / 1000); this.last = now; if (!this.assets) return false; this.quiet = still; const g = still ? 0.5 : gust(p), wind = this.part === "wind", air = !wind ? 0 : still ? 1 : ramp(p, 0.2, 0.26) * (1 - ramp(p, 0.8, 0.9)); const dp = Math.max(-0.006, Math.min(0.006, p - this.was)); this.was = p;
+    if (p > 0.95 || (p <= 0 && !still)) { L.clear(); return false; } L.pace(now); const heavy = !wind && p > 0.04 && p < 0.2; if (heavy !== this.heavy) { this.heavy = heavy; L.level = 0; } // the curtain may cost sharpness; the calm after it should not
     const speed = 5 + 13 * g, pulse = 0.75 + 0.9 * g; this.time += dt * pulse; this.flow += dt * speed; const h = this.hand; h.vx *= Math.exp(-dt * 4); h.vy *= Math.exp(-dt * 4);
-    const c = still ? 2 : p / CURTAIN, thrown = c > 0 && c < 1.08; u.uWall.value = thrown && c < 0.83 ? ramp(c, 0.4, 0.53) : 0; u.uEdge.value = 1.9 - 72 * Math.pow(Math.max(0, c - 0.6), 2); this.wall!.visible = u.uWall.value > 0.001; const full = u.uWall.value > 0.995 && c < 0.6;
+    const c = still ? 2 : p / CURTAIN, thrown = !wind && c > 0 && c < 1.08; u.uWall.value = thrown && c < 0.83 ? ramp(c, 0.4, 0.53) : 0; u.uEdge.value = 1.9 - 72 * Math.pow(Math.max(0, c - 0.6), 2); this.wall!.visible = u.uWall.value > 0.001; const full = u.uWall.value > 0.995 && c < 0.6;
     // the shutter never closes to nothing: even held still, thrown grain is caught moving
     const open = (Math.max(0.0011, Math.abs(dp) * 0.55) * (dp < 0 ? -1 : 1)) / CURTAIN * (1 - 0.45 * ramp(c, 0.6, 0.72)), sec = mix(0.012, 0.0065, g), w = this.w;
     for (const f of [this.big, this.mid, this.tiny, this.husks, this.awns]) f.begin();
     if (thrown) this.throwAll(c - open / 2, c + open / 2, c);
-    if (p > ROUND(0) || still) { const at = still ? 9 : p; for (let i = 0; i < this.falling.length; i++) { const f = this.falling[i]!, e = clamp01((at - f.at) / f.dur); if (at < f.at) continue; const half = Math.min(0.0006, (0.11 * f.dur) / (2 * f.from * e + 0.5)); this.fall(f, this.fallAxis[i]!, at - half, w.p, w.q); const low = sink * TAN * -w.p[2]!; if (w.p[1]! - low > -w.p[2]! * TAN + 1 || w.p[1]! - low < w.p[2]! * TAN - 1) continue; this.fall(f, this.fallAxis[i]!, at + half, w.p1, w.q1); this.big.add(w.p[0]!, w.p[1]! - low, w.p[2]!, f.size, 1, w.p1[0]!, w.p1[1]! - low, w.p1[2]!, w.q, w.q1, this.fallTint, i); } }
+    if (wind && (p > ROUND(0) || still)) { const at = still ? 9 : p; for (let i = 0; i < this.falling.length; i++) { const f = this.falling[i]!, e = clamp01((at - f.at) / f.dur); if (at < f.at) continue; const half = Math.min(0.0006, (0.11 * f.dur) / (2 * f.from * e + 0.5)); this.fall(f, this.fallAxis[i]!, at - half, w.p, w.q); const low = sink * TAN * -w.p[2]!; if (w.p[1]! - low > -w.p[2]! * TAN + 1 || w.p[1]! - low < w.p[2]! * TAN - 1) continue; this.fall(f, this.fallAxis[i]!, at + half, w.p1, w.q1); this.big.add(w.p[0]!, w.p[1]! - low, w.p[2]!, f.size, 1, w.p1[0]!, w.p1[1]! - low, w.p1[2]!, w.q, w.q1, this.fallTint, i); } }
     if (air > 0.001 && !full) { const flux = air * (still ? 0.3 : 0.13 + 0.87 * g), t = this.time, fl = this.flow; this.blowAll(this.chaff, this.husks, flux, t - sec * pulse / 2, t + sec * pulse / 2, fl - sec * speed / 2, fl + sec * speed / 2); this.blowAll(this.bits, this.awns, flux, t - sec * pulse / 6, t + sec * pulse / 6, fl - sec * speed / 6, fl + sec * speed / 6); }
     for (const f of [this.big, this.mid, this.tiny, this.husks, this.awns]) f.end();
     const cover = ramp(c, 0.3, 0.45) * (1 - ramp(c, 0.66, 0.85));

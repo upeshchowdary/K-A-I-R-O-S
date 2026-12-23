@@ -1,6 +1,6 @@
-.stage { height: 460vh; z-index: 1; }
+.stage { height: 350vh; height: 350svh; z-index: 2; pointer-events: none; }
 /* The pin starts as clear air over the last frame of the film, which stays pinned underneath. */
-.stage:not(:first-child) { margin-top: -200vh; margin-top: -200svh; }
+.stage:not(:first-child) { margin-top: -100vh; margin-top: -100svh; }
 .pin { width: 100%; }
 .sky, .flat, .host { position: absolute; inset: 0; pointer-events: none; }
 .sky { background: linear-gradient(#cddde8, #dfe8ec 62%); opacity: 0; }
@@ -18,7 +18,7 @@
 .letter { position: relative; display: inline-block; will-change: transform; }
 .letter > span { display: block; }
 .soft { position: absolute; inset: 0; opacity: 0; color: transparent; text-shadow: 0 0 .055em currentColor, 0 0 .09em rgb(70 86 99 / .8); }
-.fact { top: 50vh; will-change: transform, opacity; }
+.fact { top: 45vh; will-change: transform, opacity; }
 .figure { font-size: clamp(2.75rem, min(5.7vw, 10vh), 6.75rem); max-width: 11.2em; text-wrap: balance; line-height: .98; font-weight: 700; font-stretch: 114%; color: var(--ink); }
 .note { margin-top: 1.1rem; color: var(--ink); }
 .fact :global(.g-status) { margin-top: .45rem; color: var(--ink-2); }
@@ -27,7 +27,7 @@
 .heap { position: absolute; left: 50%; bottom: 0; height: 35%; width: auto; max-width: none; min-width: 100%; object-fit: cover; transform: translate3d(-50%, 100%, 0); pointer-events: none; will-change: transform; }
 
 @media (max-width: 760px) {
-  .stage { height: 400vh; }
+  .stage { height: 330vh; height: 330svh; }
   .title { top: 5.5rem; left: var(--edge); right: var(--edge); }
   .title .head { font-size: 1.25rem; }
   .title p { font-size: 1rem; }

@@ -1,4 +1,4 @@
-.stage { height: 480vh; background: var(--haze); }
+.stage { height: 400vh; background: var(--haze); }
 .pin { background: var(--haze); touch-action: pan-y; }
 .pin[data-aim] { cursor: crosshair; }
 .sky { position: absolute; inset: 0; }
@@ -37,7 +37,7 @@
 .stage[data-calm] .credit { grid-column: 1 / -1; margin-top: 3rem; }
 
 @media (max-width: 760px) {
-  .stage { height: 400vh; }
+  .stage { height: 350vh; }
   .copy, .b { top: 5.5rem; right: var(--edge); width: auto; }
   .out { top: auto; right: var(--edge); bottom: 4rem; width: auto; }
   .out dt { font-size: .875rem; }

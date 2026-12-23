@@ -35,7 +35,7 @@ function Hearsay({ children }: { children: string }): ReactNode {
 }
 
 /** How far the heap stands below its place, 0..1 of its own height: up as the thrown grain comes down, away at the end. */
-const under = (v: number) => 1 - ramp(v, 0.135, 0.195) + Math.pow(clamp01((v - 0.815) / 0.09), 2);
+const under = (v: number) => 1 - ramp(v, 0.205, 0.255) + Math.pow(clamp01((v - 0.815) / 0.09), 2);
 /** Height of the heap plate in half heights of the screen (tarp.py renders this band). */
 const BAND = 0.7;
 
@@ -47,24 +47,25 @@ export function Winnow() {
   const w = useLiveWeather(DEFAULT_POINT.lat, DEFAULT_POINT.lon); const says = useMemo(() => [price, rain(w.data, w.status === "error"), store], [w.data, w.status]);
 
   const paint = (v: number, t: number) => {
-    const { w: W, h: H, left, tops } = size.current; const c = v / 0.2;
-    if (sky.current) sky.current.style.opacity = (flat ? ramp(c, 0.2, 0.7) : c >= 0.585 ? 1 : 0).toFixed(3); if (flatSky.current) flatSky.current.style.opacity = ramp(v, 0.84, 0.95).toFixed(3);
-    if (title.current) { const o = (flat ? ramp(c, 0.6, 0.9) : c >= 0.585 ? 1 : 0) * (1 - ramp(v, 0.80, 0.835)); title.current.style.opacity = o.toFixed(3); title.current.style.visibility = o < 0.004 ? "hidden" : "visible"; }
+    const { w: W, h: H, left, tops } = size.current;
+    if (sky.current) sky.current.style.opacity = v > 0 ? "1" : "0"; if (flatSky.current) flatSky.current.style.opacity = ramp(v, 0.84, 0.95).toFixed(3);
+    if (title.current) { const o = ramp(v, 0.205, 0.235) * (1 - ramp(v, 0.80, 0.835)); title.current.style.opacity = o.toFixed(3); title.current.style.visibility = o < 0.004 ? "hidden" : "visible"; }
     if (heap.current) { const y = under(v); heap.current.style.transform = `translate3d(-50%,${(y * 100).toFixed(2)}%,0)`; }
     [...(rounds.current?.children ?? [])].forEach((li, k) => {
-      const q = (v - ROUND(k)) / 0.2, talk = li.children[0] as HTMLElement, fact = li.children[1] as HTMLElement; const inn = k === 0 ? 0 : 1 - clamp01((q + 0.04) / 0.27), out = clamp01((q - 0.36) / 0.36); const seen = k === 0 ? (flat ? c > 0.6 : c >= 0.585) && q < 0.8 : q > -0.04 && q < 0.8;
+      const q = (v - ROUND(k)) / 0.2, talk = li.children[0] as HTMLElement, fact = li.children[1] as HTMLElement; const inn = 1 - clamp01((q + 0.04) / 0.27), out = clamp01((q - 0.36) / 0.36); const seen = v > 0 && q > -0.04 && q < 0.8;
       talk.style.visibility = seen ? "visible" : "hidden"; if (seen) blow(letters.current[k] ?? [], out, inn, t, ramp(q, 0.24, 0.36), W, H, left, hand.current, tops[k]!);
       // the fact has weight: it falls straight, lands once and does not move again
       const f = clamp01((q - 0.63) / 0.14), land = clamp01((q - 0.77) / 0.06), go = clamp01((q - (k === 2 ? 0.985 : 0.94)) / 0.10); const y = -H * 0.27 * (1 - f * f) - Math.sin(land * Math.PI) * 5 + H * 0.62 * go * go, o = ramp(q, 0.635, 0.70) * (1 - ramp(go, 0.55, 1));
       fact.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`; fact.style.opacity = o.toFixed(3); fact.style.visibility = o < 0.004 ? "hidden" : "visible";
     });
   };
-  useStage(root, (v, seen) => { p.current = v; on.current = seen; if (!calm) paint(v, performance.now() / 1000); wake.current(); }, true);
+  // The clock starts where the thrown grain used to end (0.2); before the scene is reached its pin is clear, over the haze that ends the last one.
+  useStage(root, (q, seen) => { const v = q <= 0 ? 0 : 0.2 + 0.755 * q; p.current = v; on.current = seen; if (!calm) paint(v, performance.now() / 1000); wake.current(); }, true);
 
   useEffect(() => {
     const box = pin.current, h = host.current; if (!box || !h) return; let dead = false, raf = 0, clean = () => {}; let gl: Air | null = null;
     const measure = () => { const r = box.getBoundingClientRect(), lis = [...(rounds.current?.children ?? [])]; size.current = { w: r.width, h: r.height, left: lis[0] ? lis[0].getBoundingClientRect().left - r.left : 0, tops: lis.map((li) => li.children[0]!.getBoundingClientRect().top - r.top) }; letters.current = calm ? [] : lis.map((li) => gather(li.children[0] as HTMLElement)); };
-    const draw = (now: number) => { raf = 0; if (!on.current && !calm) return; const v = p.current; hand.current.vx *= 0.93; hand.current.vy *= 0.93; if (!calm) paint(v, now / 1000); const busy = gl?.frame(v, now, calm ? 0 : under(v) * BAND, calm) ?? false; if (calm ? false : busy || (v > 0.11 && v < 0.86)) raf = requestAnimationFrame(draw); };
+    const draw = (now: number) => { raf = 0; if (!on.current && !calm) return; const v = p.current; hand.current.vx *= 0.93; hand.current.vy *= 0.93; if (!calm) paint(v, now / 1000); const busy = gl?.frame(v, now, calm ? 0 : under(v) * BAND, calm) ?? false; if (calm ? false : busy || (v >= 0.2 && v < 0.86)) raf = requestAnimationFrame(draw); };
     wake.current = () => { if (!raf) raf = requestAnimationFrame(draw); };
     const move = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; const r = box.getBoundingClientRect(), a = hand.current, x = e.clientX - r.left, y = e.clientY - r.top; const g = Math.min(1, Math.max(-1, a.vx + (a.x < -9000 ? 0 : (x - a.x) / 60))), k = Math.min(1, Math.max(-1, a.vy - (a.x < -9000 ? 0 : (y - a.y) / 60))); a.vx = g; a.vy = k; a.x = x; a.y = y; if (gl) gl.hand = { x: (x / r.width) * 2 - 1, y: 1 - (y / r.height) * 2, vx: g, vy: k }; };
     window.addEventListener("pointermove", move, { passive: true });
