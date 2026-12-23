@@ -1458,7 +1458,7 @@ export const en = {
     ctaEyebrow: "The demo",
     ctaBody: "Choose a sample farm and walk through a season. Weather and the Vijayawada map are live; everything else is sample data.",
     footTag: "Every season. Every decision.",
-    credits: "Photos: Quang Nguyen Vinh and Tanvir Khondokar (Pexels), Josie Weiss and Tuan Nguyen Minh (Unsplash). Contains modified Copernicus Sentinel data 2026. Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Weather: Open-Meteo (CC BY 4.0), GDACS, NOAA aviation reports.",
+    credits: "Photos: Quang Nguyen Vinh and Tanvir Khondokar (Pexels), Josie Weiss and Tuan Nguyen Minh (Unsplash). Contains modified Copernicus Sentinel data 2026. Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA. Weather: Open-Meteo (CC BY 4.0), GDACS, NOAA aviation reports. Telugu voice: fine-tuned from Piper maya on AI4Bharat Rasa (CC BY 4.0).",
     aboutStamp: "About · Kairos (Greek): the right moment to act",
     loopStepsTitle: "The full loop, step by step",
   },
