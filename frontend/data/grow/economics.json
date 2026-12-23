@@ -1,0 +1,589 @@
+{
+  "version": "2026-12-23",
+  "sources": {
+    "pib_msp_kharif_2627": {
+      "title": "PIB (Ministry of Agriculture & Farmers Welfare), 'Cabinet approves Minimum Support Prices (MSP) for Kharif Crops for Marketing Season 2026-27', 13 May 2026, Release ID 2260618 (saved copy of the PIB page hosted by TNAU Agritech Portal)",
+      "url": "https://agritech.tnau.ac.in/ta/agri_info/pdf/MSP%20Kharif%202026-27%20Press%20Note.pdf",
+      "year": 2026
+    },
+    "pib_msp_rabi_2728": {
+      "title": "PIB (CCEA), 'Cabinet approves Minimum Support Prices (MSP) for Rabi Crops for Marketing Season 2027-28', 30 Sep 2026, Release ID 2316941 (saved copy of the PIB page hosted by TNAU Agritech Portal)",
+      "url": "https://agritech.tnau.ac.in/ta/agri_info/pdf/MSP%20Rabi%202027-28%20Press%20Note.pdf",
+      "year": 2026
+    },
+    "dd_frp_2627": {
+      "title": "DD News (Prasar Bharati), 'Cabinet approves Rs 365/qtl FRP for sugarcane for 2026-27 season', 5 May 2026",
+      "url": "https://ddnews.gov.in/en/cabinet-approves-%e2%82%b9365-qtl-frp-for-sugarcane-for-2026-27-season/",
+      "year": 2026
+    },
+    "cacp_kharif_2627": {
+      "title": "CACP, Price Policy for Kharif Crops: The Marketing Season 2026-27 (March 2026), Annex Table 5.5",
+      "url": "https://cacp.da.gov.in/Document/EnglishReports/Final%20report%20KMS%202627_21326%20(2)_20260513171026749.pdf",
+      "year": 2026
+    },
+    "cacp_rabi_2728": {
+      "title": "CACP, Price Policy for Rabi Crops: Marketing Season 2027-28 (July 2026), Annex Table 5.5",
+      "url": "https://cacp.da.gov.in/Document/EnglishReports/RABI_70MB_20261006161436920.pdf",
+      "year": 2026
+    },
+    "apdes_asag_2425": {
+      "title": "Directorate of Economics & Statistics, Government of Andhra Pradesh, Agricultural Statistics at a Glance - Andhra Pradesh 2024-25 (Annexure-25; Table-14)",
+      "url": "https://des.ap.gov.in/jsp/social/ASAG_2024-25.pdf",
+      "year": 2026
+    },
+    "des_asg_2425": {
+      "title": "DES, Ministry of Agriculture & Farmers Welfare, Agricultural Statistics at a Glance 2024-25 (cross-check only: Tables 2.7(b), 2.19(b), 2.31-2.45, 2.50(b), 2.51(b))",
+      "url": "https://desagri.gov.in/wp-content/uploads/2024/11/Agricultural-Statisitcs-at-a-Glance-2024-25_%E0%A4%95%E0%A5%83%E0%A4%B7%E0%A4%BF-%E0%A4%B8%E0%A4%BE%E0%A4%82%E0%A4%96%E0%A5%8D%E0%A4%AF%E0%A4%BF%E0%A4%95%E0%A5%80-%E0%A4%8F%E0%A4%95-%E0%A4%9D%E0%A4%B2%E0%A4%95-2024%E2%80%9325-1.pdf",
+      "year": 2026
+    }
+  },
+  "msp": {
+    "paddy": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 2441,
+      "variety": "Common (Grade A: 2461)",
+      "src": "pib_msp_kharif_2627"
+    },
+    "sorghum": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 4023,
+      "variety": "Jowar Hybrid (Maldandi: 4073)",
+      "src": "pib_msp_kharif_2627"
+    },
+    "maize": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 2410,
+      "variety": "Maize",
+      "src": "pib_msp_kharif_2627"
+    },
+    "redgram": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 8450,
+      "variety": "Tur / Arhar",
+      "src": "pib_msp_kharif_2627"
+    },
+    "greengram": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 8780,
+      "variety": "Moong",
+      "src": "pib_msp_kharif_2627"
+    },
+    "blackgram": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 8200,
+      "variety": "Urad",
+      "src": "pib_msp_kharif_2627"
+    },
+    "groundnut": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 7517,
+      "variety": "Groundnut",
+      "src": "pib_msp_kharif_2627"
+    },
+    "sunflower": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 8343,
+      "variety": "Sunflower Seed",
+      "src": "pib_msp_kharif_2627"
+    },
+    "sesame": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 10346,
+      "variety": "Sesamum",
+      "src": "pib_msp_kharif_2627"
+    },
+    "cotton": {
+      "season": "KMS 2026-27",
+      "rsPerQuintal": 8267,
+      "variety": "Medium Staple (Long Staple: 8667)",
+      "src": "pib_msp_kharif_2627"
+    },
+    "bengalgram": {
+      "season": "RMS 2027-28",
+      "rsPerQuintal": 5958,
+      "variety": "Gram",
+      "src": "pib_msp_rabi_2728"
+    }
+  },
+  "frp": {
+    "sugarcane": {
+      "season": "2026-27",
+      "rsPerQuintal": 365,
+      "recoveryPct": 10.25,
+      "premiumRsPerQuintalPer0_1Pct": 3.56,
+      "floorBelow9_5PctRecoveryRsPerQuintal": 338.3,
+      "allIndiaCostA2FLRsPerQuintal": 182,
+      "src": "dd_frp_2627",
+      "note": "Sugar season 2026-27 (from 1 Oct 2026). Premium of Rs 3.56/qtl for each 0.1% recovery above 10.25% and a matching reduction below it; no deduction where recovery is below 9.5% (farmers get Rs 338.3/qtl). Previous season 2025-26 FRP was Rs 355/qtl."
+    }
+  },
+  "cost": {
+    "paddy": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 1264,
+      "a2flRsPerQuintal": 1413,
+      "c2RsPerQuintal": 2021,
+      "cacpYieldQtlPerHa": 63.42,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl). cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "sorghum": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 1511,
+      "a2flRsPerQuintal": 1544,
+      "c2RsPerQuintal": 2234,
+      "cacpYieldQtlPerHa": 48.53,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl); crop row 'Jowar' (no hybrid/Maldandi split). cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "maize": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 1027,
+      "a2flRsPerQuintal": 1126,
+      "c2RsPerQuintal": 1581,
+      "cacpYieldQtlPerHa": 72.32,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl). cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "redgram": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 5182,
+      "a2flRsPerQuintal": 5819,
+      "c2RsPerQuintal": 7849,
+      "cacpYieldQtlPerHa": 6.25,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl); crop row 'Arhar (Tur)'. cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "greengram": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 4522,
+      "a2flRsPerQuintal": 4690,
+      "c2RsPerQuintal": 6741,
+      "cacpYieldQtlPerHa": 7.79,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl); crop row 'Moong'. cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "blackgram": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 3507,
+      "a2flRsPerQuintal": 3880,
+      "c2RsPerQuintal": 5773,
+      "cacpYieldQtlPerHa": 10.51,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl); crop row 'Urad'. cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "groundnut": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 6275,
+      "a2flRsPerQuintal": 7034,
+      "c2RsPerQuintal": 8994,
+      "cacpYieldQtlPerHa": 13.12,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl). cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "sunflower": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 3927,
+      "a2flRsPerQuintal": 4544,
+      "c2RsPerQuintal": 6512,
+      "cacpYieldQtlPerHa": 11.66,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl). cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "sesame": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 7696,
+      "a2flRsPerQuintal": 8566,
+      "c2RsPerQuintal": 10237,
+      "cacpYieldQtlPerHa": 3.47,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl); crop row 'Sesamum'. cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "cotton": {
+      "season": "KMS 2026-27",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 4779,
+      "a2flRsPerQuintal": 5270,
+      "c2RsPerQuintal": 7005,
+      "cacpYieldQtlPerHa": 16.27,
+      "src": "cacp_kharif_2627",
+      "note": "Projected cost of production, CACP Price Policy for Kharif Crops KMS 2026-27, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Kharif Crops for KMS2026-27' (Rs/qtl); per quintal of cotton as in the table (the MSP is for kapas). cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    },
+    "bengalgram": {
+      "season": "RMS 2027-28",
+      "state": "Andhra Pradesh",
+      "a2RsPerQuintal": 3045,
+      "a2flRsPerQuintal": 3291,
+      "c2RsPerQuintal": 4949,
+      "cacpYieldQtlPerHa": 16.4,
+      "src": "cacp_rabi_2728",
+      "note": "Projected cost of production, CACP Price Policy for Rabi Crops RMS 2027-28, Annex Table 5.5 'Projected Cost of Production (A2, A2+FL & C2) and Yield for Rabi Crops for RMS2027-28' (Rs/qtl); crop row 'Gram'. cacpYieldQtlPerHa is the yield CACP used for the projection (Cost of Cultivation sample farms), not the DES state average."
+    }
+  },
+  "yield": {
+    "paddy": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 5965,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Paddy' (paddy, not milled rice; DES-India Table 2.31 gives AP rice at 3730/3822/3928 kg/ha). kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 5932,
+        "2023-24": 5861,
+        "2024-25": 6101
+      },
+      "kharifByYear": {
+        "2022-23": 5374,
+        "2023-24": 5288,
+        "2024-25": 5575
+      },
+      "rabiByYear": {
+        "2022-23": 7130,
+        "2023-24": 7207,
+        "2024-25": 7198
+      }
+    },
+    "sorghum": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 3572,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Jowar'. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 4047,
+        "2023-24": 3191,
+        "2024-25": 3479
+      },
+      "kharifByYear": {
+        "2022-23": 940,
+        "2023-24": 1416,
+        "2024-25": 437
+      },
+      "rabiByYear": {
+        "2022-23": 4347,
+        "2023-24": 3306,
+        "2024-25": 3612
+      }
+    },
+    "maize": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 6651,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Maize' (DES-India Table 2.34 gives 2024-25 as 6510). kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 7138,
+        "2023-24": 6225,
+        "2024-25": 6591
+      },
+      "kharifByYear": {
+        "2022-23": 4046,
+        "2023-24": 4007,
+        "2024-25": 4710
+      },
+      "rabiByYear": {
+        "2022-23": 8859,
+        "2023-24": 8229,
+        "2024-25": 8048
+      }
+    },
+    "redgram": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 404,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Redgram'. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 323,
+        "2023-24": 413,
+        "2024-25": 475
+      },
+      "kharifByYear": {
+        "2022-23": 323,
+        "2023-24": 408,
+        "2024-25": 473
+      },
+      "rabiByYear": {
+        "2022-23": 335,
+        "2023-24": 520,
+        "2024-25": 544
+      }
+    },
+    "greengram": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 963,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Greengram'. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 1010,
+        "2023-24": 973,
+        "2024-25": 905
+      },
+      "kharifByYear": {
+        "2022-23": 541,
+        "2023-24": 811,
+        "2024-25": 452
+      },
+      "rabiByYear": {
+        "2022-23": 1045,
+        "2023-24": 986,
+        "2024-25": 954
+      }
+    },
+    "blackgram": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 1200,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Blackgram'. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 1249,
+        "2023-24": 1126,
+        "2024-25": 1225
+      },
+      "kharifByYear": {
+        "2022-23": 944,
+        "2023-24": 1016,
+        "2024-25": 882
+      },
+      "rabiByYear": {
+        "2022-23": 1279,
+        "2023-24": 1139,
+        "2024-25": 1268
+      }
+    },
+    "bengalgram": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 1159,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Bengalgram' (rabi crop; DES-India Table 2.36 gives 2022-23 as 1388). kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 1421,
+        "2023-24": 994,
+        "2024-25": 1063
+      },
+      "kharifByYear": {
+        "2022-23": 1379,
+        "2023-24": 706,
+        "2024-25": 1150
+      },
+      "rabiByYear": {
+        "2022-23": 1421,
+        "2023-24": 994,
+        "2024-25": 1063
+      }
+    },
+    "cowpea": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 964,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop listed as 'Cowgram' (cowpea). kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 951,
+        "2023-24": 912,
+        "2024-25": 1030
+      },
+      "kharifByYear": {
+        "2022-23": 608,
+        "2023-24": 1862,
+        "2024-25": 900
+      },
+      "rabiByYear": {
+        "2022-23": 998,
+        "2023-24": 790,
+        "2024-25": 1047
+      }
+    },
+    "groundnut": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 1067,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Groundnut' (pods). kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 1011,
+        "2023-24": 1038,
+        "2024-25": 1152
+      },
+      "kharifByYear": {
+        "2022-23": 661,
+        "2023-24": 660,
+        "2024-25": 937
+      },
+      "rabiByYear": {
+        "2022-23": 2807,
+        "2023-24": 2351,
+        "2024-25": 2284
+      }
+    },
+    "sunflower": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 901,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Sunflower'. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 841,
+        "2023-24": 886,
+        "2024-25": 976
+      },
+      "kharifByYear": {
+        "2022-23": 688,
+        "2023-24": 670,
+        "2024-25": 901
+      },
+      "rabiByYear": {
+        "2022-23": 996,
+        "2023-24": 1177,
+        "2024-25": 1088
+      }
+    },
+    "sesame": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 304,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Sesamum (gingelly)'. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 253,
+        "2023-24": 376,
+        "2024-25": 282
+      },
+      "kharifByYear": {
+        "2022-23": 180,
+        "2023-24": 170,
+        "2024-25": 222
+      },
+      "rabiByYear": {
+        "2022-23": 329,
+        "2023-24": 425,
+        "2024-25": 309
+      }
+    },
+    "castor": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 401,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Castor'. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 309,
+        "2023-24": 384,
+        "2024-25": 510
+      },
+      "kharifByYear": {
+        "2022-23": 309,
+        "2023-24": 385,
+        "2024-25": 511
+      },
+      "rabiByYear": {
+        "2022-23": 314,
+        "2023-24": 316,
+        "2024-25": 384
+      }
+    },
+    "cotton": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 382,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Cotton (lint)': LINT kg/ha, not kapas (seed cotton); MSP and CACP cost are per quintal of kapas. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 374,
+        "2023-24": 297,
+        "2024-25": 476
+      },
+      "kharifByYear": {
+        "2022-23": 372,
+        "2023-24": 293,
+        "2024-25": 472
+      },
+      "rabiByYear": {
+        "2022-23": 432,
+        "2023-24": 1064,
+        "2024-25": 928
+      }
+    },
+    "chilli": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 5367,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Chillies' (dry chilli; the 2024-25 value is from the AP Horticulture Department per the table note). kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 5650,
+        "2023-24": 4496,
+        "2024-25": 5954
+      },
+      "kharifByYear": {
+        "2022-23": 5645,
+        "2023-24": 4594,
+        "2024-25": 5954
+      },
+      "rabiByYear": {
+        "2022-23": 5696,
+        "2023-24": 3688,
+        "2024-25": 5954
+      }
+    },
+    "sugarcane": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 82328,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Annexure-25 'Season-wise Yield of Principal crops' (kg/ha), state total of all seasons; crop 'Sugarcane (cane)', published directly in kg/ha (= 76.2 / 80.5 / 90.2 t/ha); no conversion needed. kgPerHa = mean of the three published yearly totals, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 76208,
+        "2023-24": 80533,
+        "2024-25": 90242
+      },
+      "kharifByYear": {
+        "2022-23": 76208,
+        "2023-24": 80533,
+        "2024-25": 90242
+      }
+    },
+    "tomato": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 51536,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Table-14 'Area, Production and Productivity under Fruits and Vegetable crops' (kgs/hect.); DES-India Table 2.51(b) gives AP 45.0 t/ha (2023-24) and 49.6 t/ha (2024-25, 3rd Adv Est), so the 2024-25 state value is much higher than the national series. 2024-25 is marked * (data from AP Horticulture Department). kgPerHa = mean of the three published values, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 45000,
+        "2023-24": 45078,
+        "2024-25": 64530
+      }
+    },
+    "onion": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 21675,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Table-14 'Area, Production and Productivity under Fruits and Vegetable crops' (kgs/hect.); DES-India Table 2.50(b) gives AP 15596 kg/ha (2023-24) and 15965 kg/ha (2024-25, 3rd Adv Est), lower than the state series. 2024-25 is marked * (data from AP Horticulture Department). kgPerHa = mean of the three published values, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 22000,
+        "2023-24": 21500,
+        "2024-25": 21526
+      }
+    },
+    "turmeric": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 9442,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Table-14 'Area, Production and Productivity under Fruits and Vegetable crops' (kgs/hect.); form (fresh rhizome or cured) not stated in the table. 2024-25 is marked * (data from AP Horticulture Department). kgPerHa = mean of the three published values, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 11000,
+        "2023-24": 8500,
+        "2024-25": 8826
+      }
+    },
+    "okra": {
+      "years": "2022-23 to 2024-25",
+      "kgPerHa": 35808,
+      "basis": "AP DES Agricultural Statistics at a Glance AP 2024-25, Table-14 'Area, Production and Productivity under Fruits and Vegetable crops' (kgs/hect.); crop listed as 'Bhendi'. 2024-25 is marked * (data from AP Horticulture Department). kgPerHa = mean of the three published values, rounded.",
+      "src": "apdes_asag_2425",
+      "byYear": {
+        "2022-23": 35000,
+        "2023-24": 35000,
+        "2024-25": 37423
+      }
+    }
+  },
+  "notes": "Official numbers only, copied as published; nothing estimated. MSP/FRP in Rs per quintal (Govt of India). Cost = CACP projected cost of production for Andhra Pradesh (A2 = paid-out, A2+FL = plus family labour, C2 = comprehensive incl. rent and interest on owned land/capital), Rs per quintal. Yield = AP DES state averages in kg/ha; kgPerHa is the 3-year mean of byYear (2022-23, 2023-24, 2024-25), rounded; kharifByYear/rabiByYear are the season rows of the same table. No MSP exists for castor, chilli, onion, coriander, turmeric, tomato, okra, cowpea. Not found: coriander yield; AP cost of production for sugarcane, castor and the horticulture crops."
+}

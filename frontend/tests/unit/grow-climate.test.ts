@@ -1,12 +1,14 @@
 // Climate math for the Grow engine, on synthetic data with known answers.
 import { describe, expect, it } from "vitest";
+import econ from "@/data/grow/economics.json";
+import { moneyFor } from "@/lib/grow/economics";
 import { calendar, climateRisks, effectiveRain, kcAt, outlookRisks, soilTestRisks, stageWord, waterBudget, type Agro, type Normals } from "@/lib/grow/climate";
 
 const agro: Agro = {
   kc: { ini: 0.4, mid: 1.2, end: 0.6 }, stages: { ini: 0.2, dev: 0.3, mid: 0.3, late: 0.2 }, flowering: { from: 0.5, to: 0.6 },
   critical: [{ name: "Flowering", from: 0.45, to: 0.65, why: "seed set" }], heatFlowerC: 35, coldC: 15, tOpt: { min: 20, max: 30 },
   waterMm: { min: 400, max: 600 }, rootDepthM: { min: 0.5, max: 1 }, salinity: { thresholdDsM: 3, slopePct: 12, class: "moderately-sensitive" },
-  ph: { min: 6, max: 7.5 }, harvestRain: { sensitive: true, why: "Pods shatter." },
+  ph: { min: 6, max: 7.5 }, harvestRain: { sensitive: true, why: "Pods shatter." }, ky: 1.1,
 };
 const flat = (o: Partial<Normals["months"][number]> = {}): Normals => ({
   place: "Test", level: "district",
@@ -91,5 +93,29 @@ describe("forecast against the job", () => {
     expect(outlookRisks("spray", o([{ windKmh: 22 }]), "2027-01-01")[0]!.text.en).toMatch(/Wind/);
     expect(outlookRisks("awd", o([{ rainMm: 25 }]), "2027-01-01")[0]!.tone).toBe("plus");
     expect(outlookRisks("sow", o([{}, {}, {}]), "2027-01-01")).toEqual([]);
+  });
+});
+
+describe("official money per acre", () => {
+  it("paddy, kharif: MSP × AP kharif yield, CACP cost at its own yield, margins and break-even", () => {
+    const m = moneyFor("paddy", "kharif")!;
+    const e = econ as unknown as { msp: Record<string, { rsPerQuintal: number }>; cost: Record<string, { a2flRsPerQuintal: number; cacpYieldQtlPerHa: number }>; yield: Record<string, { kharifByYear: Record<string, number> }> };
+    const ky = Object.values(e.yield.paddy!.kharifByYear);
+    const qAcre = Math.round((ky.reduce((a, b) => a + b, 0) / ky.length / 100) * 0.40468564224 * 10) / 10;
+    expect(m.yieldQPerAcre).toBe(qAcre);
+    expect(m.price?.rsPerQuintal).toBe(e.msp.paddy!.rsPerQuintal);
+    expect(m.grossRs).toBe(Math.round((e.msp.paddy!.rsPerQuintal * qAcre) / 100) * 100);
+    expect(m.costA2flRs).toBe(Math.round((e.cost.paddy!.a2flRsPerQuintal * e.cost.paddy!.cacpYieldQtlPerHa * 0.40468564224) / 100) * 100);
+    expect(m.marginA2flRs).toBe(m.grossRs! - m.costA2flRs!);
+    expect(m.marginC2Rs!).toBeLessThan(m.marginA2flRs!);
+    expect(m.sources.length).toBeGreaterThanOrEqual(2);
+  });
+  it("cotton uses the kapas yield, crops without MSP say so, a dry rain-fed year cuts yield by Ky", () => {
+    expect(moneyFor("cotton", "kharif")!.notes.join(" ")).toMatch(/kapas/);
+    const chilli = moneyFor("chilli", "kharif")!;
+    expect(chilli.price).toBeNull();
+    expect(chilli.notes.join(" ")).toMatch(/mandi/);
+    expect(moneyFor("groundnut", "kharif", { irrigated: false, ky: 0.7, dryCoverPct: 50 })!.dryYearCutPct).toBe(35);
+    expect(moneyFor("groundnut", "kharif", { irrigated: true, ky: 0.7, dryCoverPct: 50 })!.dryYearCutPct).toBeNull();
   });
 });

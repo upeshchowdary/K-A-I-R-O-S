@@ -14,7 +14,7 @@ import { addDays, daysBetween, harvestWindow, plantPlans } from "./engine";
 import type { Advice, CropId, GrowFacts, PlantPlan } from "./types";
 
 export interface YearStep { crop: CropId; sowFrom: string; harvestBy: [string, string]; score: number; fallowDays: number; plan: PlantPlan }
-export interface YearPlan { steps: YearStep[]; score: number; why: LText[]; coveredMonths: number; irrigationMm: number | null }
+export interface YearPlan { steps: YearStep[]; score: number; why: LText[]; coveredMonths: number; irrigationMm: number | null; marginA2flRs: number | null }
 
 const HORIZON = 365;
 const PREP_DAYS = 7;
@@ -80,7 +80,9 @@ export function yearPlans(f: GrowFacts, from: string, previous: CropId | undefin
     why.push(en(`The field is cropped about ${coveredMonths} of the next 12 months.`));
     const water = steps.map((s) => s.plan.climate?.water?.needMm ?? null);
     const irrigationMm = water.every((w) => w != null) ? Math.round((water as number[]).reduce((a, b) => a + b, 0) / 10) * 10 : null;
-    return { steps, score: Math.round(score * 10) / 10, why, coveredMonths, irrigationMm };
+    const margins = steps.map((s) => s.plan.money?.marginA2flRs ?? null);
+    const marginA2flRs = margins.every((m) => m != null) ? (margins as number[]).reduce((a, b) => a + b, 0) : null;
+    return { steps, score: Math.round(score * 10) / 10, why, coveredMonths, irrigationMm, marginA2flRs };
   });
 
   // best first; keep chains that start with different crops so the farmer sees real alternatives

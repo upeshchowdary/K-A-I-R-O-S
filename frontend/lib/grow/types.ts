@@ -10,6 +10,7 @@
  */
 import type { LText } from "@/lib/demo/types";
 import type { Calendar, Outlook, SoilTest, WaterBudget } from "./climate";
+import type { MoneyRead } from "./economics";
 
 /** ANGRAU agro-climatic zones of Andhra Pradesh (one regional research station each). */
 export type Zone = "north-coastal" | "godavari" | "krishna" | "southern" | "scarce-rainfall" | "high-altitude";
@@ -198,6 +199,8 @@ export interface PlantPlan {
   traitPair?: PairFit;
   /** the crop's season on this field: stages, water budget and the climate it meets */
   climate?: { cal: Calendar; water: WaterBudget | null; heatAtFlower: number | null; heatLimit: number | null; place: string; coverPct: number | null };
+  /** official price, Andhra Pradesh yield and CACP cost per acre; information, not a ranking input */
+  money?: MoneyRead | null;
 }
 
 /** the crop in the field, read against its biology, the climate normals and the forecast */

@@ -9,6 +9,7 @@ import { GrowCard, Reasons } from "@/components/grow/GrowCard";
 import { YearRibbon } from "@/components/grow/YearRibbon";
 import { ClimateChart } from "@/components/grow/ClimateChart";
 import { CropNowCard } from "@/components/grow/CropNowCard";
+import { MoneyBlock } from "@/components/grow/MoneyBlock";
 import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
 import { formatDate } from "@/lib/format";
@@ -141,6 +142,7 @@ export default function GrowPage() {
                             </div>
                           </div>
                           <Reasons items={[...p.fit, ...p.cautions]} />
+                          {p.money && <MoneyBlock m={p.money} />}
                           {p.climate?.water && (
                             <details className="gw-climate">
                               <summary>{t.chart.title}</summary>

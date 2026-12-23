@@ -26,6 +26,7 @@ interface RawCrop {
   salinity?: V<{ thresholdDsM: number; slopePct: number; class: string }>;
   ph?: V<{ min: number; max: number }>;
   harvestRain?: V<{ sensitive: boolean; why: string }>;
+  ky?: V<{ season: number | null }>;
 }
 const raw = agroRaw as unknown as { sources: Record<string, { title: string; url: string; year?: number }>; crops: Record<string, RawCrop> };
 
@@ -55,6 +56,7 @@ function toAgro(c: RawCrop | undefined): Agro | null {
     salinity: strip(c.salinity, ["thresholdDsM", "slopePct", "class"]),
     ph: strip(c.ph, ["min", "max"]),
     harvestRain: strip(c.harvestRain, ["sensitive", "why"]),
+    ky: num(c.ky?.season) ? c.ky!.season : null,
   };
 }
 

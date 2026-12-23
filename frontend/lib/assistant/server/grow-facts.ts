@@ -133,6 +133,7 @@ export function summariseAdvice(a: Advice, about?: string) {
       ...(p.climate?.water ? { irrigationMm: { normalYear: p.climate.water.needMm, dryYear: p.climate.water.needDryMm }, rainCoversPct: p.climate.coverPct } : {}),
       ...(p.climate?.heatAtFlower != null ? { highsAtFloweringC: p.climate.heatAtFlower, heatLimitC: p.climate.heatLimit } : {}),
       cautions: texts(p.cautions, 2),
+      ...(p.money ? { moneyPerAcreRs: { price: p.money.price ? `${p.money.price.label} Rs ${p.money.price.rsPerQuintal}/q` : null, yieldQ: p.money.yieldQPerAcre, gross: p.money.grossRs, costA2fl: p.money.costA2flRs, marginA2fl: p.money.marginA2flRs, marginC2: p.money.marginC2Rs, note: "AP state average yield and CACP projected cost; not this field's own numbers" } } : {}),
     })),
     ...(a.plantBlocked.length ? { cropsBlocked: { count: a.plantBlocked.length, items: a.plantBlocked.slice(0, 3).map((b) => ({ crop: cropName(b.crop), reason: texts(b.reasons, 1)[0] ?? null })) } } : {}),
     conflicts: a.conflicts.map((c) => en(c.why)),
@@ -174,7 +175,7 @@ export function growSummaryForField(fieldId: string, today: string, about?: stri
   const a = advise(facts, today);
   const year = yearPlansFor(a, today).slice(0, 2).map((y) => ({
     sequence: y.steps.map((s) => `${cropName(s.crop)} (sow ${s.sowFrom}, harvest by ${s.harvestBy[1]})`).join(" then "),
-    croppedMonths: y.coveredMonths, irrigationMm: y.irrigationMm, why: y.why.map(en),
+    croppedMonths: y.coveredMonths, irrigationMm: y.irrigationMm, marginOverPaidCostRsPerAcre: y.marginA2flRs, why: y.why.map(en),
   }));
   return { ...summariseAdvice(a, about), nextTwelveMonths: year };
 }

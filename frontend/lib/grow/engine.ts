@@ -16,6 +16,7 @@ import { BRAND_ACTIVE, PRACTICES, PRACTICE_BY_ID } from "./practices";
 import { ZONES } from "./zones";
 import { calendar, climateRisks, outlookRisks, soilTestRisks, stageWord, waterBudget, type Job, type Normals } from "./climate";
 import { agroOf, CLIMATE_SOURCE, normalsFor } from "./agro-data";
+import { moneyFor } from "./economics";
 import type {
   Advice, Conflict, Crop, CropId, CropNow, GrowFacts, NotHere, PairFit, Practice, PlantPlan, Reason, Season, Soil, SowWindow, Suggestion, When, Zone,
 } from "./types";
@@ -410,6 +411,7 @@ export function plantPlans(f: GrowFacts, start: string, previous?: CropId, block
     // climate, water and soil: the crop's own biology against this place's 30-year normals
     let climate: PlantPlan["climate"];
     let coverPct: number | null = null;
+    let dryCoverPct: number | null = null;
     const agro = agroOf(id);
     if (normals) {
       const days = Math.round((c.days[0] + c.days[1]) / 2);
@@ -426,6 +428,7 @@ export function plantPlans(f: GrowFacts, start: string, previous?: CropId, block
         const need = Math.max(0, water.needMm - stored), needDry = Math.max(0, water.needDryMm - stored);
         if (f.water === "rainfed" || f.waterSure === "none") {
           const dryCover = demand > 0 ? Math.min(100, Math.round(((demand - needDry) / demand) * 100)) : 100;
+          dryCoverPct = dryCover;
           // the monthly effective-rain rule is conservative and rain-fed crops yield less rather than die, so only very low cover is a stop
           const what = `Rain${stored ? " and soil moisture" : ""}`;
           if (coverPct < 25) stops.push(stop(`${what} cover only about ${coverPct}% of its water need here in a normal year. Without irrigation it fails most years.`));
@@ -461,7 +464,9 @@ export function plantPlans(f: GrowFacts, start: string, previous?: CropId, block
     const dryPenalty = f.waterSure === "assured" ? 0 : coverPct != null ? ((100 - coverPct) / 100) * 1.5 : 0.75;
     const base = (c.use === "pulse" ? 0.8 : 0) + (c.water === "low" ? 0.4 : 0) + (major ? 1.5 : 0) + (tested ? EVIDENCE_WEIGHT[tested.practice.evidence] * 0.4 : 0) - dryPenalty;
     const score = Math.round((base + fit.length * 1.1 - cautions.length * 1.2 + (s.from === start ? 0.5 : 0)) * 10) / 10;
-    plans.push({ crop: id, score, sowFrom: s.from, sowTo, harvestBy, fit, cautions, with: tested, traitPair, climate });
+    const money = moneyFor(id, season, { irrigated: !(f.water === "rainfed" || f.waterSure === "none"), ky: agro?.ky ?? null, dryCoverPct });
+    if (money?.dryYearCutPct != null && money.dryYearCutPct >= 10) cautions.push(minus(`In a dry year expect about ${money.dryYearCutPct}% less grain here (FAO yield response to water).`));
+    plans.push({ crop: id, score, sowFrom: s.from, sowTo, harvestBy, fit, cautions, with: tested, traitPair, climate, money });
   }
   return plans.filter((p) => p.score >= 0).sort((a, b) => b.score - a.score || a.crop.localeCompare(b.crop)).slice(0, 7);
 }

@@ -29,6 +29,8 @@ export interface Agro {
   salinity: { thresholdDsM: number; slopePct: number; class: string } | null;
   ph: { min: number; max: number } | null;
   harvestRain: { sensitive: boolean; why: string } | null;
+  /** FAO-33 seasonal yield response factor: relative yield loss per unit of relative water shortfall */
+  ky: number | null;
 }
 export interface OutlookDay { date: string; tMax: number | null; tMin: number | null; rainMm: number | null; rainProb: number | null; windKmh: number | null }
 export interface Outlook { place: string; days: OutlookDay[]; alerts: { title: string; level: string }[] }

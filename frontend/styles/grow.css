@@ -249,3 +249,9 @@
 .gy-bar[data-n="2"] { background: color-mix(in srgb, var(--water) 75%, #fff); }
 .gy-l { padding: 0 8px; font: 560 12px/1 var(--font-ui); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gy-dates { margin: 0; }
+.gm > summary { display: flex; align-items: center; gap: 10px; }
+.gm-chip { font: 600 12.5px/1 var(--font-ui); padding: 4px 8px; border-radius: 999px; background: var(--paddy-wash); color: var(--paddy-deep); }
+.gm-chip[data-neg] { background: var(--kumkum-wash); color: var(--kumkum); }
+.gm-body { display: grid; gap: 6px; padding-top: 8px; }
+.gm-body p { margin: 0; font: 450 14px/1.5 var(--font-ui); }
+.gm-body p.meta { font-size: 13px; }

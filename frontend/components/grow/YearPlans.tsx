@@ -2,7 +2,7 @@
 /** Two or three crop sequences over the next twelve months, drawn to scale on one calendar. */
 import { useI18n } from "@/lib/i18n";
 import { lt } from "@/lib/demo/types";
-import { formatShort } from "@/lib/format";
+import { formatMoney, formatShort, rupees } from "@/lib/format";
 import { CROPS } from "@/lib/grow/crops";
 import type { YearPlan } from "@/lib/grow/sequence";
 
@@ -43,6 +43,7 @@ export function YearPlans({ plans, growing }: { plans: YearPlan[]; growing: bool
             </p>
             <ul className="gw-list">{p.why.map((w, k) => <li key={k}>{lt(w, locale)}</li>)}</ul>
             <p className="meta">{p.irrigationMm != null ? fill(t.irrigation, { n: p.irrigationMm }) : t.irrigationUnknown}</p>
+            {p.marginA2flRs != null && <p className="meta tnum">{fill(d.grow.money.year, { n: formatMoney(rupees(p.marginA2flRs), locale) })}</p>}
           </li>
         ))}
       </ol>
