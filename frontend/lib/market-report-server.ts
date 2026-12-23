@@ -16,7 +16,7 @@ async function readRelease(day: string): Promise<MarketReport> {
     nextRead = start + 6_000;
     await new Promise((done) => setTimeout(done, Math.max(0, start - Date.now())));
     const root = resolve(/*turbopackIgnore: true*/ process.cwd(), "..");
-    const python = resolve(root, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python");
+    const python = process.env.KAIROS_PYTHON || resolve(root, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python");
     const script = resolve(root, "scripts/market_report.py");
     const { stdout } = await run(python, [script, day], {
       cwd: root, timeout: 40_000, maxBuffer: 4_000_000, windowsHide: true,

@@ -10,8 +10,8 @@ const day = z.object({ date: z.string(), tMin: num, tMax: num, rainMm: num, rain
 export const liveWeatherSchema = z.object({
   fetchedAt: z.string(),
   point: z.object({ lat: z.number(), lon: z.number(), gridLat: z.number(), gridLon: z.number(), elevationM: z.number() }),
-  current: z.object({ time: z.string(), tempC: num, humidity: num, rainMm: num, windKmh: num, gustKmh: num }),
-  hourly: z.array(z.object({ time: z.string(), tempC: num, rainMm: num, rainProb: num })),
+  current: z.object({ time: z.string(), tempC: num, humidity: num, rainMm: num, windKmh: num, gustKmh: num, cloudPct: num.optional() }),
+  hourly: z.array(z.object({ time: z.string(), tempC: num, rainMm: num, rainProb: num, windKmh: num.optional(), cloudPct: num.optional() })),
   today: z.string(),
   days: z.array(day),
   models: z.array(z.object({ date: z.string(), ecmwfMax: num, gfsMax: num, ecmwfRain: num, gfsRain: num })),
@@ -27,8 +27,8 @@ const series = z.array(z.number().nullable());
 const times = z.array(z.string());
 const forecastSchema = z.object({
   latitude: z.number(), longitude: z.number(), elevation: z.number(),
-  current: z.object({ time: z.string(), temperature_2m: num, relative_humidity_2m: num, precipitation: num, wind_speed_10m: num, wind_gusts_10m: num }),
-  hourly: z.object({ time: times, temperature_2m: series, precipitation: series, precipitation_probability: series }),
+  current: z.object({ time: z.string(), temperature_2m: num, relative_humidity_2m: num, precipitation: num, wind_speed_10m: num, wind_gusts_10m: num, cloud_cover: num.optional() }),
+  hourly: z.object({ time: times, temperature_2m: series, precipitation: series, precipitation_probability: series, wind_speed_10m: series.optional(), cloud_cover: series.optional() }),
   daily: z.object({ time: times, temperature_2m_max: series, temperature_2m_min: series, precipitation_sum: series, precipitation_probability_max: series, wind_speed_10m_max: series }),
 });
 const modelSchema = z.object({
@@ -46,9 +46,9 @@ export function normaliseForecast(raw: unknown, point: { lat: number; lon: numbe
   return {
     fetchedAt: now.toISOString(),
     point: { ...point, gridLat: f.latitude, gridLon: f.longitude, elevationM: f.elevation },
-    current: { time: ist(c.time), tempC: c.temperature_2m, humidity: c.relative_humidity_2m, rainMm: c.precipitation, windKmh: c.wind_speed_10m, gustKmh: c.wind_gusts_10m },
+    current: { time: ist(c.time), tempC: c.temperature_2m, humidity: c.relative_humidity_2m, rainMm: c.precipitation, windKmh: c.wind_speed_10m, gustKmh: c.wind_gusts_10m, cloudPct: c.cloud_cover ?? null },
     hourly: h.time
-      .map((t, i) => ({ time: ist(t), tempC: h.temperature_2m[i] ?? null, rainMm: h.precipitation[i] ?? null, rainProb: h.precipitation_probability[i] ?? null }))
+      .map((t, i) => ({ time: ist(t), tempC: h.temperature_2m[i] ?? null, rainMm: h.precipitation[i] ?? null, rainProb: h.precipitation_probability[i] ?? null, windKmh: h.wind_speed_10m?.[i] ?? null, cloudPct: h.cloud_cover?.[i] ?? null }))
       .filter((x) => Date.parse(x.time) > hourAgo)
       .slice(0, 48),
     today,

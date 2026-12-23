@@ -28,8 +28,8 @@ export async function GET(request: Request): Promise<Response> {
   const where = `latitude=${lat}&longitude=${lon}&timezone=Asia%2FKolkata`;
   const daily = "temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max";
   const forecast = `${OPEN_METEO}?${where}&past_days=7&forecast_days=10&daily=${daily}` +
-    "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m" +
-    "&hourly=temperature_2m,precipitation,precipitation_probability";
+    "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,cloud_cover" +
+    "&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m,cloud_cover";
   const models = `${OPEN_METEO}?${where}&forecast_days=7&daily=temperature_2m_max,precipitation_sum&models=ecmwf_ifs025,gfs_seamless`;
 
   const metar = `https://aviationweather.gov/api/data/metar?ids=${STATION.id}&format=json&hours=3`;

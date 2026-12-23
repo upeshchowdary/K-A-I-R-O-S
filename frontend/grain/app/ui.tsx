@@ -1,0 +1,72 @@
+"use client";
+/** The parts every inside page is made of. One button shape, one row, one range, one sheet, one slip. */
+import Link from "next/link"; import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react"; import type { From } from "./data"; import { Icon, type IconName } from "./icons"; import { useToday, addDays } from "./now"; import s from "./ui.module.css";
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" "); const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* not every device can */ } };
+export { cx, buzz };
+type Kind = "main" | "line" | "quiet" | "danger";
+export interface BtnProps { children: ReactNode; kind?: Kind; icon?: IconName; big?: boolean; block?: boolean; href?: string; deeper?: boolean; onClick?: () => void; type?: "button" | "submit"; form?: string; state?: "busy" | "done"; busy?: string; done?: string; /** Why it cannot be pressed yet, in words. The button stays readable and says so. */ why?: string | null; label?: string; className?: string }
+/** The only button. While it works it shows a line along its foot; when done, the words change in place. */
+export function Btn({ children, kind = "line", icon, big, block, href, deeper, onClick, type = "button", form, state, busy = "Saving", done = "Saved", why, label, className }: BtnProps) {
+  const id = useId(); const c = cx(s.btn, s[kind], big && s.big, block && s.block, className); const face = <>{icon && <Icon name={icon} size={22} />}<span className={s.lbl}><span>{children}</span>{state !== undefined || busy !== "Saving" || done !== "Saved" ? <><span aria-hidden={state !== "busy"}>{busy}</span><span aria-hidden={state !== "done"}><Icon name="check" size={20} />{done}</span></> : null}</span></>;
+  if (href && !why) return <Link className={c} href={href} transitionTypes={deeper ? ["deeper"] : undefined} aria-label={label} onClick={onClick}>{face}</Link>;
+  return <>{<button className={c} type={type} form={form} data-s={state} aria-disabled={!!why || state === "busy" || undefined} aria-describedby={why ? id : undefined} aria-label={label} onClick={(e) => { if (why || state === "busy") { e.preventDefault(); return; } onClick?.(); }}>{face}</button>}{why ? <span id={id} className={s.why}>{why}</span> : null}</>;
+}
+export const IconBtn = ({ name, label, on, onClick, className, size }: { name: IconName; label: string; on?: boolean; onClick?: () => void; className?: string; size?: number }) => <button type="button" className={cx(s.icon, className)} aria-label={label} aria-pressed={on} title={label} onClick={onClick}><Icon name={name} on={on} size={size} /></button>;
+/** For what cannot be undone. Press and hold; the ink fills the button. A keyboard press works after the same wait. */
+export function HoldBtn({ children, onDone, block }: { children: string; onDone: () => void; block?: boolean }) {
+  const t = useRef(0); const [go, set] = useState(false); const start = () => { if (t.current) return; set(true); t.current = window.setTimeout(() => { t.current = 0; set(false); buzz(25); onDone(); }, 900); }; const stop = () => { clearTimeout(t.current); t.current = 0; set(false); }; useEffect(() => () => clearTimeout(t.current), []);
+  return <button type="button" className={cx(s.btn, s.danger, s.hold, s.big, block && s.block)} data-go={go || undefined} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); start(); } }} onKeyUp={stop} onContextMenu={(e) => e.preventDefault()}><span>{children}</span><em aria-hidden="true">{children}</em></button>;
+}
+export function Seg<T extends string>({ value, options, onChange, label, wide }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string; wide?: boolean }) {
+  const i = Math.max(0, options.findIndex((o) => o[0] === value)); const box = useRef<HTMLDivElement>(null);
+  return <div className={cx(s.seg, wide && s.wide)} style={{ "--n": options.length, "--i": i } as CSSProperties}><div ref={box} role="radiogroup" aria-label={label} onKeyDown={(e) => { const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0; if (!d) return; e.preventDefault(); const n = (i + d + options.length) % options.length; onChange(options[n]![0]); (box.current?.children[n] as HTMLElement | undefined)?.focus(); }}>{options.map(([v, w], k) => <button key={v} type="button" role="radio" aria-checked={k === i} tabIndex={k === i ? 0 : -1} onClick={() => { if (k !== i) { buzz(8); onChange(v); } }}>{w}</button>)}</div><div className={s.on} aria-hidden="true">{options.map(([v, w]) => <span key={v}>{w}</span>)}</div></div>;
+}
+export const Toggle = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) => <button type="button" role="switch" aria-checked={on} aria-label={label} className={s.toggle} onClick={() => { buzz(8); onChange(!on); }}><i /></button>;
+export const Chip = ({ on, onClick, children, icon, radio }: { on: boolean; onClick: () => void; children: ReactNode; icon?: IconName; radio?: boolean }) => <button type="button" className={s.chip} {...(radio ? { role: "radio", "aria-checked": on } : { "aria-pressed": on })} onClick={() => { buzz(8); onClick(); }}>{icon && <Icon name={icon} size={20} on={on} />}{children}</button>;
+export const Chips = ({ children, label, radio }: { children: ReactNode; label: string; radio?: boolean }) => <div className={s.chips} role={radio ? "radiogroup" : "group"} aria-label={label}>{children}</div>;
+
+const D = [..."0123456789"];
+/** A figure. Digits roll to a new value; nothing moves when the page opens. */
+export function Num({ children }: { children: string }) { const n = children.length; return <span className={s.roll} role="text" aria-label={children}>{[...children].map((c, i) => (/\d/.test(c) ? <b key={`d${n - i}`} aria-hidden="true"><i style={{ "--d": +c } as CSSProperties}>{D.map((x) => <s key={x}>{x}</s>)}</i></b> : <span key={`${c}${n - i}`} aria-hidden="true">{c}</span>))}</span>; }
+
+/** "Live. Open-Meteo, 9:10" or "Sample farm". Sits directly under the figure it belongs to. */
+export function Src({ from, children }: { from: From; children?: ReactNode }) {
+  const today = useToday(); const when = (iso?: string) => { if (!iso) return ""; const day = iso.slice(0, 10); const t = iso.length > 11 ? iso.slice(11, 16) : ""; return day === today ? (t ? `today ${t}` : "today") : day === addDays(today, -1) ? "yesterday" : new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(day)); };
+  const word = { live: "Live", sample: "Sample", estimate: "Estimate", none: "Not recorded" }[from.kind]; return <span className={s.src} data-k={from.kind}><span>{word}{from.name ? `, ${from.name}` : ""}{from.at ? `, ${when(from.at)}` : ""}{children && <>{typeof children === "string" && !/^[,.]/.test(children) ? " " : ""}{children}</>}</span></span>;
+}
+export const SAMPLE: From = { kind: "sample", name: "" };
+
+export const Rows = ({ children, label }: { children: ReactNode; label?: string }) => <ul className={s.rows} aria-label={label}>{children}</ul>;
+export interface RowProps { title: ReactNode; sub?: ReactNode; lead?: ReactNode; value?: ReactNode; valueSub?: ReactNode; href?: string; onClick?: () => void; label?: string; go?: boolean }
+/** One line of anything. The whole line is the target. */
+export function Row({ title, sub, lead, value, valueSub, href, onClick, label, go = true }: RowProps) {
+  const c = cx(s.row, !lead && s.bare); const inner = <>{lead && <span>{lead}</span>}<span><strong>{title}</strong>{sub && <small>{sub}</small>}</span><span className={cx(s.val, "k-num")}>{value !== undefined && <strong>{value}</strong>}{valueSub && <small>{valueSub}</small>}</span>{(href || onClick) && go ? <Icon name="chevron" size={20} className={s.go} /> : null}</>;
+  return <li>{href ? <Link className={c} href={href} transitionTypes={["deeper"]} aria-label={label}>{inner}</Link> : onClick ? <button type="button" className={c} onClick={onClick} aria-label={label}>{inner}</button> : <div className={c}>{inner}</div>}</li>;
+}
+export const Head = ({ children, more, href, onClick }: { children: ReactNode; more?: string; href?: string; onClick?: () => void }) => <div className={s.head}><h2>{children}</h2>{more && (href ? <Link className="k-link" href={href} transitionTypes={["deeper"]}>{more}<Icon name="chevron" size={18} /></Link> : <button type="button" className="k-link" onClick={onClick}>{more}</button>)}</div>;
+
+/** A band from `lo` to `hi`, a grain at `at`, a line at `mark`, all on the scale `min`-`max`. Always written in words beside it. */
+export function Range({ min, max, lo, hi, at, mark, colour, label }: { min: number; max: number; lo?: number; hi?: number; at?: number; mark?: number; colour?: string; label: string }) { const p = (v: number) => `${Math.min(100, Math.max(0, ((v - min) / (max - min || 1)) * 100))}%`; return <div className={s.track} role="img" aria-label={label} style={{ "--c": colour } as CSSProperties}>{lo !== undefined && hi !== undefined && <i style={{ left: p(lo), width: `calc(${p(hi)} - ${p(lo)})` }} />}{mark !== undefined && <u style={{ left: p(mark) }} />}{at !== undefined && <b style={{ left: p(at) }} />}</div>; }
+
+export const Field = ({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: ReactNode }) => <label className={s.field} data-bad={error || undefined}><span>{label}</span>{hint && <em>{hint}</em>}{children}{error && <span className={s.bad} role="alert">{error}</span>}</label>;
+export const inputClass = s.input!;
+export function Stepper({ value, onChange, min = 0, max = 999, step = 1, unit, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; unit?: string; label: string }) { const set = (d: number) => { const v = Math.min(max, Math.max(min, Math.round((value + d * step) * 100) / 100)); if (v !== value) { buzz(8); onChange(v); } }; return <div className={s.stepper} role="group" aria-label={label}><button type="button" aria-label="Less" disabled={value <= min} onClick={() => set(-1)}><Icon name="minus" /></button><output aria-live="polite"><Num>{String(value)}</Num>{unit && <small>{unit}</small>}</output><button type="button" aria-label="More" disabled={value >= max} onClick={() => set(1)}><Icon name="plus" /></button></div>; }
+
+/** Details over the page: rises from below on a phone (pull it down to close), comes from the right on a computer. Focus stays inside; Escape and the back button close it. */
+export function Sheet({ open, onClose, title, children, foot, height = "82dvh" }: { open: boolean; onClose: () => void; title: string; children: ReactNode; foot?: ReactNode; height?: string }) {
+  const dlg = useRef<HTMLDialogElement>(null), scr = useRef<HTMLDivElement>(null), pan = useRef<HTMLDivElement>(null); const close = useRef(onClose); const [shown, setShown] = useState(false); useEffect(() => { close.current = onClose; });
+  if (open && !shown) setShown(true);
+  useEffect(() => {
+    const d = dlg.current, sc = scr.current, p = pan.current; if (!d || !sc || !p) return; const side = matchMedia("(min-width: 760px)").matches, still = matchMedia("(prefers-reduced-motion: reduce)").matches; const ease = getComputedStyle(document.documentElement).getPropertyValue("--move") || "ease-out";
+    if (open) { if (!d.open) d.showModal(); const h = p.offsetHeight; if (!side) sc.scrollTop = p.offsetTop - (sc.clientHeight - Math.min(h, sc.clientHeight * .92)); d.dataset.open = ""; if (!still) p.animate([{ transform: side ? "translateX(100%)" : `translateY(${Math.min(h, innerHeight)}px)` }, { transform: "none" }], { duration: 473, easing: ease }); return; }
+    if (!d.open) return; delete d.dataset.open; const end = () => { d.close(); setShown(false); }; if (still || (!side && sc.scrollTop < 8)) { end(); return; } const a = p.animate([{ transform: "none" }, { transform: side ? "translateX(100%)" : "translateY(100%)" }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); a.onfinish = () => { end(); a.cancel(); };
+  }, [open, shown]);
+  useEffect(() => { const sc = scr.current; if (!sc || !open) return; const drop = () => { if (!matchMedia("(min-width: 760px)").matches && pan.current && sc.scrollTop < pan.current.offsetTop - sc.clientHeight + 40) close.current(); }; sc.addEventListener("scrollend", drop); return () => sc.removeEventListener("scrollend", drop); }, [open, shown]);
+  return shown ? <dialog ref={dlg} className={s.dialog} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} style={{ "--h": height } as CSSProperties}><div className={s.dim} /><div ref={scr} className={s.scroll} onClick={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.out !== undefined) onClose(); }}><i className={s.gone} data-out="" /><i className={s.stop} data-out="" /><div ref={pan} className={s.panel}><div className={s.grab}><h2>{title}</h2><IconBtn name="close" label="Close" onClick={onClose} /></div><div className={s.body}>{children}</div>{foot && <div className={s.foot}>{foot}</div>}</div></div></dialog> : null;
+}
+/** What will be saved, as a shop slip: exact values, nothing else. */
+export const Slip = ({ rows, children }: { rows: readonly (readonly [string, ReactNode])[]; children?: ReactNode }) => <div className={s.slip}>{children}<dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="k-num">{v}</dd></div>)}</dl></div>;
+export const Sk = ({ w = "100%", h = "1em" }: { w?: string | number; h?: string | number }) => <span className={s.sk} style={{ width: w, height: h }} aria-hidden="true" />;
+export const Note = ({ tone, title, children, action, icon }: { tone?: "warn" | "bad" | "good"; title: string; children?: ReactNode; action?: ReactNode; icon?: IconName }) => <div className={s.note} data-tone={tone} role={tone === "bad" ? "alert" : undefined}><Icon name={icon ?? (tone === "good" ? "check" : tone ? "warn" : "help")} size={22} /><strong>{title}</strong>{children && <p>{children}</p>}{action}</div>;
+export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => <div className={s.empty}><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;

@@ -1,0 +1,17 @@
+"use client";
+/** The next 48 hours under a finger. Moving along it moves the sun, the cloud and the rain in the picture above. Green marks the hours fit for spraying; blue bars are rain. */
+import { useMemo, useRef } from "react"; import type { LiveWeather } from "@/lib/weather"; import { hourWords } from "../words"; import { weekday } from "../words"; import { buzz, cx } from "../ui"; import s from "./today.module.css";
+export interface Moment { at: Date; tempC: number | null; rainMm: number; rainProb: number | null; cloudPct: number; windKmh: number }
+/** Weather between two whole hours, so the light glides instead of stepping. */
+export function momentAt(hours: LiveWeather["hourly"], x: number): Moment { const i = Math.min(hours.length - 2, Math.max(0, Math.floor(x))), t = Math.min(1, Math.max(0, x - i)), a = hours[i]!, b = hours[i + 1]!; const m = (p: number | null | undefined, q: number | null | undefined, d: number) => (p ?? d) + ((q ?? p ?? d) - (p ?? d)) * t; return { at: new Date(Date.parse(a.time) + t * 36e5), tempC: a.tempC === null ? null : m(a.tempC, b.tempC, 0), rainMm: m(a.rainMm, b.rainMm, 0), rainProb: t < .5 ? a.rainProb : b.rainProb, cloudPct: m(a.cloudPct, b.cloudPct, 20), windKmh: m(a.windKmh, b.windKmh, 6) }; }
+
+export function HourStrip({ hours, ok, value, start, onChange }: { hours: LiveWeather["hourly"]; ok: boolean[]; value: number | null; start: number; onChange: (x: number | null) => void }) {
+  const box = useRef<HTMLDivElement>(null); const last = useRef(-1); const n = hours.length - 1; const at = value ?? start; const max = Math.max(2, ...hours.map((h) => h.rainMm ?? 0));
+  const marks = useMemo(() => hours.map((h, i) => ({ i, h: +h.time.slice(11, 13), day: h.time.slice(0, 10) })).filter((m) => m.h % 6 === 0 && m.i > 0 && m.i < n), [hours, n]);
+  const to = (cx: number) => { const r = box.current!.getBoundingClientRect(); const x = Math.min(n, Math.max(0, ((cx - r.left) / r.width) * n)); if (Math.floor(x) !== last.current) { last.current = Math.floor(x); buzz(4); } onChange(x); };
+  const say = `${weekday(hours[Math.round(at)]!.time)} ${hourWords(+hours[Math.round(at)]!.time.slice(11, 13))}`;
+  return <div className={s.strip}><div ref={box} className={s.hours} role="slider" tabIndex={0} aria-label="Look ahead through the next two days" aria-valuemin={0} aria-valuemax={n} aria-valuenow={Math.round(at)} aria-valuetext={say} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); to(e.clientX); }} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) to(e.clientX); }} onKeyDown={(e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 6, PageDown: -6 }[e.key]; if (d) { e.preventDefault(); onChange(Math.min(n, Math.max(0, Math.round(at) + d))); } else if (e.key === "Home" || e.key === "Escape") { e.preventDefault(); onChange(null); } else if (e.key === "End") { e.preventDefault(); onChange(n); } }}>
+    <div className={s.cells} aria-hidden="true">{hours.slice(0, n).map((h, i) => <i key={h.time} className={cx(ok[i] && s.ok)} style={(h.rainMm ?? 0) > 0 ? { "--rain": `${Math.max(14, ((h.rainMm ?? 0) / max) * 100)}%` } as React.CSSProperties : undefined} />)}</div>
+    {marks.map((m) => <span key={m.i} className={cx(s.mark, m.h === 0 && s.night)} style={{ left: `${(m.i / n) * 100}%` }} aria-hidden="true">{m.h === 0 ? weekday(m.day, "short") : hourWords(m.h)}</span>)}
+    <b className={s.thumb} style={{ left: `${(at / n) * 100}%` }} aria-hidden="true" /></div></div>;
+}
