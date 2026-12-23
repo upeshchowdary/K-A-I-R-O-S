@@ -41,6 +41,8 @@ import { searchLocations } from "@/lib/maps/server/geo";
 import { getPlanetStatus } from "@/lib/maps/server/planet";
 import { searchSatelliteCatalog } from "@/lib/maps/server/satellite";
 import type { SatelliteProviderId } from "@/lib/maps/types";
+import { CROPS } from "@/lib/grow/crops";
+import { GROW_PAGE, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST } from "./grow-facts";
 
 export interface ToolRunContext {
   session: SessionContext;
@@ -172,6 +174,36 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
           task_status: { type: "string", enum: ["todo", "done", "all"] },
           include_scenarios: { type: "boolean" },
         },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "grow_suggestions",
+      description:
+        "Suggest what to plant in an empty field, what to grow beside the crop already in a field (intercrops, relay, border and trap crops), and proven systems from India and abroad (fish or ducks in paddy, azolla, AWD, drip) checked against that field, with timing, reasons, evidence and what does not fit. Omit field for a one-line overview of every field.",
+      parameters: {
+        type: "object",
+        properties: {
+          field: { type: "string", description: "Field name or id e.g. Canal-side field, East field, North field, Palm-row field" },
+          about: { type: "string", description: "Optional practice the farmer asked about e.g. fish, ducks, azolla, AWD, bees, drip" },
+        },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "crop_pair_check",
+      description: "Check whether two crops grow well together in one field (intercrop pair), with reasons and any tested system that joins them.",
+      parameters: {
+        type: "object",
+        properties: {
+          crop_a: { type: "string", description: "Crop name or id e.g. maize, black gram, paddy, red gram, groundnut" },
+          crop_b: { type: "string" },
+        },
+        required: ["crop_a", "crop_b"],
       },
     },
   },
@@ -337,7 +369,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
         properties: {
           route: {
             type: "string",
-            description: "Target route path e.g. /app/today, /app/markets, /app/markets/mkt-guntur, /app/markets/harvest, /app/markets/supply, /app/maps, /app/farm, /app/farm/fields, /app/farm/fields/fld-east, /app/farm/tasks, /app/farm/weather, /app/farm/scenarios, /app/farm/scenarios/scn-dsr-vs-transplant, /app/money, /app/money/ledger, /app/money/entries/new, /app/money/cashflow, /app/money/attribution, /app/money/outcomes, /app/inputs, /app/inputs/check, /app/inputs/documents, /app/inputs/quotes, /app/inputs/groups, /app/knowledge, /app/schemes, /app/actions, /app/system, /app/more/notifications, /app/more/settings",
+            description: "Target route path e.g. /app/today, /app/markets, /app/markets/mkt-guntur, /app/markets/harvest, /app/markets/supply, /app/maps, /app/farm, /app/farm/fields, /app/farm/fields/fld-east, /app/farm/grow, /app/farm/tasks, /app/farm/weather, /app/farm/scenarios, /app/farm/scenarios/scn-dsr-vs-transplant, /app/money, /app/money/ledger, /app/money/entries/new, /app/money/cashflow, /app/money/attribution, /app/money/outcomes, /app/inputs, /app/inputs/check, /app/inputs/documents, /app/inputs/quotes, /app/inputs/groups, /app/knowledge, /app/schemes, /app/actions, /app/system, /app/more/notifications, /app/more/settings",
           },
           query: {
             type: "object",
@@ -966,6 +998,81 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
     scenarios,
     note: "Satellite NDVI/NDMI values are coarse proxies, not crop diagnoses.",
   };
+}
+
+function execGrowSuggestions(args: Record<string, unknown>, ctx: ToolRunContext) {
+  pushStep(ctx, "Checked what this field can grow");
+  const today = todayIST();
+  const activeFarm = farm.FARMS.find((f) => f.id === ctx.session.farmId) ?? farm.FARMS[0]!;
+  const fieldQuery = typeof args.field === "string" && args.field.trim() ? args.field.trim() : undefined;
+  const about = typeof args.about === "string" && args.about.trim() ? args.about.trim().slice(0, 60) : undefined;
+  const { all, match } = resolveFieldMatch(fieldQuery, ctx.snapshot);
+  const sampleIds = new Set(farm.FIELDS.map((f) => f.id));
+
+  if (fieldQuery && !match) {
+    return {
+      found: false,
+      requestedField: fieldQuery,
+      availableFields: all.filter((f) => sampleIds.has(f.id)).map((f) => ({ id: f.id, name: f.nameEn })),
+      page: GROW_PAGE,
+    };
+  }
+  if (match && !sampleIds.has(match.id)) {
+    return {
+      found: true,
+      supported: false,
+      field: match.nameEn,
+      reason: "This field was added on this device and has no soil, water or planting date recorded yet. Describe it on the Grow page to get suggestions.",
+      page: GROW_PAGE,
+    };
+  }
+
+  const link: AssistantCardLink = { label: "Open Grow", href: GROW_PAGE, variant: "primary" };
+  if (!match) {
+    const overview = growOverview(activeFarm.fieldIds, today);
+    addCard(ctx, {
+      title: "Grow more",
+      subtitle: `${overview.length} field(s) · ${today}`,
+      items: overview.slice(0, 4).map((o) => ({ label: o.name, value: o.topNow ?? o.topPlant ?? o.nextPlan ?? "Nothing new fits now" })),
+      links: [link],
+    });
+    return { today, farm: lt(activeFarm.name, "en"), fields: overview, page: GROW_PAGE, note: "Name a field for its full suggestions." };
+  }
+
+  ctx.contextPatch.lastFieldId = match.id;
+  const summary = growSummaryForField(match.id, today, about)!;
+  addCard(ctx, {
+    title: `Grow more: ${match.nameEn}`,
+    subtitle: `${summary.field.crop ?? "Empty field"} · ${today}`,
+    items: [
+      ...summary.now.map((s) => ({ label: s.title, value: s.when })),
+      ...summary.plantPlans.map((p) => ({ label: `Plant ${p.crop}`, value: p.testedPartner ? `with ${p.testedPartner}` : p.sowWindow })),
+      ...summary.planAhead.map((s) => ({ label: s.title, value: s.when })),
+    ].slice(0, 4),
+    links: [link],
+  });
+  return { today, ...summary };
+}
+
+function execCropPairCheck(args: Record<string, unknown>, ctx: ToolRunContext) {
+  pushStep(ctx, "Checked the crop pair");
+  const a = resolveCrop(args.crop_a);
+  const b = resolveCrop(args.crop_b);
+  if (!a || !b) {
+    return {
+      found: false,
+      unknownCrops: [!a ? String(args.crop_a ?? "") : null, !b ? String(args.crop_b ?? "") : null].filter((x) => x !== null),
+      knownCrops: Object.keys(CROPS),
+    };
+  }
+  const out = cropPairSummary(a, b);
+  addCard(ctx, {
+    title: `${out.a} + ${out.b}`,
+    subtitle: `Pair check: ${out.verdict}`,
+    items: out.reasons.slice(0, 3).map((r) => ({ label: r.tone === "plus" ? "For" : r.tone === "stop" ? "Stop" : "Against", value: r.text })),
+    links: [{ label: "Open Grow", href: GROW_PAGE, variant: "primary" }],
+  });
+  return out;
 }
 
 function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
@@ -1960,6 +2067,12 @@ export async function executeTool(
     case "query_farm_status":
       result = execQueryFarm(args, ctx);
       break;
+    case "grow_suggestions":
+      result = execGrowSuggestions(args, ctx);
+      break;
+    case "crop_pair_check":
+      result = execCropPairCheck(args, ctx);
+      break;
     case "query_money_and_profit":
       result = execQueryMoney(args, ctx);
       break;
@@ -2039,5 +2152,6 @@ RULES:
 10. Reply concisely (2–6 plain sentences or short plain bullets for multi-step tasks; no wide markdown tables) in the user's language (English, Telugu, or Hindi) using only that language's script. Plain text: no markdown bold or headings.
 11. Give the date of every price or record. Never call it "today" unless that date equals today above. A price range from the forecast is a forecast, never today's trading range.
 12. Only help with this farm and this app. Politely decline unrelated requests (poems, general chat, coding).
-13. Deleting individual records is not supported (except reversing posted actual ledger entries via reverse_ledger_entry); say so. Use reset_demo_data only when asked to reset the demo.`;
+13. Deleting individual records is not supported (except reversing posted actual ledger entries via reverse_ledger_entry); say so. Use reset_demo_data only when asked to reset the demo.
+14. WHAT TO GROW: for what to plant, what to grow beside a crop, intercrops, fish/ducks/azolla in paddy or other farming methods, call grow_suggestions (with field, and about for a named practice); for "is X and Y a good pair" call crop_pair_check. Say when each step fits and its evidence level; give the main reason something does not fit; say zone, water certainty, drainage, budget and labour are starting guesses to confirm on /app/farm/grow. Open /app/farm/grow only when asked.`;
 }

@@ -35,6 +35,7 @@ export const ROUTES = [
   { id: "seasonDetail", path: "/app/farm/seasons/:id", group: "farm", features: ["F01"], parent: "farm", seeded: ["/app/farm/seasons/ssn-rabi-2026", "/app/farm/seasons/ssn-kharif-2026", "/app/farm/seasons/ssn-rabi-2025"], keywords: ["calendar", "kharif", "rabi"] },
   { id: "tasks", path: "/app/farm/tasks", group: "farm", features: ["F01"], parent: "farm", keywords: ["to do", "reminders", "schedule"] },
   { id: "weather", path: "/app/farm/weather", group: "farm", features: ["F01"], parent: "farm", keywords: ["rain", "forecast", "warning"] },
+  { id: "grow", path: "/app/farm/grow", group: "farm", features: ["F01", "F02"], parent: "farm", keywords: ["intercrop", "what to grow", "what to plant", "crop suggestion", "companion", "rice fish", "duck", "polyculture", "awd", "drip", "drone", "parallel farming", "high tech"] },
   { id: "scenarios", path: "/app/farm/scenarios", group: "farm", features: ["F02"], parent: "farm", keywords: ["compare plans", "simulation", "what if"] },
   { id: "scenarioNew", path: "/app/farm/scenarios/new", group: "farm", features: ["F02"], parent: "scenarios", keywords: ["new comparison"] },
   { id: "scenarioDetail", path: "/app/farm/scenarios/:id", group: "farm", features: ["F02"], parent: "scenarios", seeded: ["/app/farm/scenarios/scn-dsr-vs-transplant", "/app/farm/scenarios/scn-pulses-rabi"], keywords: ["p10", "p50", "p90", "risk"] },
@@ -102,7 +103,7 @@ export const PRIMARY_NAV = [
 
 /** Section tabs under the page title. The first tab is the section's overview. Detail pages keep breadcrumbs instead. */
 export const SECTION_TABS: Partial<Record<NavGroup, readonly RouteId[]>> = {
-  farm: ["farm", "fields", "tasks", "weather", "scenarios"],
+  farm: ["farm", "fields", "grow", "tasks", "weather", "scenarios"],
   markets: ["markets", "harvest", "supply"],
   money: ["money", "ledger", "cashflow", "attribution", "outcomes"],
   inputs: ["inputs", "check", "quotes", "groups", "documents"],
