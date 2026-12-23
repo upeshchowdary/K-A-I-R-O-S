@@ -1,5 +1,6 @@
-.film { height: 620vh; height: 620svh; background: var(--tarp); }
-.pin { background: #2f69b3; color: #fff; }
+/* 118 of travel, then a screen of rest under the next scene's curtain: with the 42 the curtain takes, paddy has the same 160 as each other crop. */
+.film { height: 318vh; height: 318svh; background: #08172e; }
+.pin { background: #0b2a52; color: #fff; }
 .picture { position: absolute; inset: 0; will-change: transform; }
 .picture img, .picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .picture canvas { opacity: 0; } .picture canvas[data-ready] { opacity: 1; }
@@ -9,19 +10,16 @@
 .line > span { display: block; }
 .hero p { max-width: 25.5rem; margin-top: clamp(1.25rem, 2.6vh, 1.9rem); }
 .actions { margin-top: clamp(1.4rem, 3.2vh, 2.2rem); }
-.say { position: absolute; opacity: 0; visibility: hidden; font-weight: 560; font-stretch: 112%; text-wrap: balance; }
-.sayA { left: var(--edge); top: 43vh; max-width: 11ch; }
-.sayB { left: var(--edge); top: calc(var(--head) + 10vh); width: calc(20vw - var(--edge) - 1.25rem); min-width: 9.5rem; font-size: clamp(1.25rem, 1.7vw, 2rem); line-height: 1.12; letter-spacing: -.025em; }
+.say { position: absolute; left: var(--edge); top: calc(var(--head) + 12vh); max-width: 11.5ch; opacity: 0; visibility: hidden; }
 .scale { position: absolute; left: var(--edge); bottom: clamp(1.25rem, 3.6vh, 2.25rem); }
 .index { position: absolute; right: var(--edge); bottom: clamp(1.25rem, 3.6vh, 2.25rem); }
 .cue { position: absolute; right: var(--edge); bottom: clamp(5.5rem, 13vh, 7.5rem); font-size: 1rem; }
 .cue::after { content: ""; display: inline-block; width: 1px; height: 2.6rem; margin-left: .8rem; vertical-align: bottom; background: currentColor; transform-origin: top; animation: fall 2.4s var(--inout) infinite; }
 @keyframes fall { 0% { transform: scaleY(0); } 55% { transform: scaleY(1); transform-origin: top; } 56% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
 @media (max-width: 760px) {
-  .film { height: 560vh; height: 560svh; }
-  .hero { right: var(--edge); max-width: none; top: max(calc(var(--head) + 1.5rem), 25svh); }
+  .hero { right: var(--edge); max-width: none; top: max(calc(var(--head) + 1.5rem), 24svh); }
   .hero p { max-width: 21rem; font-size: 1.0625rem; }
-  .sayB { top: calc(var(--head) + 1.25rem); width: auto; right: var(--edge); font-size: 1.5rem; }
+  .say { max-width: 13ch; }
   .scale { right: var(--edge); column-gap: 1rem; } .cue { display: none; }
 }
 .film[data-still] { height: auto; } .film[data-still] .pin { position: relative; }

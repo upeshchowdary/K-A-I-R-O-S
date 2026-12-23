@@ -4,7 +4,7 @@ import { getLenis } from "./lib/stage";
 import { Arrow } from "./ui";
 import s from "./header.module.css";
 
-const LINKS = [{ href: "/#delta", label: "The delta" }, { href: "/#season", label: "The season" }, { href: "/#ledger", label: "The money" }, { href: "/features", label: "Features" }, { href: "/about", label: "About" }];
+const LINKS = [{ href: "/#delta", label: "The delta" }, { href: "/#leaf", label: "The leaf" }, { href: "/#ledger", label: "The money" }, { href: "/features", label: "Features" }, { href: "/about", label: "About" }];
 
 /** The logo sits on a white tag, like the paper tag on a sack: it reads on every ground without being altered. */
 export function Header() {

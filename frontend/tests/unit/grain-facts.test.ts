@@ -7,12 +7,12 @@ describe("the overview's figures", () => {
     expect(rupeesForGrains(1) * 100).toBeCloseTo(0.056, 3); // paise: less than a tenth, as the page says
     expect(rupeesForGrains(GRAINS_PER_KG * 100)).toBeCloseTo(SUPPORT_PRICE.value, 6);
   });
-  it("states the heap truthfully: ₹100 a quintal less takes ₹265", () => {
-    expect((HEAP_KG / 100) * 100).toBe(265);
+  it("states the heap truthfully: ₹100 a quintal less takes ₹268", () => {
+    expect((HEAP_KG / 100) * 100).toBe(268);
     expect(Math.abs(GRAINS_IN_VIEW.at(-1)! / HEAP_GRAINS - 1)).toBeLessThan(0.01);
   });
   it("counts up from one grain and never down", () => {
-    expect(GRAINS_IN_VIEW).toHaveLength(120); expect(GRAINS_IN_VIEW[0]).toBe(1);
+    expect(GRAINS_IN_VIEW).toHaveLength(64); expect(GRAINS_IN_VIEW[0]).toBe(1);
     expect(GRAINS_IN_VIEW.every((n, i, a) => i === 0 || n >= a[i - 1]!)).toBe(true);
   });
   it("splits the sample season into eighty grains of ₹1,000", () => {

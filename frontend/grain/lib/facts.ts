@@ -12,8 +12,8 @@ export const SUPPORT_PRICE: Fact = { value: 2441, unit: "₹ a quintal", kind: "
 /** MTU 1010, 23.0 g per thousand grains (Raichur trial, agronomyjournals.com 2024, 7(6)-102). */
 export const GRAINS_PER_KG = 1_000_000 / 23;
 export const rupeesForGrains = (n: number) => (n / GRAINS_PER_KG / 100) * SUPPORT_PRICE.value;
-/** The rendered heap: 465 litres at 570 kg a cubic metre. */
-export const HEAP_KG = 265;
+/** The rendered heap: 470 litres at 570 kg a cubic metre. */
+export const HEAP_KG = 268;
 export const HEAP_GRAINS = HEAP_KG * GRAINS_PER_KG;
 
 const actual = LEDGER_SEED.filter((e) => e.seasonId === "ssn-kharif-2026" && e.basis === "actual");

@@ -35,7 +35,7 @@ function Hearsay({ children }: { children: string }): ReactNode {
 }
 
 /** How far the heap stands below its place, 0..1 of its own height: up as the thrown grain comes down, away at the end. */
-const under = (v: number) => 1 - ramp(v, 0.205, 0.255) + Math.pow(clamp01((v - 0.815) / 0.09), 2);
+const under = (v: number) => 1 - ramp(v, 0.205, 0.255) + Math.pow(clamp01((v - 0.80) / 0.075), 2);
 /** Height of the heap plate in half heights of the screen (tarp.py renders this band). */
 const BAND = 0.7;
 
@@ -48,7 +48,7 @@ export function Winnow() {
 
   const paint = (v: number, t: number) => {
     const { w: W, h: H, left, tops } = size.current;
-    if (sky.current) sky.current.style.opacity = v > 0 ? "1" : "0"; if (flatSky.current) flatSky.current.style.opacity = ramp(v, 0.84, 0.95).toFixed(3);
+    if (sky.current) sky.current.style.opacity = v > 0 ? "1" : "0"; if (flatSky.current) flatSky.current.style.opacity = ramp(v, 0.80, 0.885).toFixed(3);
     if (title.current) { const o = ramp(v, 0.205, 0.235) * (1 - ramp(v, 0.80, 0.835)); title.current.style.opacity = o.toFixed(3); title.current.style.visibility = o < 0.004 ? "hidden" : "visible"; }
     if (heap.current) { const y = under(v); heap.current.style.transform = `translate3d(-50%,${(y * 100).toFixed(2)}%,0)`; }
     [...(rounds.current?.children ?? [])].forEach((li, k) => {
@@ -60,7 +60,7 @@ export function Winnow() {
     });
   };
   // The clock starts where the thrown grain used to end (0.2); before the scene is reached its pin is clear, over the haze that ends the last one.
-  useStage(root, (q, seen) => { const v = q <= 0 ? 0 : 0.2 + 0.755 * q; p.current = v; on.current = seen; if (!calm) paint(v, performance.now() / 1000); wake.current(); }, true);
+  useStage(root, (q, seen) => { const v = q <= 0 ? 0 : 0.2 + 0.70 * Math.min(1, q / 0.88); p.current = v; if (pin.current && !calm) { const o = 1 - ramp(q, 0.88, 0.995); pin.current.style.opacity = o.toFixed(3); pin.current.style.visibility = q >= 1 ? "hidden" : "visible"; } on.current = seen; if (!calm) paint(v, performance.now() / 1000); wake.current(); }, true);
 
   useEffect(() => {
     const box = pin.current, h = host.current; if (!box || !h) return; let dead = false, raf = 0, clean = () => {}; let gl: Air | null = null;
