@@ -38,7 +38,7 @@ export function Stage({ open }: { open: (id: string) => void }) {
   const at = (x: string) => Date.parse(x + ":00+05:30");
   const facts = [
     ...(hours.length ? [{ id: "spray", icon: SprayCan, tone: good ? "green" : "plain", text: good ? fill(b.spray, { day: small(dayTag(at(good.start), now)), from: clock(at(good.start)), to: clock(at(good.end)) }) : b.noSpray }] : []),
-    ...(days.length ? [{ id: "rain", icon: CloudRain, tone: "blue", text: !rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? cap(fill(b.wetNow, { rain: b.rains[rain.wet!] })) : fill(b.dry, { day: shortDay(lastDry!), rain: b.rains[rain.wet!] }) }] : []),
+    ...(days.length ? [{ id: "rain", icon: CloudRain, tone: "blue", text: !rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? cap(fill(b.wetNow, { rain: b.rains[rain.wet!] })) : dry === 1 ? fill(b.dryToday, { rain: b.rains[rain.wet!] }) : fill(b.dry, { day: shortDay(lastDry!), rain: b.rains[rain.wet!] }) }] : []),
     { id: "offer", icon: IndianRupee, tone: "gold", text: top ? fill(b.live, { price: rupee(Math.round(perBag(top.now))), unit: t.units.perBag, name: top.name }) : fill(b.offer, { price: rupee(Math.round(perBag(best.price))), unit: t.units.perBag, who: (best.id === "govt" ? t.offers.names.govt! : t.offers.names[best.id]!).replace(/^T/, "t") }) },
   ];
   const spoken = `${title}. ${when} ${note} ${facts.map((x) => x.text).join(". ")}.`.replace(/₹([\d,]+)/g, "$1 rupees").replace(/(\d+)%/g, "$1 percent");

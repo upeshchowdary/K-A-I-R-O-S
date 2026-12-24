@@ -4,7 +4,7 @@ export const stage = {
   units: { name: "Price for", bag: "75 kg bag", q: "Quintal", perBag: "a bag", perQ: "a quintal" },
   brief: {
     next: "Next job", when: "{day} at {time}.", none: "Nothing is due today", noneNote: "A good day to walk your fields.", done: "Done", undo: "Undo", listen: "Listen", stop: "Stop",
-    spray: "Good to spray {day}, {from} to {to}", noSpray: "No good hours to spray in the next two days", dry: "Dry until {day}, then {rain}", dryAll: "No rain for the next {n} days", wetNow: "{rain} today",
+    spray: "Good to spray {day}, {from} to {to}", noSpray: "No good hours to spray in the next two days", dry: "Dry until {day}, then {rain}", dryAll: "No rain for the next {n} days", dryToday: "Dry today, then {rain}", wetNow: "{rain} today",
     offer: "Best offer {price} {unit}, {who}", live: "Paddy is at {price} {unit} in {name}", rains: { drops: "a little rain", light: "light rain", rain: "rain", heavy: "heavy rain" }, plant: "Your four fields in their true shapes. Each plant is 10 square metres, bending in the wind of this hour.",
   },
   hours: { title: "Now to tomorrow evening", now: "Now", good: "Good to spray", rain: "Rain likely", source: "Live forecast, Open-Meteo, Vijayawada" },

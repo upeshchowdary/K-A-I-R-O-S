@@ -18,7 +18,7 @@ export function Hours({ jobs }: { jobs: DayJob[] }) {
   if (all.length < 6) return <div className={s.hours} data-empty=""><p role="status">{status === "error" ? w.fail : w.wait}{status === "error" && <button type="button" onClick={reload}>{w.again}</button>}</p></div>;
   const hour = (ms: number) => new Date(ms + 5.5 * HOUR).getUTCHours();
   const end = all.findIndex((h, i) => i > 20 && hour(h.t) === 20);
-  const hours = all.slice(0, end < 0 ? 30 : end);
+  const hours = all.slice(0, end < 0 || end > 32 ? 30 : end);
   const n = hours.length, from = hours[0]!.t;
   const dark = (ms: number) => hour(ms) >= 18 || hour(ms) < 6;
   const runs: { from: number; to: number }[] = [];
