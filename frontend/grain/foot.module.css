@@ -1,0 +1,6 @@
+.foot { display: grid; grid-template-columns: 3fr 4fr 5fr; gap: var(--gap); align-items: start; padding: clamp(3rem, 8vh, 5rem) var(--edge); background: var(--sheet); }
+.foot img { width: 11rem; height: auto; margin-left: -.35rem; }
+.foot nav { display: grid; justify-items: start; gap: .2rem; font-size: 1.125rem; } .foot nav a { padding-block: .4rem; } .foot nav span { background-size: 0 1px; }
+@media (hover: hover) { .foot nav a:hover span { background-size: 100% 1px; background-position: 0 100%; } }
+.foot p { font-size: .9375rem; color: var(--ink-2); }
+@media (max-width: 760px) { .foot { grid-template-columns: 1fr; gap: 2rem; } }

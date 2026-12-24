@@ -8,7 +8,8 @@
  */
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { PublicHeader } from "@/components/layout/PublicHeader";
+import { Foot } from "@/grain/Foot";
+import { Header } from "@/grain/Header";
 import { useMotion } from "@/components/layout/Prefs";
 import { SmoothScroll, TactileButton } from "@/components/ui/MotionPrimitives";
 import { useI18n, fmt } from "@/lib/i18n";
@@ -17,8 +18,6 @@ import { formatMoney } from "@/lib/format";
 import { FEATURE_GROUPS, FEATURE_ENTRY, ROUTE_BY_ID, type FeatureId } from "@/lib/route-map";
 import { DeltaStage } from "./v2/DeltaStage";
 import { RevealImage, ScrubWords, SplitReveal, Tilt, useCursorPreview, useRefreshOnFonts, useTouchMotion } from "./v2/motion";
-import { SiteFooter } from "./v2/SiteFooter";
-import "@/styles/v2.css";
 
 type Group = keyof typeof FEATURE_GROUPS;
 const GROUPS: Group[] = ["observe", "decide", "act", "verify"];
@@ -48,7 +47,7 @@ export function FeaturesPage() {
   return (
     <div className="v2" data-motion-live={pref === "full" || undefined}>
       <SmoothScroll />
-      <PublicHeader overlay />
+      <Header />
       <main id="main">
         {/* 1 — hero: the land, measured */}
         <DeltaStage
@@ -164,7 +163,7 @@ export function FeaturesPage() {
           </div>
         </section>
       </main>
-      <SiteFooter />
+      <Foot here="/features" credits={d.pub2.credits} />
     </div>
   );
 }

@@ -16,7 +16,8 @@ const PROTECTED_PATHS = [
 ] as const;
 
 /** Route groups, "(name)", are folders that do not show in the address. Each route must have exactly one page file across them. */
-const ROOTS = [APP_DIR, ...fs.readdirSync(APP_DIR, { withFileTypes: true }).filter((d) => d.isDirectory() && /^\(.+\)$/.test(d.name)).map((d) => path.join(APP_DIR, d.name))];
+const groupsIn = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && /^\(.+\)$/.test(d.name)).flatMap((d) => [path.join(dir, d.name), ...groupsIn(path.join(dir, d.name))]);
+const ROOTS = [APP_DIR, ...groupsIn(APP_DIR)];
 function pageFilesFor(routePath: string): string[] {
   const segs = routePath.split("/").filter(Boolean).map((s) => (s.startsWith(":") ? `[${s.slice(1)}]` : s));
   return ROOTS.map((root) => path.join(root, ...segs, "page.tsx")).filter((file) => fs.existsSync(file));

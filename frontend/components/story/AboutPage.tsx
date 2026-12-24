@@ -7,13 +7,12 @@ import { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { PublicHeader } from "@/components/layout/PublicHeader";
+import { Foot } from "@/grain/Foot";
+import { Header } from "@/grain/Header";
 import { useMotion } from "@/components/layout/Prefs";
 import { SmoothScroll, TactileButton } from "@/components/ui/MotionPrimitives";
 import { useI18n } from "@/lib/i18n";
 import { RevealImage, ScrubWords, SplitReveal, useRefreshOnFonts, useTouchMotion } from "./v2/motion";
-import { SiteFooter } from "./v2/SiteFooter";
-import "@/styles/v2.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,7 +38,7 @@ export function AboutPage() {
   return (
     <div className="v2">
       <SmoothScroll />
-      <PublicHeader />
+      <Header />
       <main id="main">
         <section className="ab-hero">
           <div className="v2-in ab-hero-grid">
@@ -110,7 +109,7 @@ export function AboutPage() {
           </div>
         </section>
       </main>
-      <SiteFooter />
+      <Foot here="/about" credits={d.pub2.credits} />
     </div>
   );
 }

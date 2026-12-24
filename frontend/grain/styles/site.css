@@ -1,0 +1,24 @@
+/* Features and About were drawn for the earlier site. Here their names for colour, type and shape are given the overview's values,
+   so the pages keep their content and movement and lose their foreign look. Everything is held inside .v2 and touches nothing else. */
+.v2 {
+  --font-display: "Archivo Variable", Archivo, system-ui, sans-serif; --font-ui: var(--font-display); --font-mono: var(--font-display);
+  --ink-muted: var(--ink-2); --ink-soft: #55646f; --border: var(--line); --border-strong: rgb(12 26 38 / .28); --paddy: var(--leaf); --paddy-deep: #14522a; --paddy-wash: #e6f1ea;
+  --forest: #113f2a; --forest-2: #17533a; --mint: #ffcf5c; --stone-50: #eef3f5; --stone-100: #e4ebef; --stone-200: #cdd8de; --paper: #fff; --paper-recessed: var(--haze);
+  --r-outer: var(--r); --r-surface: var(--r); --r-control: var(--r); --header-h: 76px; --header-total: 76px; --content-max: 100vw; --pad: var(--edge);
+  --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-expo: var(--out); --ease-in-out: var(--inout); --ease-spring: cubic-bezier(.34, 1.4, .64, 1); --t-quick: 140ms; --t-normal: 240ms; --t-emphasis: 420ms; --t-story: 900ms;
+  background: var(--haze); font-size: 1.0625rem;
+}
+.v2 :where(.v2-hero, .ab-hero, .ab-loop, .v2-cta) { background: var(--haze); } .v2 .v2-hero { background: var(--haze); }
+.v2 :where(h1, h2, h3), .v2 :is(.v2-display, .v2-h2, .v2-mega, .v2-panel-h, .v2-step-t, .v2-ix-name) { font-stretch: 112%; font-weight: 560; letter-spacing: -.04em; }
+.v2 :is(.v2-say, .v2-facts dt) { font-stretch: 108%; letter-spacing: -.035em; } .v2 .v2-facts dt { font-stretch: 112%; }
+.v2 :is(.v2-evidence, .v2-specimen img, .v2-preview, .v2-panel-in, .v2-panel-img, .ab-hero-img, .ab-card, .dt-label span) { border-radius: var(--r); }
+.v2 .v2-panel-in { border-color: transparent; }
+.v2 .v2-evidence { margin-inline: 0; }
+
+/* the overview's button: one shape, the arrow steps forward, the box holds still */
+.v2 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .7em; min-height: 3.25rem; padding: 0 1.5rem; border: 0; border-radius: var(--r); background: #fff; color: var(--ink); font: 560 1.0625rem/1.2 var(--font-ui); letter-spacing: -.01em; white-space: nowrap; cursor: pointer; transition: background-color .2s, transform .16s var(--out); }
+.v2 .btn:active { transform: scale(.975); } .v2 .btn-content { display: inline-flex; align-items: center; gap: .7em; } .v2 .btn svg { width: 1.05em; height: 1.05em; transition: transform .35s var(--out); } .v2 .btn .tc { display: none; }
+.v2 .btn-primary, .v2 .v2-evidence .btn-primary { background: var(--tarp); color: #fff; }
+@media (hover: hover) and (pointer: fine) { .v2 .btn-primary:hover { background: var(--tarp-deep); } .v2 .btn-secondary:hover { background: #f2f6f8; } .v2 .btn:hover svg { transform: translate(.16em, -.16em); } }
+@media (max-width: 480px) { .v2 .v2-ctas .btn { width: 100%; } }
+.v2 .v2-eyebrow-light::before { background: var(--mint); }

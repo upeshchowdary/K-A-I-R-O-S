@@ -7,6 +7,7 @@
 .nav { display: flex; align-items: stretch; background: #fff; color: var(--ink); border-radius: 0 0 var(--r) var(--r); height: 3.6rem; font-size: 1rem; letter-spacing: -.01em; }
 .nav a { display: flex; align-items: center; padding-inline: 1.05rem; white-space: nowrap; }
 .nav a > span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; padding-block: .15em; transition: background-size .4s var(--out); }
+.nav a[aria-current] > span { background-size: 100% 2px; }
 .nav .demo { background: var(--tarp); color: #fff; font-weight: 560; gap: .6em; padding-inline: 1.25rem; border-radius: 0 0 var(--r) 0; transition: background-color .2s; margin-left: .35rem; }
 .demo svg { transition: transform .35s var(--out); }
 @media (hover: hover) and (pointer: fine) { .nav a:hover > span { background-size: 100% 1px; } .nav .demo:hover { background: var(--tarp-deep); } .nav .demo:hover svg { transform: translateX(.28em); } }

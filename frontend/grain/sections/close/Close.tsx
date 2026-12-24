@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Film } from "@/grain/lib/film";
 import { clamp01, gsap, useStage, useStill, useUpright, UPRIGHT } from "@/grain/lib/stage";
+import { Foot } from "@/grain/Foot";
 import { Arrow } from "@/grain/ui";
 import s from "./close.module.css";
 
-const LINKS: [string, string][] = [["Features", "/features"], ["About", "/about"], ["Open the demo", "/app/today"], ["Where the data comes from", "/app/system"]];
 const N = 24; const f3 = (i: number) => String(i).padStart(3, "0");
 const plan = (set: "wide" | "tall") => ({ urls: Array.from({ length: N }, (_, i) => `/grain/dawn/${set}/${f3(i)}.avif`), alt: Array.from({ length: N }, (_, i) => `/grain/dawn/${set}/alt/${f3(i)}.webp`) });
 
@@ -35,12 +35,7 @@ export function Close() {
           </div>
         </div>
       </section>
-      <footer className={s.foot}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/kairos-logo-480.webp" alt="KAIROS" width={480} height={188} loading="lazy" />
-        <nav aria-label="Footer">{LINKS.map(([l, h]) => <a key={l} href={h}><span className="g-line">{l}</span></a>)}</nav>
-        <p>KAIROS is a demo. Figures marked Sample belong to an invented farm. Weather: Open-Meteo (CC BY 4.0). Satellite: contains modified Copernicus Sentinel data 2026. Elevation: Copernicus DEM. Support price: Cabinet decision of 13 May 2026. Tomato prices: ETV Bharat, 27 July 2023, and Telangana Today, 8 September 2023.</p>
-      </footer>
+      <Foot here="/" />
     </>
   );
 }
