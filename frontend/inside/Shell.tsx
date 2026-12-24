@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
+import { Frame } from "./desk/Frame";
 import { Icon, type IconName } from "./Icon";
 import s from "./shell.module.css";
 
@@ -26,7 +27,8 @@ export function Shell({ children }: { children: ReactNode }) {
     addEventListener("keydown", away);
     return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", away); };
   }, [more]);
-  if (path === "/app/today") return <main id="page">{children}</main>; // Today is a place of its own and brings its own bar
+  if (path === "/app/today") return <Frame>{children}</Frame>;
+  if (path === "/app/maps") return <main id="page">{children}</main>; // places that fill the screen bring their own bar
   const menu = <AnimatePresence>{more && (
     <motion.div data-menu className={s.menu} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.12 } }} transition={{ type: "spring", stiffness: 520, damping: 36 }}>
       <Link className={s.onlyPhone} href="/app/money" onClick={() => setMore(false)}>{t.money}</Link>

@@ -1,0 +1,73 @@
+"use client";
+/** Every field on one line, and behind each line its season: greenness from above, what was measured, what is left to do. */
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { useFields, useHealth, useJobs, useNotes } from "@/grain/app/data";
+import { useNow } from "@/grain/app/now";
+import { useI18n } from "@/lib/i18n";
+import { useFieldRows } from "../board/data";
+import { dayTag, fill, shortDay } from "../words";
+import { T, TONE } from "./look";
+import { Badge, Drawer, Lines, Panel, Row, slide, Spark, useSort } from "./parts";
+import s from "./desk.module.css";
+
+const LONG: Record<string, number> = { "MTU 1010": 95, "BPT 5204": 125 }; // days in the main field, as these varieties are usually grown
+const STATES = { good: "good", look: "warn", ready: "info", rest: "plain" } as const;
+
+export function FieldTable({ field }: { field: string }) {
+  const { d } = useI18n();
+  const t = d.inside.desk.fields;
+  const now = useNow().getTime();
+  const plots = useFields();
+  const health = useHealth();
+  const [open, setOpen] = useState<string | null>(null);
+  const rows = useFieldRows().filter((f) => field === "all" || f.id === field).map((f) => {
+    const variety = plots.find((p) => p.id === f.id)?.variety?.en ?? "";
+    const seen = health.filter((h) => h.fieldId === f.id && h.index === "NDVI").sort((a, b) => a.date.localeCompare(b.date));
+    const last = seen.findLast((h) => h.value != null);
+    const cloudy = !!last && seen.at(-1)!.value == null;
+    const state: keyof typeof STATES = !f.crop ? "rest" : f.stage === "mature" ? "ready" : cloudy ? "look" : "good";
+    return { ...f, variety, seen, last: last ?? null, cloudy, state, values: seen.flatMap((h) => (h.value == null ? [] : [h.value])), grown: f.day === null || !f.crop ? null : Math.min(1, f.day / (LONG[variety] ?? 110)), reading: f.last };
+  });
+  const { sorted, th } = useSort(rows, { field: (f) => f.name, crop: (f) => f.crop, stage: (f) => f.grown, green: (f) => f.last?.value ?? null, next: (f) => f.next?.when ?? null, state: (f) => Object.keys(STATES).indexOf(f.state) }, { by: "field", down: false });
+  const look = rows.filter((f) => f.state === "look").map((f) => f.name.toLowerCase());
+  const one = rows.find((f) => f.id === open);
+  return (
+    <Panel id="fields" title={t.title} note={fill(t.lead, { n: rows.filter((f) => f.crop).length, look: look.length ? fill(t.look, { names: look.join(", ") }) : t.allGood })} className={s.w12} flush>
+      <div className={s.scroll}><table className={s.table}><thead><tr>{th("field", t.field)}{th("crop", t.crop, false, true)}{th("stage", t.stage, false, true)}{th("green", t.green, false, true)}<th scope="col" className={s.far}>{t.last}</th>{th("next", t.next)}{th("state", t.state)}</tr></thead>
+        <tbody>{sorted.map((f) => (
+          <Row key={f.id} {...slide} data-press="" onClick={() => setOpen(f.id)}>
+            <th scope="row"><button type="button">{f.name}</button><small>{fill(t.acre, { n: f.acres })}</small></th>
+            <td className={s.far}>{f.crop ?? "–"}<small>{f.variety}</small></td>
+            <td className={s.far}>{f.grown !== null ? <span className={s.stage}><span><i style={{ width: `${f.grown * 100}%` }} /></span>{fill(t.day, { n: f.day! })}</span> : "–"}</td>
+            <td className={s.far}><span className={s.green}>{f.values.length > 1 && <Spark values={f.values} w={64} h={24} />}<span>{f.last ? `${Math.round(f.last.value! * 100)}%` : ""}<small>{f.last ? fill(f.cloudy ? t.cloudy : t.seen, { day: shortDay(f.last.date) }) : t.unseen}</small></span></span></td>
+            <td className={s.far}>{f.reading ? <>{f.reading.value}<small>{d.inside.today.readings[f.reading.kind] ?? f.reading.kind}</small></> : <span className={s.quiet}>{t.none}</span>}</td>
+            <td>{f.next ? <>{d.inside.jobs[f.next.id]?.short ?? f.next.title}<small>{dayTag(f.next.when, now)}</small></> : <span className={s.quiet}>{t.nothing}</span>}</td>
+            <td><Badge tone={STATES[f.state]}>{t.states[f.state]}</Badge></td>
+          </Row>
+        ))}</tbody></table></div>
+      {one && <Drawer title={one.name} note={one.crop ? `${one.crop}, ${one.variety}, ${fill(t.acre, { n: one.acres })}` : fill(t.acre, { n: one.acres })} close={() => setOpen(null)}><Detail id={one.id} seen={one.seen.map((h) => ({ x: T(h.date), day: h.date, y: h.value == null ? null : Math.round(h.value * 100) }))} /></Drawer>}
+    </Panel>
+  );
+}
+
+function Detail({ id, seen }: { id: string; seen: { x: number; day: string; y: number | null }[] }) {
+  const { d } = useI18n();
+  const t = d.inside.desk.fields;
+  const every = useNotes(id);
+  const notes = every.filter((n) => !every.some((x) => x.correctionOf === n.id)).sort((a, b) => b.date.localeCompare(a.date));
+  const jobs = useJobs().filter((j) => j.fieldId === id && j.status !== "done");
+  return (
+    <>
+      <h3>{t.greenTitle}</h3>
+      {seen.filter((x) => x.y !== null).length > 1 ? <Lines label={t.greenTitle} height={190} right={14} series={[{ id: "green", tone: TONE.profit, area: true, points: seen }]} from={seen[0]!.x} to={seen.at(-1)!.x} ticks={[seen[0]!, seen.at(-1)!].map((x) => ({ at: x.x, text: shortDay(x.day) }))} format={(v) => `${v}%`} marks={seen.map((x) => x.x)} tip={(i) => <><strong>{seen[i]!.y === null ? t.clouds : `${seen[i]!.y}%`}</strong><p>{shortDay(seen[i]!.day)}</p></>} extra={({ x, y }) => seen.map((p) => p.y !== null && <circle key={p.x} cx={x(p.x)} cy={y(p.y)} r="3.500" fill="#fff" stroke={TONE.profit} strokeWidth="2" />)} />
+        : <ul className={s.lines}>{seen.length ? seen.map((x) => <li key={x.x}><span>{shortDay(x.day)}</span><strong>{x.y === null ? t.clouds : `${x.y}%`}</strong></li>) : <li>{t.unseen}</li>}</ul>}
+      <h3>{t.readings}</h3>
+      <ul className={s.lines}>{notes.length ? notes.slice(0, 5).map((n) => <li key={n.id}><span>{d.inside.today.readings[n.type.en] ?? n.type.en}<small>{shortDay(n.date)}</small></span><strong>{n.value}{n.unit ? ` ${n.unit}` : ""}</strong></li>) : <li>{t.noReadings}</li>}</ul>
+      <h3>{t.jobs}</h3>
+      <ul className={s.lines}>{jobs.length ? jobs.map((j) => <li key={j.id}><span>{d.inside.jobs[j.id]?.short ?? j.title.en}<small>{d.inside.jobs[j.id]?.note}</small></span><strong>{shortDay(j.due)}</strong></li>) : <li>{t.noJobs}</li>}</ul>
+      <Link href={`/app/farm/fields/${id}`} className={s.go}>{t.open}<ArrowRight size={16} /></Link>
+    </>
+  );
+}
