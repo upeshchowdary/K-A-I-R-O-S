@@ -1,8 +1,8 @@
 /* A pill of glass that opens downward into its own answers. */
-.find { --pill: 20.5rem; position: absolute; z-index: 6; left: 1.5rem; top: 5.75rem; width: min(24rem, calc(100% - 2rem)); height: 3.25rem; pointer-events: none; }
-.pill { position: absolute; inset: 0 auto 0 0; width: var(--pill); border-radius: 99px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.6); box-shadow: var(--glass-edge); transition: opacity .2s .16s; }
+.find { --pill: 17.5rem; position: absolute; z-index: 6; left: 1rem; top: 1rem; width: min(24rem, calc(100% - 2rem)); height: 3rem; pointer-events: none; }
+.pill { position: absolute; inset: 0 auto 0 0; width: var(--pill); border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgb(17 63 42 / .08), 0 12px 24px -12px rgb(10 30 20 / .5); transition: opacity .2s .16s; }
 .find[data-open] .pill { opacity: 0; transition: opacity .1s; }
-.sheet { position: absolute; inset: 0 0 auto; padding: 3.5rem .5rem .5rem; background: rgb(12 19 17 / .9); backdrop-filter: blur(30px) saturate(1.5); color: #fff; opacity: 0; visibility: hidden; transition: opacity .18s .1s, visibility 0s .28s; }
+.sheet { position: absolute; inset: 0 0 auto; padding: 3.5rem .5rem .5rem; background: #fff; opacity: 0; visibility: hidden; transition: opacity .18s .1s, visibility 0s .28s; }
 .find[data-open] .sheet { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .08s, visibility 0s; }
 .find[data-open] { filter: drop-shadow(0 20px 36px rgb(6 14 22 / .3)); }
 .find form { position: absolute; inset: 0; width: var(--pill); display: flex; align-items: center; gap: .7rem; padding-left: 1.15rem; pointer-events: auto; transition: color .15s; }
@@ -10,14 +10,14 @@
 .find form svg { flex: none; }
 .find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; letter-spacing: inherit; outline: none; text-overflow: ellipsis; }
 .find input::placeholder { color: inherit; opacity: 1; }
-.find[data-open] input::placeholder { color: rgb(236 244 240 / .76); }
-.find form:has(input:focus-visible) { border-radius: 99px; }
+.find[data-open] input::placeholder { color: #55635c; }
+.find form:has(input:focus-visible) { border-radius: 14px; }
 .find form button { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; margin-right: .25rem; border-radius: 50%; }
 .sheet ul { list-style: none; margin: 0; padding: 0; }
 .sheet li { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .3rem .75rem; border-radius: 1.125rem; cursor: pointer; font-weight: 500; }
-.sheet li[aria-selected="true"] { background: rgb(255 255 255 / .12); }
-.sheet li svg { flex: none; color: #ffc65c; }
+.sheet li[aria-selected="true"] { background: #eef2ef; }
+.sheet li svg { flex: none; color: #157a4c; }
 .sheet li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sheet li small { flex: 1; min-width: 4rem; margin-left: auto; text-align: right; font-size: .9375rem; font-weight: 400; color: rgb(236 244 240 / .76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sheet p { padding: .8rem .75rem; color: rgb(236 244 240 / .76); }
-@media (max-width: 900px) { .find { --pill: 13.5rem; left: .75rem; top: 4.4rem; width: calc(100% - 1.5rem); } }
+.sheet li small { flex: 1; min-width: 4rem; margin-left: auto; text-align: right; font-size: .9375rem; font-weight: 400; color: #55635c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet p { padding: .8rem .75rem; color: #55635c; }
+@media (max-width: 900px) { .find { --pill: calc(100% - 3.6rem); left: .75rem; top: .75rem; width: calc(100% - 1.5rem); } }

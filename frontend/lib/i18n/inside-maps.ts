@@ -70,7 +70,7 @@ export const maps = {
   height: "Height",
   heightAt: "{n} m above the sea",
   missing: "Not recorded",
-  save: "Save as my field",
+  save: "Mark a field here",
   saved: "This is my field",
   savedNote: "Saved on this device",
   copy: "Copy location",
@@ -78,6 +78,16 @@ export const maps = {
   copyFail: "Could not copy",
   undo: "Undo",
   mine: "My field",
+
+  eachAcre: "Each line is {n}",
+  field: {
+    mark: "Mark my field", mine: "My field", nth: "Field {n}", fields: "My fields", tap: "Tap each corner", first: "Tap the first corner on the photo, or stand on it.", more: "{n} more to go.", round: "{n} m around. Drag a corner to move it.",
+    stand: "Corner where I stand", undo: "Undo", again: "Start again", stop: "Stop marking", save: "Save", name: "Name of the field", close: "Close", saved: "{name} saved on this phone, {area}", rough: "Your place is only known within {n} m. Wait a moment, or tap the photo.",
+    acre: "{n} acre", acres: "{n} acres", cent: "{n} cent", cents: "{n} cents",
+    wrong: { few: "Three corners at least.", cross: "The edges cross each other. Drag a corner.", small: "That is too small to be a field.", big: "That is far too large for one field." },
+    seen: "How green this field has been", from: "Last clear satellite picture, {day}. Shown over the last 75 days.", is: { strong: "Strong crop", growing: "Growing crop", thin: "Thin crop", bare: "Bare or just sown" }, up: "Greener than last time", down: "Paler than last time", same: "The same as last time",
+    cloudy: "No clear picture of this field in the last 75 days.", failed: "The satellite service did not answer.", retry: "Try again", rename: "Rename", remove: "Remove", gone: "{name} removed",
+  },
 
   noWebgl: "This device cannot draw the map",
   noWebglNote: "Update the browser, or open this page on another phone.",

@@ -1,6 +1,6 @@
 "use client";
 /** What Maps shows. The page reads only from here and from ground.ts, so connecting the backend later changes these files and nothing else. */
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSpotData } from "@/features/atlas/data/useSpotData";
 import { localJson } from "@/lib/api/client";
 import type { ImageryInfo } from "@/app/api/maps/imagery/route";
@@ -109,32 +109,3 @@ export function useFacts(now: number): { load: (at: Point) => void; facts: Facts
   }, [place, asked, s.weather, s.weatherLoading, s.soil, s.soilLoading, s.ground, s.groundLoading, today]);
   return { load, facts };
 }
-
-/**
- * The farmer's own field. For now one point kept on this device: the account store (/api/farms/fields) needs a drawn
- * outline and a signed-in farmer, and this page asks for neither.
- */
-export interface Mine { at: Point; name: string | null }
-const KEY = "kairos.my-field";
-const ears = new Set<() => void>();
-let memo: { raw: string | null; mine: Mine | null } = { raw: null, mine: null };
-export function readMine(): Mine | null {
-  let raw: string | null = null;
-  try { raw = localStorage.getItem(KEY); } catch { return memo.mine; }
-  if (raw === memo.raw) return memo.mine;
-  let mine: Mine | null = null;
-  try {
-    const m = JSON.parse(raw ?? "null") as Mine | null;
-    if (m && Array.isArray(m.at) && m.at.length === 2 && m.at.every(Number.isFinite)) mine = { at: m.at, name: typeof m.name === "string" ? m.name : null };
-  } catch { /* an unreadable note counts as no field */ }
-  memo = { raw, mine };
-  return mine;
-}
-export function keepMine(m: Mine | null) {
-  const raw = m && JSON.stringify(m);
-  try { if (raw) localStorage.setItem(KEY, raw); else localStorage.removeItem(KEY); } catch { /* private window: kept until the page closes */ }
-  memo = { raw, mine: m };
-  ears.forEach((f) => f());
-}
-const listen = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
-export const useMine = () => useSyncExternalStore(listen, readMine, () => null);

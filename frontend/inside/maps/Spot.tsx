@@ -4,7 +4,6 @@ import NumberFlow from "@number-flow/react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { useI18n } from "@/lib/i18n";
-import { Icon } from "../Icon";
 import { Pill } from "../ui";
 import { fill } from "../words";
 import type { Facts, Point } from "./data";
@@ -13,7 +12,7 @@ import s from "./spot.module.css";
 
 const n = (x: number) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x)).toString();
 
-export function Spot({ at, facts, saved, phone, box, onSave, onClose }: { at: Point; facts: Facts; saved: boolean; phone: boolean; box: Ref<HTMLElement>; onSave: () => void; onClose: () => void }) {
+export function Spot({ at, facts, phone, box, onMark, onClose }: { at: Point; facts: Facts; phone: boolean; box: Ref<HTMLElement>; onMark: () => void; onClose: () => void }) {
   const t = useI18n().d.inside.maps;
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const shut = useRef<HTMLButtonElement>(null);
@@ -41,7 +40,7 @@ export function Spot({ at, facts, saved, phone, box, onSave, onClose }: { at: Po
           : <Row name={t.height} busy={facts.busy.water} is={facts.height === null ? t.missing : fill(t.heightAt, { n: n(facts.height) })} none={facts.height === null} />}
       </dl>
       <div className={s.acts}>
-        <Pill onClick={onSave} data-on={saved || undefined} aria-pressed={saved}>{saved && <Icon name="check" size={19} />}{saved ? t.saved : t.save}</Pill>
+        <Pill onClick={onMark}>{t.save}</Pill>
         <Pill quiet onClick={copy}><span aria-live="polite">{copied === "yes" ? t.copied : copied === "no" ? t.copyFail : t.copy}</span></Pill>
       </div>
     </motion.section>

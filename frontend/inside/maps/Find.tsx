@@ -7,18 +7,18 @@ import { AP_DISTRICTS } from "@/lib/maps/apRegistry";
 import type { SearchPlaceResult } from "@/lib/maps/types";
 import { useI18n } from "@/lib/i18n";
 import { fill } from "../words";
-import type { Mine, Point } from "./data";
+import type { Point } from "./data";
 import { Sign } from "./icons";
 import s from "./find.module.css";
 
 export interface Goal { at: Point; box?: [number, number, number, number]; zoom?: number }
 /** A row without a place is "where I am". */
-interface Row { id: string; name: string; note?: string; to?: Goal }
+interface Row { id: string; name: string; note?: string; to?: Goal; own?: boolean }
 const PILL = 52;
 /** "Gudivada, Gudivada Mandal, Andhra Pradesh" says the same thing three times: the mandal is enough here. */
 const short = (area: string) => { const parts = area.split(",").map((x) => x.trim()).filter((x) => x && x !== "Andhra Pradesh"); return parts.at(-1) ?? area; };
 
-export function Find({ near, mine, onGo, onMe }: { near: Point; mine: Mine | null; onGo: (to: Goal) => void; onMe: () => void }) {
+export function Find({ near, own, onOwn, onGo, onMe }: { near: Point; own: { id: string; name: string; note: string }[]; onOwn: (id: string) => void; onGo: (to: Goal) => void; onMe: () => void }) {
   const t = useI18n().d.inside.maps;
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -67,12 +67,12 @@ export function Find({ near, mine, onGo, onMe }: { near: Point; mine: Mine | nul
   }, [word, open]);
 
   const leave = () => { setOpen(false); input.current?.blur(); };
-  const choose = (r: Row | undefined) => { if (!r) return; leave(); if (r.to) { setQ(r.name); onGo(r.to); } else onMe(); };
+  const choose = (r: Row | undefined) => { if (!r) return; leave(); if (r.own) onOwn(r.id); else if (r.to) { setQ(r.name); onGo(r.to); } else onMe(); };
   const far = (p: Point) => (p[0] - near[0]) ** 2 + (p[1] - near[1]) ** 2;
   const rows: Row[] = word.length < 2 || !found
     ? [
         { id: "me", name: t.here },
-        ...(mine ? [{ id: "mine", name: t.mine, note: mine.name ?? undefined, to: { at: mine.at, zoom: 16 } }] : []),
+        ...own.map((f) => ({ id: f.id, name: f.name, note: f.note, own: true })),
         ...[...AP_DISTRICTS].sort((a, b) => far(a.hqCenter) - far(b.hqCenter)).slice(0, 3).map((x) => ({ id: x.id, name: x.hq, note: fill(t.district, { name: x.name }), to: { at: x.hqCenter, zoom: 13.4 } })),
       ]
     : found.map((x) => ({ id: x.id, name: x.label, note: short(x.subtitle), to: { at: x.center, box: x.bbox } }));
@@ -84,7 +84,7 @@ export function Find({ near, mine, onGo, onMe }: { near: Point; mine: Mine | nul
         <ul id={list} role="listbox" aria-label={t.find}>
           {rows.map((r, i) => (
             <li key={r.id} id={`${list}-${i}`} role="option" aria-selected={i === on} onPointerEnter={() => setOn(i)} onPointerDown={(e) => e.preventDefault()} onClick={() => choose(r)}>
-              {!r.to && <Sign name="me" size={20} />}<span>{r.name}</span>{r.note && <small>{r.note}</small>}
+              {!r.to && !r.own && <Sign name="me" size={20} />}<span>{r.name}</span>{r.note && <small>{r.note}</small>}
             </li>
           ))}
         </ul>

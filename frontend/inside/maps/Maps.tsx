@@ -12,9 +12,13 @@ import { useLiveLocation } from "@/features/atlas/location/useLiveLocation";
 import { useNow } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
 import { hasWebGL } from "@/lib/maps/webgl";
+import { MapPinned, SquarePen } from "lucide-react";
+import { Button, Lined, say } from "../kit";
+import { FieldCard, Marking, useArea, useCorners, useOutlines } from "./Mark";
+import { boxOf, readLand, useLand, within } from "./land";
 import { Glass, Pill } from "../ui";
 import { fill } from "../words";
-import { keepMine, OPENING, readMine, useCropDay, useFacts, useMine, useTaken, type Mine, type Point } from "./data";
+import { OPENING, useCropDay, useFacts, useTaken, type Point } from "./data";
 import { Find, type Goal } from "./Find";
 import { GlassMap, RELIEF, VIEWS, type Load, type View } from "./glass";
 import { cropAt, sharesIn, waterAt, type Share } from "./ground";
@@ -31,6 +35,9 @@ const media = (q: string) => ({ on: (f: () => void) => { const m = matchMedia(q)
 const PHONE = media("(max-width: 900px)");
 const STILL = media("(prefers-reduced-motion: reduce)");
 const never = () => () => {};
+const NONE: Point[] = [];
+/** the same meaning as the colours in the lens */
+const INKS: Record<string, string> = { strong: "#157a4c", growing: "#7fae3f", thin: "#d9820f", bare: "#a8764c", water: "#2f6fde", always: "#1d4da4", often: "#2f6fde", rare: "#8db4ee", dry: "#c9b48a" };
 
 export function Maps() {
   const [tries, setTries] = useState(0);
@@ -63,6 +70,11 @@ function Land({ onAgain }: { onAgain: () => void }) {
   const [whole, setWhole] = useState(false);
   const [tilted, setTilted] = useState(false);
   const [spot, setSpot] = useState<Point | null>(null);
+  /** the corners of the field being marked; null when nobody is marking */
+  const [ring, setRing] = useState<Point[] | null>(null);
+  const [field, setField] = useState<string | null>(null);
+  const fields = useLand();
+  const area = useArea();
   const [load, setLoad] = useState<{ crops: Load; water: Load }>({ crops: "wait", water: "wait" });
   const [reading, setReading] = useState<Reading>({ is: "wait" });
   /** what the whole circle of the lens holds, and how much land that is */
@@ -72,16 +84,17 @@ function Land({ onAgain }: { onAgain: () => void }) {
   /** not one piece of the photograph came through */
   const [blind, setBlind] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
-  const mine = useMine();
   const { load: loadFacts, facts } = useFacts(now);
   const me = useLiveLocation();
 
   /* The ground: the engine's own map, quieter, and opened on the farmer's field when there is one. */
-  const open = useCallback((at: Point) => { setSpot(at); loadFacts(at); }, [loadFacts]);
+  const open = useCallback((at: Point) => { setField(null); setSpot(at); loadFacts(at); }, [loadFacts]);
+  const tap = useRef<(at: Point) => void>(open);
+  useEffect(() => { tap.current = (at) => { if (ring) { setRing([...ring, at]); return; } const own = fields.find((f) => within(f.ring, at)); if (own) { setSpot(null); setField(own.id); } else open(at); }; });
   const missed = useRef(0);
   const seen = useRef(false);
   const { mapRef, map, ml, failed, move } = useAtlasMap(base, mounted && canDraw, "satellite", {
-    onClick: (e) => open([e.lngLat.lng, e.lngLat.lat]),
+    onClick: (e) => tap.current([e.lngLat.lng, e.lngLat.lat]),
     onUserGesture: me.release,
     onTileError: (id) => { if (id === "imagery" && !seen.current && ++missed.current > 3) setBlind(true); },
     terrain: () => ({ on: tilted, exaggeration: RELIEF }),
@@ -92,8 +105,8 @@ function Land({ onAgain }: { onAgain: () => void }) {
     const first = () => {
       const m = mapRef.current;
       if (!m) { raf = requestAnimationFrame(first); return; }
-      const field = readMine();
-      const start = field ? { center: field.at, zoom: 15.6 } : m.getContainer().clientWidth < 700 ? OPENING.tall : OPENING.wide;
+      const own = readLand()[0];
+      const start = own ? { center: own.ring[0]!, zoom: 16 } : m.getContainer().clientWidth < 700 ? OPENING.tall : OPENING.wide;
       m.jumpTo({ center: start.center, zoom: start.zoom - (still ? 0 : 0.42), bearing: still ? 0 : -7 });
       m.once("style.load", () => quiet(m));
       m.on("sourcedata", (e) => { if (e.sourceId === "imagery" && e.tile?.state === "loaded") { seen.current = true; setBlind(false); } });
@@ -184,13 +197,13 @@ function Land({ onAgain }: { onAgain: () => void }) {
     const f = frame.current;
     if (!l || !f) return;
     const below = f.clientHeight - (strip.current?.offsetTop ?? f.clientHeight) + 58;
-    const above = phone ? 72 : 92; // the bar and the search lie there
+    const above = phone ? 76 : 78; // the bar and the search lie there
     const c = card.current;
-    const beside = !!spot && !phone;
+    const beside = (!!spot || !!field) && !phone;
     const hit = beside && !!c && c.offsetTop + c.offsetHeight + 12 > (rail.current?.offsetTop ?? Infinity);
     setClash(hit);
-    l.setRoom({ top: above, left: phone ? 12 : 372, right: beside ? (hit ? 452 : 392) : phone ? 12 : 84, bottom: spot && phone ? (c?.offsetHeight ?? 320) + 58 : below });
-  }, [spot, phone, map, facts]);
+    l.setRoom({ top: above, left: phone ? 12 : 318, right: beside ? (hit ? 452 : 392) : phone ? 12 : 84, bottom: phone && field ? 500 : spot && phone ? (c?.offsetHeight ?? 320) + 58 : below });
+  }, [spot, field, phone, map, facts]);
 
   /* One gentle settle of the camera when the picture is there. */
   const arrived = useRef(false);
@@ -260,17 +273,25 @@ function Land({ onAgain }: { onAgain: () => void }) {
 
   /* Marks, drawn once on the ground and once in the lens, so the glass enlarges them too. */
   useMark(map, glass, load, spot, s.pin!, ml);
-  useMark(map, glass, load, mine?.at ?? null, s.mine!, ml);
   useWhereIAm({ map, ml, glass, me, label: t.you, still, ready: load.crops, say: (text) => setToast({ text }), words: t.place, onGo: bring });
   useEffect(() => { if (!toast) return; const x = setTimeout(() => setToast(null), 6000); return () => clearTimeout(x); }, [toast]);
 
-  const same = !!spot && !!mine && Math.abs(spot[0] - mine.at[0]) < 1e-5 && Math.abs(spot[1] - mine.at[1]) < 1e-5;
-  const save = () => {
-    if (!spot || same) return;
-    const before: Mine | null = mine;
-    keepMine({ at: spot, name: facts.name });
-    setToast({ text: t.savedNote, undo: () => { keepMine(before); setToast(null); } });
-  };
+  useOutlines(map, glass, load.crops, ring ?? NONE);
+  const corner = useCallback((r: Point[]) => setRing(r), []);
+  useCorners(map, ml, ring ?? NONE, corner);
+  const mark = (at?: Point) => { setSpot(null); setField(null); setRing([]); if (whole) spread(false); const m = mapRef.current; if (m && (at || m.getZoom() < 15.4)) m.easeTo({ ...(at ? { center: at } : {}), zoom: Math.max(16.6, m.getZoom()), duration: still ? 0 : 1200, essential: true }); };
+  // a corner where the farmer stands: only from a good reading, never from a guess of half a kilometre
+  const [asked, setAsked] = useState(false);
+  const stand = () => { setAsked(true); if (me.mode === "off") void me.locate(); };
+  useEffect(() => {
+    if (!asked || !me.fix || !ring) return;
+    const { lon, lat, accuracyM } = me.fix;
+    const x = setTimeout(() => { setAsked(false); if (accuracyM > 25) { say(fill(t.field.rough, { n: Math.round(accuracyM) })); return; } setRing((r) => (r ? [...r, [lon, lat]] : r)); mapRef.current?.easeTo({ center: [lon, lat], zoom: 17.5, duration: still ? 0 : 900 }); }, 0);
+    return () => clearTimeout(x);
+  }, [asked, me.fix, ring, t, mapRef, still]);
+  const go = (id: string) => { const f = fields.find((x) => x.id === id); if (!f) return; setSpot(null); setField(id); const cam = mapRef.current?.cameraForBounds(boxOf(f.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.flyTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1800, essential: true }); bring(); };
+  const shown = fields.find((f) => f.id === field);
+
 
   /* The hand on the lens: drag to move it, tap to read the ground under the finger, two fingers to come closer. */
   const fingers = useRef(new Map<number, { x: number; y: number }>());
@@ -322,7 +343,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
       const p = inFrame(e);
       const under = l.through(p.x, p.y);
       const at = mapRef.current?.unproject([under.x, under.y]);
-      if (at) open([at.lng, at.lat]);
+      if (at) tap.current([at.lng, at.lat]);
     },
     onPointerCancel: () => { fingers.current.clear(); pinch.current = null; grip.current = null; lens.current?.drop(); },
     onKeyDown: (e: React.KeyboardEvent) => {
@@ -342,12 +363,13 @@ function Land({ onAgain }: { onAgain: () => void }) {
     return () => el.removeEventListener("wheel", pass);
   }, [map]);
 
+  const each = [0.1, 0.25, 0.5, 1, 2, 5, 10, 25, 50, 100, 250, 500].find((u) => (under?.acres ?? 0) / u <= 34) ?? 1000;
   const broken = !canDraw || failed || blind || (slow && !map);
   const pale = view === "roads";
   return (
     <div className={s.page}>
       <h1 className="sr">{t.page}</h1>
-      <section ref={frame} className={s.frame} data-here={!!map || undefined} data-pale={pale || undefined} data-clash={clash || undefined} data-sheet={(!!spot && phone) || undefined} aria-label={t.frame}>
+      <section ref={frame} className={s.frame} data-here={!!map || undefined} data-pale={pale || undefined} data-clash={clash || undefined} data-sheet={((!!spot || !!shown) && phone) || undefined} data-marking={!!ring || undefined} aria-label={t.frame}>
         <div ref={base} className={s.ground} />
         <div className={s.shade} />
 
@@ -359,7 +381,8 @@ function Land({ onAgain }: { onAgain: () => void }) {
 
         {!broken && (
           <>
-            <Find near={move.center} mine={mine} onGo={travel} onMe={me.locate} />
+            <Find near={move.center} own={fields.map((f) => ({ id: f.id, name: f.name, note: area(f.acres) }))} onOwn={go} onGo={travel} onMe={me.locate} />
+            {!ring && <div className={s.own}>{fields.slice(-3).map((f) => <button key={f.id} type="button" className={s.chip} aria-pressed={f.id === field} onClick={() => go(f.id)}><MapPinned size={17} aria-hidden="true" /><span><strong>{f.name}</strong><small>{area(f.acres)}</small></span></button>)}<Button look="main" icon={SquarePen} aria-label={t.field.mark} onClick={() => mark()}>{t.field.mark}</Button></div>}
             <div ref={rail} className={s.rail}>
               <Glass className={s.round} aria-label={t.me} aria-pressed={me.mode !== "off"} data-on={me.mode === "follow" || me.mode === "compass" || undefined} onClick={() => void me.cycle()}><Sign name="me" /></Glass>
               <Glass className={s.round} aria-label={t.tiltLabel} aria-pressed={tilted} data-on={tilted || undefined} onClick={tilt}>{t.tilt}</Glass>
@@ -379,14 +402,16 @@ function Land({ onAgain }: { onAgain: () => void }) {
             </div>
           </>
         )}
-        <AnimatePresence>{under && !whole && !broken && (view === "crops" || view === "water") && load[view] === "ready" && (
+        <AnimatePresence>{under && !whole && !broken && !ring && !shown && (view === "crops" || view === "water") && load[view] === "ready" && (
           <motion.aside key="under" className={s.under} aria-label={t.inLens} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 160, damping: 24 }}>
             <p>{t.inLens}</p>
             <h2 className="loud"><NumberFlow value={under.acres < 10 ? Math.round(under.acres * 10) / 10 : Math.round(under.acres)} /><small>{t.acres}</small></h2>
-            <ul>{under.parts.filter((x) => x.part >= 0.015).sort((a, b) => b.part - a.part).slice(0, 5).map((x) => <li key={x.is} data-is={x.is}><p><span>{t.under[x.is]}</span><b><NumberFlow value={Math.round(x.part * 100)} suffix="%" /></b></p><i aria-hidden="true"><u style={{ width: `${x.part * 100}%` }} /></i></li>)}</ul>
+            <ul>{under.parts.filter((x) => x.part >= 0.015).sort((a, b) => b.part - a.part).slice(0, 5).map((x) => <li key={x.is}><p><span>{t.under[x.is]}</span><b><NumberFlow value={Math.round(x.part * 100)} suffix="%" /></b></p><Lined n={Math.max(4, under.acres / each)} fills={[{ from: 0, to: (under.acres * x.part) / each, tone: INKS[x.is] ?? "#8d9994" }]} /></li>)}</ul>
+            <small>{fill(t.eachAcre, { n: each < 1 ? area(each) : fill(each === 1 ? t.field.acre : t.field.acres, { n: each }) })}</small>
           </motion.aside>
         )}</AnimatePresence>
-        <AnimatePresence>{spot && !broken && <Spot key="spot" box={card} at={spot} facts={facts} saved={same} phone={phone} onSave={save} onClose={() => { setSpot(null); rim.current?.focus({ preventScroll: true }); }} />}</AnimatePresence>
+        <AnimatePresence>{spot && !broken && <Spot key="spot" box={card} at={spot} facts={facts} phone={phone} onMark={() => mark(spot)} onClose={() => { setSpot(null); rim.current?.focus({ preventScroll: true }); }} />}</AnimatePresence>
+        <AnimatePresence>{ring && !broken && <Marking key="mark" ring={ring} set={setRing} stand={stand} close={() => setRing(null)} done={(l) => { setRing(null); setField(l.id); const cam = mapRef.current?.cameraForBounds(boxOf(l.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.easeTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1100 }); lens.current?.aim((frame.current?.clientWidth ?? 0) * (phone ? 0.5 : 0.46), (frame.current?.clientHeight ?? 0) * (phone ? 0.24 : 0.45)); say(fill(t.field.saved, { name: l.name, area: area(l.acres) })); }} />}{shown && !ring && !broken && <FieldCard key={shown.id} field={shown} close={() => setField(null)} />}</AnimatePresence>
         <AnimatePresence>{toast && <motion.div key={toast.text} className={s.toast} role="status" initial={{ opacity: 0, y: -14, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} exit={{ opacity: 0, y: -10, x: "-50%" }}>{toast.text}{toast.undo && <button type="button" onClick={toast.undo}>{t.undo}</button>}</motion.div>}</AnimatePresence>
         {broken && <div className={s.sorry} role="alert"><h2>{canDraw ? t.failed : t.noWebgl}</h2><p>{canDraw ? t.failedNote : t.noWebglNote}</p><Pill quiet onClick={onAgain}>{t.again}</Pill></div>}
         {!map && !broken && <p className="sr" role="status">{t.loading}</p>}
