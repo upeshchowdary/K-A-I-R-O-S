@@ -25,7 +25,7 @@ const rule: z.ZodType<Rule> = z.lazy(() => z.union([
   z.strictObject({ op: z.enum(["LTE", "GTE"]), fact: z.string(), value: z.number(), unit: z.enum(["ha", "years"]) }),
 ])) as z.ZodType<Rule>;
 const line = z.strictObject({ text, cites: z.array(cite), ended: iso.optional() });
-const clause = z.strictObject({ id: z.string(), kind: z.enum(["must", "exclusion"]), text, rule, open: z.strictObject({ when: rule, text }).optional(), cites: z.array(cite).min(1), no: text, fix: text.optional(), reading: text.optional() });
+const clause = z.strictObject({ id: z.string(), kind: z.enum(["must", "exclusion"]), text, onlyFor: z.array(z.enum(["OWNER", "TENANT", "MIXED", "FAMILY", "OWN_LET", "NONE"])).min(1).optional(), rule, open: z.strictObject({ when: rule, text }).optional(), cites: z.array(cite).min(1), no: text, fix: text.optional(), reading: text.optional() });
 const scheme = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]+$/), mode: z.enum(["checked", "info"]), kind: z.enum(["cash", "loan", "insurance", "equipment", "pension", "papers", "selling"]),
   name: z.string(), title: text, summary: text, runBy: text, gives: z.array(line), rates: z.array(line.extend({ when: rule })).optional(),
@@ -53,7 +53,9 @@ const FITS: Record<string, Answers> = {
   "drip-sprinkler": { land_tenure: "OWNER", drip_help_same_land_7_years: false },
   "natural-farming": { land_tenure: "OWNER", natural_farming_group_in_village: true, ready_for_natural_farming: true },
   "accident-insurance": { farmer_age_years: "45", has_bank_or_post_account: true },
+  "annadata-sukhibhava": { land_tenure: "OWNER", own_land_acres: "2", own_land_not_farmed: false, family_already_gets_annadata: false, adult_child_left_out: false, family_group_d_20000: false, ...noFamilyCase },
 };
+const ANNADATA_TENANT: Answers = { ...FITS["annadata-sukhibhava"], land_tenure: "TENANT", own_land_acres: undefined, own_land_not_farmed: undefined, crop_booked_epanta: true, has_tenant_card: true, rents_enough_land: true, rented_from_family: false, tenant_family_owns_land: false, land_in_scheduled_area: false };
 
 describe("scheme data", () => {
   it("matches the schema, with unique ids", () => {
@@ -165,6 +167,7 @@ describe("boundaries, scheme by scheme", () => {
       tax: ["income_tax", "self"], govjob: ["government_job", "self"], post: ["high_post", "self"], prof: ["professional", "self"], inst: ["institution", "yes"],
       pension: ["family_pension_10000", true], nri: ["nri", "yes"], "one-per-family": ["family_already_gets_pmkisan", true], "other-pension": ["in_other_pension_scheme", true],
       "private-land": ["rented_land_is_government_or_assigned", true], "seven-years": ["drip_help_same_land_7_years", true],
+      "annadata-once": ["family_already_gets_annadata", true], "class-four": ["family_group_d_20000", true], "adult-child": ["adult_child_left_out", true], "still-farmed": ["own_land_not_farmed", true],
     };
     let n = 0;
     for (const s of checked) for (const c of s.versions[0]!.clauses.filter((x) => x.kind === "exclusion")) {
@@ -178,7 +181,7 @@ describe("boundaries, scheme by scheme", () => {
       expect(row("unsure"), `${s.id} ${c.id}`).toEqual([null, "ask"]);
       n++;
     }
-    expect(n).toBe(16);
+    expect(n).toBe(26);
   });
 
   it("PM-KISAN: land date, and the family is what counts", () => {
@@ -195,6 +198,48 @@ describe("boundaries, scheme by scheme", () => {
     expect(outcome("pm-kisan", { ...f, land_name_since: "OTHER_LATER", income_tax: "self" })).toBe("no");
     expect(outcome("pm-kisan", { ...f, income_tax: "family" })).toBe("no"); // the wife's income tax also counts
     expect(outcome("pm-kmy", { ...FITS["pm-kmy"]!, income_tax: "family" })).toBe("meets"); // the pension looks only at the farmer
+  });
+
+  it("Annadata Sukhibhava, owners: 10 cents, and unmarried adult children count", () => {
+    const f = FITS["annadata-sukhibhava"]!, at = (a: Answers) => outcome("annadata-sukhibhava", { ...f, ...a });
+    // less than 10 cents in one name is not a no: the order counts the whole family's land
+    expect(["0.09", "0.1", "0.11"].map((own_land_acres) => at({ own_land_acres }))).toEqual(["ask", "meets", "meets"]);
+    expect(at({ land_name_since: "OTHER_LATER" })).toBe("meets"); // PM-KISAN's 2019 date is not in this order
+    expect(at({ adult_child_left_out: true })).toBe("no");
+    expect(at({ nri: "yes" })).toBe("meets"); // this order does not name NRI families
+    expect(at({ land_tenure: "FAMILY" })).toBe("ask");
+    expect(at({ land_tenure: "NONE" })).toBe("no");
+    expect(outcome("annadata-sukhibhava", f, "2025-08-01")).not.toBe("meets"); // the order starts on 2 August 2025
+  });
+
+  it("Annadata Sukhibhava, landless tenants: booking, size, family land, agency area", () => {
+    const at = (a: Answers) => outcome("annadata-sukhibhava", { ...ANNADATA_TENANT, ...a });
+    expect(at({})).toBe("meets");
+    for (const a of [{ crop_booked_epanta: false }, { rents_enough_land: false }, { rented_from_family: true }, { income_tax: "family" }, { land_in_scheduled_area: true, is_scheduled_tribe: false }] as Answers[])
+      expect(at(a), JSON.stringify(a)).toBe("no");
+    expect(at({ land_in_scheduled_area: true, is_scheduled_tribe: true })).toBe("meets");
+    expect(at({ land_in_scheduled_area: undefined })).toBe("ask");
+    // only "card holders who have crop booking" are named for sure: without a card it is neither yes nor no
+    expect(at({ has_tenant_card: false })).toBe("ask");
+    expect(at({ has_tenant_card: undefined })).toBe("ask");
+    expect(evaluate(schemeById("annadata-sukhibhava")!, { ...ANNADATA_TENANT, has_tenant_card: false }, TODAY).missing).toEqual([]);
+    // his wife owns land: the family may fit as owners, so no tenant rule may say no; a tax payer in the family still does
+    const wifeOwns: Answers = { tenant_family_owns_land: true, crop_booked_epanta: false, has_tenant_card: false, rents_enough_land: false };
+    expect(at(wifeOwns)).toBe("ask");
+    expect(at({ ...wifeOwns, income_tax: "self" })).toBe("no");
+    // land of a temple: the owner is an institution, the tenant is not left out for it
+    expect(at({ institution: "yes" })).toBe("meets");
+    // the questions about own land are never put to a tenant, nor the other way round
+    const ids = (a: Answers) => questionQueue(a, TODAY, null, "annadata-sukhibhava").map((n) => n.question.id);
+    expect(ids({ land_tenure: "TENANT" })).not.toContain("own_land_not_farmed");
+    expect(ids({ land_tenure: "OWNER" }).filter((x) => /rent|tenant|epanta/.test(x))).toEqual([]);
+  });
+
+  it("each farmer sees only the rules about their own kind of land", () => {
+    const shown = (a: Answers) => evaluate(schemeById("annadata-sukhibhava")!, a, TODAY).clauses.map((c) => c.clause.id);
+    expect(shown(ANNADATA_TENANT)).not.toContain("ten-cents");
+    expect(shown(FITS["annadata-sukhibhava"]!)).not.toContain("crop-booked");
+    expect(shown({})).toEqual(expect.arrayContaining(["ten-cents", "crop-booked"]));
   });
 
   it("pension: 18 to 40 years, 4.94 acres in and 4.95 acres out, names by 1 August 2019", () => {
@@ -346,7 +391,7 @@ describe("questions", () => {
   it("asks only what can still change something, and never twice", () => {
     const a: Answers = { land_tenure: "TENANT" };
     const ids = questionQueue(a, TODAY).map((n) => n.question.id);
-    expect(ids).not.toContain("income_tax"); // a tenant is already out of both schemes that ask
+    expect(ids).toContain("income_tax"); // a tenant is out of PM-KISAN, but Annadata Sukhibhava asks too
     expect(ids).not.toContain("own_land_acres");
     expect(questionQueue({ ...a, land_owner_agrees: "unsure" }, TODAY).map((n) => n.question.id)).not.toContain("land_owner_agrees");
   });

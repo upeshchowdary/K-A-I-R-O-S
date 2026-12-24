@@ -57,7 +57,7 @@ o = [
     "",
     "## Decisions only the owner can make",
     "",
-    "1. **Annadata Sukhibhava** is information only. We found no copy of the state's order on a site we may read. The state's order register (goir.ap.gov.in) does not allow automated reading. If you download the order yourself, its rules can be added.",
+    "1. **Annadata Sukhibhava** now has its rules, from G.O.Ms.No. 33 of 1 August 2025, downloaded from the state's order register at your request on 24 December 2026. Look first at three readings: the ₹20,000 pay limit for Group D staff is taken as monthly, unmarried adult children count as family, and a tenant with a booked crop but no tenant card is left to the office.",
     "2. **The Annadata Sukhibhava website** (annadathasukhibhava.ap.gov.in) is not linked. Search engines list gambling pages under that address, so it may have been tampered with. The front page itself looked normal.",
     "3. **Crop insurance last day.** The central rule says normally 15 December for Rabi. Newspapers say 31 December 2026 for paddy in AP. We could not open the state's order, so the page says the usual day has passed and to ask today.",
     "4. **Tenant card law** was read from the FAO (United Nations) scan of the AP Gazette, because India Code did not open the file. It is the only source outside a government site.",
@@ -87,8 +87,11 @@ for s in schemes:
                 "|---|---|---|---|",
             ]
             for c in v["clauses"]:
-                t = c["text"]["en"] + (
-                    f"<br>*Our reading:* {c['reading']['en']}" if c.get("reading") else ""
+                who = {"TENANT": "*Tenants only.* ", "OWNER": "*Owners only.* "}
+                t = (
+                    who.get((c.get("onlyFor") or [""])[0], "")
+                    + c["text"]["en"]
+                    + (f"<br>*Our reading:* {c['reading']['en']}" if c.get("reading") else "")
                 )
                 if c.get("open"):
                     t += f"<br>*Left to the office when:* `{rule(c['open']['when'])}`. {c['open']['text']['en']}"

@@ -309,6 +309,15 @@
    "url": "https://mnre.gov.in/static/uploads/2026/10/dddd221c6d2f2bb411584c5624c71c4e.pdf",
    "sha256": "4a84c8e6cac400472512204f880872ca5ee1d0238f753bc143363d4cb08b894f",
    "readOn": "2026-12-24"
+  },
+  "ap-gorms33-2025": {
+   "title": "G.O.Ms.No. 33, Annadatha Sukhibhava - PM Kisan scheme, operational guidelines",
+   "publisher": "Government of Andhra Pradesh, Agriculture and Co-operation Department",
+   "date": "2025-08-01",
+   "kind": "order",
+   "url": "https://goir.ap.gov.in/",
+   "sha256": "f86908ea5be768e6f48257d697cc5218e6178b1d8df618710289e5c02392cb55",
+   "readOn": "2026-12-24"
   }
  }
 }

@@ -95,7 +95,9 @@ export function evaluate(s: Scheme, answers: Answers, today: string, sample?: Sa
   const version = activeVersion(s, today);
   const read = readOn(s, version);
   const base = { scheme: s, version, next: nextVersion(s, today), readOn: read, recheckOn: recheckOn(read) };
-  const clauses = (version?.clauses ?? []).map((written) => {
+  // a tenant is not told that a rule for owners is "met", and the count of rules is their own
+  const tenure = facts.land_tenure;
+  const clauses = (version?.clauses ?? []).filter((c) => !c.onlyFor || tenure === undefined || c.onlyFor.includes(String(tenure))).map((written) => {
     const open = !!written.open && evalRule(written.open.when, facts) === true;
     const clause = open ? { ...written, text: written.open!.text } : written;
     const v = open ? null : evalRule(clause.rule, facts);

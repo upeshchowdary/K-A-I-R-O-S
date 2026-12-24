@@ -17,6 +17,8 @@ export interface Cite { source: string; quote: string; page?: number; where?: st
 export interface Line { text: LText; cites: Cite[]; /** last day this line was true, when the text itself has ended */ ended?: string }
 export interface Clause {
   id: string; kind: "must" | "exclusion"; text: LText; rule: Rule; cites: Cite[];
+  /** the kinds of land holding (land_tenure) this rule is about: nobody else is shown it */
+  onlyFor?: string[];
   /** why this rule says no, and what the farmer can do about it */
   no: LText; fix?: LText;
   /** answers for which the official text gives no clear yes or no: only the office can settle them, and `text` says why */
