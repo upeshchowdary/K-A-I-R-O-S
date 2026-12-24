@@ -12,7 +12,6 @@ import { useLiveLocation } from "@/features/atlas/location/useLiveLocation";
 import { useNow } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
 import { hasWebGL } from "@/lib/maps/webgl";
-import { Top } from "../live/Top";
 import { Glass, Pill } from "../ui";
 import { fill } from "../words";
 import { keepMine, OPENING, readMine, useCropDay, useFacts, useMine, useTaken, type Mine, type Point } from "./data";
@@ -348,7 +347,6 @@ function Land({ onAgain }: { onAgain: () => void }) {
   return (
     <div className={s.page}>
       <h1 className="sr">{t.page}</h1>
-      <Top here="maps" css />
       <section ref={frame} className={s.frame} data-here={!!map || undefined} data-pale={pale || undefined} data-clash={clash || undefined} data-sheet={(!!spot && phone) || undefined} aria-label={t.frame}>
         <div ref={base} className={s.ground} />
         <div className={s.shade} />

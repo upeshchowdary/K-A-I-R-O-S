@@ -25,7 +25,7 @@ export function FarmView({ plots, names, wind, open }: { plots: Plot[]; names: N
       w = e!.contentRect.width; h = e!.contentRect.height; if (!w) return;
       const d = Math.min(2, devicePixelRatio); for (const [k, x] of [[cv, c], [gd, g]] as const) { k.width = w * d; k.height = h * d; x.setTransform(d, 0, 0, d, 0, 0); }
       const tall = w < 620;
-      lay = layFarm(plots, tall ? { x: 14, y: 46, w: w - 28, h: h - 62 } : { x: w * 0.36, y: 74, w: w * 0.615, h: h - 104 }, tall);
+      lay = layFarm(plots, tall ? { x: 14, y: 46, w: w - 28, h: h - 62 } : { x: w * 0.35, y: 66, w: w * 0.635, h: h - 96 }, tall);
       stamps = cutStamps(lay, d); laid = undefined;
       setFarm(lay); if (calm) paint(5000);
     });

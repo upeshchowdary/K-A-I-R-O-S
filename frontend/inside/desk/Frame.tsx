@@ -23,7 +23,7 @@ const GROUPS: { name: "main" | "plan" | "work"; items: { id: Id; href: string; i
 const ALL = GROUPS.flatMap((g) => g.items);
 const BAR = (["today", "farm", "markets"] as const).map((id) => ALL.find((p) => p.id === id)!);
 
-export function Frame({ children }: { children: ReactNode }) {
+export function Frame({ children, full }: { children: ReactNode; full?: boolean }) {
   const { d } = useI18n();
   const t = d.inside.desk;
   const path = usePathname();
@@ -39,7 +39,7 @@ export function Frame({ children }: { children: ReactNode }) {
     return () => removeEventListener("keydown", key);
   }, []);
   return (
-    <div className={s.frame}>
+    <div className={s.frame} data-full={full || undefined}>
       <a className={s.skip} href="#page">{t.menu.skip}</a>
       <aside className={s.side}>
         <div className={s.brand}>

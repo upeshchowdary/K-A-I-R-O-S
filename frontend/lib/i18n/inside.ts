@@ -1,11 +1,21 @@
 import { desk } from "./inside-desk";
 import { stage } from "./inside-stage";
+import { kit } from "./inside-kit";
+import { farm } from "./inside-farm";
+import { trade } from "./inside-trade";
+import { supply } from "./inside-supply";
+import { help } from "./inside-help";
 import { maps } from "./inside-maps";
 
 /** Words on the inside pages. Short, plain, the way a neighbour would say it. */
 export const inside = {
   desk,
   stage,
+  kit,
+  farm,
+  trade,
+  supply,
+  help,
   maps,
   nav: {
     label: "Main pages",
