@@ -1,15 +1,14 @@
 "use client";
 /** Every figure on the dashboard. The farm, its money and its stock are samples; the weather is live. Connecting the backend changes only this file. */
 import { useMemo } from "react";
-import { moveDay, SAMPLE_DAY, useDemo, useMoney, usePrices, useShift, useWeather } from "@/grain/app/data";
+import { moveDay, useMoney, usePrices, useShift, useWeather } from "@/grain/app/data";
 import { addDays, daysTo, useToday } from "@/grain/app/now";
-import { ACTIONS } from "@/lib/demo/decide";
-import { INVENTORY, QUOTES } from "@/lib/demo/inputs";
 import { BIDS, HARVEST_CONTEXT, HARVEST_OPTIONS, netProceeds } from "@/lib/demo/markets";
 import { CASH_OPENING, COST_CATEGORIES } from "@/lib/demo/money";
 import { BAG_KG, SUPPORT, SUPPORT_SALE } from "@/lib/demo/support";
 import type { LedgerEntry } from "@/lib/demo/types";
-import { shortDay } from "../words";
+import { cheapest, useShed, useShops } from "../supply/data";
+import { tabOf, useSlips } from "../supply/slipdata";
 
 export type SeasonId = "ssn-kharif-2026" | "ssn-rabi-2026";
 export const SEASONS: { id: SeasonId; name: string }[] = [{ id: "ssn-kharif-2026", name: "Kharif 2026" }, { id: "ssn-rabi-2026", name: "Rabi 2026–27" }];
@@ -84,13 +83,12 @@ export function useBooks(season: SeasonId) {
   }, [money, season, today]);
 }
 
+/** What the shed holds, counted by the farmer where they did, and the cheapest way to cover what is short. The short ones come first. */
 export function useStock() {
-  return useMemo(() => INVENTORY.filter((i) => i.requiredG > 0).map((i) => {
-    const shortG = Math.max(0, i.requiredG - i.onHandG - i.committedG);
-    // what it really costs to cover the gap: whole packs, delivery included, sealed and still on offer
-    const buy = shortG ? QUOTES.filter((q) => q.productId === i.productId && q.comparable && q.validTo.slice(0, 10) >= SAMPLE_DAY).map((q) => { const n = Math.ceil(shortG / (q.packG * q.packs)); return { seller: q.seller.en, n: n * q.packs, pack: q.packG / 1000, total: R(q.price * n + q.delivery) }; }).sort((a, b) => a.total - b.total)[0] ?? null : null;
-    return { id: i.productId, need: i.requiredG / 1000, have: i.onHandG / 1000, coming: i.committedG / 1000, short: shortG / 1000, buy };
-  }), []);
+  const shed = useShed().filter((x) => x.needG > 0).sort((a, b) => b.shortG / b.needG - a.shortG / a.needG);
+  const first = shed.find((x) => x.shortG > 0), shops = useShops(first?.id ?? "");
+  const deal = first ? cheapest(shops, first.shortG) : null;
+  return shed.slice(0, 3).map((x) => ({ id: x.id, name: x.name, wet: x.wet, need: x.needG / 1000, have: x.haveG / 1000, coming: x.comingG / 1000, short: x.shortG / 1000, buy: deal && x.id === first?.id ? { seller: deal.s.shop, n: deal.c.packs, pack: deal.s.packG / 1000, total: R(deal.c.total) } : null }));
 }
 
 const WAY: Record<string, string> = { "ho-a": "guntur", "ho-b": "tenali", "ho-c": "mill", "ho-d": "store" };
@@ -117,10 +115,7 @@ export type Way = ReturnType<typeof useWays>[number];
 
 /** Orders and requests that wait for the farmer's word. */
 export function useWaiting() {
-  const done = useDemo((x) => x.actions);
-  const shift = useShift();
-  const now = (title: string) => title.replace(/\b(\d{1,2}) Dec\b/g, (_, n: string) => shortDay(moveDay(`2026-12-${n.padStart(2, "0")}`, shift))); // the sample's own dates move with the farm
-  return ACTIONS.filter((a) => ["PREVIEWED", "RECONCILIATION_REQUIRED"].includes(done[a.id]?.state ?? a.initial)).map((a) => ({ id: a.id, title: now(a.title.en), total: R(a.terms.total), to: a.terms.recipient.en.replace(/\s*\(.*$/, "") }));
+  return useSlips().filter((x) => tabOf(x.state) === "wait").map((x) => ({ id: x.id, title: x.title, total: R(x.total), to: x.to }));
 }
 
 export function useHours() {

@@ -24,7 +24,7 @@ export function Todo({ b }: { b: Books }) {
   const [last, setLast] = useState<string | null>(null);
   const jobs = useDayJobs(moved).slice(1); // the first one stands on the stage above
   const others = [
-    ...stock.filter((x) => x.short > 0).map((x) => ({ id: `stock-${x.id}`, icon: PackageOpen, tone: "bad", title: fill(t.stock, { name: d.inside.desk.stock.names[x.id] ?? x.id, n: x.short < 1 ? `${Math.round(x.short * 1000)} g` : `${x.short} kg` }), note: t.stockNote, href: "/app/inputs", when: "" })),
+    ...stock.filter((x) => x.short > 0).map((x) => ({ id: `stock-${x.id}`, icon: PackageOpen, tone: "bad", title: fill(t.stock, { name: x.name, n: x.short < 1 ? `${Math.round(x.short * 1000)} g` : `${x.short} kg` }), note: t.stockNote, href: "/app/inputs", when: "" })),
     ...(b.missing ? [{ id: "bill", icon: FileWarning, tone: "warn", title: fill(t.bill, { amount: rupee(b.missing.amount / 100) }), note: t.billNote, href: "/app/money/ledger", when: "" }] : []),
     ...(b.loan ? [{ id: "loan", icon: Landmark, tone: "info", title: fill(t.loan, { amount: rupee(b.loan.amount) }), note: t.loanNote, href: "/app/money/cashflow", when: shortDay(b.loan.day) }] : []),
   ];

@@ -44,10 +44,10 @@ export function Stock() {
   // one line is a round weight, never more than thirty of them
   const line = (need: number) => [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find((u) => need / u <= 30) ?? 100;
   return (
-    <Panel id="stock" title={t.title} note={out ? fill(t.lead, { name: t.names[out.id] ?? out.id }) : t.ok} className={s.w4}>
+    <Panel id="stock" title={t.title} note={out ? fill(t.lead, { name: out.name }) : t.ok} className={s.w4}>
       <ul className={s.stock}>{stock.map((x) => (
         <li key={x.id}>
-          <p><strong>{t.names[x.id]}</strong>{x.short > 0 ? <Badge tone="bad"><AlertTriangle size={12} />{kg(x.short)} {t.short.toLowerCase()}</Badge> : <Badge tone="good">{t.enough}</Badge>}</p>
+          <p><strong>{x.name}</strong>{x.short > 0 ? <Badge tone="bad"><AlertTriangle size={12} />{kg(x.short)} {t.short.toLowerCase()}</Badge> : <Badge tone="good">{t.enough}</Badge>}</p>
           <Lined n={x.need / line(x.need)} fills={[{ from: 0, to: x.have / line(x.need), tone: TONE.profit }, { from: x.have / line(x.need), to: (x.have + x.coming) / line(x.need), tone: "#9cc9b2" }]} />
           <small>{kg(x.have)} {t.have.toLowerCase()}{x.coming ? `, ${kg(x.coming)} ${t.coming.toLowerCase()}` : ""}, {fill(t.need, { n: kg(x.need) }).replace(/^of /, "")}</small>
           {x.buy && <div className={s.buy}><span><strong>{fill(t.buy, { n: x.buy.n, pack: kg(x.buy.pack), total: rupee(x.buy.total) })}</strong><small>{fill(t.seller, { seller: x.buy.seller })}</small></span><Link href="/app/inputs/quotes" className={s.button}>{t.quotes}</Link></div>}

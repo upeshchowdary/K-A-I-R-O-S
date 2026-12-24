@@ -3,10 +3,13 @@ import { BLANK, grams, judge, readForm, wholePacks, type Around, type Ask, type 
 import { cover, groupNow, lineOf } from "../../inside/supply/data";
 import { packOf } from "../../inside/supply/pack";
 import { tell, tidy, weight } from "../../inside/supply/say";
+import { mark, tabOf } from "../../inside/supply/slipdata";
+import { keep, useSupply } from "../../inside/supply/store";
 import { GROUPS } from "../../lib/demo/decide";
 import { checkPurchase, SAMPLE_DOCS } from "../../lib/demo/inputs";
 import { PESTICIDE_SAMPLE } from "../../lib/demo/eye";
 import { rupees } from "../../lib/format";
+import { useDemo } from "../../lib/store";
 
 const known: Known = { found: "yes", rule: "ALLOW" };
 const ask: Ask = { packG: 500, packs: 1, price: rupees(300), delivery: rupees(0), mrp: null, expires: null };
@@ -60,6 +63,7 @@ describe("Check a purchase: one answer out of seven", () => {
   it("a full shed or a bill already in the ledger: may be bought already", () => {
     expect(judge(known, ask, { ...around, shortG: 0 }).answer).toBe("POTENTIALLY_DUPLICATE");
     expect(judge(known, ask, { ...around, seen: { what: "Fertiliser", day: "2026-12-04" } }).answer).toBe("POTENTIALLY_DUPLICATE");
+    expect(judge(known, ask, { ...around, offers: [], seen: { what: "Fertiliser", day: "2026-12-04" } }).answer).toBe("POTENTIALLY_DUPLICATE"); expect(judge(known, { ...ask, price: null }, { ...around, seen: { what: "Fertiliser", day: "2026-12-04" } }).answer).toBe("POTENTIALLY_DUPLICATE");
     expect(judge(known, ask, { ...around, shortG: null }).answer).toBe("INSUFFICIENT_EVIDENCE");
   });
   it("the assistant's own check has the same guard", () => {
@@ -115,5 +119,21 @@ describe("how it is said", () => {
     const w = (g: number, wet?: boolean) => weight(g, wet).replace("\u00a0", " "); expect(w(700)).toBe("700 g"); expect(w(1500)).toBe("1.5 kg"); expect(w(1000, true)).toBe("1 litre"); expect(w(135_000)).toBe("135 kg");
     expect(tidy("Sample agri store, Kothapalli (synthetic)")).toBe("Agri store, Kothapalli");
     expect(tell("{a} on {day}, {p}", { a: { g: 500 }, day: "2026-12-24", p: { p: 30050 } }).replace("\u00a0", " ")).toBe("500 g on 24 Dec, ₹300.50");
+  });
+});
+
+describe("slips that wait for a yes", () => {
+  it("notes a yes or a no, keeps the history and can be undone", () => {
+    const st = () => useDemo.getState().actions["act-input-order"];
+    const undo = mark("act-input-order", "APPROVED");
+    expect(st()?.state).toBe("APPROVED"); expect(st()?.history.map((h) => h.state)).toEqual(["PREVIEWED", "APPROVED"]); expect(tabOf(st()!.state)).toBe("going");
+    mark("act-input-order", "CANCELLED"); expect(st()?.history).toHaveLength(3); expect(tabOf("CANCELLED")).toBe("done");
+    undo(); expect(st()).toBeUndefined(); expect(tabOf("PREVIEWED")).toBe("wait"); expect(tabOf("RECONCILIATION_REQUIRED")).toBe("wait");
+  });
+});
+describe("what stays on the phone", () => {
+  it("starts clean when the saved copy is broken, and undoes one change", async () => {
+    localStorage.setItem("kairos-supply", JSON.stringify({ state: { counts: "nonsense" }, version: 1 })); await useSupply.persist.rehydrate(); expect(useSupply.getState().counts).toEqual({});
+    const undo = keep("counts", (o) => ({ ...o, "prd-urea": { haveG: 90_000, needG: 135_000, day: "2026-12-25" } })); expect(useSupply.getState().counts["prd-urea"]?.haveG).toBe(90_000); undo(); expect(useSupply.getState().counts).toEqual({});
   });
 });

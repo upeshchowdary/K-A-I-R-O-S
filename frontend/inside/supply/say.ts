@@ -14,3 +14,5 @@ export const month = (m: string) => `${monthShort(`${m}-15`)} ${m.slice(0, 4)}`;
 export const tell = (s: string, v: Record<string, Val>, wet = false) => fill(s, { per: wet ? "litre" : "kg", ...Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(x) ? shortDay(x) : /^\d{4}-\d{2}$/.test(x) ? month(x) : x) : "g" in x ? weight(x.g, wet) : money(x.p)])) });
 /** 2 bags, 30 kg: a share in the group's own unit. */
 export const share = (v: number, unit: "bag" | "kg", t: { bag: string; bags: string; kg: string }) => fill(unit === "kg" ? t.kg : v === 1 ? t.bag : t.bags, { n: n(v) });
+/** Closes the open sheet the way its own button does: it slides out and the focus goes back to where it was. */
+export const shutSheet = () => document.querySelector<HTMLButtonElement>("dialog[open] header button")?.click();

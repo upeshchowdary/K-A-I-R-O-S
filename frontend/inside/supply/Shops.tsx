@@ -4,7 +4,7 @@ import { ArrowRight, MessageCircleQuestion, Plus, Store, Trash2, Users } from "l
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
 import { parseRupees } from "@/lib/format";
@@ -15,7 +15,7 @@ import { fill, shortDay } from "../words";
 import { cheapest, cover, useGroups, useProducts, useShed, useShops, type Kind, type Shop } from "./data";
 import { grams, type SizeUnit } from "./judge";
 import { Sack } from "./Sack";
-import { money, share, weight } from "./say";
+import { money, share, shutSheet, weight } from "./say";
 import { keep, uid } from "./store";
 import s from "./shops.module.css";
 
@@ -41,7 +41,7 @@ function Compare() {
   const rows = good.map((x) => ({ x, c: cover(x, g) })).sort((a, b) => a.c.total - b.c.total || a.c.extraG - b.c.extraG);
   const [first, second] = rows;
   // where another shop takes over, looking up from this amount
-  const turn = useMemo(() => { const now = cheapest(good, g)?.s.id; if (good.length < 2) return null; for (let n = g + step; n <= top; n += step) { const b = cheapest(good, n), a = good.find((x) => x.id === now); if (b && a && b.s.id !== now && b.c.total < cover(a, n).total) return { n, shop: b.s.shop }; } return undefined; }, [good, g, step, top]);
+  const turn = turnAt(good, g, step, top);
   usePageControl("inputs_quotes", (p) => { if (Number(p.needKg) > 0) set(Math.round(Number(p.needKg) * 1000)); if (typeof p.selectedQuoteId === "string" && shops.some((x) => x.id === p.selectedQuoteId)) setOpen(p.selectedQuoteId); });
   const packsOf = (c: { packs: number }, x: Shop) => fill(c.packs === 1 ? t.onePack : t.packs, { n: c.packs, pack: weight(x.packG, one.wet) });
   const title = !first ? fill(t.none, { name: one.name }) : second && second.c.total === first.c.total ? t.tie : fill(t.best, { shop: first.x.shop });
@@ -80,7 +80,7 @@ function Compare() {
               <span className={s.sum}><strong>{money(c.total)}</strong><small>{i === 0 ? `${money(c.perKg)} a ${one.wet ? "litre" : "kg"}` : c.total === first!.c.total ? t.same : fill(t.more, { n: money(c.total - first!.c.total) })}</small></span>
             </button>
           </motion.li>
-        ))}</AnimatePresence></ol> : <Empty icon={Store} title={fill(t.none, { name: one.name })} note={t.noneNote}><Button look="main" icon={Plus} onClick={() => setAdding(true)}>{t.add}</Button></Empty>}
+        ))}</AnimatePresence></ol> : <Empty icon={Store} title={t.first} note={t.firstNote}><Button look="main" icon={Plus} onClick={() => setAdding(true)}>{t.add}</Button></Empty>}
         {rows.length > 0 && <ul className={`${desk.legend} ${s.key}`}><li><i data-kind="box" style={{ "--tone": GOODS } as CSSProperties} />{t.goods}</li><li><i data-kind="box" style={{ "--tone": CARRY } as CSSProperties} />{t.delivery}</li></ul>}
         <Together productId={one.id} />
       </Panel>
@@ -91,9 +91,17 @@ function Compare() {
   );
 }
 
+/** The first amount above this one at which another shop becomes cheaper; undefined when none does, null when there is only one shop. */
+function turnAt(good: Shop[], g: number, step: number, top: number) {
+  if (good.length < 2) return null;
+  const now = cheapest(good, g)!.s;
+  for (let n = g + step; n <= top; n += step) { const b = cheapest(good, n)!; if (b.s.id !== now.id && b.c.total < cover(now, n).total) return { n, shop: b.s.shop }; }
+  return undefined;
+}
+
 /** The packs to carry home: what is needed in green, what is over in pale lines. */
 function Packs({ n, packG, needG, kind }: { n: number; packG: number; needG: number; kind: Kind }) {
-  const shown = Math.min(n, 5), { d } = useI18n();
+  const shown = Math.min(n, 4), { d } = useI18n();
   return <span className={s.packs} aria-hidden="true">{Array.from({ length: shown }, (_, i) => { const used = Math.max(0, Math.min(packG, needG - i * packG)); return <i key={i}><Sack still kind={kind} needG={packG} line={packG / 8} haveG={used} comingG={packG - used} /></i>; })}{n > shown && <b>{fill(d.inside.supply.shops.rest, { n: n - shown })}</b>}</span>;
 }
 
@@ -116,7 +124,7 @@ function Offer({ x, g, name, wet, close }: { x: Shop; g: number; name: string; w
     <Drawer title={x.shop} note={`${weight(c.g, wet)} ${name}`} close={close}>
       <dl className={desk.sum}><div><dt>{fill(w.goods, { n: c.packs, price: money(x.price) })}</dt><dd>{money(c.goods)}</dd></div><div><dt>{w.delivery}</dt><dd>{money(x.delivery)}</dd></div><div data-total=""><dt>{w.total}</dt><dd>{money(c.total)}</dd></div></dl>
       <Facts rows={[[fill(w.kilo, { per: wet ? "litre" : "kg" }), money(c.perKg)], [w.until, x.until ? shortDay(x.until) : w.noUntil], [w.pay, x.credit ? t.credit : w.cash], ...(t.terms[x.id] ? [[w.terms, t.terms[x.id]] as [string, string]] : [])]} />
-      <div className={kit.foot}>{x.own && <Button look="plain" icon={Trash2} onClick={() => { say(w.dropped, keep("quotes", (o) => o.filter((q) => q.id !== x.id))); close(); }}>{w.drop}</Button>}<Button look="main" big onClick={slip}>{w.slip}</Button></div>
+      <div className={kit.foot}>{x.own && <Button look="plain" icon={Trash2} onClick={() => { say(w.dropped, keep("quotes", (o) => o.filter((q) => q.id !== x.id))); shutSheet(); }}>{w.drop}</Button>}<Button look="main" big onClick={slip}>{w.slip}</Button></div>
     </Drawer>
   );
 }
@@ -126,11 +134,11 @@ function AddPrice({ product: p, close }: { product: { id: string; name: string; 
   const [f, setF] = useState({ shop: "", size: p.packG ? String(p.packG >= 1000 ? p.packG / 1000 : p.packG) : "", unit: (p.wet ? (p.packG >= 1000 ? "l" : "ml") : p.packG >= 1000 || !p.packG ? "kg" : "g") as SizeUnit, price: "", delivery: "0", until: "", sealed: true, credit: false }), [tried, setTried] = useState(false);
   const put = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
   const packG = grams(f.size, f.unit), price = parseRupees(f.price), delivery = f.delivery.trim() === "" ? null : parseRupees(f.delivery);
-  const wrong = { shop: f.shop.trim().length < 2 ? t.shopBad : undefined, size: packG === null ? w.sizeBad : undefined, price: f.price.trim() === "" ? w.price : price === null ? w.priceBad : price === 0 ? w.priceZero : undefined, delivery: delivery === null ? w.delivery : undefined, until: f.until && f.until < today ? t.untilBad : undefined };
+  const wrong = { shop: f.shop.trim().length < 2 ? t.shopBad : undefined, size: packG === null ? w.sizeBad : undefined, price: f.price.trim() === "" ? t.priceBad : price === null ? w.priceBad : price === 0 ? w.priceZero : undefined, delivery: delivery === null ? w.delivery : undefined, until: f.until && f.until < today ? t.untilBad : undefined };
   const save = (e: React.FormEvent) => {
     e.preventDefault(); setTried(true);
     if (Object.values(wrong).some(Boolean)) return;
-    say(t.saved, keep("quotes", (o) => [{ id: uid("mine"), productId: p.id, shop: f.shop.trim(), packG: packG!, price: price!, delivery: delivery!, until: f.until || null, sealed: f.sealed, credit: f.credit, day: today }, ...o].slice(0, 60))); close();
+    say(t.saved, keep("quotes", (o) => [{ id: uid("mine"), productId: p.id, shop: f.shop.trim(), packG: packG!, price: price!, delivery: delivery!, until: f.until || null, sealed: f.sealed, credit: f.credit, day: today }, ...o].slice(0, 60))); shutSheet();
   };
   const err = (k: keyof typeof wrong) => (tried ? wrong[k] : undefined);
   return (

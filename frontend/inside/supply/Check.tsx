@@ -1,6 +1,6 @@
 "use client";
 /** Should I buy this, at this price? The pack by photo or by hand, the figures, and one answer with the four seals behind it. */
-import { Camera, CircleCheck, ClipboardCheck, ImageUp, IndianRupee, Keyboard, PencilLine, ReceiptText, RotateCcw, ShieldCheck, ShoppingBag, Store } from "lucide-react";
+import { Camera, CircleCheck, ClipboardCheck, ImageUp, IndianRupee, Keyboard, PencilLine, ReceiptText, RotateCcw, ShieldCheck, ShoppingBag, Store, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { useToday } from "@/grain/app/now";
@@ -196,7 +196,7 @@ function Answer({ c, fresh, fix, again }: { c: Past; fresh: boolean; fix: () => 
     const undoShed = !mine ? null : mine.own ? keep("own", (o) => o.map((k) => (k.id === mine.id ? { ...k, haveG: k.haveG + c.buyingG!, day: today } : k))) : keep("counts", (o) => ({ ...o, [mine.id]: { haveG: mine.haveG + c.buyingG!, needG: mine.needG, day: today } }));
     keep("checks", (o) => o.map((k) => (k.id === c.id ? { ...k, bought: true } : k)));
     if (mine) say(fill(t.bought, { n: weight(c.buyingG!, c.wet) }), () => { undoShed?.(); keep("checks", (o) => o.map((k) => (k.id === c.id ? { ...k, bought: false } : k))); });
-    const q = new URLSearchParams({ kind: "expense", category: "inputs", amount: rupeesOf(c.total!), date: c.form.day ?? today, desc: [`${c.name}, ${weight(c.buyingG!, c.wet)}`, c.form.invoice ? `bill ${c.form.invoice}` : ""].filter(Boolean).join(", "), ...(c.form.shop ? { vendor: c.form.shop } : {}) });
+    const q = new URLSearchParams({ kind: "expense", category: "inputs", amount: rupeesOf(c.total!), date: c.form.day ?? today, desc: [`${c.name}, ${weight(c.buyingG!, c.wet)}`, c.form.invoice ? `bill ${c.form.invoice}` : ""].filter(Boolean).join(", ").replaceAll("\u00a0", " "), ...(c.form.shop ? { vendor: c.form.shop } : {}) });
     router.push(`/app/money/entries/new?${q}`);
   };
   const slip = () => {
@@ -216,6 +216,7 @@ function Answer({ c, fresh, fix, again }: { c: Past; fresh: boolean; fix: () => 
           {free ? <><Button big look="main" icon={ClipboardCheck} onClick={slip}>{t.do.slip}</Button>{!c.bought && <Button big icon={ShoppingBag} onClick={bought}>{t.do.bought}</Button>}</> : c.answer === "INSUFFICIENT_EVIDENCE" ? (lonely ? <ButtonLink big look="main" icon={Store} href={`/app/inputs/quotes?product=${c.form.productId}&add=1`}>{t.do.price}</ButtonLink> : <Button big look="main" icon={PencilLine} onClick={fix}>{t.do.fix}</Button>) : <Button big look="main" icon={RotateCcw} onClick={again}>{t.do.again}</Button>}
           {(free || lonely) && <Button big look="plain" onClick={fix}>{t.do.fix}</Button>}
           {(free || c.answer === "INSUFFICIENT_EVIDENCE") && <Button big look="plain" onClick={again}>{t.do.again}</Button>}
+          {!fresh && <Button big look="plain" icon={Trash2} onClick={() => { const undo = keep("checks", (o) => o.filter((k) => k.id !== c.id)); router.push("/app/inputs"); say(d.inside.supply.shed.past.wiped, undo); }}>{d.inside.supply.shed.past.wipe}</Button>}
         </footer>
         <p className={s.limit}>{t.limit}</p>
       </section>

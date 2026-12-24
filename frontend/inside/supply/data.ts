@@ -12,6 +12,7 @@ import type { LedgerEntry } from "@/lib/demo/types";
 import { paisePerKg, type Paise } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { Known, Offer } from "./judge";
+import { shortDay } from "../words";
 import { tidy } from "./say";
 import { useSupply } from "./store";
 
@@ -39,6 +40,11 @@ export function useGroups() {
   const member = useDemo((s) => s.groupMember), sharing = useDemo((s) => s.consent.groupBuying), shift = useShift();
   return useMemo(() => GROUPS.map((g) => ({ ...g, deadline: moveDay(g.deadline, shift).slice(0, 10), offers: g.offers.map((o) => ({ ...o, expires: moveDay(o.expires, shift).slice(0, 10) })) })).map((g) => ({ g, sharing, now: (at = 0) => groupNow(g, member[g.id], sharing, at) })), [member, sharing, shift]);
 }
+
+/** Days written inside a sample's words ("14 Dec") move with the farm, like its other dates. */
+export function useMovedWords() { const shift = useShift(); return (x: string) => x.replace(/\b(\d{1,2}) Dec\b/g, (_, n: string) => shortDay(moveDay(`2026-12-${n.padStart(2, "0")}`, shift)).replace(" ", "\u00a0")); }
+/** Changes the farmer's own share and hands back the way to undo it. */
+export function setShare(id: string, joined: boolean, amount: number) { const s = useDemo.getState(), old = s.groupMember; s.setGroupMember(id, joined, amount); return () => useDemo.getState().set("groupMember", old); }
 
 // ---- the shed
 export interface Shelf { id: string; name: string; kind: Kind; wet: boolean; packG: number; needG: number; haveG: number; comingG: number; shortG: number; line: number; day: string; counted: boolean; own: boolean; group: string | null }
@@ -86,7 +92,7 @@ export function useProducts(): Product[] {
 /** Identity and rule. Only the sample list and a pack the Eye has read are known; anything else is not guessed. */
 export function useKnown(productId: string): Known {
   const pack = useSupply((s) => s.pack);
-  if (productId === "pack" && pack) return { found: pack.found, rule: pack.rule };
+  if (productId === "pack" && pack) return { found: pack.found, rule: pack.rule, photo: true };
   if (productId.startsWith("shelf-")) return { found: "yes", rule: "ALLOW" };
   const p = PRODUCTS.find((x) => x.id === productId);
   return p && p.registration === "verified-sample" ? { found: "yes", rule: p.restriction } : { found: "no", rule: "UNKNOWN" };
@@ -111,7 +117,7 @@ export function useBills(): Bill[] {
   return useMemo(() => SAMPLE_DOCS.map((b) => {
     const date = moveDay(b.date, shift);
     const e = ledger.find((x) => x.status === "posted" && (x.id === b.duplicateOf || (!!b.invoice && x.description.en.includes(b.invoice))));
-    return { ...b, date, seller: tidy(b.seller), fields: b.fields.map((f) => (f.key === "date" ? { ...f, value: date } : f.key === "seller" ? { ...f, value: tidy(f.value) } : f.key === "product" ? { ...f, value: tidy(f.value) } : f)), twin: e ? { what: inWords(e), amount: e.amount, day: e.date } : null };
+    return { ...b, date, seller: tidy(b.seller), fields: b.fields.map((f) => (f.key === "date" ? { ...f, value: date } : f.key === "seller" ? { ...f, value: tidy(f.value) } : f.key === "product" ? { ...f, value: tidy(f.value).replace(/^Herbicide/, "Weedkiller") } : f)), twin: e ? { what: inWords(e), amount: e.amount, day: e.date } : null };
   }), [shift, ledger]);
 }
 /** An entry in the ledger that may be this very purchase: the same bill number, or the same sum on the same day. */

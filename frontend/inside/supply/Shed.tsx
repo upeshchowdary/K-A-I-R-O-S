@@ -11,7 +11,7 @@ import { fill, shortDay } from "../words";
 import { grams } from "./judge";
 import { cheapest, useGroups, useShed, useShops, type Kind, type Shelf } from "./data";
 import { Sack } from "./Sack";
-import { money, share, tidy, weight } from "./say";
+import { money, share, shutSheet, tidy, weight } from "./say";
 import { keep, uid, useSupply } from "./store";
 import s from "./shed.module.css";
 
@@ -112,7 +112,7 @@ function CountSheet({ x, close }: { x: Shelf; close: () => void }) {
   const save = () => {
     const undo = x.own ? keep("own", (o) => o.map((k) => (k.id === x.id ? { ...k, haveG: have, needG: need, day: today } : k))) : keep("counts", (o) => ({ ...o, [x.id]: { haveG: have, needG: need, day: today } }));
     say(fill(t.saved, { name: x.name, n: weight(have, x.wet) }), undo);
-    close();
+    shutSheet();
   };
   return (
     <Drawer title={fill(t.title, { name: x.name })} note={t.lead} close={close}>
@@ -125,7 +125,7 @@ function CountSheet({ x, close }: { x: Shelf; close: () => void }) {
           <Row label={t.need}><Stepper label={t.need} value={need / scale} step={step / scale} max={100_000} unit={unit} set={(v) => setNeed(Math.round(v * scale))} /></Row>
           {x.group && <p className={s.on}>{fill(t.coming, { n: weight(x.comingG, x.wet) })} <Link href={`/app/inputs/groups/${x.group}`}>{d.inside.supply.groups.see}</Link></p>}
         </div>
-        <div className={kit.foot}>{x.own && <Button look="plain" onClick={() => { say(fill(t.removed, { name: x.name }), keep("own", (o) => o.filter((k) => k.id !== x.id))); close(); }}>{t.remove}</Button>}<Button look="main" big onClick={save}>{t.save}</Button></div>
+        <div className={kit.foot}>{x.own && <Button look="plain" onClick={() => { say(fill(t.removed, { name: x.name }), keep("own", (o) => o.filter((k) => k.id !== x.id))); shutSheet(); }}>{t.remove}</Button>}<Button look="main" big onClick={save}>{t.save}</Button></div>
       </div>
     </Drawer>
   );
@@ -142,7 +142,7 @@ function AddSheet({ names, close }: { names: string[]; close: () => void }) {
     e.preventDefault(); setTried(true);
     if (wrong.name || wrong.have || wrong.need) return;
     const it = { id: uid("own"), name: name.trim(), kind, wet: kind === "can", haveG: h!, needG: n!, day: today };
-    say(fill(t.saved, { name: it.name }), keep("own", (o) => [...o, it].slice(-40))); close();
+    say(fill(t.saved, { name: it.name }), keep("own", (o) => [...o, it].slice(-40))); shutSheet();
   };
   return (
     <Drawer title={t.title} note={t.lead} close={close}>

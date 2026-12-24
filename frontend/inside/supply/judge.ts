@@ -15,7 +15,7 @@ export type Val = string | { g: number } | { p: number };
 export interface Seal { id: SealId; state: SealState; why: string; v: Record<string, Val> }
 
 /** What is known about the product, from the sample list or from a pack the Eye has read. */
-export interface Known { found: "yes" | "once" | "no"; rule: "ALLOW" | "DENY" | "BANNED" | "UNKNOWN" | "REVIEW_REQUIRED" }
+export interface Known { /** read from a photo instead of found on the sample list */ photo?: boolean; found: "yes" | "once" | "no"; rule: "ALLOW" | "DENY" | "BANNED" | "UNKNOWN" | "REVIEW_REQUIRED" }
 /** What the farmer wrote. `null` means not written, never zero. `mrp` is the price printed on one pack; `expires` is a month, 2027-03. */
 export interface Ask { packG: number | null; packs: number | null; price: Paise | null; delivery: Paise | null; mrp: Paise | null; expires: string | null; credit?: boolean }
 export interface Offer { shop: string; perKg: Paise }
@@ -33,7 +33,7 @@ export function judge(known: Known, ask: Ask, around: Around): Result {
 
   if (known.found === "no") put("product", "stop", "unknown", {}, "UNKNOWN_IDENTITY");
   else if (known.found === "once") put("product", "look", "once", {}, "REVIEW_REQUIRED");
-  else put("product", "good", "known");
+  else put("product", "good", known.photo ? "twice" : "known");
 
   const late = ask.expires !== null && ask.expires < around.today.slice(0, 7);
   if (late) put("rules", "stop", "late", { month: ask.expires! }, "BLOCKED_RESTRICTION");
@@ -61,11 +61,13 @@ export function judge(known: Known, ask: Ask, around: Around): Result {
   const total = priced && ask.delivery !== null ? ((ask.price! + ask.delivery) as Paise) : null;
   const perKg = total !== null && buyingG !== null ? paisePerKg(total, buyingG) : null;
   const extra = perKg !== null && best && perKg > best.perKg ? (Math.round(((perKg - best.perKg) * buyingG!) / 1000) as Paise) : null;
-  if (!priced) put("price", "open", "priceless", {}, "INSUFFICIENT_EVIDENCE");
+  // a bill that is in the ledger already is paid: that is the answer, not a missing price
+  const lacking: Answer | undefined = around.seen ? undefined : "INSUFFICIENT_EVIDENCE";
+  if (!priced) put("price", "open", "priceless", {}, lacking);
   else if (ask.mrp !== null && ask.mrp > 0 && whole(ask.packs) && ask.price! > ask.mrp * ask.packs) put("price", "look", "overMrp", { mrp: { p: ask.mrp }, over: { p: ask.price! - ask.mrp * ask.packs } }, "PRICE_ALERT");
-  else if (ask.delivery === null) put("price", "open", "deliveryless", {}, "INSUFFICIENT_EVIDENCE");
-  else if (perKg === null) put("price", "open", "weightlessPrice", {}, "INSUFFICIENT_EVIDENCE");
-  else if (!best) put("price", "open", "lonely", { mine: { p: perKg } }, "INSUFFICIENT_EVIDENCE");
+  else if (ask.delivery === null) put("price", "open", "deliveryless", {}, lacking);
+  else if (perKg === null) put("price", "open", "weightlessPrice", {}, lacking);
+  else if (!best) put("price", "open", "lonely", { mine: { p: perKg } }, lacking);
   else if (perKg * 100 > best.perKg * HIGH) put("price", "look", ask.credit ? "highCredit" : "high", { mine: { p: perKg }, best: { p: best.perKg }, shop: best.shop, extra: { p: extra! } }, "PRICE_ALERT");
   else if (perKg * 100 < best.perKg * LOW) put("price", "look", "low", { mine: { p: perKg }, best: { p: best.perKg }, shop: best.shop }, "REVIEW_REQUIRED");
   else put("price", "good", "fair", { mine: { p: perKg }, best: { p: best.perKg }, shop: best.shop });
