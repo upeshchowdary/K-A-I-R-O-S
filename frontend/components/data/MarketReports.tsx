@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CloudOff, Star } from "lucide-react";
 import { SampleMandiBoard } from "./SampleMandiBoard";
+import { PriceOutlook } from "@/components/forecast/PriceOutlook";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useMarketReport } from "@/lib/data/live";
 import { divRound, formatDate, formatDateTime, formatMoney, parseRupees, type Paise } from "@/lib/format";
@@ -161,6 +162,7 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
           <label className="chip"><input type="checkbox" className="sr-only" checked={watchedOnly} onChange={e => setWatchedOnly(e.target.checked)} /> Watchlist</label>
         </div>
       </section>
+      {view === "detail" && marketId && <PriceOutlook market={marketId} crop={filters.crop} variety={filters.variety} grade={filters.grade} />}
       {!data && slow && <p className="meta mk-slow">{d.markets.slow} <Link className="link" href="/app/markets/mkt-guntur">{d.markets.openSample}</Link></p>}
       {!data && status === "loading" && <div className="skel-table" aria-hidden>{Array.from({ length: 7 }, (_, i) => <div key={i} className="skel-row"><i /><i /><i /><i /></div>)}</div>}
       {!data && status === "error" && (
@@ -220,7 +222,7 @@ export function MarketReports({ openDemo, view = "markets", marketId, initialDay
             </div>
           )}
         </section>
-        <p className="meta">This source publishes daily wholesale prices. Buyer bids, forecast prices and arrival quantities require separate sources.</p>
+        <p className="meta">This source publishes daily wholesale prices. It has no buyer bids and no arrival quantities.</p>
       </>}
       <p className="meta mk-src">Source: AGMARKNET, Directorate of Marketing and Inspection, Open Government Data Platform India ·{" "}
         <a className="link" href={dataset}>Variety-wise daily prices</a> · <a className="link" href="https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070">Current daily prices</a> ·{" "}

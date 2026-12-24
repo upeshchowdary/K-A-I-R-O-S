@@ -1,0 +1,46 @@
+/* Supply outlook (/app/markets/supply): choices and the answer in one card, then proof beside the steps.
+   Amber = the usual rush, the only colour with a meaning here; blue marks the farmer's own month. */
+.sup { display: grid; gap: clamp(14px, 1.6vw, 20px); padding-bottom: 72px; }
+.sup p, .sup h2, .sup figure { margin: 0; } .sup ul { list-style: none; margin: 0; padding: 0; }
+.sup .surface { background: #fff; border-radius: var(--r-outer); }
+.sup-back { padding-top: 20px; }
+.sup-ask { display: grid; gap: 22px; padding: clamp(18px, 2.4vw, 30px); }
+.sup-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .sup-pick .select { width: 100%; min-height: 46px; }
+.sup-answer { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; padding-top: 22px; border-top: 1px solid var(--border); font: 440 16.5px/1.55 var(--font-ui); color: var(--ink-muted); }
+.sup-answer p { max-width: 68ch; } .sup-answer p:not(.sup-lead) + p { margin-top: 8px; }
+.sup-answer .sup-lead { margin-bottom: 8px; max-width: 34ch; font: 560 clamp(23px, 2.7vw, 33px)/1.18 var(--font-ui); letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+.sup-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--stone-100); color: var(--ink-muted); } .sup-mark svg { width: 19px; height: 19px; }
+.sup-answer[data-c="HIGH_PRESSURE"] .sup-mark { background: var(--amber-wash); color: var(--amber-ink); }
+.sup-answer[data-c="LOW_PRESSURE"] .sup-mark { background: var(--paddy-wash); color: var(--paddy-deep); }
+.sup-cols { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: inherit; align-items: start; }
+.sup-cols > div { display: grid; gap: clamp(14px, 1.6vw, 20px); min-width: 0; }
+.sup-card { display: grid; gap: 12px; padding: clamp(18px, 2vw, 26px); }
+.sup-card h2 { font: 580 18px/1.3 var(--font-ui); letter-spacing: -0.01em; color: var(--ink); }
+.sup-card li { padding: 11px 0; border-top: 1px solid var(--border); font: 440 15.5px/1.55 var(--font-ui); color: var(--ink-muted); } .sup-card li:first-child { border-top: 0; padding-top: 0; } .sup-card li:last-child { padding-bottom: 0; }
+.sup-do b { font: 560 16px/1.4 var(--font-ui); color: var(--ink); } .sup .link { overflow-wrap: anywhere; } .sup-do .link { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; } .sup-do .link svg { width: 14px; height: 14px; }
+.sup-src { font: 440 14px/1.5 var(--font-ui); color: var(--ink-muted); }
+.sup-foot { padding: 16px clamp(18px, 2vw, 26px); font: 440 14px/1.55 var(--font-ui); color: var(--ink-muted); }
+
+/* the picture */
+.sup-charts { display: grid; gap: 22px; } .sup-charts figure { display: grid; gap: 10px; }
+.sup-charts figcaption { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; font: 440 14px/1.45 var(--font-ui); color: var(--ink-muted); } .sup-charts figcaption b { font-weight: 560; color: var(--ink); }
+.sup-charts svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.sup-grid { stroke: var(--stone-200); stroke-width: 1; } .sup-grid[data-zero] { stroke: var(--ink-soft); }
+.sup-ax { font: 460 13px var(--font-ui); fill: var(--ink-muted); } .sup-ax[data-you] { font-weight: 620; fill: var(--info-ink); }
+.sup-you { fill: var(--water-wash); }
+.sup-bar { fill: #b9bab5; } .sup-bar[data-rush] { fill: var(--amber); } .sup-bar[data-at] { stroke: var(--ink); stroke-width: 1.5; }
+.sup-past { fill: none; stroke: var(--ink); stroke-opacity: 0.17; stroke-width: 1.2; }
+.sup-span { stroke: #a3a59f; stroke-width: 4; stroke-linecap: round; } .sup-dot { fill: var(--ink); stroke: #fff; stroke-width: 2; } .sup-dot[data-at] { stroke: var(--info-ink); }
+.sup-key { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 440 14px var(--font-ui); color: var(--ink-muted); } .sup-key span { display: inline-flex; align-items: center; gap: 7px; }
+.sup-key i { width: 12px; height: 12px; border-radius: 4px; background: #b9bab5; } .sup-key i[data-k="rush"] { background: var(--amber); } .sup-key i[data-k="past"] { height: 0; width: 18px; border-top: 2px solid #b4b5b2; border-radius: 0; background: none; }
+.sup-read { font: 500 14.5px/1.45 var(--font-ui); color: var(--ink); font-variant-numeric: tabular-nums; }
+.sup-table summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font: 500 14.5px var(--font-ui); color: var(--info-ink); text-decoration: underline; text-underline-offset: 3px; } .sup-table summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+
+@media (max-width: 960px) { .sup-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .sup-pick { grid-template-columns: minmax(0, 1fr); }
+  .sup-answer { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .sup-ax { font-size: 23px; } .sup-past { stroke-width: 2; } .sup-dot { r: 9px; } /* the drawing is half its size here */
+}
+/* the table scrolls inside its card, the page never sideways */
+.sup-card, .sup-charts, .sup-charts > *, .sup-table { min-width: 0; } .sup-table .ct-table { max-width: 100%; overflow-x: auto; } .sup-table .table { min-width: 0; width: 100%; } .sup-table .table th, .sup-table .table td { padding-inline: 8px; white-space: normal; }

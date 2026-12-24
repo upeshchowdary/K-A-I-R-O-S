@@ -80,15 +80,13 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
   {
     target: "supply",
     route: "/app/markets/supply",
-    title: "Regional Supply Outlook",
-    description: "Regional harvest pressure ranges (demand is unknown unless stated).",
+    title: "Supply Outlook",
+    description: "When a crop usually crowds the mandis, for a crop, district and harvest month, with how often that was right.",
     controls: {
-      regionId: "reg-krishna-delta | reg-guntur-upland | reg-godavari | reg-coastal-south",
-      cropFilter: "all | bpt-5204 | mtu-1010",
-      district: "A reported district or all",
-      variety: "A reported variety identifier or all",
-      week: "2026-12-07 | 2026-12-14 | 2026-12-21",
-      view: "map | table",
+      crop: "paddy, cotton, maize, chilli, groundnut, turmeric, black gram, green gram, bengal gram, red gram, tomato, onion, banana or mango",
+      district: "An Andhra Pradesh district or all",
+      harvestMonth: "YYYY-MM",
+      view: "outlook | reports",
     },
   },
   {

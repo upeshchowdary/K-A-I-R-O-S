@@ -78,8 +78,6 @@ export const usePriceSeries = (id: string, variety?: string, grade?: string) => 
 export const useForecast = (id: string, variety?: string, grade?: string) => ok(useMemo(() => mk.forecast(id, variety, grade), [id, variety, grade]));
 export const useBids = (id: string) => ok(mk.BIDS[id] ?? []);
 export const useHarvestPlan = () => ok({ context: mk.HARVEST_CONTEXT, options: mk.HARVEST_OPTIONS });
-export const useSupply = (week: string) => ok(useMemo(() => mk.supplyForWeek(week), [week]), { source: mk.SUPPLY_SOURCE as SourceRef });
-export const supplyWeeks = mk.SUPPLY_WEEKS;
 export const marketReportDates = mk.MARKET_REPORT_DATES;
 export { lastReported, netProceeds } from "@/lib/demo/markets";
 
@@ -107,9 +105,9 @@ const demoAdapter = {
   margin: money.margin,
   marginPath: money.marginPath,
   MARKETS: mk.MARKETS, CROPS: mk.CROPS, BIDS: mk.BIDS, HARVEST_OPTIONS: mk.HARVEST_OPTIONS, HARVEST_CONTEXT: mk.HARVEST_CONTEXT,
-  MARKET_DEFAULTS: mk.MARKET_DEFAULTS, MARKET_SOURCE: mk.MARKET_SOURCE as SourceRef, SUPPLY_SOURCE: mk.SUPPLY_SOURCE as SourceRef,
-  SUPPLY_REGIONS: mk.SUPPLY_REGIONS, SUPPLY_WEEKS: mk.SUPPLY_WEEKS, MARKET_REPORT_DATES: mk.MARKET_REPORT_DATES,
-  priceSeries: mk.priceSeries, forecast: mk.forecast, lastReported: mk.lastReported, netProceeds: mk.netProceeds, supplyForWeek: mk.supplyForWeek,
+  MARKET_DEFAULTS: mk.MARKET_DEFAULTS, MARKET_SOURCE: mk.MARKET_SOURCE as SourceRef,
+  SUPPLY_REGIONS: mk.SUPPLY_REGIONS, MARKET_REPORT_DATES: mk.MARKET_REPORT_DATES,
+  priceSeries: mk.priceSeries, forecast: mk.forecast, lastReported: mk.lastReported, netProceeds: mk.netProceeds,
   PRODUCTS: inp.PRODUCTS, INVENTORY: inp.INVENTORY, SAMPLE_DOCS: inp.SAMPLE_DOCS, QUOTES: inp.QUOTES,
   checkPurchase: inp.checkPurchase, deliveredPerKg: inp.deliveredPerKg, additionalNeedG: inp.additionalNeedG,
   NOTIFICATIONS, WEATHER_CELL: farm.WEATHER_CELL, DEMO_ASOF,

@@ -34,16 +34,17 @@ STATE = "Andhra Pradesh"
 PAGE = 5000
 OVERLAP = 400  # more than one day's rows for any crop
 GAP_S = 6.2
-# Labels as AGMARKNET writes them. The feed changed several names over the years, so both the old and
-# the new name are pulled ("Paddy(Dhan)(Common)" holds most of the paddy history). A space before a
-# bracket makes no difference to the feed's filter, so only one of such a pair is listed.
+# Labels exactly as AGMARKNET writes them. The feed changed several names over the years, so both the
+# old and the new name are pulled ("Paddy(Dhan)(Common)" holds most of the paddy history). A missing
+# space before a bracket is a different label to the feed: old rows have the space, new ones do not.
 LABELS = [
     "Paddy(Dhan)(Common)", "Paddy(Common)", "Dry Chillies", "Chili Red", "Tomato", "Cotton",
     "Maize", "Groundnut", "Turmeric", "Onion", "Black Gram (Urd Beans)(Whole)",
-    "Green Gram (Moong)(Whole)",
-    "Bengal Gram(Gram)(Whole)", "Arhar (Tur/Red Gram)(Whole)",
+    "Black Gram(Urd Beans)(Whole)", "Green Gram (Moong)(Whole)", "Green Gram(Moong)(Whole)",
+    "Bengal Gram(Gram)(Whole)", "Arhar (Tur/Red Gram)(Whole)", "Arhar(Tur/Red Gram)(Whole)",
     "Red gram/Arhar/Tur(whole)", "Red Gram", "Banana", "Mango", "Lemon", "Lime",
     "Mousambi(Sweet Lime)", "Jowar(Sorghum)", "Bajra(Pearl Millet/Cumbu)", "Ragi (Finger Millet)",
+    "Ragi(Finger Millet)",
     "Sesamum(Sesame,Gingelly,Til)", "Sunflower", "Sunflower Seed",
     "Castor Seed", "Green Chilli", "Brinjal", "Potato", "Papaya", "Coconut", "Gur(Jaggery)",
 ]  # fmt: skip
@@ -61,7 +62,10 @@ def api_key() -> str:
 
 
 def slug(label: str) -> str:
-    return re.sub(r"[^A-Za-z0-9]+", "_", label).strip("_")
+    """Folder name. A label without the space gets its own folder, or it would read the other's pages."""
+    name = re.sub(r"[^A-Za-z0-9]+", "_", label).strip("_")
+    twin = label.replace("(", " (", 1)
+    return f"{name}_nospace" if " (" not in label and twin in LABELS else name
 
 
 def page(key: str, label: str, offset: int, known: int) -> dict:

@@ -30,7 +30,9 @@ const CROP_WORDS: [RegExp, CropTag[]][] = [
   [/\b(ground ?nuts?|peanuts?|verusenaga|palli)\b/g, ["groundnut"]], [/\b(maize|corn|mokka ?jonna|makka)\b/g, ["maize"]],
   [/\b(turmeric|pasupu|haldi)\b/g, ["turmeric"]], [/\b(tomato(es)?|tamata)\b/g, ["tomato"]], [/\b(bananas?|arati)\b/g, ["banana"]], [/\b(mango(es)?|mamidi)\b/g, ["mango"]],
 ];
-const STOP = new Set("a an and are as at be by can do does for from get give have how i in is it me my of on or our should tell that the their to use using what when where which why will with work works really good best help crop crops field farm about please".split(" "));
+const STOP = new Set("a an and are as at be by can do does for from get give have how i in is it me my of on or our should tell that the their to use using what when where which why will with work works really good best help crop crops field farm about please control controlling manage managing prevent protect protecting stop reduce avoid treat cure kill save keep against problem problems attack attacked attacking lot too much many some not no need want without there was were has had if now this these am tell way ways advice".split(" "));
+/** say what kind of trouble, not which: they count only when nothing more exact was typed */
+const SOFT = new Set("pest pests insect insects disease diseases worm worms".split(" "));
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
 
 export interface Understood { crops: CropTag[]; stages: StageTag[]; words: string[] }
@@ -39,7 +41,8 @@ export function understand(q: string): Understood {
   const crops = new Set<CropTag>(), stages = new Set<StageTag>();
   for (const [re, tags] of CROP_WORDS) rest = rest.replace(re, () => { tags.forEach((t) => crops.add(t)); return " "; });
   for (const [re, tags] of STAGE_WORDS) rest = rest.replace(re, () => { tags.forEach((t) => stages.add(t)); return " "; });
-  return { crops: [...crops], stages: [...stages], words: norm(rest).split(/[\s-]+/).filter((w) => w.length > 1 && !STOP.has(w)) };
+  const words = norm(rest).split(/[\s-]+/).filter((w) => w.length > 1 && !STOP.has(w)), exact = words.filter((w) => !SOFT.has(w));
+  return { crops: [...crops], stages: [...stages], words: exact.length ? exact : words };
 }
 
 /** one letter wrong, missing, extra or swapped still finds the word (from five letters up) */

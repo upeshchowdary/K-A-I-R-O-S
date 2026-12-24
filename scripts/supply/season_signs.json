@@ -1,0 +1,15 @@
+{
+  "area": {
+    "season": "Kharif 2026",
+    "asOf": "2026-09-09",
+    "unit": "lakh hectares",
+    "source": "AP Commissionerate of Agriculture, Season and Crop Coverage Report, as reported by Deccan Chronicle on 11 September 2026",
+    "url": "https://www.deccanchronicle.com/southern-states/andhra-pradesh/kharif-crop-sowing-lags-in-ap-amid-rainfall-deficit-1986803",
+    "crops": {
+      "paddy": { "sown": 12.014, "normal": 15.14 },
+      "redgram": { "sown": 2.626, "normal": 2.96 },
+      "cotton": { "sown": 4.109, "normal": 5.15 },
+      "groundnut": { "sown": 1.475, "normal": 3.87 }
+    }
+  }
+}

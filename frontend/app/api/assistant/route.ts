@@ -6,6 +6,7 @@ import {
   ASSISTANT_TOOLS,
   buildSystemPrompt,
   executeTool,
+  outlookCard,
   type ToolRunContext,
 } from "@/lib/assistant/server/tools";
 import {
@@ -16,7 +17,9 @@ import {
 } from "@/lib/assistant/types";
 
 import { asksForDose, type knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
+import { guardForecastReply } from "@/lib/assistant/server/forecast-guard";
 import { guardKnowledgeReply } from "@/lib/assistant/server/knowledge-guard";
+import { asksNearToo, asksToOpen, laterPriceQuestion, supplyFacts, supplyPatch, supplyQuestion, supplyTurn, tooFar } from "@/lib/assistant/server/supply-facts";
 import { factsNeeded, guardSchemeReply, schemeCards } from "@/lib/assistant/server/scheme-guard";
 import { buildVoiceSystemPrompt, guardSpokenClaims, keepFarmerWords, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
 
@@ -331,6 +334,7 @@ export async function POST(request: Request): Promise<Response> {
   let finalReply = "";
   const toolNames: string[] = [];
   let lastPriceArgs: string | undefined;
+  let lastSupplyArgs: string | undefined;
   let promptTokens = 0;
   let llmMs = 0;
   const toolMs: Record<string, number> = {};
@@ -422,6 +426,7 @@ export async function POST(request: Request): Promise<Response> {
     for (const tc of toolCalls.slice(0, 8)) {
       toolNames.push(tc.function.name);
       if (tc.function.name === "reported_market_prices") lastPriceArgs = tc.function.arguments;
+      if (tc.function.name === "supply_outlook") lastSupplyArgs = tc.function.arguments;
       const toolStarted = Date.now();
       const toolOutput = await executeTool(tc.function.name, tc.function.arguments, ctx);
       toolMs[tc.function.name] = (toolMs[tc.function.name] ?? 0) + Date.now() - toolStarted;
@@ -458,13 +463,50 @@ export async function POST(request: Request): Promise<Response> {
   // place in it is in this turn's data and it promises nothing. Otherwise the page's own words go out.
   if (finalReply) {
     const results = messages.filter((m) => m.role === "tool").map((m) => m.content ?? "");
-    const support = [message, ...history.filter((m) => m.role === "user").map((m) => m.content), ...results].join("\n");
+    let support = [message, ...history.filter((m) => m.role === "user").map((m) => m.content), ...results].join("\n");
     const best = messages.filter((m) => m.role === "tool" && m.name === "query_knowledge_and_schemes").map((m) => {
       try { return (JSON.parse(m.content ?? "") as { knowledge?: ReturnType<typeof knowledgeFacts> }).knowledge?.best ?? null; } catch { return null; }
     }).filter((b) => b !== null).at(-1) ?? null;
     const looked = !best && results.some((r) => /"schemeRules"/.test(r));
+    let supply: ReturnType<typeof supplyFacts> | null = null;
+    // from the tool's own arguments: a long result may reach this point shortened
+    // a price in a named later month is beyond the 14-day range: past years answer it, whatever the model looked up
+    const later = laterPriceQuestion(message), onlyLater = !!later && !asksNearToo(message);
+    const unlooked = later ?? (lastSupplyArgs || toolNames.includes("price_outlook") ? null : supplyQuestion(message));
+    if (unlooked) supply = supplyFacts(unlooked);
+    if (lastSupplyArgs && !later) try { supply = supplyFacts(JSON.parse(lastSupplyArgs) as Record<string, unknown>); } catch { /* the tool refused these arguments too */ }
+    // Future prices first: what the outlook did not say (a figure, a direction, advice) never leaves.
+    // A question about crowded mandis at harvest was already answered from past years: the 14-day price outlook has no say in it.
+    const ahead = supply && (onlyLater || !toolNames.includes("price_outlook")) ? { reply: finalReply, facts: null, replaced: false } : guardForecastReply({ reply: finalReply, message, results });
+    if (ahead.replaced && !toolNames.includes("price_outlook") && ahead.facts && ctx.cards.length < 4) ctx.cards.push(outlookCard(ahead.facts));
+    const modelReply = finalReply;
+    finalReply = ahead.reply;
+    if (ahead.facts) support = `${support}\n${ahead.facts.say}`;
+    let fixed = ""; // the record's own words: the scheme and practice checks below never see or replace them
+    if (supply) {
+      const withSupply = `${support}\n${JSON.stringify(supply)}`;
+      // asked about both the harvest rush and the coming days: each answer goes out in its own words.
+      // When the model answered without the record, nothing it said about the crop's rush rests on it.
+      const both = ahead.facts && replyLocale === "en" ? ahead.facts.say : "";
+      const turn = supplyTurn({ reply: both ? modelReply : finalReply, support: withSupply, facts: supply, locale: replyLocale, tools: toolNames, force: !!both || (!!unlooked && supply.known) });
+      fixed = [later && replyLocale === "en" ? tooFar(supply.known ? supply.harvestMonth : "a later month") : "", turn.fixed, both].filter(Boolean).join("\n\n");
+      if (onlyLater) ctx.cards = ctx.cards.filter((c) => c.title !== "Price outlook"); // its 14 days say nothing about that month
+      finalReply = turn.rest;
+      // a scheme's figure is not proven by the same number standing in the mandi record
+      if (!turn.fixed) support = withSupply;
+      if (asksToOpen(message) && !ctx.uiActions.some((a) => a.type === "navigate")) ctx.uiActions.push({ type: "navigate", route: supply.page, query: {}, label: "Opened Supply outlook" });
+      // the page opens on the crop, month and district that were asked about
+      const control = ctx.uiActions.find((a) => a.type === "set_ui_control" && a.target === "supply");
+      if (supply.known && control?.type === "set_ui_control") control.patch = { ...control.patch, ...supplyPatch(supply) };
+      else if (supply.known && ctx.uiActions.some((a) => a.type === "navigate" && a.route.startsWith(supply.page)))
+        ctx.uiActions.push({ type: "set_ui_control", target: "supply", patch: supplyPatch(supply), label: "Set the supply outlook" });
+    }
     const scheme = guardSchemeReply({ reply: finalReply, message, locale: replyLocale, support, looked, known: snapshot?.schemeFacts });
-    finalReply = scheme.ids.length || looked ? scheme.reply : guardKnowledgeReply({ reply: finalReply, support, best, dose: asksForDose(message), locale: replyLocale, spoken: !!voice }).reply;
+    const last = scheme.ids.length || looked ? scheme : guardKnowledgeReply({ reply: finalReply, support, best, dose: asksForDose(message), locale: replyLocale, spoken: !!voice });
+    finalReply = last.reply;
+    // the model's reply held the supply answer too: replacing it for another feature's sake must not lose that
+    if (last.replaced && supply?.known && !fixed) fixed = supply.say;
+    finalReply = [fixed, finalReply].filter(Boolean).join("\n\n");
     if (scheme.ids.length && (scheme.replaced || results.some((r) => /"schemeRules"/.test(r)))) ctx.cards.push(...schemeCards(scheme.ids, snapshot?.schemeFacts).slice(0, Math.max(0, 4 - ctx.cards.length)));
   }
   if (!finalReply && voice) {

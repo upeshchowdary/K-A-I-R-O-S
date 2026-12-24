@@ -132,10 +132,4 @@ export const HARVEST_CONTEXT = {
 /** Default market selection shown on Today/Maps (farmer preference in a real system). */
 export const MARKET_DEFAULTS = { marketId: "mkt-guntur", cropId: "paddy", variety: "BPT 5204", grade: "FAQ", seasonLabel: { en: "Kharif 2026", te: "ఖరీఫ్ 2026", hi: "खरीफ 2026" } };
 export const MARKET_SOURCE = { id: "src-mkt", kind: "sample-official" as const, name: { en: "Sample mandi report series (synthetic, generated from a fixed seed)" }, note: { en: "Format follows public mandi reports (min / modal / max per quintal). Values are illustrative." } };
-export const SUPPLY_SOURCE = { id: "src-sup", kind: "model-estimate" as const, name: { en: "Regional statistics + arrivals proxy (synthetic sample)" }, note: { en: "Area/yield ranges are illustrative. Arrivals are a mandi proxy and do not measure demand." } };
-export const SUPPLY_WEEKS = ["2026-12-07", "2026-12-14"];
-export function supplyForWeek(week: string): SupplyRegion[] {
-  if (week === SUPPLY_WEEKS[0]) return SUPPLY_REGIONS;
-  return SUPPLY_REGIONS.map((r) => ({ ...r, arrivalsT: r.arrivalsT ? [Math.round(r.arrivalsT[0] * 0.85), Math.round(r.arrivalsT[1] * 1.25)] as [number, number] : null, confidence: "low" as const }));
-}
 export const MARKET_REPORT_DATES = ["2026-12-05", "2026-12-04", "2026-12-03", "2026-12-02"];
