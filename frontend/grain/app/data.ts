@@ -7,6 +7,7 @@
  * When the backend is connected, only this file changes. Every value is shown with where it came from.
  */
 import { useMemo } from "react";
+import { LEDGER_SEED } from "@/lib/demo/money";
 import { catalog, useFarm, useSeasons } from "@/lib/data"; import { useLiveWeather, useMarketReport } from "@/lib/data/live"; import { DEFAULT_POINT, type LiveWeather } from "@/lib/weather"; import { useDemo, useHydrated } from "@/lib/store";
 import { findSprayWindow, sprayOkHours } from "@/lib/maps/agro"; import type { FarmTask, Field, LedgerEntry, Season, Observation, IndexObservation } from "@/lib/demo/types"; import type { MarketReport } from "@/lib/market-report"; import { addDays, daysTo, useToday } from "./now";
 
@@ -34,7 +35,8 @@ export function useNotes(fieldId?: string): Observation[] { const n = useShift()
 export function useHealth(fieldId?: string): IndexObservation[] { const n = useShift(); return useMemo(() => catalog.INDICES.filter((i) => !fieldId || i.fieldId === fieldId).map((i) => ({ ...i, date: move(i.date, n) })), [n, fieldId]); }
 
 // ---- money: seeded entries move with the sample farm, the farmer's own keep their dates
-const seededMoney = (id: string) => id.startsWith("led-") && !id.startsWith("led-own");
+const seeds = new Set(LEDGER_SEED.map((e) => e.id)); // whatever else is in the ledger, the farmer or the assistant put there, on its real day
+const seededMoney = (id: string) => seeds.has(id);
 export function useMoney(): LedgerEntry[] { const l = useDemo((s) => s.ledger); const n = useShift(); return useMemo(() => l.map((e) => (seededMoney(e.id) ? { ...e, date: move(e.date, n) } : e)), [l, n]); }
 export { useHydrated };
 

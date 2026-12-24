@@ -1,7 +1,8 @@
 /** The sums of the Markets and Money pages, without a screen: integer paise in, plain figures out, so each can be checked on its own. */
 import { addDays, dayIN } from "@/grain/app/now";
 import type { LedgerEntry } from "@/lib/demo/types";
-import { divRound } from "@/lib/format";
+import { netProceeds, type HarvestOption } from "@/lib/demo/markets";
+import { divRound, type Paise } from "@/lib/format";
 
 export const own = (id: string) => id.startsWith("led-own-");
 /** When the farmer wrote an entry down; the moment is part of its name. */
@@ -58,20 +59,55 @@ export function cashInHand(rows: LedgerEntry[], debt: Debt, count: Count | null,
 
 /** What really reaches the farmer from a sale. */
 export const netOf = (e: LedgerEntry, rows: LedgerEntry[]) => e.amount - (rows.find((x) => x.id === cutOf(e.id) && x.status === "posted")?.amount ?? 0);
-export interface Move { id: string; day: string; what: string; paise: number; kind: LedgerEntry["kind"] }
+export interface Move { id: string; day: string; what: string; paise: number; kind: LedgerEntry["kind"]; basis: LedgerEntry["basis"] }
 /** Everything that is promised or planned from today on. Help that was only applied for is left out, and so is money a buyer should have paid already. */
 export function moneyAhead(rows: LedgerEntry[], debt: Debt, today: string, late?: { id: string; days: number }): Move[] {
   const out: Move[] = [];
   for (const e of rows) {
     const due = debt.due[e.id];
-    if (due && e.status === "posted") { if (!isCut(e.id) && (due >= today || !brings(e.kind))) out.push({ id: e.id, day: due < today ? today : due, what: titleOf(e), paise: brings(e.kind) ? netOf(e, rows) : -e.amount, kind: e.kind }); continue; }
+    if (due && e.status === "posted") { if (!isCut(e.id) && (due >= today || !brings(e.kind))) out.push({ id: e.id, day: late?.id === e.id ? addDays(due, late.days) : due < today ? today : due, what: titleOf(e), paise: brings(e.kind) ? netOf(e, rows) : -e.amount, kind: e.kind, basis: e.basis }); continue; }
     if (e.basis === "actual" || e.kind === "subsidy" || e.date < today) continue;
-    out.push({ id: e.id, day: late?.id === e.id ? addDays(e.date, late.days) : e.date, what: titleOf(e), paise: signed(e), kind: e.kind });
+    out.push({ id: e.id, day: late?.id === e.id ? addDays(e.date, late.days) : e.date, what: titleOf(e), paise: signed(e), kind: e.kind, basis: e.basis });
   }
   return out.sort((a, b) => a.day.localeCompare(b.day) || a.paise - b.paise); // on one day the payments leave first: the careful reading
 }
 /** Cash after each move. */
 export const walkCash = (from: number, moves: Move[]) => { let v = from; return moves.map((m) => ({ ...m, left: (v += m.paise) })); };
+
+/** One point a day for the drawing, and one more where the day dips before its money comes: the dip is what hurts. */
+export function dayLine(today: string, from: number, steps: { day: string; left: number }[]) {
+  const out = [{ day: today, left: from }];
+  for (const day of new Set(steps.map((p) => p.day))) { const these = steps.filter((p) => p.day === day).map((p) => p.left), end = these.at(-1)!, low = Math.min(...these); if (low < end) out.push({ day, left: low }); out.push({ day, left: end }); }
+  return out;
+}
+/** A saving counts only against a true price for the very same thing, and only with a bill for what was paid. */
+export const savingState = (o: { same: boolean; bill: boolean }) => (!o.same ? ("notSame" as const) : !o.bill ? ("noBill" as const) : ("counted" as const));
+/** The most days one payment may come late before the cash runs out on some day. Null when it already runs out on time. */
+export function mostLate(from: number, moves: Move[], id: string, max: number): number | null {
+  if (from < 0) return null;
+  let ok: number | null = null;
+  for (let n = 0; n <= max; n += 1) {
+    const shifted = moves.map((m) => (m.id === id ? { ...m, day: addDays(m.day, n) } : m)).sort((a, b) => a.day.localeCompare(b.day) || a.paise - b.paise);
+    if (walkCash(from, shifted).some((p) => p.left < 0)) return ok;
+    ok = n;
+  }
+  return ok;
+}
+
+/** What decides one way to sell. Money in paise, the price for a quintal, the fee and the loss out of a hundred. */
+export interface WayIn { price: number; transport: number; drying: number; storage: number; grade: number; fees: number; loss: number }
+/** The same sums as on Today: weight after the loss, the price, then everything that eats from it. `load` is what was cut, in hundredths of a quintal. */
+export function countWay(load: number, w: WayIn) {
+  const left = Math.round((load * (100 - w.loss)) / 100), gross = divRound(left * w.price, 100), fees = divRound(gross * Math.round(w.fees * 100), 10_000);
+  const n = netProceeds({ expectedQ: left, pricePerQ: w.price as Paise, transport: w.transport as Paise, fees: fees as Paise, storage: w.storage as Paise, drying: w.drying as Paise, gradeAdj: -w.grade as Paise } as HarvestOption);
+  const bags = (left * 4) / 300;
+  return { left, gross: n.gross as number, fees, costs: n.costs as number, kept: n.net as number, bags, keptBags: n.gross ? Math.max(0, (bags * n.net) / n.gross) : 0 };
+}
+/** The price for a quintal at which this way leaves exactly `goal`. Waiting pays only above it. */
+export function priceFor(goal: number, load: number, w: WayIn): number | null {
+  const left = Math.round((load * (100 - w.loss)) / 100), share = 1 - w.fees / 100;
+  return left > 0 && share > 0 ? Math.ceil(((goal + w.transport + w.drying + w.storage + w.grade) / share) * 100 / left) : null;
+}
 
 const ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"], TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 /** Rupees in words, the way they stand on a cheque: a wrong zero is easier to hear than to see. */
@@ -82,3 +118,22 @@ export function inWords(n: number): string {
   for (const [size, name] of parts) if (left >= size) { out += `${under(Math.floor(left / size))} ${name} `; left %= size; }
   return (out + under(left)).trim();
 }
+
+export type Show = "all" | "sale" | "expense" | "loan" | "nobill" | "open" | "plan";
+/** The lines of the book a person asked for. An entry that was taken back stays as one struck line; its counter-entry is told in the detail, not listed as a second event. */
+export function pickRows(rows: LedgerEntry[], due: Record<string, string>, o: { show: Show; q: string; from: string; to: string; name?: (e: LedgerEntry) => string }): LedgerEntry[] {
+  const words = o.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return rows.filter((e) => {
+    if (e.status === "reversal" || e.status === "draft") return false;
+    if (o.show === "plan" ? e.basis === "actual" : e.basis !== "actual") return false;
+    if (o.show !== "plan" && (e.date < o.from || e.date > o.to)) return false; // plans lie ahead of the days that can be chosen
+    if ((o.show === "sale" || o.show === "expense") && e.kind !== o.show) return false;
+    if (o.show === "loan" && (e.kind === "sale" || e.kind === "expense")) return false;
+    if (o.show === "nobill" && (e.proof === "verified-receipt" || e.status !== "posted")) return false;
+    if (o.show === "open" && (!due[e.id] || isCut(e.id) || e.status !== "posted")) return false;
+    const text = `${titleOf(e)} ${e.counterparty?.en ?? ""} ${o.name?.(e) ?? ""} ${e.amount / 100}`.toLowerCase();
+    return words.every((w) => text.includes(w.replace(/[₹,]/g, "")));
+  });
+}
+/** What these lines bring in and take out. What was taken back counts for nothing. */
+export const inAndOut = (rows: LedgerEntry[]) => rows.reduce((a, e) => { if (e.status === "posted") a[brings(e.kind) ? "in" : "out"] += e.amount; return a; }, { in: 0, out: 0 });

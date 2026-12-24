@@ -8,7 +8,8 @@ import { csvCell } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { fullDay } from "../words";
 import { Days, Look } from "./Ahead";
-import { SEASONS, useBooks, type SeasonId } from "./data";
+import { useCash } from "../trade/data";
+import { SEASONS, useBooks, type Books, type SeasonId } from "./data";
 import { FieldDrawer, FieldTable, useFieldStates } from "./FieldTable";
 import { Hero } from "./Hero";
 import type { Measure } from "./measure";
@@ -20,6 +21,12 @@ import { Stage } from "./Stage";
 import { Todo } from "./Todo";
 import s from "./desk.module.css";
 
+/** One count of cash for the whole app: the one the Money pages keep, with everything paid, owed and put off. */
+function withCash(b: Books, c: ReturnType<typeof useCash>): Books {
+  const due = c.steps.find((x) => x.kind === "loan-repayment"), have = due ? (due.left - due.paise) / 100 : 0;
+  return { ...b, inHand: c.inHand / 100, low: { day: c.low.day, value: c.low.left / 100 }, cash: [{ day: c.today, value: c.inHand / 100, what: [] }, ...c.steps.map((x) => ({ day: x.day, value: x.left / 100, what: [x.what] }))], loan: b.loan && due ? { ...b.loan, have, covered: have >= b.loan.amount } : b.loan };
+}
+
 const Part = ({ id, title, children }: { id: string; title: string; children?: ReactNode }) => <div className={s.part}><h2 id={id}>{title}</h2>{children}</div>;
 
 export function Home() {
@@ -30,8 +37,9 @@ export function Home() {
   const [measure, setMeasure] = useState<Measure>("profit");
   const [unit, setUnit] = useState<Unit>("bag");
   const [field, setField] = useState<string | null>(null);
-  const farm = useBooks("ssn-kharif-2026");
-  const b = useBooks(season);
+  const cash = useCash();
+  const farm = withCash(useBooks("ssn-kharif-2026"), cash);
+  const b = withCash(useBooks(season), cash);
   const ripe = useFieldStates().some((f) => f.state === "ready");
   const save = () => {
     const rows = [[t.entries.date, t.entries.what, t.entries.type, t.entries.proof, t.entries.amount], ...b.entries.map((e) => [e.day, e.what, e.kind === "sale" ? t.entries.sale : t.costs.parts[e.category] ?? e.category, e.bill ? t.entries.bill : t.entries.told, String(e.amount)])];

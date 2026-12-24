@@ -114,7 +114,8 @@ function Form() {
       setTrade({ draft: null }); void dropBill("draft");
       setStep("done");
       requestAnimationFrame(() => { scrollTo({ top: 0 }); head.current?.focus({ preventScroll: true }); });
-      say(fill(sale ? t.savedSale : t.savedCost, { n: formatMoney(amount) }), () => { back(); setStamp(Date.now()); setStep("check"); });
+      // a second tap of the same thumb must not land on "Undo", which comes up where "Save" was
+      setTimeout(() => say(fill(sale ? t.savedSale : t.savedCost, { n: formatMoney(amount) }), () => { back(); setStamp(Date.now()); setStep("check"); }), 800);
     } catch { say(t.failed); }
     setBusy(false);
   };
@@ -244,10 +245,9 @@ function Bill({ file, name, note, pick, drop }: { file: Blob | null; name: strin
   );
 }
 export function Photo({ blob, name, large }: { blob: Blob | null | undefined; name: string; large?: boolean }) {
-  const url = useMemo(() => (blob?.type.startsWith("image/") ? URL.createObjectURL(blob) : null), [blob]);
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  if (!blob?.type.startsWith("image/")) return <Tile icon={FileText} tint="plain" />;
   // eslint-disable-next-line @next/next/no-img-element -- a photo from this phone, never sent anywhere
-  return url ? <img src={url} alt={name} className={large ? s.photo : s.thumb} /> : <Tile icon={FileText} tint="plain" />;
+  return <img alt={name} className={large ? s.photo : s.thumb} ref={(el) => { if (!el) return; const url = URL.createObjectURL(blob); el.src = url; return () => URL.revokeObjectURL(url); }} />;
 }
 
 /** It is in the book; what changed, and what people do next. */

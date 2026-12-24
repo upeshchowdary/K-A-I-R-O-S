@@ -124,6 +124,7 @@ test.describe("FarmMargin AI Assistant (live Groq + real UI)", () => {
 
     await expect(page).toHaveURL(/\/app\/money\/cashflow/, { timeout: 30_000 });
     await expect(page.locator(".kairos-drawer")).toBeVisible();
-    await expect(page.locator(".toolbar button.chip").nth(1)).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+    // the delayed-sale scenario is the slider on "What if the buyer pays late?", set to five weeks
+    await expect(page.getByRole("button", { name: "5 weeks" }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
   });
 });

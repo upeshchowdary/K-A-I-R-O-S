@@ -33,10 +33,10 @@ export async function writeDown(rows: LedgerEntry[], o: { due?: string; bill?: B
   };
 }
 
-/** A photo of the bill turns "no bill" into "bill". The photo stays on this phone. */
+/** A photo of the bill turns "no bill" into "bill", for a sale also what the buyer cut from it. The photo stays on this phone. */
 export async function addBill(id: string, file: Blob) {
   await keepBill(id, await smaller(file));
-  const mark = (proof: LedgerEntry["proof"]) => useDemo.getState().set("ledger", useDemo.getState().ledger.map((e) => (e.id === id ? { ...e, proof } : e)));
+  const mark = (proof: LedgerEntry["proof"]) => useDemo.getState().set("ledger", useDemo.getState().ledger.map((e) => (e.id === id || e.id === cutOf(id) ? { ...e, proof } : e)));
   const before = useDemo.getState().ledger.find((e) => e.id === id)?.proof ?? "reported";
   mark("verified-receipt");
   return () => { mark(before); void dropBill(id); };
@@ -52,4 +52,18 @@ export function useTakeBack() {
     if (useDemo.getState().ledger.some((e) => e.id === cutOf(id))) useDemo.getState().reverseLedger(cutOf(id), day);
     return { ok: true as const, undo: () => useDemo.getState().set("ledger", before) };
   }, [today, shift]);
+}
+
+/** The chosen way becomes the plan: its sale and its costs take the place of the planned ones, so Cash flow counts with them. */
+export function usePlan() {
+  const shift = useShift();
+  return useCallback((o: { sale: string; costs: string; day: string; gross: number; spend: number; quintal: number }) => {
+    const before = useDemo.getState().ledger, day = moveDay(o.day, -shift);
+    const old = (id: string) => before.find((e) => e.id === id);
+    const base = { seasonId: "ssn-kharif-2026", date: day, basis: "planned" as const, status: "posted" as const, proof: "none" as const };
+    const sale: LedgerEntry = { ...base, ...old("led-p3"), id: "led-p3", date: day, kind: "sale", category: "sale", amount: o.gross, qty: o.quintal, unit: "quintal", description: { en: o.sale } };
+    const costs: LedgerEntry = { ...base, ...old("led-p2"), id: "led-p2", date: day, kind: "expense", category: "transport", amount: o.spend, description: { en: o.costs } };
+    useDemo.getState().set("ledger", [...before.filter((e) => e.id !== "led-p3" && e.id !== "led-p2"), ...(o.spend > 0 ? [costs] : []), sale]);
+    return () => useDemo.getState().set("ledger", before);
+  }, [shift]);
 }

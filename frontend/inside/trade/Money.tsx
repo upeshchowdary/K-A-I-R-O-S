@@ -120,7 +120,7 @@ function Cash() {
   return (
     <Panel id="cash" title={t.title}>
       <div className={s.cash}><strong>{rupee(R(c.inHand))}</strong><Spark values={[c.inHand, ...c.steps.map((p) => p.left)]} stairs w={150} h={44} tone={TONE.cash} /></div>
-      <p className={s.quiet}>{c.low.left < c.inHand ? fill(t.low, { n: rupee(R(c.low.left)), day: shortDay(c.low.day) }) : t.up}</p>
+      <p className={s.quiet}>{c.inHand < 0 ? t.over : c.low.left < c.inHand ? fill(t.low, { n: rupee(R(c.low.left)), day: shortDay(c.low.day) }) : t.up}</p>
       <Link className={s.more} href="/app/money/cashflow">{t.more}<ArrowRight size={16} aria-hidden="true" /></Link>
     </Panel>
   );

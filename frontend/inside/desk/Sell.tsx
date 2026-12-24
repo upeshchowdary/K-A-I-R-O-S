@@ -31,12 +31,12 @@ export function Offers({ unit }: { unit: Unit }) {
   return (
     <Panel id="sell" title={t.title} note={fill(best.price < next.price ? t.though : t.lead, { a: cap(t.names[best.id]!), n: rupee(best.kept - next.kept), b: t.names[next.id]!, x: rupee(per(unit, next.price - best.price)), unit: u })} className={d2.w8} flush tools={<><Badge tone="plain">{fill(t.guess, { n: Math.round(best.bags) })}</Badge><Badge tone="plain">{t.sample}</Badge></>}>
       <ol className={s.offers}>{ways.map((x, i) => (
-        <li key={x.id} data-best={i === 0 || undefined}>
+        <li key={x.id} data-best={i === 0 || undefined} data-over={x.over || undefined}>
           <button type="button" onClick={() => setOpen(x)}>
             <WayTile id={x.id} best={i === 0} />
-            <span className={s.what}><strong>{name(x.id)}{i === 0 && <Badge tone="good">{w.best}</Badge>}</strong><small>{fill(t.row, { price: rupee(per(unit, x.price)), unit: u, day: shortDay(x.day) })}</small></span>
+            <span className={s.what}><strong>{name(x.id)}{i === 0 && <Badge tone="good">{w.best}</Badge>}</strong><small data-less={x.over || undefined}>{x.over ? fill(t.over, { day: shortDay(x.ends!) }) : fill(t.row, { price: rupee(per(unit, x.price)), unit: u, day: shortDay(x.day) })}</small></span>
             <span className={s.bags}><Lined n={most} size="l" fills={[{ from: 0, to: x.keptBags, tone: i === 0 ? TONE.profit : "#86bd9f" }, { from: x.keptBags, to: x.bags, tone: TONE.spent }]} /></span>
-            <span className={s.keep}><strong>{rupee(x.kept)}</strong><small data-less={i > 0 || undefined}>{i ? rupee(x.kept - best.kept) : fill(t.bags, { a: Math.floor(x.keptBags), b: Math.round(x.bags) })}</small></span>
+            <span className={s.keep}><strong>{rupee(x.kept)}</strong><small data-less={i > 0 || undefined}>{x.over ? t.ask : i ? rupee(x.kept - best.kept) : fill(t.bags, { a: Math.floor(x.keptBags), b: Math.round(x.bags) })}</small></span>
           </button>
         </li>
       ))}</ol>

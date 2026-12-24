@@ -5,7 +5,7 @@ import { moveDay, SAMPLE_DAY, useDemo, useMoney, usePrices, useShift, useWeather
 import { addDays, daysTo, useToday } from "@/grain/app/now";
 import { ACTIONS } from "@/lib/demo/decide";
 import { INVENTORY, QUOTES } from "@/lib/demo/inputs";
-import { HARVEST_CONTEXT, HARVEST_OPTIONS, netProceeds } from "@/lib/demo/markets";
+import { BIDS, HARVEST_CONTEXT, HARVEST_OPTIONS, netProceeds } from "@/lib/demo/markets";
 import { CASH_OPENING, COST_CATEGORIES } from "@/lib/demo/money";
 import { BAG_KG, SUPPORT, SUPPORT_SALE } from "@/lib/demo/support";
 import type { LedgerEntry } from "@/lib/demo/types";
@@ -100,6 +100,8 @@ export const support = { price: R(SUPPORT.common), gradeA: R(SUPPORT.gradeA), se
 export function useWays() {
   const shift = useShift();
   return useMemo(() => {
+    // a buyer's offer has a last day; one that ends before the grain can be there is no offer, however good
+    const offer = moveDay(BIDS["mkt-tenali"]?.[0]?.validTo.slice(0, 10) ?? "9999-12-31", shift);
     // the government centre buys only dry grain: the weight that leaves with the water is part of the sum
     const wet = HARVEST_CONTEXT.moisturePct, dry = SUPPORT.maxMoisturePct;
     const lossDry = Math.max(0, 1 - (100 - wet) / (100 - dry)), q = Math.round(HARVEST_CONTEXT.expectedQ * (1 - lossDry) * 100) / 100, gross = Math.round(q * R(SUPPORT.common)), cost = R(SUPPORT_SALE.transport) + R(SUPPORT_SALE.drying);
@@ -108,7 +110,7 @@ export function useWays() {
     const n = netProceeds(o);
     const parts = [["transport", o.transport], ["fees", o.fees], ["storage", o.storage], ["drying", o.drying], ["grade", -o.gradeAdj]] as const;
     return { id: WAY[o.id] ?? o.id, day: moveDay(o.saleDate, shift), price: R(o.pricePerQ), kept: R(n.net), cost: R(n.costs), gross: R(n.gross), quintal: o.expectedQ / 100, loss: o.lossPct, basis: o.priceBasis as string, parts: parts.filter(([, v]) => v !== 0).map(([id, v]) => ({ id: id as string, value: R(v) })) };
-    })].map((w) => ({ ...w, bags: BAGS(w.quintal), keptBags: BAGS(w.quintal) * (w.kept / w.gross) })).sort((a, b) => b.kept - a.kept);
+    })].map((w) => ({ ...w, bags: BAGS(w.quintal), keptBags: BAGS(w.quintal) * (w.kept / w.gross), ends: w.id === "mill" ? offer : null, over: w.id === "mill" && offer < w.day })).sort((a, b) => Number(a.over) - Number(b.over) || b.kept - a.kept);
   }, [shift]);
 }
 export type Way = ReturnType<typeof useWays>[number];
