@@ -12,7 +12,9 @@ import { SEASONS, useBooks, type SeasonId } from "./data";
 import { FieldTable } from "./FieldTable";
 import { Air, Prices } from "./Market";
 import { Bridge, Entries, Stock } from "./Money";
-import { Figures, SeasonChart, type Measure } from "./Season";
+import { Hero } from "./Hero";
+import type { Measure } from "./measure";
+import { Figures, SeasonChart } from "./Season";
 import { Sell } from "./Sell";
 import { Todo } from "./Todo";
 import s from "./desk.module.css";
@@ -45,6 +47,7 @@ export function Home() {
         </div>
       </div>
       {field !== "all" && <p className={s.scope} role="status">{fill(t.filters.scope, { field: fields.find((f) => f.id === field)?.name.en.toLowerCase() ?? "" })}<button type="button" onClick={() => setField("all")}>{t.filters.clear}</button></p>}
+      <Hero key={season} b={b} measure={measure} />
       <Figures b={b} on={measure} set={setMeasure} />
       <div className={s.grid}>
         <SeasonChart key={season + measure} b={b} measure={measure} />

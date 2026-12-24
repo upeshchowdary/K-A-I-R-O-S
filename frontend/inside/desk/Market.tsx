@@ -44,7 +44,7 @@ export function Air() {
   const now = useNow().getTime();
   const at = (x: string) => Date.parse(x + ":00+05:30");
   const day = (ms: number) => { const w = dayTag(ms, now); return /^To/.test(w) ? w.toLowerCase() : w; };
-  if (hours.length < 4) return <Panel id="air" title={t.title} className={s.w4}><div className={s.wait}><p>{status === "error" ? t.fail : t.wait}</p>{status === "error" && <button type="button" className={s.button} onClick={reload}>{t.again}</button>}</div></Panel>;
+  if (hours.length < 4) return <Panel id="air" title={t.title} className={s.w4}>{status !== "error" ? <div className={s.ghost} role="status"><span className="sr">{t.wait}</span></div> : <div className={s.wait}><p>{t.fail}</p><button type="button" className={s.button} onClick={reload}>{t.again}</button></div>}</Panel>;
   const note = good ? fill(t.lead, { from: `${day(at(good.start))}, ${clock(at(good.start))}`, to: clock(at(good.end)) }) : t.none;
   const strongest = Math.max(20, ...hours.map((h) => h.wind ?? 0));
   const lines = [{ name: t.spray, cell: (h: (typeof hours)[number]) => (h.ok ? TONE.profit : "#e9edeb"), see: 1 }, { name: t.wind, cell: () => TONE.sold as string, see: (h: (typeof hours)[number]) => 0.08 + 0.92 * ((h.wind ?? 0) / strongest) }, { name: t.rain, cell: () => TONE.sold as string, see: (h: (typeof hours)[number]) => 0.06 + 0.94 * ((h.rain ?? 0) / 100) }];

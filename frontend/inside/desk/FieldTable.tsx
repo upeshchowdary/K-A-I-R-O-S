@@ -9,7 +9,8 @@ import { useI18n } from "@/lib/i18n";
 import { useFieldRows } from "../board/data";
 import { dayTag, fill, shortDay } from "../words";
 import { T, TONE } from "./look";
-import { Badge, Drawer, Lines, Panel, Row, slide, Spark, useSort } from "./parts";
+import { CropTile } from "./icons";
+import { Badge, Drawer, Lined, Lines, Panel, Row, slide, Spark, useSort } from "./parts";
 import s from "./desk.module.css";
 
 const LONG: Record<string, number> = { "MTU 1010": 95, "BPT 5204": 125 }; // days in the main field, as these varieties are usually grown
@@ -28,25 +29,26 @@ export function FieldTable({ field }: { field: string }) {
     const last = seen.findLast((h) => h.value != null);
     const cloudy = !!last && seen.at(-1)!.value == null;
     const state: keyof typeof STATES = !f.crop ? "rest" : f.stage === "mature" ? "ready" : cloudy ? "look" : "good";
-    return { ...f, variety, seen, last: last ?? null, cloudy, state, values: seen.flatMap((h) => (h.value == null ? [] : [h.value])), grown: f.day === null || !f.crop ? null : Math.min(1, f.day / (LONG[variety] ?? 110)), reading: f.last };
+    return { ...f, variety, long: LONG[variety] ?? 110, seen, last: last ?? null, cloudy, state, values: seen.flatMap((h) => (h.value == null ? [] : [h.value])), grown: f.day === null || !f.crop ? null : Math.min(1, f.day / (LONG[variety] ?? 110)), reading: f.last };
   });
   const { sorted, th } = useSort(rows, { field: (f) => f.name, crop: (f) => f.crop, stage: (f) => f.grown, green: (f) => f.last?.value ?? null, next: (f) => f.next?.when ?? null, state: (f) => Object.keys(STATES).indexOf(f.state) }, { by: "field", down: false });
   const look = rows.filter((f) => f.state === "look").map((f) => f.name.toLowerCase());
   const one = rows.find((f) => f.id === open);
   return (
     <Panel id="fields" title={t.title} note={fill(t.lead, { n: rows.filter((f) => f.crop).length, look: look.length ? fill(t.look, { names: look.join(", ") }) : t.allGood })} className={s.w12} flush>
-      <div className={s.scroll}><table className={s.table}><thead><tr>{th("field", t.field)}{th("crop", t.crop, false, true)}{th("stage", t.stage, false, true)}{th("green", t.green, false, true)}<th scope="col" className={s.far}>{t.last}</th>{th("next", t.next)}{th("state", t.state)}</tr></thead>
+      <div className={`${s.scroll} ${s.wideOnly}`}><table className={s.table}><thead><tr>{th("field", t.field)}{th("crop", t.crop)}{th("stage", t.stage)}{th("green", t.green)}<th scope="col">{t.last}</th>{th("next", t.next)}{th("state", t.state)}</tr></thead>
         <tbody>{sorted.map((f) => (
           <Row key={f.id} {...slide} data-press="" onClick={() => setOpen(f.id)}>
-            <th scope="row"><button type="button">{f.name}</button><small>{fill(t.acre, { n: f.acres })}</small></th>
-            <td className={s.far}>{f.crop ?? "–"}<small>{f.variety}</small></td>
-            <td className={s.far}>{f.grown !== null ? <span className={s.stage}><span><i style={{ width: `${f.grown * 100}%` }} /></span>{fill(t.day, { n: f.day! })}</span> : "–"}</td>
-            <td className={s.far}><span className={s.green}>{f.values.length > 1 && <Spark values={f.values} w={64} h={24} />}<span>{f.last ? `${Math.round(f.last.value! * 100)}%` : ""}<small>{f.last ? fill(f.cloudy ? t.cloudy : t.seen, { day: shortDay(f.last.date) }) : t.unseen}</small></span></span></td>
-            <td className={s.far}>{f.reading ? <>{f.reading.value}<small>{d.inside.today.readings[f.reading.kind] ?? f.reading.kind}</small></> : <span className={s.quiet}>{t.none}</span>}</td>
+            <th scope="row"><span className={s.who}><CropTile state={f.state} /><span><button type="button">{f.name}</button><small>{fill(t.acre, { n: f.acres })}</small></span></span></th>
+            <td>{f.crop ?? "–"}<small>{f.variety}</small></td>
+            <td>{f.grown !== null ? <span className={s.stage}><Lined n={f.long / 5} size="s" fills={[{ from: 0, to: (f.grown * f.long) / 5, tone: TONE.profit }]} />{fill(t.day, { n: f.day! })}</span> : "–"}</td>
+            <td><span className={s.green}>{f.values.length > 1 && <Spark values={f.values} w={64} h={24} />}<span>{f.last ? `${Math.round(f.last.value! * 100)}%` : ""}<small>{f.last ? fill(f.cloudy ? t.cloudy : t.seen, { day: shortDay(f.last.date) }) : t.unseen}</small></span></span></td>
+            <td>{f.reading ? <>{f.reading.value}<small>{d.inside.today.readings[f.reading.kind] ?? f.reading.kind}</small></> : <span className={s.quiet}>{t.none}</span>}</td>
             <td>{f.next ? <>{d.inside.jobs[f.next.id]?.short ?? f.next.title}<small>{dayTag(f.next.when, now)}</small></> : <span className={s.quiet}>{t.nothing}</span>}</td>
             <td><Badge tone={STATES[f.state]}>{t.states[f.state]}</Badge></td>
           </Row>
         ))}</tbody></table></div>
+      <ul className={`${s.list} ${s.phoneOnly}`}>{rows.map((f) => <li key={f.id}><button type="button" onClick={() => setOpen(f.id)}><CropTile state={f.state} /><span><strong>{f.name}</strong><small>{f.crop && f.day !== null ? fill(t.short, { n: f.acres, d: f.day }) : fill(t.acre, { n: f.acres })}</small></span><span><Badge tone={STATES[f.state]}>{t.states[f.state]}</Badge></span></button></li>)}</ul>
       {one && <Drawer title={one.name} note={one.crop ? `${one.crop}, ${one.variety}, ${fill(t.acre, { n: one.acres })}` : fill(t.acre, { n: one.acres })} close={() => setOpen(null)}><Detail id={one.id} seen={one.seen.map((h) => ({ x: T(h.date), day: h.date, y: h.value == null ? null : Math.round(h.value * 100) }))} /></Drawer>}
     </Panel>
   );

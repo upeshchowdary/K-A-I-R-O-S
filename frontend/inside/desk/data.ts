@@ -8,6 +8,7 @@ import { INVENTORY, QUOTES } from "@/lib/demo/inputs";
 import { HARVEST_CONTEXT, HARVEST_OPTIONS, netProceeds } from "@/lib/demo/markets";
 import { CASH_OPENING, COST_CATEGORIES } from "@/lib/demo/money";
 import type { LedgerEntry } from "@/lib/demo/types";
+import { shortDay } from "../words";
 
 export type SeasonId = "ssn-kharif-2026" | "ssn-rabi-2026";
 export const SEASONS: { id: SeasonId; name: string }[] = [{ id: "ssn-kharif-2026", name: "Kharif 2026" }, { id: "ssn-rabi-2026", name: "Rabi 2026–27" }];
@@ -71,6 +72,7 @@ export function useBooks(season: SeasonId) {
     return {
       profit, planned, range, now, sold, spent, quintal, months: all, parts, since, planSold, planSpent: plan.filter((e) => e.kind === "expense").reduce((a, e) => a + R(e.amount), 0),
       sales: walk(sales, 0, () => 1), salesAhead: walk(plan.filter((e) => e.kind === "sale"), sold, () => 1), spends: walk(spends, 0, () => 1), spendsAhead: walk(plan.filter((e) => e.kind === "expense"), spent, () => 1),
+      events: [...real, ...plan].map((e) => ({ day: e.date, sale: e.kind === "sale", amount: R(e.amount), plan: e.basis !== "actual" })),
       recent: { profit: recent(sales) - recent(spends), sold: recent(sales), spent: recent(spends) },
       bills: { have: real.filter((e) => e.proof === "verified-receipt").length, all: real.length },
       cash, inHand, low, loan: loan ? { amount: R(loan.amount), day: loan.date, days: daysTo(today, loan.date), have: before, covered: before >= R(loan.amount) } : null,
@@ -103,7 +105,9 @@ export type Way = ReturnType<typeof useWays>[number];
 /** Orders and requests that wait for the farmer's word. */
 export function useWaiting() {
   const done = useDemo((x) => x.actions);
-  return ACTIONS.filter((a) => ["PREVIEWED", "RECONCILIATION_REQUIRED"].includes(done[a.id]?.state ?? a.initial)).length;
+  const shift = useShift();
+  const now = (title: string) => title.replace(/\b(\d{1,2}) Dec\b/g, (_, n: string) => shortDay(moveDay(`2026-12-${n.padStart(2, "0")}`, shift))); // the sample's own dates move with the farm
+  return ACTIONS.filter((a) => ["PREVIEWED", "RECONCILIATION_REQUIRED"].includes(done[a.id]?.state ?? a.initial)).map((a) => ({ id: a.id, title: now(a.title.en), total: R(a.terms.total), to: a.terms.recipient.en.replace(/\s*\(.*$/, "") }));
 }
 
 export function useHours() {

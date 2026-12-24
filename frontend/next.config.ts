@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@google/earthengine"],
   allowedDevOrigins: ["127.0.0.1"],
   reactStrictMode: true,
+  devIndicators: false,
   images: { unoptimized: true },
   // the farm chooser was removed (owner, 2026-12-16): Open demo goes straight to the dashboard; old links still work
   async redirects() {
