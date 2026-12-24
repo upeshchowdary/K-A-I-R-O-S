@@ -2,10 +2,10 @@
  * The light on the farm at one moment: where the sun really is, how much cloud and rain there is, and from those the colours of the sky.
  * The sky is composed for reading. By day it is pale morning haze (dark words, 8:1 or better); after dusk it is deep blue (white words, 7:1 or better).
  */
-import { solarElevation } from "@/lib/sky";
+import { solarElevation } from "@/lib/sky"; import { moonAt, type Moon } from "./moon";
 
 export type RGB = readonly [number, number, number];
-export interface Light { elevation: number; azimuth: number; cloud: number; rain: number; wind: number; dark: boolean; top: RGB; mid: RGB; low: RGB; sun: RGB; power: number; glow: number }
+export interface Light { elevation: number; azimuth: number; cloud: number; rain: number; wind: number; dark: boolean; top: RGB; mid: RGB; low: RGB; sun: RGB; power: number; glow: number; /** the body that lights the field: where it stands and what it is */ from: { azimuth: number; elevation: number }; body: "sun" | "moon" | "none"; moon: Moon; /** 0-1: how bright the moonlight is */ moonlight: number }
 const R = Math.PI / 180; const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)); const step = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as unknown as RGB; const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * t) as unknown as RGB;
 
@@ -27,8 +27,11 @@ export function lightAt(when: Date, lat: number, lon: number, w: Sample = {}): L
   const elevation = solarElevation(when, lat, lon), azimuth = solarAzimuth(when, lat, lon); const rain = step(0, 2.5, w.rainMm ?? 0), cloud = Math.max(step(.25, 1, (w.cloudPct ?? 15) / 100), rain);
   const dark = elevation < -2.1; const e = elevation > -2.4 && elevation < -1.8 ? (dark ? -2.4 : -1.8) : elevation; // no half-lit sky on which neither dark nor white words would read
   const [a, b, t] = at(KEYS, e); let top = mix(a.top, b.top, t), mid = mix(a.mid, b.mid, t), low = mix(a.low, b.low, t);
+  const moon = moonAt(when, lat, lon); const moonlight = elevation < -3 ? step(1, 22, moon.elevation) * moon.lit ** 1.6 * (1 - .85 * cloud) : 0;
+  if (dark) { const k = moonlight * .9; top = mix(top, hex("#10274a"), k); mid = mix(mid, hex("#26476f"), k); low = mix(low, hex("#5d7c9c"), k * .9); }
   const grey = dark ? { top: hex("#0c141d"), mid: hex("#172230"), low: hex("#2a3644") } : { top: hex(rain > .4 ? "#aab6bf" : "#b9c6cf"), mid: hex(rain > .4 ? "#bfc9cf" : "#cfd8dc"), low: hex("#dde3e4") }; const g = cloud * .92; top = mix(top, grey.top, g); mid = mix(mid, grey.mid, g); low = mix(low, grey.low, g);
-  const [p, q, u] = at(SUN, elevation); return { elevation, azimuth, cloud, rain, wind: w.windKmh ?? 6, dark, top, mid, low, sun: mix(p.c, q.c, u), power: (p.p + (q.p - p.p) * u) * (elevation < -1 ? 0 : 1) * (1 - .93 * cloud), glow: step(-7, 1, elevation) * (1 - step(10, 26, elevation)) * (1 - cloud) };
+  const [p, q, u] = at(SUN, elevation); const day = elevation > -1; const body = elevation > -.8 ? "sun" : moon.elevation > 0 ? "moon" : "none";
+  return { from: day ? { azimuth, elevation } : { azimuth: moon.azimuth, elevation: moon.elevation }, body, moon, moonlight, elevation, azimuth, cloud, rain, wind: w.windKmh ?? 6, dark, top, mid, low, sun: day ? mix(p.c, q.c, u) : hex("#a9c8f2"), power: day ? (p.p + (q.p - p.p) * u) * (1 - .93 * cloud) : moonlight * .30, glow: step(-7, 1, elevation) * (1 - step(10, 26, elevation)) * (1 - cloud) };
 }
 export const css = (c: RGB) => `rgb(${c.map((v) => Math.round(v * 255)).join(" ")})`;
 /** WCAG contrast between two colours, for the tests that keep words readable on every sky. */

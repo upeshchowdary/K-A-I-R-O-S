@@ -4,6 +4,8 @@ const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { 
 export const dayLong = (iso: string) => f({ weekday: "long", day: "numeric", month: "long" }).format(d(iso)).replace(",", ""); export const dayShort = (iso: string) => f({ day: "numeric", month: "short" }).format(d(iso)); export const weekday = (iso: string, w: "long" | "short" = "long") => f({ weekday: w }).format(d(iso)); export const monthYear = (iso: string) => f({ month: "long", year: "numeric" }).format(d(iso));
 /** Today, Tomorrow, Friday, 3 January, 2 days late. */
 export const dueWords = (iso: string, today: string) => { const n = daysTo(today, iso); return n < -1 ? `${-n} days late` : n === -1 ? "1 day late" : n === 0 ? "Today" : n === 1 ? "Tomorrow" : n < 7 ? weekday(iso) : dayShort(iso); };
+/** The same inside a sentence: today, tomorrow, Friday. */
+export const dueIn = (iso: string, today: string) => dueWords(iso, today).replace(/^To/, "to");
 export const agoWords = (iso: string, today: string) => { const n = daysTo(iso, today); return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 14 ? `${n} days ago` : dayShort(iso); };
 export const hourWords = (h: number) => { const x = ((h % 24) + 24) % 24; return x === 0 ? "midnight" : x === 12 ? "noon" : x < 12 ? `${x} am` : `${x - 12} pm`; };
 /** "today, 7 to 11 am" from two local times. */

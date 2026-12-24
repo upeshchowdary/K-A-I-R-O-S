@@ -12,3 +12,8 @@ describe("the light on the field", () => {
   });
   it("mixes two neighbouring sun directions and no more", () => { for (const az of [-90, -60, -30, 0, 40, 80]) { const w = weights({ azimuth: az, elevation: 20 }); expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1); expect(w.filter((x) => x > 0)).toHaveLength(2); } });
 });
+import { moonAt } from "@/grain/app/stage/moon";
+describe("the moon over the farm", () => {
+  it("is full on the night of 24 December 2026 and new two weeks earlier", () => { expect(moonAt(new Date("2026-12-24T01:28:00Z"), LAT, LON).lit).toBeGreaterThan(.995); expect(moonAt(new Date("2026-12-09T00:52:00Z"), LAT, LON).lit).toBeLessThan(.01); });
+  it("stands high at midnight when it is full in December", () => { const m = moonAt(new Date("2026-12-23T18:30:00Z"), LAT, LON); expect(m.elevation).toBeGreaterThan(65); expect(moonAt(new Date("2026-12-24T06:30:00Z"), LAT, LON).elevation).toBeLessThan(0); });
+});

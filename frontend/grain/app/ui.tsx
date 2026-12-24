@@ -33,7 +33,7 @@ export function Num({ children }: { children: string }) { const n = children.len
 /** "Live. Open-Meteo, 9:10" or "Sample farm". Sits directly under the figure it belongs to. */
 export function Src({ from, children }: { from: From; children?: ReactNode }) {
   const today = useToday(); const when = (iso?: string) => { if (!iso) return ""; const day = iso.slice(0, 10); const t = iso.length > 11 ? iso.slice(11, 16) : ""; return day === today ? (t ? `today ${t}` : "today") : day === addDays(today, -1) ? "yesterday" : new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(day)); };
-  const word = { live: "Live", sample: "Sample", estimate: "Estimate", none: "Not recorded" }[from.kind]; return <span className={s.src} data-k={from.kind}><span>{word}{from.name ? `, ${from.name}` : ""}{from.at ? `, ${when(from.at)}` : ""}{children && <>{typeof children === "string" && !/^[,.]/.test(children) ? " " : ""}{children}</>}</span></span>;
+  const word = { live: "Live", sample: "Sample", estimate: "Estimate", none: "Not recorded" }[from.kind]; return <span className={s.src} data-k={from.kind}><span>{word}{from.name ? `, ${from.name}` : ""}{from.at ? `, ${when(from.at)}` : ""}{children && <>{/^[,.]/.test(String(Array.isArray(children) ? children[0] : children)) ? "" : " "}{children}</>}</span></span>;
 }
 export const SAMPLE: From = { kind: "sample", name: "" };
 

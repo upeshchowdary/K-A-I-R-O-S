@@ -10,6 +10,8 @@ export const PLACES = {
 export type PlaceId = keyof typeof PLACES;
 export const RAIL: PlaceId[][] = [["today"], ["farm", "maps", "eye", "plans"], ["markets", "money", "inputs", "actions"], ["schemes", "knowledge"]];
 export const RAIL_FOOT: PlaceId[] = ["notifications", "settings", "data", "help"];
+/** The computer's dock: seven places. Everything else is one press away, under All. */
+export const DOCK: { id: PlaceId; name: string }[] = [{ id: "today", name: "Today" }, { id: "farm", name: "Farm" }, { id: "maps", name: "Maps" }, { id: "eye", name: "Eye" }, { id: "markets", name: "Markets" }, { id: "money", name: "Money" }, { id: "inputs", name: "Inputs" }];
 /** Five words at the thumb. Ask sits above them on every page. */
 export const TABS: { id: PlaceId; name: string }[] = [{ id: "today", name: "Today" }, { id: "farm", name: "Farm" }, { id: "eye", name: "Eye" }, { id: "markets", name: "Market" }, { id: "money", name: "Money" }];
 const under = (path: string, href: string) => path === href || path.startsWith(href + "/");

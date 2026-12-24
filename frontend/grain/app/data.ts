@@ -41,7 +41,7 @@ export { useHydrated };
 // ---- live
 export interface Weather { data: LiveWeather | null; status: "loading" | "ready" | "error"; reload: () => void; spray: { start: string; end: string } | null; ok: boolean[]; from: From }
 export function useWeather(lat = DEFAULT_POINT.lat, lon = DEFAULT_POINT.lon): Weather {
-  const w = useLiveWeather(lat, lon); const { hours, at } = useMemo(() => ({ hours: (w.data?.hourly ?? []).map((h) => ({ time: h.time.slice(0, 16), tempC: h.tempC, rainMm: h.rainMm, rainProbPct: h.rainProb, windKmh: h.windKmh ?? null })), at: w.data?.current.time.slice(0, 16) ?? "" }), [w.data]);
+  const w = useLiveWeather(lat, lon); const live = w.data; const hours = useMemo(() => (live?.hourly ?? []).map((h) => ({ time: h.time.slice(0, 16), tempC: h.tempC, rainMm: h.rainMm, rainProbPct: h.rainProb, windKmh: h.windKmh ?? null })), [live]); const at = live?.current.time.slice(0, 16) ?? "";
   return { ...w, spray: useMemo(() => findSprayWindow(hours, at), [hours, at]), ok: useMemo(() => sprayOkHours(hours, at), [hours, at]), from: { kind: w.data ? "live" : "none", name: "Open-Meteo", at: w.data?.current.time } };
 }
 export type PriceRow = MarketReport["rows"][number];
