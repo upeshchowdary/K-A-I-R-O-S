@@ -58,9 +58,10 @@ describe("what must be looked up first", () => {
   it.each([
     ["How many ml of insecticide per tank for chilli thrips, and does a border crop help?", "knowledge"],
     ["should I burn my paddy straw", "knowledge"], ["my cotton has pink bollworm what to do", "knowledge"],
+    ["How do I control thrips in chilli?", "knowledge"], ["control thrips chilli pest", "knowledge"], ["how can I stop insects in my stored gram", "knowledge"],
     ["can I get pm kisan", "schemes"], ["which government schemes are there for me", "schemes"],
   ])("%s", (q, kind) => { expect(factsNeeded(q)?.kind).toBe(kind); });
-  it.each(["what is the price of chilli in Guntur", "will it rain tomorrow", "add 1200 diesel expense", "good morning", "show my east field", "open the map"])("nothing for: %s", (q) => {
+  it.each(["what is the price of chilli in Guntur", "will it rain tomorrow", "add 1200 diesel expense", "good morning", "show my east field", "open the map", "should I sell my paddy now", "how much did I spend on labour", "stop reading"])("nothing for: %s", (q) => {
     expect(factsNeeded(q)).toBeNull();
   });
 });

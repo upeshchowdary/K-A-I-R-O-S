@@ -8,7 +8,7 @@ import { en } from "@/lib/i18n/en";
 import { evaluate, SCHEMES, type SchemeResult } from "@/lib/schemes/engine";
 import { answerKeys, cleanAnswers, PRIVATE, questionFor } from "@/lib/schemes/facts";
 import type { AssistantDataCard } from "@/lib/assistant/types";
-import { searchPractices } from "@/lib/knowledge/search";
+import { searchPractices, understand } from "@/lib/knowledge/search";
 import { withoutDose } from "./knowledge-facts";
 import { todayIST } from "./grow-facts";
 
@@ -40,6 +40,10 @@ export const namedSchemes = (text: string): string[] => NAMES.filter(([, re]) =>
 export function factsNeeded(message: string): { kind: "knowledge" | "schemes"; topic: string } | null {
   if (namedSchemes(message).length || /\b(?:government|govt|sarkari)\b.{0,40}\b(?:schemes?|help|subsid)|\bschemes?\b.{0,30}\b(?:for me|fit|eligible|apply)\b|పథకాలు|సబ్సిడీ/iu.test(message)) return { kind: "schemes", topic: message };
   const topic = withoutDose(message);
+  // prices, selling and the farm's own money have their own tools; and a bare "stop" is no question
+  if (/\b(?:price|rate|sell|selling|mandi|spend|spent|profit|expense|earn(?:ed)?)\b/i.test(message)) return null;
+  const u = understand(topic);
+  if (!u.words.length || (!u.crops.length && u.words.length < 2)) return null;
   return searchPractices({ q: topic }).length ? { kind: "knowledge", topic } : null;
 }
 

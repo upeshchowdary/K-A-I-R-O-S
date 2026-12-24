@@ -44,6 +44,8 @@ import type { SatelliteProviderId } from "@/lib/maps/types";
 import { CROPS } from "@/lib/grow/crops";
 import { knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
 import { schemeFacts } from "./scheme-facts";
+import { supplyFacts } from "./supply-facts";
+import { outlookFacts, type OutlookFacts } from "./forecast-facts";
 import { GROW_PAGE, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST } from "./grow-facts";
 
 export interface ToolRunContext {
@@ -128,13 +130,37 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
   {
     type: "function",
     function: {
+      name: "price_outlook",
+      description: "Where a reported Andhra Pradesh mandi price may go in the next 1 to 14 days: a tested low-to-high range, or why there is none. Use for any question about a future price.",
+      parameters: { type: "object", properties: {
+        crop: { type: "string", description: "e.g. chilli, paddy, tomato" },
+        place: { type: "string", description: "Mandi or district, e.g. Guntur" },
+        variety: { type: "string" }, grade: { type: "string" },
+      }, required: ["crop"] },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "supply_outlook",
+      description: "Will too much of a crop reach the mandis at harvest (oversupply, glut, crowded market)? What past years show for that crop and harvest month, how often it was right, and safe steps. Not a price forecast.",
+      parameters: { type: "object", properties: {
+        crop: { type: "string", description: "e.g. chilli, paddy, tomato, red gram" },
+        district: { type: "string", description: "e.g. Guntur" },
+        harvest_month: { type: "string", description: "Month of harvest or sale, YYYY-MM or a name such as February" },
+      }, required: ["crop"] },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "query_markets",
       description:
-        "Only for explicitly requested illustrative demo scenarios. Returns synthetic prices, forecasts, bids, harvest scenarios and supply examples.",
+        "Only for explicitly requested illustrative demo scenarios. Returns synthetic prices, forecasts, bids and harvest scenarios.",
       parameters: {
         type: "object",
         properties: {
-          mode: { type: "string", enum: ["prices", "harvest", "supply", "compare"] },
+          mode: { type: "string", enum: ["prices", "harvest", "compare"] },
           crop: { type: "string", description: "Commodity requested by user, e.g. paddy, tomato, chilli" },
           variety: { type: "string", description: "Variety e.g. BPT 5204, MTU 1010, MTU 7029" },
           grade: { type: "string", description: "Grade e.g. FAQ, Grade A" },
@@ -142,7 +168,6 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
           district: { type: "string", description: "District filter e.g. Delta district, Coastal district" },
           state: { type: "string", description: "State requested by user e.g. Andhra Pradesh, Karnataka" },
           sort_by: { type: "string", enum: ["modal_desc", "modal_asc", "distance_asc"] },
-          week: { type: "string", description: "Supply week YYYY-MM-DD" },
         },
       },
     },
@@ -644,28 +669,6 @@ async function execQueryMarkets(args: Record<string, unknown>, ctx: ToolRunConte
       links: [{ label: "Open Harvest options", href: "/app/markets/harvest", variant: "primary" }],
     });
     return { supported: true, mode: "harvest", context: mk.HARVEST_CONTEXT, bestFeasibleOption: best, options: rows };
-  }
-
-  if (mode === "supply") {
-    const week = typeof args.week === "string" && mk.SUPPLY_WEEKS.includes(args.week) ? args.week : mk.SUPPLY_WEEKS[0]!;
-    const regions = mk.supplyForWeek(week).map((r) => ({
-      id: r.id,
-      name: lt(r.name, "en"),
-      pressure: r.pressure,
-      confidence: r.confidence,
-      productionT: r.productionT,
-      arrivalsT: r.arrivalsT,
-      demand: "UNKNOWN",
-      release: r.release,
-      caveat: lt(r.caveat, "en"),
-    }));
-    addCard(ctx, {
-      title: `Regional supply outlook (${week})`,
-      subtitle: "Demand is unknown unless stated",
-      items: regions.map((r) => ({ label: r.name, value: `${r.pressure} (${r.confidence} confidence)` })),
-      links: [{ label: "Open Supply outlook", href: "/app/markets/supply", variant: "primary" }],
-    });
-    return { supported: true, mode: "supply", week, availableWeeks: mk.SUPPLY_WEEKS, regions };
   }
 
   const matchedMarket = resolveMarketMatch(reqMarket);
@@ -1951,6 +1954,24 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
   };
 }
 
+function execPriceOutlook(args: Record<string, unknown>, ctx: ToolRunContext) {
+  pushStep(ctx, "Looked at the price outlook");
+  try {
+    const facts = outlookFacts({ ...args, place: args.place || ctx.session.lastDistrict });
+    addCard(ctx, outlookCard(facts));
+    return facts;
+  } catch {
+    return { available: false, reason: "The price outlook could not be read." };
+  }
+}
+
+export const outlookCard = (facts: OutlookFacts): AssistantDataCard => ({
+  title: "Price outlook",
+  subtitle: facts.found ? "A tested range, not an offer" : "No outlook",
+  items: [{ label: "What we can say", value: facts.say }],
+  links: [{ label: facts.found ? "Open the mandi" : "Open Markets", href: facts.page, variant: "primary" }],
+});
+
 /** One card line for a reported price, worded like the Market page: "₹1,152.95 · tomato (local)". */
 export function reportedPriceLine(r: { modal: string | null; crop: string | null; variety: string | null }): string {
   const name = (id: string | null) => id?.split(".").at(-1)?.replaceAll("-", " ") ?? "";
@@ -2045,6 +2066,20 @@ export async function executeTool(
       }
       break;
     }
+    case "price_outlook":
+      result = execPriceOutlook(args, ctx);
+      break;
+    case "supply_outlook": {
+      pushStep(ctx, "Supply outlook from past years");
+      const f = supplyFacts(args);
+      result = f;
+      if (f.known) addCard(ctx, {
+        title: `${f.crop} in ${f.harvestMonth}`, subtitle: "From past years at the mandis named below",
+        items: [{ label: "Crowding", value: f.why[0]! }, { label: "Price then", value: f.priceProof === "usual" ? "Usually lower" : "A fall is not proven" }],
+        links: [{ label: "Open the supply outlook", href: f.page, variant: "primary" }],
+      });
+      break;
+    }
     case "query_markets":
       result = await execQueryMarkets(args, ctx);
       break;
@@ -2129,6 +2164,8 @@ ${routesSummary}
 RULES:
 1. NEVER fabricate prices, forecasts, weather, yields, ledger totals, or eligibility. Always call the query tool first.
 2. For market prices use reported_market_prices. Quote the report date and INR per quintal (100 kg). Use query_markets only for explicitly requested sample scenarios, and label those figures illustrative.
+For a future price ("next week", "will it rise") use price_outlook and answer with its sentences only.
+For oversupply, a glut or crowded mandis at harvest use supply_outlook and answer with its "say" sentences only. Never say prices will fall or rise.
 3. When a requested crop, variety, grade or market has no matching observation, say which report and scope you checked. The reported-price feed currently covers Andhra Pradesh.
 4. For weather questions, call get_weather_forecast (live Open-Meteo/GDACS/NOAA) and navigate to /app/farm/weather when showing forecast.
 5. MULTI-STEP & COMPLEX COMMANDS: Break long commands into all required tool calls. Execute every read query first, call navigate_and_control_ui or operate_map_workspace to update the live screen (if multiple pages are queried, navigate to the primary requested destination at the end), call manage_memory if the user asked to remember/forget a preference or fact, and call propose_consequential_action once for EACH requested write (you can propose up to 5 confirmations in one turn). Summarize each subtask clearly with short bullets.
