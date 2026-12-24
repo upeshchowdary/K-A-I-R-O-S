@@ -1,0 +1,29 @@
+.stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 2.75rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid #edefee; }
+.stats dt { font-size: .875rem; color: var(--ink-2); }
+.stats dd { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.scroll { overflow-x: auto; margin: .75rem -1.5rem -1rem; padding: 0 1.5rem; }
+.fields { width: 100%; min-width: 40rem; border-collapse: collapse; }
+.fields th, .fields td { padding: .8rem 1rem .8rem 0; text-align: left; vertical-align: middle; font-weight: 500; border-bottom: 1px solid #edefee; }
+.fields tr:last-child > * { border-bottom: 0; }
+.fields thead th { padding: .35rem 0; font-size: .875rem; font-weight: 400; color: var(--ink-2); }
+.fields small { display: block; font-size: .875rem; font-weight: 400; color: var(--ink-2); }
+.fields a { font-weight: 600; } .fields a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.none { color: var(--ink-2); font-weight: 400; }
+.green { display: flex; align-items: center; gap: .7rem; }
+.say { margin-top: .3rem; font-weight: 550; }
+.week { display: grid; align-content: space-between; flex: 1; margin-top: .75rem; }
+.week li { display: grid; grid-template-columns: 5.25rem 3.6rem 2rem 1fr 2rem; align-items: center; gap: .5rem; min-height: 2.6rem; border-bottom: 1px solid #edefee; font-weight: 500; }
+.week li:last-child { border: 0; }
+.week li span:nth-child(3) { color: var(--ink-2); text-align: right; }
+.rain { font-size: .875rem; font-weight: 400; color: var(--ink-2); } .rain[data-wet] { color: #1c5fa8; font-weight: 600; }
+.range { position: relative; height: 6px; border-radius: 6px; background: var(--bg); }
+.range i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--ink); }
+.src { margin-top: .6rem; font-size: .875rem; color: var(--ink-2); }
+.wait { display: grid; gap: .9rem; justify-items: start; align-content: center; flex: 1; color: var(--ink-2); }
+@media (max-width: 900px) {
+  /* a table on a phone becomes one block a field, each figure with its own name */
+  .scroll { overflow: visible; margin: .5rem 0 0; padding: 0; } .fields, .fields tbody { display: block; min-width: 0; } .fields thead { display: none; }
+  .fields tr { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1rem; padding: 1.1rem 0; border-top: 1px solid #edefee; } .fields tr:first-child { border: 0; padding-top: .5rem; }
+  .fields th, .fields td { display: block; padding: 0; border: 0; } .fields th { grid-column: 1 / -1; font-size: 1.0625rem; }
+  .fields td::before { content: attr(data-as); display: block; margin-bottom: .1rem; font-size: .875rem; font-weight: 400; color: var(--ink-2); } .green { gap: .4rem; } .green svg { display: none; }
+  .stats { grid-template-columns: 1fr 1fr; gap: .8rem 1rem; } .week li { grid-template-columns: 5rem 3.25rem 1.9rem 1fr 1.9rem; } }

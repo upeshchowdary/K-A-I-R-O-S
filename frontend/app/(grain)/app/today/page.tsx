@@ -1,3 +1,5 @@
-import type { Metadata } from "next"; import { Today } from "@/grain/app/today/Today";
+import type { Metadata } from "next";
+import { Live } from "@/inside/live/Live";
+
 export const metadata: Metadata = { title: "Today | KAIROS" };
-export default function Page() { return <Today />; }
+export default function Page() { return <Live />; }

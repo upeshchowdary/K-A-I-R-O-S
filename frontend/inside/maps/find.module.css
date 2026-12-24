@@ -1,0 +1,23 @@
+/* The pill is glass while it rests on the picture and white paper once it holds words to read. */
+.find { --pill: 15rem; position: absolute; z-index: 6; left: 1rem; top: 1rem; width: min(24rem, calc(100% - 2rem)); height: 3.25rem; pointer-events: none; }
+.pill { position: absolute; inset: 0 auto 0 0; width: var(--pill); border-radius: 99px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.6); box-shadow: var(--glass-edge); transition: opacity .2s .16s; }
+.find[data-open] .pill { opacity: 0; transition: opacity .1s; }
+.sheet { position: absolute; inset: 0 0 auto; padding: 3.5rem .5rem .5rem; background: #fff; color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .18s .1s, visibility 0s .28s; }
+.find[data-open] .sheet { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .08s, visibility 0s; }
+.find[data-open] { filter: drop-shadow(0 20px 36px rgb(6 14 22 / .3)); }
+.find form { position: absolute; inset: 0; width: var(--pill); display: flex; align-items: center; gap: .7rem; padding-left: 1.15rem; pointer-events: auto; transition: color .15s; }
+.find[data-open] form { width: 100%; color: var(--ink); }
+.find form svg { flex: none; }
+.find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; letter-spacing: inherit; outline: none; text-overflow: ellipsis; }
+.find input::placeholder { color: inherit; opacity: 1; }
+.find[data-open] input::placeholder { color: var(--ink-2); }
+.find form:has(input:focus-visible) { border-radius: 99px; }
+.find form button { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; margin-right: .25rem; border-radius: 50%; }
+.sheet ul { list-style: none; margin: 0; padding: 0; }
+.sheet li { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .3rem .75rem; border-radius: 1.125rem; cursor: pointer; font-weight: 500; }
+.sheet li[aria-selected="true"] { background: var(--bg); }
+.sheet li svg { flex: none; color: var(--green); }
+.sheet li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet li small { flex: 1; min-width: 4rem; margin-left: auto; text-align: right; font-size: .9375rem; font-weight: 400; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet p { padding: .8rem .75rem; color: var(--ink-2); }
+@media (max-width: 900px) { .find { --pill: 12.75rem; left: .65rem; top: .65rem; width: calc(100% - 1.3rem); } }

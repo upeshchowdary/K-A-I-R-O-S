@@ -1,3 +1,5 @@
+> Replaced by INSIDE.md on 2026-12-24. Kept for the placement research only.
+
 # KAIROS inside pages: the design contract (2026-12-24)
 
 Owner's words: built from scratch, no reference to the earlier inside pages; professional, premium, advanced; page transitions, backgrounds, 3D, motion, button effects, glass; never "vibe coded"; placement backed by research.

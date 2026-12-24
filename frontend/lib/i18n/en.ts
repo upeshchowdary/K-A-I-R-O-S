@@ -3,7 +3,10 @@
  * te.ts / hi.ts provide overrides with the same shape; scripts/i18n-coverage.mjs reports gaps.
  * Numbers, units and dates are never embedded in strings — they are formatted via lib/format.ts.
  */
+import { inside } from "./inside";
+
 export const en = {
+  inside,
   meta: { appName: "KAIROS", tagline: "Every season. Every decision. A better-informed harvest." },
   common: {
     demoBadge: "Demo workspace · Illustrative data",

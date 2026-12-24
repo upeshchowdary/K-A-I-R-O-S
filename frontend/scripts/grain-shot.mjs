@@ -9,8 +9,8 @@ const done = () => { try { if (+fs.readFileSync(lock, "utf8") === process.pid) f
 const b = await chromium.launch({ headless: true, channel: undefined, args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
   const ctx = await b.newContext({ ...(o.phone ? devices["Pixel 7"] : { viewport: { width: +(o.w || 1440), height: +(o.h || 900) }, deviceScaleFactor: 1 }), reducedMotion: o.still ? "reduce" : "no-preference" });
-  const page = await ctx.newPage(); const errs = []; page.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300))); page.on("pageerror", (e) => errs.push("PAGE " + String(e).slice(0, 300)));
-  await page.goto(`http://localhost:${process.env.PORT || 3400}${url.startsWith("/") ? url : "/" + url}`, { waitUntil: "load", timeout: 120000 }); await page.waitForTimeout(+(o.wait || 1500));
+  if (o.at) await ctx.addCookies([{ name: "kairos-at", value: o.at, url: "http://localhost:" + (process.env.PORT || 3500) }]); const page = await ctx.newPage(); const errs = []; page.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300))); page.on("pageerror", (e) => errs.push("PAGE " + String(e).slice(0, 300)));
+  await page.goto(`http://localhost:${process.env.PORT || 3500}${url.startsWith("/") ? url : "/" + url}`, { waitUntil: "load", timeout: 120000 }); await page.waitForTimeout(+(o.wait || 1500));
   const ps = String(o.p ?? "0").split(",").map(Number); const files = [];
   for (const [i, p] of ps.entries()) {
     const y = await page.evaluate(([sel, p]) => { const e = sel ? document.querySelector(sel) : document.documentElement; const r = e.getBoundingClientRect(); const top = r.top + scrollY; return top + p * Math.max(0, r.height - innerHeight); }, [o.sel || null, p]);

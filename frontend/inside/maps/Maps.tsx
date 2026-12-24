@@ -1,0 +1,433 @@
+"use client";
+/** Maps: the ground from above, and a lens that shows what the eye cannot see. */
+import "maplibre-gl/dist/maplibre-gl.css";
+import type { Map as MLMap } from "maplibre-gl";
+import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { applyDetail, applyTerrain } from "@/features/atlas/engine/overlays";
+import { useAtlasMap } from "@/features/atlas/engine/useAtlasMap";
+import { LocationPuck } from "@/features/atlas/location/puck";
+import { useLiveLocation } from "@/features/atlas/location/useLiveLocation";
+import { useNow } from "@/grain/app/now";
+import { useI18n } from "@/lib/i18n";
+import { hasWebGL } from "@/lib/maps/webgl";
+import { Glass, Pill } from "../ui";
+import { fill } from "../words";
+import { keepMine, OPENING, readMine, useCropDay, useFacts, useMine, useTaken, type Mine, type Point } from "./data";
+import { Find, type Goal } from "./Find";
+import { GlassMap, RELIEF, VIEWS, type Load, type View } from "./glass";
+import { cropAt, waterAt } from "./ground";
+import { Sign } from "./icons";
+import { Lens } from "./lens";
+import { Spot } from "./Spot";
+import s from "./maps.module.css";
+
+type Under = keyof ReturnType<typeof useI18n>["d"]["inside"]["maps"]["under"];
+interface Reading { is: Under; ink?: string }
+const ROAD: Record<string, Under> = { motorway: "highway", trunk: "highway", primary: "main", secondary: "main", tertiary: "main", minor: "village", service: "village", track: "village" };
+
+const media = (q: string) => ({ on: (f: () => void) => { const m = matchMedia(q); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, is: () => matchMedia(q).matches });
+const PHONE = media("(max-width: 900px)");
+const STILL = media("(prefers-reduced-motion: reduce)");
+const never = () => () => {};
+
+export function Maps() {
+  const [tries, setTries] = useState(0);
+  return <Land key={tries} onAgain={() => setTries((n) => n + 1)} />;
+}
+
+function Land({ onAgain }: { onAgain: () => void }) {
+  const t = useI18n().d.inside.maps;
+  const now = useNow().getTime();
+  const phone = useSyncExternalStore(PHONE.on, PHONE.is, () => false);
+  const still = useSyncExternalStore(STILL.on, STILL.is, () => false);
+  const canDraw = useSyncExternalStore(never, hasWebGL, () => true);
+  const mounted = useSyncExternalStore(never, () => true, () => false);
+
+  const frame = useRef<HTMLElement>(null);
+  const base = useRef<HTMLDivElement>(null);
+  const glassBox = useRef<HTMLDivElement>(null);
+  const viewBox = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLDivElement>(null);
+  const old = useRef<HTMLCanvasElement>(null);
+  const rim = useRef<HTMLButtonElement>(null);
+  const tag = useRef<HTMLParagraphElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const lens = useRef<Lens | null>(null);
+  const glass = useRef<GlassMap | null>(null);
+
+  const [view, setView] = useState<View>("crops");
+  const [whole, setWhole] = useState(false);
+  const [tilted, setTilted] = useState(false);
+  const [spot, setSpot] = useState<Point | null>(null);
+  const [load, setLoad] = useState<{ crops: Load; water: Load }>({ crops: "wait", water: "wait" });
+  const [reading, setReading] = useState<Reading>({ is: "wait" });
+  const [clash, setClash] = useState(false);
+  const [slow, setSlow] = useState(false);
+  /** not one piece of the photograph came through */
+  const [blind, setBlind] = useState(false);
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+  const mine = useMine();
+  const { load: loadFacts, facts } = useFacts(now);
+  const me = useLiveLocation();
+
+  /* The ground: the engine's own map, quieter, and opened on the farmer's field when there is one. */
+  const open = useCallback((at: Point) => { setSpot(at); loadFacts(at); }, [loadFacts]);
+  const missed = useRef(0);
+  const seen = useRef(false);
+  const { mapRef, map, ml, failed, move } = useAtlasMap(base, mounted && canDraw, "satellite", {
+    onClick: (e) => open([e.lngLat.lng, e.lngLat.lat]),
+    onUserGesture: me.release,
+    onTileError: (id) => { if (id === "imagery" && !seen.current && ++missed.current > 3) setBlind(true); },
+    terrain: () => ({ on: tilted, exaggeration: RELIEF }),
+  });
+  useEffect(() => {
+    if (!mounted || !canDraw) return;
+    let raf = 0;
+    const first = () => {
+      const m = mapRef.current;
+      if (!m) { raf = requestAnimationFrame(first); return; }
+      const field = readMine();
+      const start = field ? { center: field.at, zoom: 15.6 } : m.getContainer().clientWidth < 700 ? OPENING.tall : OPENING.wide;
+      m.jumpTo({ center: start.center, zoom: start.zoom - (still ? 0 : 0.42), bearing: still ? 0 : -7 });
+      m.once("style.load", () => quiet(m));
+      m.on("sourcedata", (e) => { if (e.sourceId === "imagery" && e.tile?.state === "loaded") { seen.current = true; setBlind(false); } });
+    };
+    first();
+    const wait = setTimeout(() => setSlow(true), 20_000);
+    return () => { cancelAnimationFrame(raf); clearTimeout(wait); };
+  }, [mounted, canDraw, mapRef, still]);
+
+  const crop = useCropDay(move.center, now);
+  const [when, what] = useTaken(view, move.center, move.zoom, crop, t.taken);
+
+  /* What lies under the middle of the lens. Read from the map itself, at most ten times a second. */
+  const latest = useRef({ view, load, day: "", whole });
+  useEffect(() => { latest.current = { view, load, day: crop?.day ?? "", whole }; });
+  const look = useCallback(() => {
+    const l = lens.current;
+    const g = glass.current;
+    const m = mapRef.current;
+    if (!l || !g || !m) return;
+    const { view, load, day } = latest.current;
+    const at = m.unproject([l.x, l.y]);
+    const read = (): Reading => {
+      if (view === "photo") return { is: "photo" };
+      if (view === "roads") return g.on === "roads" ? { is: ROAD[g.lineAt(l.x, l.y, "road") ?? ""] ?? "noroad" } : { is: "wait" };
+      const found = view === "crops" ? cropAt(at.lng, at.lat, day) : waterAt(at.lng, at.lat);
+      if (found) g.came(view);
+      else if (load[view] === "failed") return { is: "failed" };
+      // the words never run ahead of the picture
+      if (!found || g.on !== view) return { is: "wait" };
+      const line = view === "water" ? g.lineAt(l.x, l.y, "canal") : undefined;
+      return line ? { is: line === "river" ? "river" : "canal", ink: "#3aa8ff" } : found;
+    };
+    const next = read();
+    setReading((r) => (r.is === next.is && r.ink === next.ink ? r : next));
+  }, [mapRef]);
+  const due = useRef(0);
+  const lookSoon = useCallback(() => { if (!due.current) due.current = window.setTimeout(() => { due.current = 0; look(); }, 90); }, [look]);
+  useEffect(() => () => { clearTimeout(due.current); due.current = 0; }, []);
+  useEffect(() => { lookSoon(); }, [view, load, crop, move, lookSoon]);
+
+  /* The lens and the map inside it. */
+  const day = crop?.day;
+  useEffect(() => {
+    if (!map || !ml || !day || glass.current) return;
+    const g = new GlassMap(ml, map, live.current!, old.current!, {
+      still,
+      date: day,
+      onLoad: (id, is) => setLoad((x) => ({ ...x, [id]: is })),
+      onReady: () => lens.current?.arrive(),
+    });
+    glass.current = g;
+    g.m.on("idle", lookSoon);
+    map.on("move", lookSoon);
+    applyDetail(map);
+  }, [map, ml, day, still, lookSoon]);
+  useEffect(() => { if (day) glass.current?.setDate(day); }, [day]);
+  useEffect(() => () => { glass.current?.remove(); glass.current = null; }, [map]);
+
+  useEffect(() => {
+    const l = new Lens({ glass: glassBox.current!, view: viewBox.current!, rim: rim.current!, tag: tag.current! }, still, lookSoon);
+    lens.current = l;
+    const f = frame.current!;
+    let first = true;
+    const fit = () => {
+      const w = f.clientWidth;
+      const h = f.clientHeight;
+      const small = w < 700;
+      l.measure(w, h, Math.round(small ? Math.min(w * 0.58, h * 0.36) : Math.min(340, h * 0.44, w * 0.32)));
+      // it arrives from a little to the left, which shows that it moves
+      if (first) { first = false; l.place(w * (small ? 0.5 : 0.52), h * 0.42); }
+    };
+    fit();
+    const eye = new ResizeObserver(fit);
+    eye.observe(f);
+    return () => { eye.disconnect(); l.stop(); lens.current = null; };
+  }, [still, lookSoon]);
+  // room for the strip, and for the card while it is open: the lens steps aside, and the buttons too if they would be covered
+  useEffect(() => {
+    const l = lens.current;
+    const f = frame.current;
+    if (!l || !f) return;
+    const below = f.clientHeight - (strip.current?.offsetTop ?? f.clientHeight) + 58;
+    const c = card.current;
+    const beside = !!spot && !phone;
+    const hit = beside && !!c && c.offsetTop + c.offsetHeight + 12 > (rail.current?.offsetTop ?? Infinity);
+    setClash(hit);
+    l.setRoom({ top: 12, left: 12, right: beside ? (hit ? 432 : 372) : 12, bottom: spot && phone ? (c?.offsetHeight ?? 320) + 58 : below });
+  }, [spot, phone, map, facts]);
+
+  /* One gentle settle of the camera when the picture is there. */
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!map || arrived.current) return;
+    arrived.current = true;
+    if (!still) map.easeTo({ zoom: map.getZoom() + 0.42, bearing: 0, duration: 2600, easing: (x) => 1 - (1 - x) ** 4, essential: true });
+    const f = frame.current!;
+    const x = setTimeout(() => lens.current?.aim(f.clientWidth * (f.clientWidth < 700 ? 0.5 : 0.6), f.clientHeight * 0.42), 500);
+    return () => clearTimeout(x);
+  }, [map, still]);
+
+  /* Views. Inside the lens the new one opens from the middle; over the whole map it opens from the strip. */
+  // until its picture is here, or when it never came, the lens simply shows the photograph
+  const wanted = (view === "crops" || view === "water") && load[view] !== "ready" ? (load[view] === "failed" ? "photo" : null) : view;
+  useEffect(() => {
+    const l = lens.current;
+    const g = glass.current;
+    const f = frame.current;
+    if (!l || !g || !f || !wanted) return;
+    const at = latest.current.whole ? { x: f.clientWidth / 2, y: f.clientHeight - 60, reach: Math.hypot(f.clientWidth / 2, f.clientHeight) + 10 } : { x: l.x, y: l.y, reach: l.seen + 6 };
+    void g.show(wanted, at).then(lookSoon);
+  }, [wanted, lookSoon]);
+  const spread = (on: boolean) => { setWhole(on); lens.current?.spread(on); };
+
+  const tilt = () => {
+    const on = !tilted;
+    setTilted(on);
+    if (!map) return;
+    const lean = () => map.easeTo({ pitch: on ? 58 : 0, bearing: on ? -24 : 0, duration: still ? 0 : 1300, essential: true });
+    if (!on) {
+      lean();
+      map.once("moveend", () => { applyTerrain(map, false, RELIEF); glass.current?.tilt(false); });
+      return;
+    }
+    applyTerrain(map, true, RELIEF);
+    glass.current?.tilt(true);
+    // raising the land the first time takes the graphics card a moment: let it finish while the camera stands still
+    let gone = false;
+    const go = () => { if (!gone) { gone = true; lean(); } };
+    map.once("idle", go);
+    setTimeout(go, 700);
+  };
+
+  /* Going places. The lens comes along and lies on the place when the camera arrives. */
+  const bring = useCallback(() => { const f = frame.current; if (f) lens.current?.aim(f.clientWidth / 2, f.clientHeight / 2); }, []);
+  const travel = useCallback((to: Goal) => {
+    const m = mapRef.current;
+    if (!m) return;
+    setSpot(null);
+    me.release();
+    bring();
+    const cam = to.box ? m.cameraForBounds(to.box, { padding: 60, maxZoom: 14.8 }) : null;
+    m.flyTo({ center: to.at, zoom: to.zoom ?? Math.max(12.5, cam?.zoom ?? 14.6), duration: still ? 0 : 2400, essential: true });
+  }, [mapRef, me, still, bring]);
+
+  // a place tapped where the card will lie moves out from under it
+  useEffect(() => {
+    const m = mapRef.current;
+    const f = frame.current;
+    if (!spot || !m || !f) return;
+    const p = m.project(spot);
+    const free = phone ? { x: f.clientWidth / 2, y: (f.clientHeight - 340) / 2 } : { x: (f.clientWidth - 372) / 2, y: f.clientHeight / 2 };
+    const hidden = phone ? p.y > f.clientHeight - 380 : p.x > f.clientWidth - 400;
+    if (hidden) m.easeTo({ center: spot, offset: [free.x - f.clientWidth / 2, free.y - f.clientHeight / 2], duration: still ? 0 : 900, essential: true });
+  }, [spot, phone, mapRef, still]);
+
+  /* Marks, drawn once on the ground and once in the lens, so the glass enlarges them too. */
+  useMark(map, glass, load, spot, s.pin!, ml);
+  useMark(map, glass, load, mine?.at ?? null, s.mine!, ml);
+  useWhereIAm({ map, ml, glass, me, label: t.you, still, ready: load.crops, say: (text) => setToast({ text }), words: t.place, onGo: bring });
+  useEffect(() => { if (!toast) return; const x = setTimeout(() => setToast(null), 6000); return () => clearTimeout(x); }, [toast]);
+
+  const same = !!spot && !!mine && Math.abs(spot[0] - mine.at[0]) < 1e-5 && Math.abs(spot[1] - mine.at[1]) < 1e-5;
+  const save = () => {
+    if (!spot || same) return;
+    const before: Mine | null = mine;
+    keepMine({ at: spot, name: facts.name });
+    setToast({ text: t.savedNote, undo: () => { keepMine(before); setToast(null); } });
+  };
+
+  /* The hand on the lens: drag to move it, tap to read the ground under the finger, two fingers to come closer. */
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ apart: number; zoom: number; around: [number, number] } | null>(null);
+  const grip = useRef<{ dx: number; dy: number; x: number; y: number; moved: boolean } | null>(null);
+  const inFrame = (e: React.PointerEvent) => { const r = frame.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const hold = {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      const m = mapRef.current;
+      if (e.button || !lens.current || !m || fingers.current.size > 1) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const p = inFrame(e);
+      const [other] = fingers.current.values();
+      fingers.current.set(e.pointerId, p);
+      if (other) {
+        if (grip.current?.moved) lens.current.drop();
+        grip.current = null;
+        const mid = m.unproject([(p.x + other.x) / 2, (p.y + other.y) / 2]);
+        pinch.current = { apart: Math.max(20, Math.hypot(p.x - other.x, p.y - other.y)), zoom: m.getZoom(), around: [mid.lng, mid.lat] };
+        return;
+      }
+      grip.current = { dx: p.x - lens.current.x, dy: p.y - lens.current.y, x: p.x, y: p.y, moved: false };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const g = grip.current;
+      const l = lens.current;
+      if (!fingers.current.has(e.pointerId)) return;
+      const p = inFrame(e);
+      fingers.current.set(e.pointerId, p);
+      const two = pinch.current;
+      if (two) {
+        const [a, b] = [...fingers.current.values()];
+        if (a && b) mapRef.current?.easeTo({ zoom: two.zoom + Math.log2(Math.hypot(a.x - b.x, a.y - b.y) / two.apart), around: two.around, duration: 0 });
+        return;
+      }
+      if (!g || !l) return;
+      if (!g.moved && Math.hypot(p.x - g.x, p.y - g.y) < 5) return;
+      if (!g.moved) { g.moved = true; l.hold(); }
+      l.aim(p.x - g.dx, p.y - g.dy, true);
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const g = grip.current;
+      const l = lens.current;
+      fingers.current.delete(e.pointerId);
+      if (!fingers.current.size) pinch.current = null;
+      grip.current = null;
+      if (!g || !l) return;
+      if (g.moved) { l.drop(); return; }
+      const p = inFrame(e);
+      const under = l.through(p.x, p.y);
+      const at = mapRef.current?.unproject([under.x, under.y]);
+      if (at) open([at.lng, at.lat]);
+    },
+    onPointerCancel: () => { fingers.current.clear(); pinch.current = null; grip.current = null; lens.current?.drop(); },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      const step = e.shiftKey ? 12 : 48;
+      const go: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      const d = go[e.key];
+      if (d) { e.preventDefault(); lens.current?.nudge(...d); }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const at = lens.current && mapRef.current?.unproject([lens.current.x, lens.current.y]); if (at) open([at.lng, at.lat]); }
+    },
+  };
+  // the wheel over the lens belongs to the ground
+  useEffect(() => {
+    const el = rim.current;
+    if (!el || !map) return;
+    const pass = (e: WheelEvent) => { e.preventDefault(); map.getCanvas().dispatchEvent(new WheelEvent("wheel", e)); };
+    el.addEventListener("wheel", pass, { passive: false });
+    return () => el.removeEventListener("wheel", pass);
+  }, [map]);
+
+  const broken = !canDraw || failed || blind || (slow && !map);
+  const pale = view === "roads";
+  return (
+    <div className={s.page}>
+      <h1 className="sr">{t.page}</h1>
+      <section ref={frame} className={s.frame} data-here={!!map || undefined} data-pale={pale || undefined} data-clash={clash || undefined} data-sheet={(!!spot && phone) || undefined} aria-label={t.frame}>
+        <div ref={base} className={s.ground} />
+        <div className={s.shade} />
+
+        <div ref={glassBox} className={s.glass}>
+          <div ref={viewBox} className={s.view}><canvas ref={old} className={s.old} /><div ref={live} className={s.live} /></div>
+        </div>
+        <button ref={rim} type="button" className={s.rim} aria-label={t.lens} disabled={whole || broken} {...hold}><i /></button>
+        <p ref={tag} className={s.tag} role="status">{reading.ink && <i style={{ background: reading.ink }} />}{t.under[reading.is]}</p>
+
+        {!broken && (
+          <>
+            <Find near={move.center} mine={mine} onGo={travel} onMe={me.locate} />
+            <div ref={rail} className={s.rail}>
+              <Glass className={s.round} aria-label={t.me} aria-pressed={me.mode !== "off"} data-on={me.mode === "follow" || me.mode === "compass" || undefined} onClick={() => void me.cycle()}><Sign name="me" /></Glass>
+              <Glass className={s.round} aria-label={t.tiltLabel} aria-pressed={tilted} data-on={tilted || undefined} onClick={tilt}>{t.tilt}</Glass>
+              <div className={s.zoom}>
+                <button type="button" aria-label={t.zoomIn} onClick={() => map?.easeTo({ zoom: map.getZoom() + 1, duration: still ? 0 : 420 })}><Sign name="plus" /></button>
+                <button type="button" aria-label={t.zoomOut} onClick={() => map?.easeTo({ zoom: map.getZoom() - 1, duration: still ? 0 : 420 })}><Sign name="minus" /></button>
+              </div>
+            </div>
+            <p className={s.credit}>{view === "roads" ? null : <>© Esri, Vantor{view === "crops" && ", Copernicus"}{view === "water" && ", EC JRC"}</>}{(view === "roads" || view === "water") && <>{view === "water" && " "}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></>}</p>
+            <div ref={strip} className={s.strip}>
+              <p className={s.taken}><strong>{when || "\u00a0"}</strong><span>{what}</span></p>
+              <fieldset className={s.views}>
+                <legend className="sr">{t.views}</legend>
+                {VIEWS.map((v) => <label key={v} data-on={v === view || undefined}>{v === view && <motion.span layoutId="view" className={s.thumb} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}<input type="radio" name="view" value={v} checked={v === view} onChange={() => setView(v)} /><span>{t.view[v]}</span></label>)}
+              </fieldset>
+              <Glass className={s.whole} aria-pressed={whole} onClick={() => spread(!whole)}>{whole ? t.back : t.whole}</Glass>
+            </div>
+          </>
+        )}
+        <AnimatePresence>{spot && !broken && <Spot key="spot" box={card} at={spot} facts={facts} saved={same} phone={phone} onSave={save} onClose={() => { setSpot(null); rim.current?.focus({ preventScroll: true }); }} />}</AnimatePresence>
+        <AnimatePresence>{toast && <motion.div key={toast.text} className={s.toast} role="status" initial={{ opacity: 0, y: -14, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} exit={{ opacity: 0, y: -10, x: "-50%" }}>{toast.text}{toast.undo && <button type="button" onClick={toast.undo}>{t.undo}</button>}</motion.div>}</AnimatePresence>
+        {broken && <div className={s.sorry} role="alert"><h2>{canDraw ? t.failed : t.noWebgl}</h2><p>{canDraw ? t.failedNote : t.noWebglNote}</p><Pill quiet onClick={onAgain}>{t.again}</Pill></div>}
+        {!map && !broken && <p className="sr" role="status">{t.loading}</p>}
+      </section>
+    </div>
+  );
+}
+
+/** The ground is the background here: no names, no roads, colours held back so that white reads on it. */
+function quiet(m: MLMap) {
+  for (const l of m.getStyle().layers) if (l.id.startsWith("sat-road") || l.id.startsWith("label-")) m.removeLayer(l.id);
+  m.setPaintProperty("sat-imagery", "raster-saturation", -0.12);
+  m.setPaintProperty("sat-imagery", "raster-brightness-max", 0.94);
+  m.setPaintProperty("sat-imagery", "raster-brightness-min", 0.05);
+}
+
+type Glassy = React.RefObject<GlassMap | null>;
+function useMark(map: MLMap | null, glass: Glassy, ready: unknown, at: Point | null, look: string, ml: typeof import("maplibre-gl") | null) {
+  const key = at?.join();
+  useEffect(() => {
+    if (!map || !ml || !at) return;
+    const marks = [map, glass.current?.m].filter((m) => !!m).map((m) => {
+      const el = document.createElement("div");
+      el.className = look;
+      el.append(document.createElement("i"));
+      return new ml.Marker({ element: el }).setLngLat(at).addTo(m);
+    });
+    return () => marks.forEach((m) => m.remove());
+    // the point is compared by value; `ready` draws the mark in the lens once the lens exists
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, ml, key, look, ready]);
+}
+
+/** The blue dot on both maps, following on request, and a plain sentence when the device will not tell. */
+function useWhereIAm({ map, ml, glass, me, label, still, ready, say, words, onGo }: { map: MLMap | null; ml: typeof import("maplibre-gl") | null; glass: Glassy; me: ReturnType<typeof useLiveLocation>; label: string; still: boolean; ready: unknown; say: (text: string) => void; words: Record<"denied" | "unavailable" | "timeout" | "unsupported" | "insecure" | "rough", string>; onGo: () => void }) {
+  const dots = useRef<LocationPuck[]>([]);
+  const gone = useRef(false);
+  const heading = me.compass ?? me.fix?.heading ?? null;
+  useEffect(() => {
+    if (!map || !ml || !me.fix) return;
+    if (!dots.current.length) dots.current.push(new LocationPuck(map, ml, label));
+    if (dots.current.length < 2 && glass.current?.m.getLayer("crops")) dots.current.push(new LocationPuck(glass.current.m, ml, label));
+    dots.current.forEach((d) => d.update(me.fix, heading, { stale: false, animate: !still }));
+  }, [map, ml, glass, me.fix, heading, label, still, ready]);
+  useEffect(() => () => { dots.current.forEach((d) => d.remove()); dots.current = []; }, [map]);
+
+  const talk = useRef({ say, words, onGo });
+  useEffect(() => { talk.current = { say, words, onGo }; });
+  useEffect(() => { if (me.error) talk.current.say(talk.current.words[me.error]); }, [me.error]);
+  useEffect(() => {
+    if (me.mode === "off" || me.mode === "shown") gone.current = false;
+    if (!map || !me.fix || (me.mode !== "follow" && me.mode !== "compass")) return;
+    const { lon, lat, quality, accuracyM } = me.fix;
+    if (gone.current) { map.easeTo({ center: [lon, lat], duration: still ? 0 : 650 }); return; }
+    gone.current = true;
+    const rough = quality === "approximate";
+    if (rough) talk.current.say(fill(talk.current.words.rough, { km: Math.max(1, Math.round(accuracyM / 1000)) }));
+    talk.current.onGo();
+    map.flyTo({ center: [lon, lat], zoom: rough ? 13 : 16.4, duration: still ? 0 : 2200, essential: true });
+  }, [map, me.fix, me.mode, still]);
+  useEffect(() => { if (map && me.mode === "compass" && me.compass !== null) map.easeTo({ bearing: me.compass, duration: 180, easing: (x) => x }); }, [map, me.mode, me.compass]);
+}
