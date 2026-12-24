@@ -56,7 +56,7 @@ export function SeasonChart({ b, measure }: { b: Books; measure: Measure }) {
   const monthly = b.months.map((m) => ({ month: m.month, done: measure === "sold" ? m.sales : measure === "spent" ? m.costs : m.sales - m.costs, plan: measure === "sold" ? m.planSales : measure === "spent" ? m.planCosts : m.planSales - m.planCosts }));
   const byMonth = form === "month" && !ahead;
   return (
-    <Panel id="money" title={t.titles[measure]!} note={note} className={`${s.w8} ${s.wideOnly}`}
+    <Panel id="money" title={t.titles[measure]!} note={note} className={`${s.w7} ${s.wideOnly}`}
       tools={!ahead && <Tabs name={t.titles[measure]!} on={form} set={setForm} items={(["total", "month"] as const).map((id) => ({ id, label: t.forms[id] }))} />}
       table={byMonth ? { head: [w.date, t.recorded, t.planned], rows: monthly.map((m) => [monthShort(`${m.month}-01`), rupee(m.done), rupee(m.plan)]) } : { head: [w.date, w.what, w.amount], rows: stops.map((p) => [shortDay(p.day), p.what?.join(", ") ?? "", rupee(p.value)]) }}>
       {byMonth ? <Months rows={monthly} tone={tone} /> : (

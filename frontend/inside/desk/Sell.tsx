@@ -1,50 +1,109 @@
 "use client";
-/** Every way to sell the standing crop, in one table: what is kept after costs decides, not the price. A row opens its sum. */
-import { ArrowRight } from "lucide-react";
+/** Selling the standing crop. Every way to sell, counted in bags: green bags are the farmer's, amber ones are eaten by costs. Beside it, what the yards pay today against the government's price. */
+import { ArrowRight, ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { HARVEST_CONTEXT } from "@/lib/demo/markets";
+import { useYardPrices } from "../board/data";
 import { fill, rupee, shortDay } from "../words";
-import { useWays, type Way } from "./data";
-import { TONE } from "./look";
+import { perBag, support, useWays, type Way } from "./data";
 import { WayTile } from "./icons";
-import { Badge, Drawer, Legend, Lined, Panel, Row, slide, useSort } from "./parts";
-import s from "./desk.module.css";
+import { T, TONE } from "./look";
+import { Badge, Drawer, Lined, Lines, Panel } from "./parts";
+import { useFieldStates } from "./FieldTable";
+import s from "./sell.module.css";
+import d2 from "./desk.module.css";
 
-const LINE = 4000; // rupees in one line of the table's bars
+export type Unit = "bag" | "q";
+const per = (u: Unit, v: number) => Math.round(u === "bag" ? perBag(v) : v);
 
-export function Sell() {
+export function Offers({ unit }: { unit: Unit }) {
   const { d } = useI18n();
-  const t = d.inside.desk.sell;
+  const t = d.inside.stage.offers, w = d.inside.desk.sell, u = unit === "bag" ? d.inside.stage.units.perBag : d.inside.stage.units.perQ;
   const ways = useWays();
   const [open, setOpen] = useState<Way | null>(null);
-  const best = ways[0]!;
-  const yard = ways.find((w) => w.id === "guntur") ?? ways.at(-1)!;
-  const top = Math.max(...ways.map((w) => w.gross));
-  const { sorted, th } = useSort(ways, { way: (w) => t.ways[w.id]!, price: (w) => w.price, cost: (w) => w.cost, keep: (w) => w.kept, when: (w) => w.day }, { by: "keep", down: true });
+  const best = ways[0]!, next = ways[1]!;
+  const name = (id: string) => (id === "govt" ? t.govt : w.ways[id]!);
+  const most = Math.ceil(Math.max(...ways.map((x) => x.bags)));
   return (
-    <Panel id="sell" title={t.title} note={fill(t.lead, { more: rupee(best.kept - yard.kept), less: rupee(yard.price - best.price) })} className={s.w8} flush tools={<Badge tone="plain">{t.estimate}</Badge>}>
-      <div className={`${s.scroll} ${s.wideOnly}`}><table className={s.table}><thead><tr>{th("way", t.way)}{th("price", t.price, true)}{th("cost", t.costs, true)}{th("keep", t.keep, true)}<th className={s.wide} aria-hidden="true" /><th scope="col" data-n="">{t.than}</th>{th("when", t.when, true)}</tr></thead>
-        <tbody>{sorted.map((w, i) => { const first = w.id === best.id; return (
-          <Row key={w.id} {...slide} data-press="" data-best={first || undefined} onClick={() => setOpen(w)}>
-            <th scope="row"><span className={s.who}><WayTile id={w.id} best={first} /><button type="button">{t.ways[w.id]}</button>{first && <Badge tone="good">{t.best}</Badge>}</span></th><td data-n="">{rupee(w.price)}</td><td data-n="">{rupee(w.cost)}</td><td data-n=""><strong>{rupee(w.kept)}</strong></td>
-            <td className={s.wide}><Lined n={top / LINE} size="s" fills={[{ from: 0, to: w.kept / LINE, tone: first ? TONE.profit : "#7fb79b" }, { from: w.kept / LINE, to: w.gross / LINE, tone: TONE.spent }]} /></td>
-            <td data-n="" className={first ? undefined : s.down}>{first ? "–" : rupee(w.kept - best.kept)}</td><td data-n="">{shortDay(w.day)}</td>
-          </Row>); })}</tbody></table></div>
-      <ul className={`${s.list} ${s.phoneOnly}`}>{ways.map((w, i) => <li key={w.id} data-best={i === 0 || undefined}><button type="button" onClick={() => setOpen(w)}><WayTile id={w.id} best={i === 0} /><span><strong>{t.ways[w.id]}</strong><small>{fill(t.offer, { day: shortDay(w.day), price: rupee(w.price) })}</small></span><span><strong>{rupee(w.kept)}</strong><small>{i === 0 ? <Badge tone="good">{t.best}</Badge> : <em>{rupee(w.kept - best.kept)}</em>}</small></span></button></li>)}</ul>
-      <div className={`${s.pad} ${s.wideOnly}`}><Legend items={[{ name: t.keep, tone: TONE.profit, kind: "box" }, { name: t.costs, tone: TONE.spent, kind: "box" }]}>{fill(t.unit, { n: rupee(LINE) })}</Legend></div>
+    <Panel id="sell" title={t.title} note={fill(best.price < next.price ? t.though : t.lead, { a: cap(t.names[best.id]!), n: rupee(best.kept - next.kept), b: t.names[next.id]!, x: rupee(per(unit, next.price - best.price)), unit: u })} className={d2.w8} flush tools={<Badge tone="plain">{fill(t.guess, { n: Math.round(best.bags) })}</Badge>}>
+      <ol className={s.offers}>{ways.map((x, i) => (
+        <li key={x.id} data-best={i === 0 || undefined}>
+          <button type="button" onClick={() => setOpen(x)}>
+            <WayTile id={x.id} best={i === 0} />
+            <span className={s.what}><strong>{name(x.id)}{i === 0 && <Badge tone="good">{w.best}</Badge>}</strong><small>{fill(t.row, { price: rupee(per(unit, x.price)), unit: u, day: shortDay(x.day) })}</small></span>
+            <span className={s.bags}><Lined n={most} size="l" fills={[{ from: 0, to: x.keptBags, tone: i === 0 ? TONE.profit : "#86bd9f" }, { from: x.keptBags, to: x.bags, tone: TONE.spent }]} /></span>
+            <span className={s.keep}><strong>{rupee(x.kept)}</strong><small data-less={i > 0 || undefined}>{i ? rupee(x.kept - best.kept) : fill(t.bags, { a: Math.floor(x.keptBags), b: Math.round(x.bags) })}</small></span>
+          </button>
+        </li>
+      ))}</ol>
+      <ul className={`${d2.legend} ${s.key}`}><li><i data-kind="box" style={{ "--tone": TONE.profit } as React.CSSProperties} />{t.keep}</li><li><i data-kind="box" style={{ "--tone": TONE.spent } as React.CSSProperties} />{t.eaten}</li><li className={d2.unit}>{t.line}</li></ul>
       {open && (
-        <Drawer title={t.ways[open.id]!} note={fill(t.sale, { day: shortDay(open.day) })} close={() => setOpen(null)}>
-          <dl className={s.sum}>
-            <div><dt>{fill(t.sum, { q: open.quintal, price: rupee(open.price) })}</dt><dd>{rupee(open.gross)}</dd></div>
-            {open.parts.map((p) => <div key={p.id}><dt>{t.parts[p.id]}</dt><dd>{rupee(-p.value)}</dd></div>)}
-            <div data-total=""><dt>{t.keep}</dt><dd>{rupee(open.kept)}</dd></div>
+        <Drawer title={name(open.id)} note={fill(w.sale, { day: shortDay(open.day) })} close={() => setOpen(null)}>
+          <dl className={d2.sum}>
+            <div><dt>{fill(w.sum, { q: open.quintal, price: rupee(open.price) })}</dt><dd>{rupee(open.gross)}</dd></div>
+            {open.parts.map((p) => <div key={p.id}><dt>{w.parts[p.id]}</dt><dd>{rupee(-p.value)}</dd></div>)}
+            <div data-total=""><dt>{w.keep}</dt><dd>{rupee(open.kept)}</dd></div>
           </dl>
-          <Lined n={open.gross / 1000} size="l" fills={[{ from: 0, to: open.kept / 1000, tone: TONE.profit }, { from: open.kept / 1000, to: open.gross / 1000, tone: TONE.spent }]} />
-          <ul className={s.facts}><li>{t.basis[open.basis]}</li>{open.loss > 0 && <li>{fill(t.loss, { n: open.loss })}</li>}</ul>
-          <Link href="/app/markets" className={s.go}>{t.open}<ArrowRight size={16} /></Link>
+          <Lined n={Math.ceil(open.bags)} size="l" fills={[{ from: 0, to: open.keptBags, tone: TONE.profit }, { from: open.keptBags, to: open.bags, tone: TONE.spent }]} />
+          <ul className={d2.facts}><li>{fill(t.yours, { a: Math.floor(open.keptBags), b: Math.round(open.bags) })}</li><li>{open.id === "govt" ? t.basis : w.basis[open.basis]}</li>{open.id === "govt" ? <><li>{fill(t.dryTo, { n: support.water })}.</li><li>{fill(t.lossDry, { n: open.loss, m: support.water })}</li></> : open.loss > 0 && <li>{fill(w.loss, { n: open.loss })}</li>}</ul>
+          <Link href="/app/markets" className={d2.go}>{w.open}<ArrowRight size={16} /></Link>
         </Drawer>
       )}
     </Panel>
+  );
+}
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
+/** Where each yard's price stands between its five-week low and high, with the government's price as one line through them all. */
+export function Board({ unit }: { unit: Unit }) {
+  const { d } = useI18n();
+  const t = d.inside.stage.board, u = unit === "bag" ? d.inside.stage.units.perBag : d.inside.stage.units.perQ;
+  const [open, setOpen] = useState<string | null>(null);
+  const yards = useYardPrices().map((y) => { const known = y.days.flatMap((p) => (p.price ? [p.price] : [])); const now = known.at(-1)!; const week = y.days.slice(0, -7).findLast((p) => p.price)?.price ?? now; return { ...y, now, by: now - week, lo: Math.min(...known), hi: Math.max(...known) }; });
+  const under = yards.filter((y) => y.now < support.price).length;
+  const lo = Math.min(...yards.map((y) => y.lo)) - 12, hi = Math.max(support.price, ...yards.map((y) => y.hi)) + 14;
+  const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
+  const one = yards.find((y) => y.id === open);
+  return (
+    <Panel id="board" title={t.title} note={under === yards.length ? t.all : under ? fill(t.some, { n: under, m: yards.length }) : t.none} className={d2.w4}>
+      <div className={s.board}>
+        <div className={s.line} style={{ left: `${at(support.price)}%` }}><span>{fill(t.govt, { price: rupee(per(unit, support.price)) })}</span></div>
+        <ul>{yards.map((y, i) => (
+          <li key={y.id}><button type="button" onClick={() => setOpen(y.id)}>
+            <span className={s.yard}><strong>{y.name}</strong><b>{rupee(per(unit, y.now))}</b><em data-by={Math.sign(y.by)}>{y.by > 0 ? <ArrowUpRight size={14} /> : y.by < 0 ? <ArrowDownRight size={14} /> : null}{y.by ? rupee(Math.max(1, per(unit, Math.abs(y.by)))) : ""}</em></span>
+            <span className={s.track} aria-hidden="true"><i style={{ left: `${at(y.lo)}%`, width: `${at(y.hi) - at(y.lo)}%` }} /><motion.u initial={{ left: `${at(y.lo)}%` }} whileInView={{ left: `${at(y.now)}%` }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 120, damping: 18, delay: 0.15 + i * 0.07 }} /></span>
+          </button></li>
+        ))}</ul>
+      </div>
+      <Moisture />
+      <p className={d2.src}>{fill(t.source, { more: rupee(per(unit, support.gradeA - support.price)), unit: u })}</p>
+      {one && (
+        <Drawer title={one.name} note={`${rupee(per(unit, one.now))} ${u}, ${one.by ? fill(t.week, { by: `${one.by > 0 ? "+" : ""}${rupee(per(unit, one.by))}` }) : d.inside.desk.prices2.same}`} close={() => setOpen(null)}>
+          <h3>{t.history}</h3>
+          <Lines label={t.history} height={230} right={14} series={[{ id: one.id, tone: TONE.profit, area: true, points: one.days.map((p) => ({ x: T(p.day), y: p.price === null ? null : per(unit, p.price) })) }, { id: "govt", tone: TONE.sold, dash: true, points: one.days.map((p) => ({ x: T(p.day), y: per(unit, support.price) })) }]} from={T(one.days[0]!.day)} to={T(one.days.at(-1)!.day)} ticks={[0, 17, one.days.length - 1].map((i) => ({ at: T(one.days[i]!.day), text: shortDay(one.days[i]!.day) }))} format={(v) => `₹${new Intl.NumberFormat("en-IN").format(v)}`} marks={one.days.map((p) => T(p.day))} tip={(i) => <><strong>{one.days[i]!.price ? rupee(per(unit, one.days[i]!.price!)) : d.inside.desk.prices.closed}</strong><p>{shortDay(one.days[i]!.day)}</p></>} />
+          <ul className={d2.lines}>{one.days.slice(-7).reverse().map((p) => <li key={p.day}><span>{shortDay(p.day)}</span><strong>{p.price ? rupee(per(unit, p.price)) : d.inside.desk.prices.closed}</strong></li>)}</ul>
+        </Drawer>
+      )}
+    </Panel>
+  );
+}
+
+/** The one number that opens or closes the government centre: how much water is still in the grain. */
+function Moisture() {
+  const { d } = useI18n();
+  const t = d.inside.stage.moist;
+  const ripe = useFieldStates().find((f) => f.id === HARVEST_CONTEXT.fieldId);
+  const now = Number.parseFloat(ripe?.reading?.value ?? "");
+  if (!Number.isFinite(now)) return null;
+  const top = 26, end = 12, lines = (top - end) * 2, at = (v: number) => (top - v) * 2;
+  return (
+    <div className={s.moist}>
+      <p><strong>{t.title}</strong><b>{fill(t.now, { n: now })}</b></p>
+      <div><Lined n={lines} fills={[{ from: at(support.water), to: lines, tone: TONE.profit }, { from: at(now) - 0.5, to: at(now) + 0.5, tone: "#14201a" }]} /><i style={{ left: `${(at(now) / lines) * 100}%` }} /></div>
+      <small><strong>{fill(t.limit, { n: support.water })}</strong> {t.limitNote}</small>
+    </div>
   );
 }

@@ -1,14 +1,14 @@
 "use client";
-/** From sales to profit as a statement drawn in bars; the entries behind it; and what the shed is short of. */
-import { AlertTriangle, ArrowRight, ChevronRight, ClipboardCheck } from "lucide-react";
+/** From sales to profit as a statement drawn in counted lines, and what the shed is short of. */
+import { AlertTriangle, ChevronRight, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { fill, rupee, shortDay } from "../words";
+import { fill, rupee } from "../words";
 import { useStock, useWaiting, type Books } from "./data";
-import { EntryTile, Tile } from "./icons";
+import { Tile } from "./icons";
 import { TONE } from "./look";
-import { Badge, Legend, Lined, Panel, Row, slide, Tabs, useSort } from "./parts";
+import { Badge, Legend, Lined, Panel, Tabs } from "./parts";
 import s from "./desk.module.css";
 
 export function Bridge({ b }: { b: Books }) {
@@ -27,29 +27,9 @@ export function Bridge({ b }: { b: Books }) {
   const lines = Math.ceil((top - low) / unit);
   const rows = [{ id: "sold", name: t.sold, value: sold, from: 0, to: sold, tone: TONE.sold as string }, ...parts.map((p, i) => { const before = sold - parts.slice(0, i).reduce((a, x) => a + x.value, 0); return { id: p.id, name: t.parts[p.id]!, value: -p.value, from: before - p.value, to: before, tone: TONE.spent as string }; }), { id: "profit", name: t.profit, value: profit, from: Math.min(0, profit), to: Math.max(0, profit), tone: profit < 0 ? TONE.loss : TONE.profit }];
   return (
-    <Panel id="bridge" title={t.title} note={sold > 0 ? fill(t.lead, { n: Math.round((profit / sold) * 100) }) : t.none} className={s.w6} tools={<Tabs name={t.title} on={mode} set={setMode} items={(["now", "end"] as const).map((id) => ({ id, label: t.modes[id] }))} />}>
+    <Panel id="bridge" title={t.title} note={sold > 0 ? `${fill(t.lead, { n: Math.round((profit / sold) * 100) })}${b.perBag ? ` ${fill(d.inside.stage.cost, { a: rupee(b.perBag.cost), b: rupee(b.perBag.price) })}` : ""}` : t.none} className={s.w5} tools={<Tabs name={t.title} on={mode} set={setMode} items={(["now", "end"] as const).map((id) => ({ id, label: t.modes[id] }))} />}>
       <ul className={s.bridge}>{rows.map((r) => <li key={r.id} data-total={r.id === "sold" || r.id === "profit" || undefined}><span>{r.name}</span><Lined n={lines} fills={[{ from: (r.from - low) / unit, to: (r.to - low) / unit, tone: r.tone }]} /><strong>{rupee(r.value)}</strong></li>)}</ul>
       <Legend items={[]}>{fill(t.unit, { n: rupee(unit) })}</Legend>
-    </Panel>
-  );
-}
-
-type Show = "all" | "sale" | "expense" | "unbilled";
-export function Entries({ b }: { b: Books }) {
-  const { d } = useI18n();
-  const t = d.inside.desk.entries;
-  const [show, setShow] = useState<Show>("all");
-  const type = (e: Books["entries"][number]) => (e.kind === "sale" ? t.sale : d.inside.desk.costs.parts[e.category] ?? e.category);
-  const { sorted, th } = useSort(b.entries.filter((e) => show === "all" || (show === "unbilled" ? !e.bill : e.kind === show)), { what: (e) => e.what, date: (e) => e.day, type, proof: (e) => (e.bill ? 1 : 0), amount: (e) => e.amount }, { by: "date", down: true });
-  // on the phone: by day, newest first, each day with its sum
-  const days: { day: string; total: number; rows: Books["entries"] }[] = [];
-  for (const e of sorted.toSorted((a, z) => z.day.localeCompare(a.day)).slice(0, 7)) { const g = days.at(-1); if (g?.day === e.day) { g.rows.push(e); g.total += e.amount; } else days.push({ day: e.day, total: e.amount, rows: [e] }); }
-  return (
-    <Panel id="entries" title={t.title} note={fill(t.lead, { a: b.bills.have, b: b.bills.all })} className={s.w8} flush tools={<Tabs name={t.title} on={show} set={setShow} items={(["all", "sale", "expense", "unbilled"] as const).map((id) => ({ id, label: t.show[id] }))} />}>
-      <div className={`${s.scroll} ${s.tall} ${s.wideOnly}`}><table className={s.table}><thead><tr>{th("what", t.what)}{th("date", t.date)}{th("type", t.type)}{th("proof", t.proof)}{th("amount", t.amount, true)}</tr></thead>
-        <tbody>{sorted.map((e) => <Row key={e.id} {...slide}><th scope="row"><span className={s.who}><EntryTile kind={e.kind} category={e.category} />{e.what}</span></th><td>{shortDay(e.day)}</td><td>{type(e)}</td><td>{e.bill ? <Badge tone="good">{t.bill}</Badge> : <Badge tone="warn">{t.told}</Badge>}</td><td data-n="" className={e.amount > 0 ? s.up : undefined}>{e.amount > 0 ? "+" : ""}{rupee(e.amount)}</td></Row>)}{!sorted.length && <tr><td colSpan={5}>{t.none}</td></tr>}</tbody></table></div>
-      <div className={s.phoneOnly}>{days.map((g) => <div key={g.day} className={s.daily}><h3>{shortDay(g.day)}<span>{g.total > 0 ? "+" : ""}{rupee(g.total)}</span></h3><ul className={s.list}>{g.rows.map((e) => <li key={e.id}><div><EntryTile kind={e.kind} category={e.category} /><span><strong>{e.what}</strong><small>{type(e)}{!e.bill && <em data-tone="warn">{t.told}</em>}</small></span><span><strong data-in={e.amount > 0 || undefined}>{e.amount > 0 ? "+" : ""}{rupee(e.amount)}</strong></span></div></li>)}</ul></div>)}{!sorted.length && <p className={s.none}>{t.none}</p>}</div>
-      <p className={s.foot}><Link href="/app/money/ledger" className={s.more}>{t.all}<ArrowRight size={15} /></Link></p>
     </Panel>
   );
 }

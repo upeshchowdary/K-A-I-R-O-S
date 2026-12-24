@@ -7,6 +7,7 @@ import { ACTIONS } from "@/lib/demo/decide";
 import { INVENTORY, QUOTES } from "@/lib/demo/inputs";
 import { HARVEST_CONTEXT, HARVEST_OPTIONS, netProceeds } from "@/lib/demo/markets";
 import { CASH_OPENING, COST_CATEGORIES } from "@/lib/demo/money";
+import { BAG_KG, SUPPORT, SUPPORT_SALE } from "@/lib/demo/support";
 import type { LedgerEntry } from "@/lib/demo/types";
 import { shortDay } from "../words";
 
@@ -73,6 +74,7 @@ export function useBooks(season: SeasonId) {
       profit, planned, range, now, sold, spent, quintal, months: all, parts, since, planSold, planSpent: plan.filter((e) => e.kind === "expense").reduce((a, e) => a + R(e.amount), 0),
       sales: walk(sales, 0, () => 1), salesAhead: walk(plan.filter((e) => e.kind === "sale"), sold, () => 1), spends: walk(spends, 0, () => 1), spendsAhead: walk(plan.filter((e) => e.kind === "expense"), spent, () => 1),
       events: [...real, ...plan].map((e) => ({ day: e.date, sale: e.kind === "sale", amount: R(e.amount), plan: e.basis !== "actual" })),
+      perBag: quintal ? { cost: Math.round(perBag((spent + plan.filter((e) => e.kind === "expense").reduce((a, e) => a + R(e.amount), 0)) / (quintal + (sale?.qty ?? 0)))), price: Math.round(perBag(sold / quintal)) } : null,
       recent: { profit: recent(sales) - recent(spends), sold: recent(sales), spent: recent(spends) },
       bills: { have: real.filter((e) => e.proof === "verified-receipt").length, all: real.length },
       cash, inHand, low, loan: loan ? { amount: R(loan.amount), day: loan.date, days: daysTo(today, loan.date), have: before, covered: before >= R(loan.amount) } : null,
@@ -92,13 +94,22 @@ export function useStock() {
 }
 
 const WAY: Record<string, string> = { "ho-a": "guntur", "ho-b": "tenali", "ho-c": "mill", "ho-d": "store" };
+const BAGS = (quintal: number) => (quintal * 100) / BAG_KG;
+export const perBag = (perQuintal: number) => (perQuintal * BAG_KG) / 100;
+export const support = { price: R(SUPPORT.common), gradeA: R(SUPPORT.gradeA), season: SUPPORT.season, water: SUPPORT.maxMoisturePct, url: SUPPORT.url };
 export function useWays() {
   const shift = useShift();
-  return useMemo(() => HARVEST_OPTIONS.map((o) => {
+  return useMemo(() => {
+    // the government centre buys only dry grain: the weight that leaves with the water is part of the sum
+    const wet = HARVEST_CONTEXT.moisturePct, dry = SUPPORT.maxMoisturePct;
+    const lossDry = Math.max(0, 1 - (100 - wet) / (100 - dry)), q = Math.round(HARVEST_CONTEXT.expectedQ * (1 - lossDry) * 100) / 100, gross = Math.round(q * R(SUPPORT.common)), cost = R(SUPPORT_SALE.transport) + R(SUPPORT_SALE.drying);
+    const govt = { id: "govt", day: addDays(moveDay(HARVEST_CONTEXT.window[0], shift), SUPPORT_SALE.daysAfterHarvest), price: R(SUPPORT.common), kept: gross - cost, cost, gross, quintal: q, loss: Math.round(lossDry * 1000) / 10, basis: "support", parts: [{ id: "transport", value: R(SUPPORT_SALE.transport) }, { id: "drying", value: R(SUPPORT_SALE.drying) }] };
+    return [govt, ...HARVEST_OPTIONS.map((o) => {
     const n = netProceeds(o);
     const parts = [["transport", o.transport], ["fees", o.fees], ["storage", o.storage], ["drying", o.drying], ["grade", -o.gradeAdj]] as const;
-    return { id: WAY[o.id] ?? o.id, day: moveDay(o.saleDate, shift), price: R(o.pricePerQ), kept: R(n.net), cost: R(n.costs), gross: R(n.gross), quintal: o.expectedQ / 100, loss: o.lossPct, basis: o.priceBasis, parts: parts.filter(([, v]) => v !== 0).map(([id, v]) => ({ id: id as string, value: R(v) })) };
-  }).sort((a, b) => b.kept - a.kept), [shift]);
+    return { id: WAY[o.id] ?? o.id, day: moveDay(o.saleDate, shift), price: R(o.pricePerQ), kept: R(n.net), cost: R(n.costs), gross: R(n.gross), quintal: o.expectedQ / 100, loss: o.lossPct, basis: o.priceBasis as string, parts: parts.filter(([, v]) => v !== 0).map(([id, v]) => ({ id: id as string, value: R(v) })) };
+    })].map((w) => ({ ...w, bags: BAGS(w.quintal), keptBags: BAGS(w.quintal) * (w.kept / w.gross) })).sort((a, b) => b.kept - a.kept);
+  }, [shift]);
 }
 export type Way = ReturnType<typeof useWays>[number];
 
@@ -112,5 +123,19 @@ export function useWaiting() {
 
 export function useHours() {
   const w = useWeather();
-  return useMemo(() => ({ status: w.status, reload: w.reload, now: w.data?.current ?? null, window: w.spray, hours: (w.data?.hourly ?? []).slice(0, 48).map((h, i) => ({ t: Date.parse(h.time), temp: h.tempC, rain: h.rainProb, wind: h.windKmh ?? null, ok: !!w.ok[i] })) }), [w]);
+  return useMemo(() => ({ status: w.status, reload: w.reload, now: w.data?.current ?? null, window: w.spray, hours: (w.data?.hourly ?? []).slice(0, 48).map((h, i) => ({ t: Date.parse(h.time), temp: h.tempC, rain: h.rainProb, cloud: h.cloudPct ?? null, wind: h.windKmh ?? null, ok: !!w.ok[i] })) }), [w]);
+}
+
+export type Wet = "drops" | "light" | "rain" | "heavy";
+/** Rain in words, by the day's total in millimetres (the weather department's own steps, with everything under 2.5 mm as a little). */
+export const wetness = (mm: number): Wet | null => (mm < 0.5 ? null : mm < 2.5 ? "drops" : mm < 15.6 ? "light" : mm < 64.5 ? "rain" : "heavy");
+/** The next ten days, and how long it stays dry. */
+export function useDaysAhead() {
+  const w = useWeather();
+  const today = useToday();
+  return useMemo(() => {
+    const days = (w.data?.days ?? []).filter((d) => d.date >= today).slice(0, 10).map((d) => ({ day: d.date, max: d.tMax, min: d.tMin, mm: d.rainMm ?? 0, chance: d.rainProb ?? null, wet: wetness(d.rainMm ?? 0) }));
+    const first = days.findIndex((d) => d.wet);
+    return { days, dry: first < 0 ? days.length : first, rain: first < 0 ? null : days[first]!, lastDry: first > 0 ? days[first - 1]!.day : null };
+  }, [w.data, today]);
 }

@@ -29,7 +29,7 @@ export function Panel({ id, title, note, tools, table, children, className, flus
   const [ref, seen] = useSeen();
   return (
     <section ref={ref} className={`${s.panel} ${className ?? ""}`} aria-labelledby={id} data-flush={flush || undefined} data-seen={seen || undefined}>
-      <header className={s.head}><div><h2 id={id}>{title}</h2>{note && <p>{note}</p>}</div>{(tools || table) && <div className={s.tools}>{tools}{table && <button type="button" className={s.icon} aria-pressed={grid} aria-label={grid ? t.asChart : t.asTable} title={grid ? t.asChart : t.asTable} onClick={() => setGrid(!grid)}>{grid ? <ChartNoAxesColumn size={17} /> : <Table2 size={17} />}</button>}</div>}</header>
+      <header className={s.head}><h2 id={id}>{title}</h2>{note && <p>{note}</p>}{(tools || table) && <div className={s.tools}>{tools}{table && <button type="button" className={s.icon} aria-pressed={grid} aria-label={grid ? t.asChart : t.asTable} title={grid ? t.asChart : t.asTable} onClick={() => setGrid(!grid)}>{grid ? <ChartNoAxesColumn size={17} /> : <Table2 size={17} />}</button>}</div>}</header>
       {grid && table ? <div className={s.scroll} tabIndex={0} role="region" aria-label={title}><table className={s.table}><thead><tr>{table.head.map((h, i) => <th key={h} scope="col" data-n={i ? "" : undefined}>{h}</th>)}</tr></thead><tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((c, k) => (k ? <td key={k} data-n="">{c}</td> : <th key={k} scope="row">{c}</th>))}</tr>)}</tbody></table></div> : children}
     </section>
   );

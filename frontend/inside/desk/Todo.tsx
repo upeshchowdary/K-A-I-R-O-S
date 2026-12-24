@@ -14,7 +14,7 @@ import { HOUR } from "./look";
 import { Badge, Panel } from "./parts";
 import s from "./desk.module.css";
 
-export function Todo({ b, field }: { b: Books; field: string }) {
+export function Todo({ b }: { b: Books }) {
   const { d } = useI18n();
   const t = d.inside.desk.todo;
   const now = useNow().getTime();
@@ -22,12 +22,12 @@ export function Todo({ b, field }: { b: Books; field: string }) {
   const [moved] = useMoved();
   const stock = useStock();
   const [last, setLast] = useState<string | null>(null);
-  const jobs = useDayJobs(moved).filter((j) => field === "all" || j.job.fieldId === field);
-  const others = field === "all" ? [
+  const jobs = useDayJobs(moved).slice(1); // the first one stands on the stage above
+  const others = [
     ...stock.filter((x) => x.short > 0).map((x) => ({ id: `stock-${x.id}`, icon: PackageOpen, tone: "bad", title: fill(t.stock, { name: d.inside.desk.stock.names[x.id] ?? x.id, n: x.short < 1 ? `${Math.round(x.short * 1000)} g` : `${x.short} kg` }), note: t.stockNote, href: "/app/inputs", when: "" })),
     ...(b.missing ? [{ id: "bill", icon: FileWarning, tone: "warn", title: fill(t.bill, { amount: rupee(b.missing.amount / 100) }), note: t.billNote, href: "/app/money/ledger", when: "" }] : []),
     ...(b.loan ? [{ id: "loan", icon: Landmark, tone: "info", title: fill(t.loan, { amount: rupee(b.loan.amount) }), note: t.loanNote, href: "/app/money/cashflow", when: shortDay(b.loan.day) }] : []),
-  ] : [];
+  ];
   const name = (id: string, or: string) => d.inside.jobs[id]?.short ?? or;
   return (
     <Panel id="todo" title={t.title} className={s.w4} flush tools={<Badge tone="plain">{fill(t.count, { n: jobs.length + others.length })}</Badge>}>

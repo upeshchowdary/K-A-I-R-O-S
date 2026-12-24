@@ -1,9 +1,11 @@
 import { desk } from "./inside-desk";
+import { stage } from "./inside-stage";
 import { maps } from "./inside-maps";
 
 /** Words on the inside pages. Short, plain, the way a neighbour would say it. */
 export const inside = {
   desk,
+  stage,
   maps,
   nav: {
     label: "Main pages",
