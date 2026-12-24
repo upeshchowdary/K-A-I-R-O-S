@@ -1,9 +1,9 @@
 /**
- * FE-04 fixtures: F02 scenarios, F05 groups, F06 knowledge, F11 schemes, F09 assistant scripts, F10 actions.
- * All synthetic and illustrative. Schemes are SAMPLE rules, not real government schemes.
+ * FE-04 fixtures: F02 scenarios, F05 groups, F09 assistant scripts, F10 actions.
+ * All synthetic and illustrative. Government schemes are real and live in lib/schemes and data/schemes.
  */
 import { rupees, divRound, type Paise } from "../format";
-import type { LText, ActionState, SourceRef } from "./types";
+import type { LText, ActionState } from "./types";
 
 // ----------------------------------------------------------------- F02 scenarios
 export interface ScenarioOption {
@@ -81,95 +81,6 @@ export const myGroupCost = (g: Group, offerIdx = 0, myQty = g.myQty) => {
   return { goods: (o.unitPrice * myQty) as Paise, delivery: deliv[0]!, total: (o.unitPrice * myQty + deliv[0]!) as Paise, groupQty: shares.reduce((a, b) => a + b, 0), perUnit: myQty ? divRound(o.unitPrice * myQty + deliv[0]!, myQty) as Paise : (0 as Paise) };
 };
 
-// ----------------------------------------------------------------- F06 knowledge
-export type EvidenceTier = "farmer-report" | "association" | "adjusted-estimate" | "experiment";
-export interface Guidance {
-  id: string; title: LText; summary: LText; crop: string; stage: LText; region: LText; tier: EvidenceTier;
-  effect?: LText; cohortN: number | null; method: LText; limitations: LText[]; contraindications: LText[]; related: string[];
-  appliesToFarm: "yes" | "insufficient"; reviewed: string; source: SourceRef;
-}
-const SYN: SourceRef = { id: "src-syn-ev", kind: "reviewed-guidance", name: { en: "Synthetic evidence summary (demo — not a real study)" } };
-export const GUIDANCE: Guidance[] = [
-  { id: "kn-awd-irrigation", crop: "paddy", tier: "adjusted-estimate", cohortN: 42, appliesToFarm: "yes", reviewed: "2026-10-12", source: SYN, related: ["kn-split-nitrogen"],
-    title: { en: "Alternate wetting and drying (AWD) in transplanted paddy", te: "నాటిన వరిలో నీరు మార్చి మార్చి పెట్టడం (AWD)", hi: "रोपे धान में बारी-बारी सिंचाई (AWD)" },
-    summary: { en: "In comparable sample farms, AWD used less irrigation water with little change in yield.", te: "పోలిన నమూనా పొలాల్లో AWD తక్కువ నీటితో దిగుబడిలో పెద్ద మార్పు లేకుండా ఉంది.", hi: "समान नमूना खेतों में AWD से कम पानी, उपज में मामूली बदलाव।" },
-    stage: { en: "Tillering to panicle initiation" }, region: { en: "Delta, canal-irrigated (sample)" },
-    effect: { en: "Water use 18–28% lower; yield change −3% to +2% (adjusted range)." },
-    method: { en: "Matched comparison of 42 consented sample farms, adjusted for soil, sowing date and variety. Not a randomised trial." },
-    limitations: [{ en: "Few farms on black clay soils." }, { en: "Depends on reliable canal timing." }],
-    contraindications: [{ en: "Avoid drying during flowering." }] },
-  { id: "kn-split-nitrogen", crop: "paddy", tier: "experiment", cohortN: 12, appliesToFarm: "yes", reviewed: "2026-08-02", source: SYN, related: ["kn-awd-irrigation"],
-    title: { en: "Splitting nitrogen top-dressing into stages", te: "నత్రజని పై ఎరువును దశలుగా వేయడం", hi: "नाइट्रोजन ऊपरी खाद को चरणों में देना" },
-    summary: { en: "Synthetic field-trial summary: split timing improved nitrogen use in trial plots. No dose is given here — follow local extension advice.", te: "కృత్రిమ పరీక్ష సారాంశం: దశలవారీగా వేయడం మెరుగైంది. మోతాదు ఇవ్వబడదు.", hi: "कृत्रिम परीक्षण सारांश: चरणबद्ध समय बेहतर रहा। खुराक नहीं दी गई।" },
-    stage: { en: "Tillering and panicle initiation" }, region: { en: "Delta (sample trial plots)" },
-    effect: { en: "Grain yield +2% to +7% in sample trial plots." },
-    method: { en: "Synthetic randomised plot trial, 12 plots, 2 seasons." },
-    limitations: [{ en: "Small number of plots." }, { en: "Trial plots managed more closely than farms." }], contraindications: [] },
-  { id: "kn-zinc-nursery", crop: "paddy", tier: "farmer-report", cohortN: 3, appliesToFarm: "insufficient", reviewed: "2026-11-20", source: SYN, related: [],
-    title: { en: "Zinc in the nursery bed", te: "నారుమడిలో జింక్", hi: "नर्सरी में जिंक" },
-    summary: { en: "A few farmers reported greener seedlings. Too few reports to estimate an effect.", te: "కొందరు రైతులు పచ్చని నారు అన్నారు. ప్రభావం అంచనాకు నివేదికలు తక్కువ.", hi: "कुछ किसानों ने हरी पौध बताई। प्रभाव अनुमान हेतु रिपोर्ट कम।" },
-    stage: { en: "Nursery" }, region: { en: "Delta (sample)" },
-    method: { en: "Farmer reports only. Fewer than 5 reports: details suppressed for privacy." },
-    limitations: [{ en: "Not an estimate of effect." }], contraindications: [] },
-];
-
-// ----------------------------------------------------------------- F11 schemes (three-valued rules)
-export type Tri = true | false | null; // null = unknown
-export type Rule =
-  | { op: "AND" | "OR"; args: Rule[] } | { op: "NOT"; arg: Rule }
-  | { op: "LTE" | "GTE"; fact: string; value: number } | { op: "EQ"; fact: string; value: string | boolean } | { op: "EXISTS"; fact: string };
-export function evalRule(r: Rule, facts: Record<string, string | number | boolean | undefined>): Tri {
-  switch (r.op) {
-    case "AND": { const v = r.args.map((a) => evalRule(a, facts)); return v.includes(false) ? false : v.includes(null) ? null : true; }
-    case "OR": { const v = r.args.map((a) => evalRule(a, facts)); return v.includes(true) ? true : v.includes(null) ? null : false; }
-    case "NOT": { const v = evalRule(r.arg, facts); return v === null ? null : !v; }
-    case "EXISTS": return facts[r.fact] !== undefined;
-    default: {
-      const f = facts[r.fact];
-      if (f === undefined) return null;
-      if (r.op === "EQ") return f === r.value;
-      return r.op === "LTE" ? Number(f) <= r.value : Number(f) >= r.value;
-    }
-  }
-}
-export interface SchemeClause { id: string; text: LText; rule: Rule }
-export interface Scheme {
-  id: string; title: LText; kind: LText; authority: LText; version: string; effective: string; expires: string; summary: LText;
-  clauses: SchemeClause[]; documents: LText[]; officialUrl: string; synthetic: true;
-}
-export const FACT_LABELS: Record<string, LText> = {
-  landAcres: { en: "Land holding (acres)", te: "భూమి (ఎకరాలు)", hi: "भूमि (एकड़)" },
-  ownsLand: { en: "Land recorded in your name", te: "భూమి మీ పేరు మీద ఉందా", hi: "भूमि आपके नाम पर दर्ज" },
-  taxPayer: { en: "Income-tax payer in household", te: "ఇంట్లో ఆదాయపు పన్ను చెల్లింపుదారు", hi: "परिवार में आयकरदाता" },
-  cropNotified: { en: "Crop is notified for the season", te: "పంట సీజన్‌కు ప్రకటించబడింది", hi: "फसल मौसम हेतु अधिसूचित" },
-  hasBankAccount: { en: "Has a bank account (yes/no only)", te: "బ్యాంక్ ఖాతా ఉందా (అవును/కాదు)", hi: "बैंक खाता है (हाँ/नहीं)" },
-};
-export const SCHEMES: Scheme[] = [
-  { id: "sch-demo-income-support", synthetic: true, version: "sample-v2", effective: "2026-04-01", expires: "2027-03-31", officialUrl: "https://www.myscheme.gov.in/",
-    title: { en: "Sample income-support scheme (synthetic rules)", te: "నమూనా ఆదాయ మద్దతు పథకం (కృత్రిమ నియమాలు)", hi: "नमूना आय सहायता योजना (कृत्रिम नियम)" },
-    kind: { en: "Income support" }, authority: { en: "Synthetic example — not a government scheme" },
-    summary: { en: "Example of how eligibility rules are checked. Real schemes and amounts are on official portals." },
-    clauses: [
-      { id: "c1", text: { en: "Land is recorded in the applicant's name." }, rule: { op: "EQ", fact: "ownsLand", value: true } },
-      { id: "c2", text: { en: "No income-tax payer in the household." }, rule: { op: "EQ", fact: "taxPayer", value: false } },
-      { id: "c3", text: { en: "Has a bank account for transfer." }, rule: { op: "EQ", fact: "hasBankAccount", value: true } },
-    ], documents: [{ en: "Land record" }, { en: "Identity document (shown at the office — not collected by KAIROS)" }] },
-  { id: "sch-demo-crop-insurance", synthetic: true, version: "sample-v1", effective: "2026-06-01", expires: "2026-12-31", officialUrl: "https://www.myscheme.gov.in/",
-    title: { en: "Sample crop-insurance scheme (synthetic rules)", te: "నమూనా పంట బీమా పథకం (కృత్రిమ నియమాలు)", hi: "नमूना फसल बीमा योजना (कृत्रिम नियम)" },
-    kind: { en: "Insurance" }, authority: { en: "Synthetic example — not a government scheme" },
-    summary: { en: "Example: the crop must be notified for the season and the land size within limits." },
-    clauses: [
-      { id: "c1", text: { en: "Crop is notified for this season." }, rule: { op: "EQ", fact: "cropNotified", value: true } },
-      { id: "c2", text: { en: "Land holding up to 5 acres." }, rule: { op: "LTE", fact: "landAcres", value: 5 } },
-    ], documents: [{ en: "Sowing certificate" }, { en: "Land record" }] },
-  { id: "sch-demo-farm-mechanisation", synthetic: true, version: "sample-v1", effective: "2026-04-01", expires: "2027-03-31", officialUrl: "https://www.myscheme.gov.in/",
-    title: { en: "Sample farm-machinery support (synthetic rules)", te: "నమూనా వ్యవసాయ యంత్ర మద్దతు (కృత్రిమ నియమాలు)", hi: "नमूना कृषि यंत्र सहायता (कृत्रिम नियम)" },
-    kind: { en: "Equipment" }, authority: { en: "Synthetic example — not a government scheme" },
-    summary: { en: "Example: holdings above 2.5 acres qualify only through a group application." },
-    clauses: [{ id: "c1", text: { en: "Land holding up to 2.5 acres (individual application)." }, rule: { op: "LTE", fact: "landAcres", value: 2.5 } }],
-    documents: [{ en: "Land record" }, { en: "Quotation from a listed dealer" }] },
-];
-
 // ----------------------------------------------------------------- F10 actions
 export interface ActionTerms { recipient: LText; item: LText; qty: string; unitCost: Paise; fees: Paise; total: Paise; delivery: LText; cancellation: LText; sharedData: LText; versions: string; expires: string }
 export interface DemoAction { id: string; title: LText; type: string; origin: { href: string; label: LText }; initial: ActionState; history: { state: ActionState; at: string; note?: LText }[]; terms: ActionTerms; receipts?: LText[] }
@@ -224,10 +135,10 @@ export const ASK_SCRIPTS: AskScript[] = [
   { id: "ask-photo", match: ["photo", "leaf", "disease", "sick", "ఆకు", "पत्ती"], prompt: { en: "My leaves have brown spots — here is a photo", te: "ఆకులపై గోధుమ మచ్చలు — ఫోటో ఇదిగో", hi: "पत्तियों पर भूरे धब्बे — यह फ़ोटो" },
     reply: { en: "The sample photo is clear, but KAIROS does not diagnose crop disease or suggest chemicals or doses. Please show the field to your local agriculture officer. You can record this as an observation.", te: "నమూనా ఫోటో స్పష్టంగా ఉంది, కానీ KAIROS వ్యాధి నిర్ధారణ చేయదు, మందులు/మోతాదులు చెప్పదు. స్థానిక వ్యవసాయ అధికారికి చూపించండి.", hi: "नमूना फ़ोटो साफ़ है, पर KAIROS रोग निदान या दवा/खुराक नहीं बताता। स्थानीय कृषि अधिकारी को दिखाएँ।" },
     card: { kind: "photo", href: "/app/farm/fields/fld-east", label: { en: "Add observation to East field" } } },
-  { id: "ask-scheme", match: ["scheme", "subsidy", "eligible", "పథకం", "योजना"], prompt: { en: "Am I eligible for income support?", te: "నాకు ఆదాయ మద్దతు అర్హత ఉందా?", hi: "क्या मैं आय सहायता के योग्य हूँ?" },
-    reply: { en: "Based on the sample rules, the result is unknown: some facts are missing. Supplying them may change the result. Only the official office decides eligibility.", te: "నమూనా నియమాల ప్రకారం ఫలితం తెలియదు: కొన్ని వివరాలు లేవు. అర్హతను అధికారిక కార్యాలయమే నిర్ణయిస్తుంది.", hi: "नमूना नियमों के अनुसार परिणाम अज्ञात: कुछ तथ्य नहीं हैं। पात्रता केवल आधिकारिक कार्यालय तय करता है।" },
-    card: { kind: "scheme", href: "/app/schemes/sch-demo-income-support", label: { en: "Check eligibility" } } },
+  { id: "ask-scheme", match: ["scheme", "subsidy", "eligible", "పథకం", "योजना"], prompt: { en: "Which government help may fit me?" },
+    reply: { en: "The Schemes page asks one short question at a time and shows which help may fit you, with the official words behind each rule. The office always decides." },
+    card: { kind: "scheme", href: "/app/schemes", label: { en: "Open schemes" } } },
   { id: "ask-awd", match: ["water", "awd", "irrigation", "నీరు", "पानी"], prompt: { en: "Can I save water in my rabi paddy?", te: "రబీ వరిలో నీరు ఆదా చేయవచ్చా?", hi: "रबी धान में पानी बचा सकता हूँ?" },
-    reply: { en: "Reviewed sample evidence on alternate wetting and drying suggests lower water use with little yield change on comparable farms. The evidence card shows its strength and limits.", te: "AWD పై సమీక్షించిన నమూనా ఆధారం తక్కువ నీటి వినియోగం చూపుతుంది. బలం, పరిమితులు కార్డులో ఉన్నాయి.", hi: "AWD पर समीक्षित नमूना साक्ष्य कम पानी उपयोग दर्शाता है। ताकत और सीमाएँ कार्ड में हैं।" },
+    reply: { en: "Yes. Letting the field dry a little between irrigations saved about a fifth of the water with little or no loss of yield, in trials and on farms in Guntur. Keep water standing at flowering. The card shows the proof and the steps." },
     card: { kind: "evidence", href: "/app/knowledge/kn-awd-irrigation", label: { en: "Open evidence" } } },
 ];

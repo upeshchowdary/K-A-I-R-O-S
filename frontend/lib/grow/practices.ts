@@ -133,7 +133,7 @@ const CORE: Practice[] = [
   {
     id: "awd", kind: "method",
     title: { en: "Alternate wetting and drying" },
-    gist: { en: "Let the paddy water sink 15 cm below the soil before you irrigate again, instead of keeping the field flooded all the time. Same yield, less water and pumping." },
+    gist: { en: "Let the paddy water sink 5 to 10 cm below the soil before you irrigate again, instead of keeping the field flooded all the time. Less water and pumping, with little or no loss of yield." },
     origin: { where: { en: "IRRI (Philippines); used widely in Bangladesh and Vietnam" } },
     hosts: ["paddy"],
     adds: { other: { en: "A field water tube: 25 cm of perforated pipe, 10–15 cm wide" } },
@@ -142,12 +142,13 @@ const CORE: Practice[] = [
     layout: { kind: "none", note: { en: "One tube in the middle of the field, pushed 15 cm into the soil." } },
     changes: { yield: 0, cost: 1, labour: 0, water: 2, risk: 0, extra: 1 },
     numbers: [
+      { en: "State university trial in Telangana (published 2020): irrigating again at 5 to 10 cm down saved 26.6 to 35.0% of the water and gave 7.1 to 7.2 t/ha, against 7.6 with water always standing. Waiting until 15 cm down gave only 6.0 to 6.6 t/ha." },
       { en: "IRRI study in the Philippines: water use 8–13% lower with no yield loss; other IRRI estimates go up to 30%." },
-      { en: "Methane falls by up to 50% when the 15 cm rule is followed; draining only part of the way gives almost no reduction." },
+      { en: "Methane falls by up to 50% when the water goes 15 cm down (IRRI). Draining only part of the way cuts it much less, but in Telangana 15 cm also cut the yield." },
     ],
     steps: [
       { when: { en: "Before or soon after transplanting" }, what: { en: "Level the field. Install the tube in the middle." } },
-      { when: { en: "From about 10 days after transplanting" }, what: { en: "Irrigate to 3–5 cm; let it sink until the water in the tube is 15 cm down; irrigate again." } },
+      { when: { en: "From about 10 days after transplanting" }, what: { en: "Irrigate to about 5 cm; let it sink until the water in the tube is 5 to 10 cm below the soil; irrigate again." } },
       { when: { en: "From panicle initiation to the end of flowering" }, what: { en: "Keep the field flooded." } },
     ],
     risks: [
@@ -157,6 +158,7 @@ const CORE: Practice[] = [
     conflictsWith: ["rice-fish", "rice-duck", "azolla"],
     evidence: "abroad-proven",
     sources: [
+      { title: "Mote, Praveen Rao, Anitha (PJTSAU): Alternate wetting and drying irrigation technology in rice, Indian Farming (ICAR)", url: "https://epubs.icar.org.in/index.php/IndFarm/article/download/105779/41453/274019", year: 2020 },
       { title: "IRRI Rice Today: safe AWD", url: "https://ricetoday.irri.org/?p=32436" },
       { title: "TNAU: Smart water technique for rice", url: "https://agritech.tnau.ac.in/agriculture/pdf/csa_pdf/Smart_water_technique_for_rice.pdf" },
       { title: "CGIAR CCAFS: New irrigation technique can ease drought effects for rice farmers", url: "https://ccafs.cgiar.org/node/49104" },

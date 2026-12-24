@@ -1,78 +1,94 @@
 "use client";
-import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, Bookmark, Search } from "lucide-react";
+import { useDeferredValue, useState } from "react";
+import { Search, X } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { useI18n } from "@/lib/i18n";
-import { useCatalog } from "@/lib/data";
-import { useDemo } from "@/lib/store";
-import { lt } from "@/lib/demo/types";
+import { EmptyState } from "@/components/ui/primitives";
+import { Ladder, Row } from "@/components/knowledge/bits";
+import { UsefulNow } from "@/components/knowledge/UsefulNow";
+import { fmt, useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/format";
-import { Status, EmptyState } from "@/components/ui/primitives";
-import { TierMeter } from "@/components/features/knowledge";
-import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
+import { useLibrary, type Filters } from "@/lib/data/knowledge";
+import { LADDER } from "@/lib/knowledge/ladder";
 import { usePageControl } from "@/lib/assistant/store";
 
+const STAGES = ["before-sowing", "nursery", "early", "flowering", "ripening", "harvest", "storage"] as const;
+/** words the assistant or an old link may send for the proof filter */
+const OLD_TIER: Record<string, string> = { experiment: "field-trials", "adjusted-estimate": "farm-comparisons", association: "farm-comparisons", "farmer-report": "farmer-reports" };
+
 export default function KnowledgePage() {
-  const { GUIDANCE } = useCatalog();
   const { d, locale } = useI18n();
-  const bookmarks = useDemo((s) => s.bookmarks);
+  const t = d.know;
   const [q, setQ] = useState("");
-  const [applied, setApplied] = useState("");
-  const [tier, setTier] = useState("all");
+  const [crop, setCrop] = useState<NonNullable<Filters["crop"]>>("all");
+  const [stage, setStage] = useState<NonNullable<Filters["stage"]>>("all");
+  const [strength, setStrength] = useState<NonNullable<Filters["strength"]>>("all");
+  const query = useDeferredValue(q.trim());
+  const lib = useLibrary({ q: query, crop, stage, strength });
+  const { cards, claims, now, nowField, crops } = lib.data!;
+
+  const isCrop = (v: unknown): v is typeof crop => v === "all" || (crops as string[]).includes(v as string);
+  const isStage = (v: unknown): v is typeof stage => v === "all" || (STAGES as readonly string[]).includes(v as string);
+  const isStrength = (v: unknown): v is typeof strength => v === "all" || (LADDER as string[]).includes(v as string);
+  const clear = () => { setQ(""); setCrop("all"); setStage("all"); setStrength("all"); };
 
   usePageControl("knowledge", (patch) => {
-    if (typeof patch.q === "string") {
-      setQ(patch.q);
-      setApplied(patch.q.trim());
-    }
-    if (typeof patch.tier === "string") setTier(patch.tier);
+    if (typeof patch.q === "string") setQ(patch.q);
+    if (isCrop(patch.crop)) setCrop(patch.crop);
+    if (isStage(patch.stage)) setStage(patch.stage);
+    const s = typeof patch.strength === "string" ? patch.strength : typeof patch.tier === "string" ? OLD_TIER[patch.tier] ?? patch.tier : undefined;
+    if (isStrength(s)) setStrength(s);
   });
-  const rows = GUIDANCE.filter((g) => (tier === "all" || g.tier === tier) && (!applied || [lt(g.title, "en"), lt(g.title, locale), lt(g.summary, locale), lt(g.stage, "en")].join(" ").toLowerCase().includes(applied.toLowerCase())));
-  const tiers = ["experiment", "adjusted-estimate", "association", "farmer-report"] as const;
-  const rung = (t: string) => 4 - tiers.indexOf(t as (typeof tiers)[number]);
+
+  const asked = !!query || crop !== "all" || stage !== "all" || strength !== "all";
+  const n = cards.length + claims.length;
   return (
     <>
       <PageHeader />
-      <div className="wrap stack">
-        <form className="kn-search" role="search" onSubmit={(e) => { e.preventDefault(); setApplied(q.trim()); }}>
-          <label className="srch-input"><Search aria-hidden width={18} /><span className="sr-only">{d.know.search}</span><input value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setApplied(""); }} placeholder={d.know.search} /></label>
-          <TactileButton type="submit" variant="primary">{d.know.searchBtn}</TactileButton>
-        </form>
-        <div className="kn-ladder" role="group" aria-label={d.know.tier}>
-          <button type="button" className="kn-rung kn-all" aria-pressed={tier === "all"} onClick={() => setTier("all")}>
-            <span className="kn-rung-l">{d.schemes.all}</span><span className="kn-rung-n num">{GUIDANCE.length}</span>
-          </button>
-          {tiers.map((t) => (
-            <button key={t} type="button" className="kn-rung" aria-pressed={tier === t} onClick={() => setTier(tier === t ? "all" : t)} title={d.know.tierHelp[t]}>
-              <span className="kn-steps" aria-hidden>{[1, 2, 3, 4].map((i) => <i key={i} data-on={i <= rung(t) || undefined} />)}</span>
-              <span className="kn-rung-l">{d.know.tiers[t]}</span>
-              <span className="kn-rung-h">{d.know.tierHelp[t]}</span>
-              <span className="kn-rung-n num">{GUIDANCE.filter((g) => g.tier === t).length}</span>
-            </button>
-          ))}
+      <div className="wrap kl">
+        <div className="kl-find">
+          <form className="kl-search" role="search" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
+            <Search aria-hidden />
+            <input type="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.placeholder} aria-label={t.search} autoComplete="off" />
+            {q && <button type="button" className="icon-btn" onClick={() => setQ("")} aria-label={t.clear}><X aria-hidden /></button>}
+          </form>
+          <div className="kl-filters" role="group" aria-label={t.filters}>
+            <select className="select select-pill" aria-label={t.crop} value={crop} data-on={crop !== "all" || undefined} onChange={(e) => setCrop(e.target.value as typeof crop)}>
+              <option value="all">{t.allCrops}</option>
+              {crops.map((c) => <option key={c} value={c}>{t.crops[c]}</option>)}
+            </select>
+            <select className="select select-pill" aria-label={t.stage} value={stage} data-on={stage !== "all" || undefined} onChange={(e) => setStage(e.target.value as typeof stage)}>
+              <option value="all">{t.allStages}</option>
+              {STAGES.map((s) => <option key={s} value={s}>{t.stages[s]}</option>)}
+            </select>
+            <select className="select select-pill" aria-label={t.proof} value={strength} data-on={strength !== "all" || undefined} onChange={(e) => setStrength(e.target.value as typeof strength)}>
+              <option value="all">{t.allProof}</option>
+              {LADDER.map((s) => <option key={s} value={s}>{t.strength[s]}</option>)}
+            </select>
+            {asked && <button type="button" className="btn btn-quiet btn-sm" onClick={clear}>{t.reset}</button>}
+          </div>
         </div>
-        <p className="meta">{d.know.synthetic}</p>
-        {rows.length === 0 ? <EmptyState title={d.know.none} /> : (
-          <Reveal>
-            <ul className="kn-list">
-              {rows.map((g) => (
-                <li key={g.id}><Link className="kn-item" href={`/app/knowledge/${g.id}`}>
-                  <span className="kn-body">
-                    <span className="kn-title">{lt(g.title, locale)}{bookmarks.includes(g.id) && <Bookmark aria-label={d.know.bookmarked} className="kn-bm" />}</span>
-                    <span className="kn-sum">{lt(g.summary, locale)}</span>
-                    <span className="meta">{lt(g.stage, locale)} · {lt(g.region, locale)} · {d.know.reviewed} <span className="num">{formatDate(g.reviewed, locale)}</span></span>
-                  </span>
-                  <span className="kn-side">
-                    <TierMeter tier={g.tier} />
-                    {g.appliesToFarm === "insufficient" && <Status tone="none">{d.know.insufficient}</Status>}
-                    <ArrowRight aria-hidden className="kn-go" />
-                  </span>
-                </Link></li>
-              ))}
-            </ul>
-          </Reveal>
+
+        {!asked && <UsefulNow cards={now} field={nowField} />}
+
+        <section className="kl-all" aria-labelledby="kl-all-h">
+          <h2 id="kl-all-h" className="kl-h" aria-live="polite">{asked ? (n === 1 ? t.foundOne : fmt(t.found, { n })) : t.list}</h2>
+          {n === 0
+            ? <EmptyState title={t.none} body={t.noneBody} action={<button type="button" className="btn btn-secondary" onClick={clear}>{t.reset}</button>} />
+            : <ul className="kl-list">{cards.map((c) => <Row key={c.p.id} c={c} />)}</ul>}
+        </section>
+
+        {claims.length > 0 && (
+          <section className="kl-all" aria-labelledby="kl-claims-h">
+            <h2 id="kl-claims-h" className="kl-h">{t.claims}</h2>
+            <p className="meta kl-note">{t.claimsNote}</p>
+            <ul className="kl-list">{claims.map((c) => <Row key={c.p.id} c={c} />)}</ul>
+          </section>
         )}
+
+        <div className="kl-foot">
+          <Ladder />
+          <p className="meta">{fmt(t.status, { date: formatDate(lib.asOf!, locale) })}</p>
+        </div>
       </div>
     </>
   );

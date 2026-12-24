@@ -42,6 +42,8 @@ import { getPlanetStatus } from "@/lib/maps/server/planet";
 import { searchSatelliteCatalog } from "@/lib/maps/server/satellite";
 import type { SatelliteProviderId } from "@/lib/maps/types";
 import { CROPS } from "@/lib/grow/crops";
+import { knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
+import { schemeFacts } from "./scheme-facts";
 import { GROW_PAGE, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST } from "./grow-facts";
 
 export interface ToolRunContext {
@@ -252,13 +254,14 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "query_knowledge_and_schemes",
       description:
-        "Search reviewed agricultural evidence (F06) with evidence strength/limits, OR evaluate government scheme eligibility rules (F11) using known and missing facts.",
+        "Farm practices (F06): does it work, how strong is the proof, where it was tested, steps, limits and sources (paddy, chilli, cotton, groundnut, maize, pulses, turmeric, tomato, banana, mango, soil, storage, spraying safely; never pesticide names or amounts), OR real government schemes for Andhra Pradesh farmers (F11): what they give, the result of the rules for this farmer, papers, where to go, and what is not known.",
       parameters: {
         type: "object",
         properties: {
           kind: { type: "string", enum: ["knowledge", "schemes", "both"] },
-          topic: { type: "string", description: "Search keyword e.g. water, awd, nitrogen, zinc, income support, insurance" },
-          scheme_id: { type: "string" },
+          topic: { type: "string", description: "In English. For practices: the crop and the problem or time of season, e.g. chilli leaf curl, storing gram, paddy zinc, before harvest. For schemes: pm kisan, crop insurance, tenant card, loan, pension, drip, tractor" },
+          practice_id: { type: "string", description: "One practice id from an earlier result or the open page, e.g. kn-awd-irrigation" },
+          scheme_id: { type: "string", description: "One scheme id from an earlier result, e.g. pm-kisan, crop-insurance, cultivator-card, kisan-credit-card" },
         },
       },
     },
@@ -432,7 +435,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
           payload: {
             type: "object",
             description:
-              "For add_ledger_entry: {kind:'expense'|'sale', category:'inputs'|'labour'|'irrigation'|'transport'|'interest'|'harvest'|'other'|'sale', amountRupees, description, date, vendor?}. For reverse_ledger_entry: {entryId, reason?}. For add_farm_task: {fieldId, title, due}. For complete_farm_task: {taskId, status:'done'|'todo'}. For add_observation: {fieldId, type, value, unit, date, note?}. For create_field_draft: {name, areaAcres, crop?, stage?, irrigation?, soilType?, seasonId?}. For set_group_intent: {groupId, joined, qty}. For update_scheme_fact: {factKey, value}. For reset_demo_data: {}.",
+              "For add_ledger_entry: {kind:'expense'|'sale', category:'inputs'|'labour'|'irrigation'|'transport'|'interest'|'harvest'|'other'|'sale', amountRupees, description, date, vendor?}. For reverse_ledger_entry: {entryId, reason?}. For add_farm_task: {fieldId, title, due}. For complete_farm_task: {taskId, status:'done'|'todo'}. For add_observation: {fieldId, type, value, unit, date, note?}. For create_field_draft: {name, areaAcres, crop?, stage?, irrigation?, soilType?, seasonId?}. For set_group_intent: {groupId, joined, qty}. For update_scheme_fact: {factKey, value} with the factKey from a scheme result's stillToAsk; never for tax, government job, pension or caste. For reset_demo_data: {}.",
           },
           actions: {
             type: "array",
@@ -1322,64 +1325,27 @@ function execQueryInputs(args: Record<string, unknown>, ctx: ToolRunContext) {
 }
 
 function execQueryKnowledgeAndSchemes(args: Record<string, unknown>, ctx: ToolRunContext) {
-  pushStep(ctx, "Reviewed evidence & scheme rules");
+  pushStep(ctx, "Farm guidance and scheme rules");
   const kind = typeof args.kind === "string" ? args.kind : "both";
   const topic = typeof args.topic === "string" ? args.topic.trim().toLowerCase() : "";
 
-  const guidance =
-    kind === "schemes"
-      ? []
-      : dc.GUIDANCE.filter(
-          (g) =>
-            !topic ||
-            lt(g.title, "en").toLowerCase().includes(topic) ||
-            lt(g.summary, "en").toLowerCase().includes(topic) ||
-            g.crop.toLowerCase().includes(topic),
-        ).map((g) => ({
-          id: g.id,
-          title: lt(g.title, "en"),
-          tier: g.tier,
-          cohortN: g.cohortN,
-          summary: lt(g.summary, "en"),
-          effect: g.effect ? lt(g.effect, "en") : null,
-          limitations: g.limitations.map((l) => lt(l, "en")),
-          contraindications: g.contraindications.map((c) => lt(c, "en")),
-          appliesToFarm: g.appliesToFarm,
-          reviewed: g.reviewed,
-        }));
-
-  const fields = farm.FIELDS.filter((f) => f.farmId === ctx.session.farmId);
-  const totalAcres = Math.round(fields.reduce((a, f) => a + f.areaAcres, 0) * 100) / 100;
-  const facts: Record<string, string | number | boolean | undefined> = {
-    ...(fields.length ? { landAcres: totalAcres, cropNotified: true } : {}),
-    ...(ctx.snapshot?.schemeFacts ?? {}),
-  };
-
-  const schemes =
-    kind === "knowledge"
-      ? []
-      : dc.SCHEMES.filter((s) => !args.scheme_id || s.id === args.scheme_id).map((s) => {
-          const overall = dc.evalRule({ op: "AND", args: s.clauses.map((c) => c.rule) }, facts);
-          const clauses = s.clauses.map((c) => ({
-            text: lt(c.text, "en"),
-            result: dc.evalRule(c.rule, facts),
-          }));
-          return {
-            id: s.id,
-            title: lt(s.title, "en"),
-            kind: lt(s.kind, "en"),
-            overall: overall === true ? "LIKELY_ELIGIBLE_BY_SAMPLE_RULES" : overall === false ? "NOT_ELIGIBLE" : "UNKNOWN_MISSING_FACTS",
-            clauses,
-            documents: s.documents.map((d) => lt(d, "en")),
-            officialUrl: s.officialUrl,
-          };
-        });
+  const knowledge = kind === "schemes" ? null : knowledgeFacts({ topic, id: typeof args.practice_id === "string" ? args.practice_id : undefined });
+  if (knowledge?.best) addCard(ctx, {
+    title: knowledge.best.title,
+    subtitle: "Collected from its sources, not yet checked by an agronomist",
+    items: [
+      { label: "Does it work", value: knowledge.best.verdict },
+      { label: "Proof", value: knowledge.best.proof },
+      { label: "Tested", value: knowledge.best.tested },
+    ],
+    links: [{ label: "Open the practice", href: knowledge.best.page, variant: "primary" }],
+  });
 
   return {
-    guidance,
-    schemes,
-    knownFacts: facts,
-    disclaimer: "Schemes use synthetic sample rules only. Only official government offices decide eligibility.",
+    ...(knowledge ? { knowledge } : {}),
+    ...(kind === "knowledge"
+      ? {}
+      : schemeFacts({ schemeId: typeof args.scheme_id === "string" ? args.scheme_id : undefined, topic }, ctx.snapshot?.schemeFacts)),
   };
 }
 

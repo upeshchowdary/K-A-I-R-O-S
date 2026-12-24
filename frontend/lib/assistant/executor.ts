@@ -5,6 +5,7 @@ import { catalog } from "@/lib/data";
 import { lt, type CropStage } from "@/lib/demo/types";
 import { DEMO_NOW, parseRupees } from "@/lib/format";
 import { useDemo } from "@/lib/store";
+import { cleanAnswers, isPrivate, parseAnswer, shareable } from "@/lib/schemes/facts";
 import { useMapControl, type MapCommandRequest } from "@/lib/maps/mapControlStore";
 import { postAssistantTurn } from "@/lib/api/client";
 import type { BaseStyleId, DrawToolMode, MapLayerId, SatelliteProviderId } from "@/lib/maps/types";
@@ -41,7 +42,6 @@ export function cancelActiveAssistantTurn(): boolean {
 
 export function buildClientSnapshot(): ClientSnapshot {
   const st = useDemo.getState();
-  const knownFacts = (st.schemeFacts._known ?? {}) as Record<string, string | boolean>;
   return {
     ledgerCount: st.ledger.length,
     customFields: st.customFields.map((f) => ({
@@ -72,7 +72,8 @@ export function buildClientSnapshot(): ClientSnapshot {
       status: x.status,
       description: lt(x.description, "en"),
     })),
-    schemeFacts: knownFacts,
+    // tax, job, pension and caste answers stay on the phone: only the fact that they were answered is sent
+    schemeFacts: shareable(cleanAnswers(st.schemeFacts._known)),
     groupMember: st.groupMember,
     bookmarks: st.bookmarks,
     actionStates: Object.fromEntries(
@@ -350,12 +351,11 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
       return { ok: true, message: joined ? `Updated group buying intent (${groupId}: ${qty}).` : `Withdrew intent from ${groupId}.` };
     }
     case "update_scheme_fact": {
-      const key = String(p.factKey ?? "").trim();
-      if (!key) return { ok: false, message: "Missing fact key." };
-      const prev = (demo.schemeFacts._known ?? {}) as Record<string, string | boolean>;
-      const val = typeof p.value === "boolean" ? p.value : p.value === "true" ? true : p.value === "false" ? false : String(p.value ?? "");
-      demo.set("schemeFacts", { ...demo.schemeFacts, _known: { ...prev, [key]: val } });
-      return { ok: true, message: `Updated scheme fact "${key}" to ${String(val)}.` };
+      const answer = parseAnswer(String(p.factKey ?? "").trim(), p.value);
+      if (!answer) return { ok: false, message: "That is not an answer the scheme rules can use." };
+      if (isPrivate(answer.key)) return { ok: false, message: "This answer is private. Please choose it on the Schemes page." };
+      demo.set("schemeFacts", { ...demo.schemeFacts, _known: { ...cleanAnswers(demo.schemeFacts._known), [answer.key]: answer.value } as Record<string, string | boolean> });
+      return { ok: true, message: "Saved your answer for the scheme rules." };
     }
     case "reset_demo_data": {
       demo.reset();
