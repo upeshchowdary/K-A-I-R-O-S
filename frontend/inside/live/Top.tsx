@@ -11,7 +11,8 @@ type Key = "today" | "farm" | "maps" | "markets" | "money" | "inputs" | "eye" | 
 const MAIN: { id: Key; href: string; icon?: IconName }[] = [{ id: "today", href: "/app/today", icon: "today" }, { id: "farm", href: "/app/farm", icon: "farm" }, { id: "maps", href: "/app/maps", icon: "maps" }, { id: "markets", href: "/app/markets", icon: "markets" }, { id: "money", href: "/app/money" }];
 const MORE: { id: Key; href: string }[] = [{ id: "inputs", href: "/app/inputs" }, { id: "eye", href: "/app/eye" }, { id: "plans", href: "/app/farm/scenarios" }, { id: "schemes", href: "/app/schemes" }, { id: "knowledge", href: "/app/knowledge" }, { id: "actions", href: "/app/actions" }, { id: "data", href: "/app/settings" }];
 
-export function Top({ here }: { here: Key }) {
+/** `css`: the page has no living scene to draw the glass, so the browser does. */
+export function Top({ here, css }: { here: Key; css?: boolean }) {
   const { d } = useI18n();
   const t = d.inside.nav;
   const [more, setMore] = useState(false);
@@ -25,7 +26,7 @@ export function Top({ here }: { here: Key }) {
   const menu = <AnimatePresence>{more && <motion.div data-menu className={s.menu} initial={{ opacity: 0, scale: 0.94, y: -6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ type: "spring", stiffness: 480, damping: 34 }}><Link className={s.phone} href="/app/money">{t.money}</Link>{MORE.map((p) => <Link key={p.id} href={p.href}>{t[p.id]}</Link>)}</motion.div>}</AnimatePresence>;
   return (
     <>
-      <header className={s.top}>
+      <header className={s.top} data-css={css || undefined}>
         {/* eslint-disable-next-line @next/next/no-img-element -- the emblem as supplied */}
         <Link href="/" className={s.brand} aria-label={t.home}><span><img src="/day/emblem.webp" alt="" width={34} height={34} /></span>KAIROS</Link>
         <nav data-glass className={s.nav} aria-label={t.label}>

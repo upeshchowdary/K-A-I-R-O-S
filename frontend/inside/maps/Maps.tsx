@@ -2,6 +2,7 @@
 /** Maps: the ground from above, and a lens that shows what the eye cannot see. */
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MLMap } from "maplibre-gl";
+import NumberFlow from "@number-flow/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { applyDetail, applyTerrain } from "@/features/atlas/engine/overlays";
@@ -11,12 +12,13 @@ import { useLiveLocation } from "@/features/atlas/location/useLiveLocation";
 import { useNow } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
 import { hasWebGL } from "@/lib/maps/webgl";
+import { Top } from "../live/Top";
 import { Glass, Pill } from "../ui";
 import { fill } from "../words";
 import { keepMine, OPENING, readMine, useCropDay, useFacts, useMine, useTaken, type Mine, type Point } from "./data";
 import { Find, type Goal } from "./Find";
 import { GlassMap, RELIEF, VIEWS, type Load, type View } from "./glass";
-import { cropAt, waterAt } from "./ground";
+import { cropAt, sharesIn, waterAt, type Share } from "./ground";
 import { Sign } from "./icons";
 import { Lens } from "./lens";
 import { Spot } from "./Spot";
@@ -64,6 +66,8 @@ function Land({ onAgain }: { onAgain: () => void }) {
   const [spot, setSpot] = useState<Point | null>(null);
   const [load, setLoad] = useState<{ crops: Load; water: Load }>({ crops: "wait", water: "wait" });
   const [reading, setReading] = useState<Reading>({ is: "wait" });
+  /** what the whole circle of the lens holds, and how much land that is */
+  const [under, setUnder] = useState<{ acres: number; parts: Share[] } | null>(null);
   const [clash, setClash] = useState(false);
   const [slow, setSlow] = useState(false);
   /** not one piece of the photograph came through */
@@ -126,6 +130,13 @@ function Land({ onAgain }: { onAgain: () => void }) {
     };
     const next = read();
     setReading((r) => (r.is === next.is && r.ink === next.ink ? r : next));
+    if ((view === "crops" || view === "water") && g.on === view && !latest.current.whole) {
+      const side = m.unproject([l.x + l.seen, l.y]);
+      const foot = m.unproject([l.x, l.y + l.seen]);
+      const parts = sharesIn(view, at, { lng: side.lng - at.lng, lat: at.lat - foot.lat }, day);
+      const metres = at.distanceTo(side);
+      if (parts) setUnder({ acres: (Math.PI * metres * metres) / 4046.86, parts });
+    }
   }, [mapRef]);
   const due = useRef(0);
   const lookSoon = useCallback(() => { if (!due.current) due.current = window.setTimeout(() => { due.current = 0; look(); }, 90); }, [look]);
@@ -174,11 +185,12 @@ function Land({ onAgain }: { onAgain: () => void }) {
     const f = frame.current;
     if (!l || !f) return;
     const below = f.clientHeight - (strip.current?.offsetTop ?? f.clientHeight) + 58;
+    const above = phone ? 72 : 92; // the bar and the search lie there
     const c = card.current;
     const beside = !!spot && !phone;
     const hit = beside && !!c && c.offsetTop + c.offsetHeight + 12 > (rail.current?.offsetTop ?? Infinity);
     setClash(hit);
-    l.setRoom({ top: 12, left: 12, right: beside ? (hit ? 432 : 372) : 12, bottom: spot && phone ? (c?.offsetHeight ?? 320) + 58 : below });
+    l.setRoom({ top: above, left: phone ? 12 : 372, right: beside ? (hit ? 452 : 392) : phone ? 12 : 84, bottom: spot && phone ? (c?.offsetHeight ?? 320) + 58 : below });
   }, [spot, phone, map, facts]);
 
   /* One gentle settle of the camera when the picture is there. */
@@ -336,6 +348,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
   return (
     <div className={s.page}>
       <h1 className="sr">{t.page}</h1>
+      <Top here="maps" css />
       <section ref={frame} className={s.frame} data-here={!!map || undefined} data-pale={pale || undefined} data-clash={clash || undefined} data-sheet={(!!spot && phone) || undefined} aria-label={t.frame}>
         <div ref={base} className={s.ground} />
         <div className={s.shade} />
@@ -368,6 +381,13 @@ function Land({ onAgain }: { onAgain: () => void }) {
             </div>
           </>
         )}
+        <AnimatePresence>{under && !whole && !broken && (view === "crops" || view === "water") && load[view] === "ready" && (
+          <motion.aside key="under" className={s.under} aria-label={t.inLens} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.18 } }} transition={{ type: "spring", stiffness: 160, damping: 24 }}>
+            <p>{t.inLens}</p>
+            <h2 className="loud"><NumberFlow value={under.acres < 10 ? Math.round(under.acres * 10) / 10 : Math.round(under.acres)} /><small>{t.acres}</small></h2>
+            <ul>{under.parts.filter((x) => x.part >= 0.015).sort((a, b) => b.part - a.part).slice(0, 5).map((x) => <li key={x.is} data-is={x.is}><p><span>{t.under[x.is]}</span><b><NumberFlow value={Math.round(x.part * 100)} suffix="%" /></b></p><i aria-hidden="true"><u style={{ width: `${x.part * 100}%` }} /></i></li>)}</ul>
+          </motion.aside>
+        )}</AnimatePresence>
         <AnimatePresence>{spot && !broken && <Spot key="spot" box={card} at={spot} facts={facts} saved={same} phone={phone} onSave={save} onClose={() => { setSpot(null); rim.current?.focus({ preventScroll: true }); }} />}</AnimatePresence>
         <AnimatePresence>{toast && <motion.div key={toast.text} className={s.toast} role="status" initial={{ opacity: 0, y: -14, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} exit={{ opacity: 0, y: -10, x: "-50%" }}>{toast.text}{toast.undo && <button type="button" onClick={toast.undo}>{t.undo}</button>}</motion.div>}</AnimatePresence>
         {broken && <div className={s.sorry} role="alert"><h2>{canDraw ? t.failed : t.noWebgl}</h2><p>{canDraw ? t.failedNote : t.noWebglNote}</p><Pill quiet onClick={onAgain}>{t.again}</Pill></div>}

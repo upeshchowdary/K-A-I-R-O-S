@@ -88,3 +88,27 @@ export function waterAt(lng: number, lat: number): Found<Wet> | undefined {
   if (p.value === null) return { is: "dry" };
   return { is: p.value >= 0.75 ? "always" : p.value >= 0.25 ? "often" : "rare", ink: css(INK.water[Math.round(p.value * STEPS)]!) };
 }
+
+/** How the ground inside a circle divides up, counted on an even grid of points. Undefined until most of it has arrived. */
+export type Share = { is: Crop | Wet; part: number; ink?: string };
+export function sharesIn(view: "crops" | "water", at: { lng: number; lat: number }, reach: { lng: number; lat: number }, date: string): Share[] | undefined {
+  const N = 11;
+  const count = new Map<Crop | Wet, { n: number; ink?: string }>();
+  let asked = 0;
+  let known = 0;
+  for (let j = -N; j <= N; j += 1) for (let i = -N; i <= N; i += 1) {
+    if (i * i + j * j > N * N) continue;
+    asked += 1;
+    const lng = at.lng + (i / N) * reach.lng;
+    const lat = at.lat + (j / N) * reach.lat;
+    const f = view === "crops" ? cropAt(lng, lat, date) : waterAt(lng, lat);
+    if (!f) continue;
+    known += 1;
+    const c = count.get(f.is) ?? { n: 0 };
+    c.n += 1;
+    count.set(f.is, c);
+  }
+  if (known < asked * 0.8) return undefined;
+  const order: (Crop | Wet)[] = view === "crops" ? ["strong", "growing", "thin", "bare", "water", "houses", "cloud"] : ["always", "often", "rare", "dry"];
+  return order.flatMap((is) => { const c = count.get(is); return c ? [{ is, part: c.n / known }] : []; });
+}

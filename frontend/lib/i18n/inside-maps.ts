@@ -39,6 +39,9 @@ export const maps = {
     highway: "Highway", main: "Main road", village: "Village road", noroad: "No road here",
   },
 
+  inLens: "Under the lens",
+  acres: "acres",
+
   me: "Show where I am",
   tilt: "3D",
   tiltLabel: "Tilt the land",
