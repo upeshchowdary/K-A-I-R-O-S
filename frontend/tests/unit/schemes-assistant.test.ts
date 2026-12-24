@@ -26,7 +26,8 @@ describe("assistant scheme facts", () => {
     expect(yes.result).toBe(en.schemes.outcome.meets);
     expect(one("pm-kisan", { land_tenure: "TENANT" }).result).toBe(en.schemes.outcome.no);
     expect(one("pm-kisan").result).toBe(en.schemes.outcome.ask);
-    expect(one("annadata-sukhibhava", { land_tenure: "OWNER" }).result).toBe(en.schemes.outcome.info);
+    expect(one("annadata-sukhibhava", { land_tenure: "OWNER" }).result).toBe(en.schemes.outcome.ask);
+    expect(one("paddy-msp", { land_tenure: "OWNER" }).result).toBe(en.schemes.outcome.info);
     for (const s of SCHEMES) for (const known of [{}, { land_tenure: "OWNER" }, { land_tenure: "TENANT" }]) {
       const { schemes } = schemeFacts({ schemeId: s.id }, known, TODAY);
       expect(text(schemes)).not.toMatch(/you are eligible|likely.eligible|approved for|you will get|guarantee/i);
