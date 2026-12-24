@@ -1263,6 +1263,9 @@ export const en = {
       title: "What the label says",
       product: "Product", type: "Type", uses: "For", maker: "Made by",
       note: "Read from the pack by Eye, not checked against a government list. Check the label yourself before you buy or use it.",
+      agreed: "Two separate readings of the label agree on this.",
+      differ: "Two separate readings of this label do not agree",
+      differHow: "Check the name and the numbers printed on the pack. Eye shows no uses or advice until the label reads the same twice: take a closer, straight photo of the contents panel.",
     },
     leaf: {
       kicker: "Leaf",

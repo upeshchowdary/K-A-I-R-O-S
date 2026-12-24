@@ -73,6 +73,8 @@ export interface PesticideReading {
   expiresOn: string | null;
   expired: boolean | null;
   labelSays?: LabelSays;
+  /** two independent readings of the label that contradict each other (pack.ts) */
+  readingsDiffer?: string[];
 }
 
 export interface Nutrient { key: "N" | "P2O5" | "K2O" | "S" | "Zn"; pct: number }
@@ -90,6 +92,10 @@ export interface FertilizerReading {
   printedMrpPaise: number | null;
   expiresOn: string | null;
   labelSays?: LabelSays;
+  /** a second, independent reading found the same grade */
+  gradeConfirmed?: boolean;
+  /** two independent readings of the grade that contradict each other (pack.ts) */
+  readingsDiffer?: string[];
 }
 
 export interface UnclearReading { kind: "unclear"; issues: QualityIssue[] }
