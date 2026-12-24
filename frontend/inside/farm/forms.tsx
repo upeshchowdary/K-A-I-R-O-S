@@ -9,6 +9,7 @@ import { Area, Button, Choice, Drawer, Field, Input, kit, Note, say, Select } fr
 import { fill, shortDay } from "../words";
 import { READING, removeField, saveField, saveJob, saveNote, useOpenSeason, type ReadingId } from "./data";
 import s from "./farm.module.css";
+import { acresFrom } from "./sums";
 import { useSay } from "./words";
 
 /** The drawer keeps its own way out (it slides), so a saved form presses its close button for it. */
@@ -81,7 +82,7 @@ export function FieldForm({ old, close, gone }: { old?: Land; close: () => void;
   const [bad, setBad] = useState<{ name?: string; size?: string; other?: string; planted?: string }>({});
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    const size = Math.round(Number(acre || 0) * 100 + Number(cent || 0)) / 100, wrong: typeof bad = {}, called = name.trim();
+    const size = acresFrom(acre, cent), wrong: typeof bad = {}, called = name.trim();
     if (!called) wrong.name = f.nameBad; else if (fields.some((x) => x.id !== old?.id && x.name.en.toLowerCase() === called.toLowerCase())) wrong.name = f.nameTaken;
     if (!(size > 0 && size < 100)) wrong.size = f.sizeBad;
     if (crop === "other" && !other.trim()) wrong.other = f.otherBad;

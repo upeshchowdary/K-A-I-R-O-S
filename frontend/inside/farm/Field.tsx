@@ -93,8 +93,9 @@ function answer(p: Patch, t: ReturnType<typeof useSay>["t"], day: (d: string | n
   if (p.state === "ready") return [p.grain ? fill(p.grain.value <= p.aim ? o.dryNow : o.ready, { n: p.grain.value, day: day(p.grain.day), aim: p.aim }) : o.ripe];
   const water = p.water ? (p.water.value > 0 ? fill(o.water, { n: p.water.value }) : o.dry) : null;
   const seen = p.state === "look" ? fill(o.look, { day: day(p.last?.date ?? null) }) : !p.last ? null : fill({ up: o.greener, down: o.paler, same: o.same, one: o.oneSeen }[p.trend], { day: day(p.last.date) });
+  const wrote = p.wrote ? fill(o.wrote, { day: day(p.wrote.date), words: p.wrote.type.en.replace(/[.\s]+$/, "") }) : null; // the farmer's own words count as much as a picture
   const out = [seen, water].filter((x): x is string => !!x);
-  return out.length ? out : [o.fresh];
+  return [...(out.length ? out : [wrote ? o.unmeasured : o.fresh]), ...(wrote ? [wrote] : [])];
 }
 
 function Overview({ p, open, go }: { p: Patch; open: (f: Form) => void; go: (t: Tab) => void }) {

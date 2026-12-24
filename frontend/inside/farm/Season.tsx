@@ -1,6 +1,6 @@
 "use client";
 /** One season: every day is a line, and jobs, notes and money stand on the day they happened. Below it what is still to come, what was done, and the farmer's own notes. */
-import { Calculator, Check, ChevronLeft, ChevronRight, CalendarRange, IndianRupee, NotebookPen, Package, PenLine, Wheat, type LucideIcon } from "lucide-react";
+import { Calculator, CalendarClock, Check, ChevronLeft, ChevronRight, CalendarRange, IndianRupee, NotebookPen, Package, PenLine, Wheat, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDemo, useHydrated } from "@/grain/app/data";
@@ -12,6 +12,7 @@ import { Area, Badge, Button, ButtonLink, desk, Drawer, Empty, Facts, Field, Gho
 import { dayIst, fill, monthShort, rupee, shortDay } from "../words";
 import { CUT_AT, saveSeason, useSeasonLines, useSeasonMoney, useWork, type SeasonLine } from "./data";
 import { NoteForm } from "./forms";
+import { useChosen, usePlans } from "./plan-data";
 import { cap, useSay } from "./words";
 
 import s from "./season.module.css";
@@ -20,6 +21,8 @@ type Kind = "job" | "note" | "cost" | "sale";
 interface Thing { id: string; day: string; kind: Kind; title: string; note?: string; amount?: number; open?: boolean; href?: string }
 const KINDS: Kind[] = ["job", "note", "cost", "sale"];
 const INK: Record<Kind, string> = { job: "#157a4c", note: "#7a5cc4", cost: TONE.spent, sale: TONE.sold };
+/** A job that waits must not look ticked. */
+const signOf = (y: Thing) => (y.kind === "job" && y.open ? { icon: CalendarClock, tint: "green" as Tint } : SIGN[y.kind]);
 const SIGN: Record<Kind, { icon: LucideIcon; tint: Tint }> = { job: { icon: Check, tint: "green" }, note: { icon: NotebookPen, tint: "plain" }, cost: { icon: IndianRupee, tint: "amber" }, sale: { icon: IndianRupee, tint: "blue" } };
 
 export function SeasonPage({ id }: { id: string }) {
@@ -56,7 +59,7 @@ function Full({ x }: { x: SeasonLine }) {
   const things = all.filter((y) => !off.includes(y.kind));
   const names = (l: typeof x.fields) => cap(l.map((f) => fill(t.home.the, { name: low(f.name) })).join(` ${t.home.and} `));
   const ripe = x.fields.filter((f) => f.state === "ready"), later = x.fields.filter((f) => f.harvest && f.harvest > today && f.state !== "ready").sort((a, b) => a.harvest!.localeCompare(b.harvest!)), first = later.filter((f) => f.harvest === later[0]!.harvest);
-  const note = x.over ? fill(o.over, { a: shortDay(x.start), b: shortDay(x.end) }) : x.start > today ? fill(o.ahead, { day: shortDay(x.start) }) : [fill(o.dayOf, { a: x.day, b: x.days }), ripe.length ? fill(o.cutNow, { names: names(ripe) }) : "", first.length ? fill(o.cut, { names: names(first), day: shortDay(first[0]!.harvest!) }) : ""].filter(Boolean).join(" ");
+  const note = x.over ? fill(o.over, { a: shortDay(x.start), b: shortDay(x.end) }) : x.start > today ? fill(o.ahead, { day: shortDay(x.start) }) : [fill(o.dayOf, { a: x.day, b: x.days }), ripe.length ? fill(ripe.some((f) => f.grain && f.grain.value > f.aim) ? o.cutDry : o.cutNow, { names: names(ripe), n: ripe[0]!.aim }) : "", first.length ? fill(o.cut, { names: names(first), day: shortDay(first[0]!.harvest!) }) : ""].filter(Boolean).join(" ");
   return (
     <>
       <PageHead title={x.name.en} note={note} back={{ href: "/app/farm", label: o.back }}>{!x.over && <><Button icon={PenLine} onClick={() => setForm("season")}>{o.change}</Button><Button look="main" icon={NotebookPen} onClick={() => setForm("note")}>{o.did}</Button></>}</PageHead>
@@ -94,9 +97,10 @@ function Strip({ x, things, today }: { x: SeasonLine; things: Thing[]; today: st
   const [at, setAt] = useState<string>(() => days.find((d) => d >= today) ?? days.at(-1) ?? today);
   const day = at >= from && at <= to ? at : today;
   const top = Math.max(1, ...things.map((y) => Math.abs(y.amount ?? 0)));
-  const slide = (d: string, smooth = true) => { const el = scroll.current; if (el && el.scrollWidth > el.clientWidth) el.scrollTo({ left: X(d) - el.clientWidth / 2, behavior: smooth ? "smooth" : "auto" }); };
-  // a phone opens on today
-  useEffect(() => { if (room) slide(day, false); /* eslint-disable-next-line react-hooks/exhaustive-deps -- only when the room changes */ }, [room]);
+  const slide = (d: string) => { const el = scroll.current; if (el && el.scrollWidth > el.clientWidth) el.scrollTo({ left: X(d) - el.clientWidth / 2, behavior: "smooth" }); };
+  // where the strip is wider than the page it opens on today
+  const opening = Math.max(0, X(today < from ? from : today > to ? to : today) - room / 2);
+  useEffect(() => { if (room && scroll.current) scroll.current.scrollLeft = opening; }, [room, opening]);
   const step = (dir: 1 | -1) => { const next = dir > 0 ? days.find((d) => d > day) : days.findLast((d) => d < day); if (next) { setAt(next); slide(next); } };
   const pick = (e: React.PointerEvent<SVGSVGElement>) => { const px = e.clientX - e.currentTarget.getBoundingClientRect().left; const near = days.filter((d) => Math.abs(X(d) - px) < Math.max(12, each)).sort((a, b) => Math.abs(X(a) - px) - Math.abs(X(b) - px))[0]; setAt(near ?? addDays(from, Math.max(0, Math.min(n - 1, Math.floor((px - pad) / each))))); };
   const BASE = 172, H = 214;
@@ -110,14 +114,15 @@ function Strip({ x, things, today }: { x: SeasonLine; things: Thing[]; today: st
       <div ref={ref} className={s.strip}>
         <div ref={scroll} className={s.scroll} tabIndex={0} role="group" aria-label={`${o.strip}. ${shortDay(day)}`} onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); } }}>
           {room > 0 && <svg width={w + pad * 2} height={H} aria-hidden="true" onPointerDown={(e) => e.pointerType === "mouse" && pick(e)} onPointerMove={(e) => e.pointerType === "mouse" && e.buttons === 1 && pick(e)} onPointerUp={(e) => e.pointerType !== "mouse" && pick(e)}>
-            {x.cut && <g><rect x={X(x.cut) - each / 2} y="26" width={Math.max(0, X(x.end) - X(x.cut) + each)} height={BASE - 26} rx="10" fill="#fdf3dc" /><text x={X(x.cut) - each / 2 + 10} y="44" className={s.gold}>{o.harvest}</text></g>}
+            {x.cut && <g><rect x={X(x.cut) - each / 2} y="26" width={Math.max(0, X(x.end) - X(x.cut) + each)} height={BASE - 26} rx="10" fill="#fdf3dc" /></g>}
             <rect x={X(day) - Math.max(each, 12) / 2} y="26" width={Math.max(each, 12)} height={BASE - 4} rx="6" className={s.here} />
             {months.map((m) => <text key={m} x={X(m) - each / 2} y={H - 6} className={s.month}>{monthShort(m)}</text>)}
             {Array.from({ length: n }, (_, i) => addDays(from, i)).map((d) => <line key={d} x1={X(d)} x2={X(d)} y1={BASE - (d.endsWith("-01") ? 18 : 11)} y2={BASE} strokeWidth={Math.min(3, each * 0.42)} className={s.day} data-gone={(d <= today && d >= x.start) || undefined} data-out={d < x.start || d > x.end || undefined} />)}
             {things.map((y) => { const px = X(y.day); if (y.kind === "job") { const cy = 62 + levels.get(y.id)! * 24; return <g key={y.id} opacity={y.open ? 1 : 0.95}><line x1={px} x2={px} y1={cy} y2={BASE} stroke={INK.job} strokeWidth="1.5" opacity=".55" /><circle cx={px} cy={cy} r="9" fill={y.open ? "#fff" : INK.job} stroke={INK.job} strokeWidth="2" />{!y.open && <path d={`M${px - 3.6} ${cy + 0.2}l2.6 2.7 4.8-5.3`} fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}</g>; }
               if (y.kind === "note") return <circle key={y.id} cx={px} cy={BASE + 11} r="4.500" fill={INK.note} />;
-              const h = 16 + 74 * Math.sqrt(Math.abs(y.amount!) / top); return <rect key={y.id} x={px - Math.max(2, each * 0.42)} y={BASE - h} width={Math.max(4, each * 0.84)} height={h} rx="2" fill={INK[y.kind]} opacity={y.open ? 0.4 : 1} />; })}
+              const h = 16 + 90 * Math.sqrt(Math.abs(y.amount!) / top); return <rect key={y.id} x={px - Math.max(2, each * 0.42)} y={BASE - h} width={Math.max(4, each * 0.84)} height={h} rx="2" fill={INK[y.kind]} opacity={y.open ? 0.4 : 1} />; })}
             {today >= from && today <= to && <g><line x1={X(today)} x2={X(today)} y1="20" y2={BASE + 18} stroke="#113f2a" strokeWidth="1.500" /><rect x={X(today) - 27} y="2" width="54" height="22" rx="11" fill="#113f2a" /><text x={X(today)} y="17" textAnchor="middle" className={s.now}>{o.today}</text></g>}
+            {x.cut && <text x={X(x.cut) - each / 2 + 10} y="44" className={s.gold}>{o.harvest}</text>}
           </svg>}
         </div>
       </div>
@@ -138,7 +143,7 @@ function Calendar({ x, all, today }: { x: SeasonLine; all: Thing[]; today: strin
   const ahead = [...all.filter((y) => y.open), ...cuts].sort((a, b) => a.day.localeCompare(b.day));
   return (
     <>
-      <Panel id="season-ahead" title={o.ahead} flush>{ahead.length ? <List>{ahead.map((y) => <Item key={y.id} icon={"icon" in y ? (y as { icon: LucideIcon }).icon : SIGN[y.kind].icon} tint={"icon" in y ? "amber" : SIGN[y.kind].tint} title={y.title} note={y.note ?? t.season.planned} end={y.day < today ? t.home.late : shortDay(y.day)} endNote={y.amount !== undefined ? rupee(y.amount) : undefined} href={y.href} />)}</List> : <Empty icon={CalendarRange} title={o.none} note={o.noneNote}><ButtonLink href="/app/farm/tasks">{t.home.allJobs}</ButtonLink></Empty>}</Panel>
+      <Panel id="season-ahead" title={o.ahead} flush>{ahead.length ? <List>{ahead.map((y) => <Item key={y.id} icon={"icon" in y ? (y as { icon: LucideIcon }).icon : signOf(y).icon} tint={"icon" in y ? "amber" : signOf(y).tint} title={y.title} note={y.note ?? cap(t.season.planned)} end={y.day < today ? t.home.late : shortDay(y.day)} endNote={y.amount !== undefined ? rupee(y.amount) : undefined} href={y.href} />)}</List> : <Empty icon={CalendarRange} title={o.none} note={o.noneNote}><ButtonLink href="/app/farm/tasks">{t.home.allJobs}</ButtonLink></Empty>}</Panel>
       <Panel id="season-fields" title={o.fields} flush>{x.fields.length ? <ul className={s.fields}>{x.fields.map((f) => <li key={f.id}><Link href={`/app/farm/fields/${f.id}`}><span><strong>{f.name}</strong><small>{[land(f.acres), f.crop ? f.variety || f.crop : t.states.rest].join(", ")}</small></span>{f.grown !== null && f.day !== null ? <span className={s.grow}><Lined n={f.long / 5} fills={[{ from: 0, to: (f.grown * f.long) / 5, tone: f.state === "ready" ? "#d99a28" : TONE.profit }]} /></span> : <span className={s.grow} />}<span className={s.left}>{f.harvest ? (f.harvest <= today ? t.home.dueNow : fill(t.home.dueIn, { n: daysTo(today, f.harvest) })) : t.stages[f.stage]}</span><ChevronRight size={17} aria-hidden="true" /></Link></li>)}</ul> : <p className={s.pad}>{o.noFields}</p>}</Panel>
     </>
   );
@@ -161,10 +166,13 @@ function Own({ x, edit }: { x: SeasonLine; edit?: () => void }) {
   const { t } = useSay();
   const o = t.season.notes;
   const n = x.note, any = n?.sowDate || n?.targetMoisture || n?.note;
+  const [chosen] = useChosen();
+  const plans = usePlans().flatMap((p) => { const c = p.seasonId === x.id && !p.old ? p.options.find((y) => y.id === chosen[p.id]) : undefined; return c ? [{ id: p.id, name: t.plans.ways[c.id]?.short ?? c.label.en }] : []; });
   return (
     <Panel id="season-notes" title={o.title} tools={any && edit ? <Button look="plain" icon={PenLine} onClick={edit}>{t.one.change}</Button> : undefined}>
       {any ? <><Facts rows={[[o.began, shortDay(x.start)], [o.aim, fill(o.aimIs, { n: n?.targetMoisture ?? CUT_AT })]]} />{n?.note && <div className={s.words}><Note><strong>{o.words}.</strong> {n.note}</Note></div>}<div className={s.words}><Badge tone="good">{t.onPhone}</Badge></div></>
         : <Empty icon={NotebookPen} title={o.none}>{edit && <Button look="main" onClick={edit}>{t.season.change}</Button>}</Empty>}
+      {plans.length > 0 && <div className={s.words}><Facts rows={plans.map((p) => [o.plan, <Link key={p.id} className={s.link} href={`/app/farm/scenarios/${p.id}`}>{p.name}</Link>])} /></div>}
     </Panel>
   );
 }
@@ -177,7 +185,7 @@ function Money({ id }: { id: SeasonId }) {
   return (
     <div className={`${desk.w4} ${desk.stack} ${s.stack}`}>
       <Panel id="season-money" title={o.title} tools={<Badge tone="plain">{t.sample}</Badge>}>
-        {b.sold || b.spent ? <dl className={s.sums}>{([["sold", b.sold, TONE.sold], ["spent", b.spent, TONE.spent]] as const).map(([k, v, tone]) => <div key={k}><dt>{o[k]}</dt><dd>{rupee(v)}</dd><Lined n={n} fills={[{ from: 0, to: v / 1000, tone }]} /></div>)}<div data-total=""><dt>{o.left}</dt><dd data-low={b.now < 0 || undefined}>{rupee(b.now)}</dd></div></dl> : <p className={s.nothing}>{o.none}</p>}
+        {b.sold || b.spent ? <dl className={s.sums}>{([["sold", b.sold, TONE.sold], ["spent", b.spent, TONE.spent]] as const).filter(([, v]) => v > 0).map(([k, v, tone]) => <div key={k}><dt>{o[k]}</dt><dd>{rupee(v)}</dd><Lined n={n} fills={[{ from: 0, to: v / 1000, tone }]} /></div>)}<div data-total=""><dt>{b.now < 0 ? o.back : o.left}</dt><dd>{rupee(Math.abs(b.now))}</dd></div></dl> : <p className={s.nothing}>{o.none}</p>}
       </Panel>
       <Panel id="season-go" title={t.one.go.title} flush><List><Item icon={IndianRupee} tint="blue" title={o.all} href="/app/money/ledger" /><Item icon={Package} tint="amber" title={o.stock} href="/app/inputs" /><Item icon={Calculator} tint="green" title={o.plans} href="/app/farm/scenarios" /></List></Panel>
     </div>

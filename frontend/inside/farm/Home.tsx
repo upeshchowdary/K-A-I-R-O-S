@@ -45,7 +45,7 @@ export function Home() {
   const sheeted = patches.find((p) => p.id === sheet);
   const bar = (
     <div className={`${desk.bar} ${s.bar}`}><div><h1>{h.title}</h1><p>{fill(h.note, { fields: patches.length === 1 ? h.oneField : fill(h.fields, { n: patches.length }), land: land(acres) })}</p></div>
-      <div className={s.acts}><Button icon={Plus} onClick={() => setForm({ what: "field" })}>{h.addField}</Button><Button look="main" icon={NotebookPen} onClick={() => setForm({ what: "note", field: picked ?? undefined })}>{h.addNote}</Button></div></div>);
+      {patches.length > 0 && <div className={s.acts}><Button icon={Plus} onClick={() => setForm({ what: "field" })}>{h.addField}</Button><Button look="main" icon={NotebookPen} onClick={() => setForm({ what: "note", field: picked ?? undefined })}>{h.addNote}</Button></div>}</div>);
   const forms = <>{form?.what === "note" && <NoteForm fieldId={form.field} close={() => setForm(null)} />}{form?.what === "field" && <FieldForm close={() => setForm(null)} />}</>;
   if (!patches.length) return <>{bar}{ready ? <section className={s.stage}><Empty icon={Sprout} title={h.empty} note={h.emptyNote}><Button look="main" big icon={Plus} onClick={() => setForm({ what: "field" })}>{h.addField}</Button></Empty></section> : <Ghost h="30rem" />}{forms}</>;
   return (
@@ -85,11 +85,12 @@ const line = (p: Patch, t: T, land: (n: number) => string) => [p.crop ? `${p.cro
 function Lead({ patches }: { patches: Patch[] }) {
   const { t, low, day } = useSay();
   const h = t.home;
-  const crops = patches.filter((p) => p.crop), look = crops.filter((p) => p.state === "look"), ripe = crops.filter((p) => p.state === "ready"), fine = crops.length - look.length;
-  const title = !crops.length ? h.noCrop : crops.length === 1 && fine ? h.oneFine : !fine ? h.noneFine : look.length ? fill(h.fine, { a: fine, b: crops.length }) : fill(h.allFine, { n: crops.length });
+  const crops = patches.filter((p) => p.crop), look = crops.filter((p) => p.state === "look"), ripe = crops.filter((p) => p.state === "ready"), fresh = crops.filter((p) => p.state === "fresh"), fine = crops.length - look.length - fresh.length;
+  const title = !crops.length ? h.noCrop : crops.length === 1 && fine ? h.oneFine : !fine ? (look.length ? h.noneFine : h.unmeasured) : fine < crops.length ? fill(h.fine, { a: fine, b: crops.length }) : fill(h.allFine, { n: crops.length });
   const lines = [
     ...ripe.map((p) => (!p.grain ? fill(h.ready, { name: low(p.name) }) : fill(p.grain.value <= p.aim ? h.dryNow : h.readyGrain, { name: low(p.name), n: p.grain.value, day: day(p.grain.day), aim: p.aim }))),
     ...look.map((p) => fill(h.look, { name: low(p.name), day: day(p.last?.date ?? null) })),
+    ...(fresh.length ? [fill(fresh.length === 1 ? h.measure : h.measureMany, { name: low(fresh[0]!.name), n: fresh.length })] : []),
   ];
   return (
     <>
@@ -137,7 +138,7 @@ function Jobs() {
   const { open } = useWork();
   const setTask = useDemo((x) => x.setTask);
   return (
-    <Panel id="farm-jobs" title={h.jobsTitle} flush tools={<Badge tone="plain">{fill(h.jobsNote, { n: open.length })}</Badge>}>
+    <Panel id="farm-jobs" title={h.jobsTitle} flush tools={open.length ? <Badge tone="plain">{fill(h.jobsNote, { n: open.length })}</Badge> : undefined}>
       <ul className={s.jobs}>
         <AnimatePresence initial={false} mode="popLayout">{open.slice(0, 3).map((j) => { const w = job(j.job); return (
           <motion.li key={j.id} layout exit={{ opacity: 0, x: 24 }} transition={{ type: "spring", stiffness: 480, damping: 40 }}>
@@ -161,7 +162,7 @@ function Air() {
   const { status, reload, window: good, hours } = useHours();
   const at = (x: string) => Date.parse(x + ":00+05:30");
   const { day } = useSay();
-  const note = !days.length ? undefined : `${!rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? cap(fill(b.wetNow, { rain: b.rains[rain.wet!] })) : fill(b.dry, { day: day(lastDry), rain: b.rains[rain.wet!] })}.`;
+  const note = !days.length ? undefined : `${!rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? cap(fill(b.wetNow, { rain: b.rains[rain.wet!] })) : dry === 1 ? fill(t.weather.soon, { rain: b.rains[rain.wet!] }) : fill(b.dry, { day: day(lastDry), rain: b.rains[rain.wet!] })}.`;
   return (
     <Panel id="farm-air" title={h.weather} note={note} flush>
       {!days.length ? <div className={s.wait}>{status === "error" ? <><p>{w.fail}</p><Button onClick={reload}>{w.again}</Button></> : <p role="status">{w.wait}</p>}</div> : <>

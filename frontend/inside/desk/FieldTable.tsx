@@ -13,7 +13,7 @@ import { Badge, Drawer, Lined, Lines, Panel, Row, slide, Spark, useSort } from "
 import s from "./desk.module.css";
 
 const LONG: Record<string, number> = { "MTU 1010": 95, "BPT 5204": 125 }; // days in the main field, as these varieties are usually grown
-export const STATES = { good: "good", look: "warn", ready: "info", rest: "plain" } as const;
+export const STATES = { good: "good", look: "warn", ready: "info", rest: "plain", fresh: "plain" } as const;
 
 export function useFieldStates() {
   const plots = useFields();
@@ -25,7 +25,7 @@ export function useFieldStates() {
     const cloudy = !!last && seen.at(-1)!.value == null;
     const values = seen.flatMap((h) => (h.value == null ? [] : [h.value]));
     const by = values.length > 1 ? values.at(-1)! - values.at(-2)! : null;
-    const state: keyof typeof STATES = !f.crop ? "rest" : f.stage === "mature" ? "ready" : cloudy ? "look" : "good";
+    const state: keyof typeof STATES = !f.crop ? "rest" : f.stage === "mature" ? "ready" : cloudy ? "look" : !last && !f.last ? "fresh" : "good";
     const long = LONG[variety] ?? 110;
     return { ...f, variety, long, seen, last, cloudy, state, values, trend: by === null ? ("one" as const) : by > 0.03 ? ("up" as const) : by < -0.03 ? ("down" as const) : ("same" as const), grown: f.day === null || !f.crop ? null : Math.min(1, f.day / long), reading: f.last };
   });
@@ -36,7 +36,7 @@ export function FieldDrawer({ id, close }: { id: string; close: () => void }) {
   const t = d.inside.desk.fields;
   const one = useFieldStates().find((f) => f.id === id);
   if (!one) return null;
-  return <Drawer title={one.name} note={one.crop ? `${one.crop}, ${one.variety}, ${fill(t.acre, { n: one.acres })}` : fill(t.acre, { n: one.acres })} close={close}><Detail id={one.id} seen={one.seen.map((h) => ({ x: T(h.date), day: h.date, y: h.value == null ? null : Math.round(h.value * 100) }))} /></Drawer>;
+  return <Drawer title={one.name} note={[one.crop, one.variety, fill(t.acre, { n: one.acres })].filter(Boolean).join(", ")} close={close}><Detail id={one.id} seen={one.seen.map((h) => ({ x: T(h.date), day: h.date, y: h.value == null ? null : Math.round(h.value * 100) }))} /></Drawer>;
 }
 
 export function FieldTable({ open }: { open: (id: string) => void }) {
@@ -52,7 +52,7 @@ export function FieldTable({ open }: { open: (id: string) => void }) {
       <div className={`${s.scroll} ${s.wideOnly}`}><table className={s.table}><thead><tr>{th("field", t.field)}{th("stage", t.stage)}<th scope="col">{t.green}</th>{th("next", t.next)}{th("state", t.state)}</tr></thead>
         <tbody>{sorted.map((f) => (
           <Row key={f.id} {...slide} data-press="" onClick={() => open(f.id)}>
-            <th scope="row"><span className={s.who}><CropTile state={f.state} /><span><button type="button">{f.name}</button><small>{fill(t.acre, { n: f.acres })}{f.crop ? `, ${f.variety}` : ""}</small></span></span></th>
+            <th scope="row"><span className={s.who}><CropTile state={f.state} /><span><button type="button">{f.name}</button><small>{[fill(t.acre, { n: f.acres }), f.variety].filter(Boolean).join(", ")}</small></span></span></th>
             <td>{f.grown !== null ? <span className={s.stage}><Lined n={f.long / 5} size="s" fills={[{ from: 0, to: (f.grown * f.long) / 5, tone: f.state === "ready" ? "#d99a28" : TONE.profit }]} />{fill(t.day, { n: f.day! })}</span> : "–"}</td>
             <td><span className={s.green}>{f.values.length > 1 && <Spark values={f.values} w={54} h={24} />}<span>{f.last ? g[f.trend] : ""}<small>{f.last ? fill(f.cloudy ? t.cloudy : t.seen, { day: shortDay(f.last.date) }) : t.unseen}</small></span></span></td>
             <td>{f.next ? <>{d.inside.jobs[f.next.id]?.short ?? f.next.title}<small>{dayTag(f.next.when, now)}</small></> : <span className={s.quiet}>{t.nothing}</span>}</td>

@@ -3,7 +3,7 @@
 import { Check, CloudRain, IndianRupee, SprayCan, Square, Undo2, Volume2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { useDemo } from "@/grain/app/data";
+import { useDemo, useNotes } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
 import { useDayJobs, useMoved } from "../today/data";
@@ -26,6 +26,7 @@ export function Stage({ open }: { open: (id: string) => void }) {
   const [last, setLast] = useState<string | null>(null);
   const jobs = useDayJobs(moved);
   const fields = useFieldStates();
+  const notes = useNotes();
   const { now: air, window: good, hours } = useHours();
   const { days, dry, rain, lastDry } = useDaysAhead();
   const best = useWays()[0]!;
@@ -42,7 +43,9 @@ export function Stage({ open }: { open: (id: string) => void }) {
     { id: "offer", icon: IndianRupee, tone: "gold", text: top ? fill(b.live, { price: rupee(Math.round(perBag(top.now))), unit: t.units.perBag, name: top.name }) : fill(b.offer, { price: rupee(Math.round(perBag(best.price))), unit: t.units.perBag, who: (best.id === "govt" ? t.offers.names.govt! : t.offers.names[best.id]!).replace(/^T/, "t") }) },
   ];
   const spoken = `${title}. ${when} ${note} ${facts.map((x) => x.text).join(". ")}.`.replace(/₹([\d,]+)/g, "$1 rupees").replace(/(\d+)%/g, "$1 percent");
-  const plots = fields.map((x) => ({ id: x.id, crop: x.state === "ready" ? ("ready" as const) : x.crop ? ("growing" as const) : ("rest" as const), grown: x.grown ?? 0, wet: /cm/.test(x.reading?.value ?? "") }));
+  // water stands in a field until a newer depth says otherwise; a note in words changes nothing
+  const depth = (id: string) => Number.parseFloat(notes.filter((n) => n.fieldId === id && n.unit === "cm" && !notes.some((o) => o.correctionOf === n.id)).sort((p, q) => q.date.localeCompare(p.date))[0]?.value ?? "") || 0;
+  const plots = fields.map((x) => ({ id: x.id, crop: x.state === "ready" ? ("ready" as const) : x.crop ? ("growing" as const) : ("rest" as const), grown: x.grown ?? 0, wet: depth(x.id) > 0 }));
   const names = fields.map((x) => ({ id: x.id, name: x.name, tone: STATES[x.state], fact: x.next && x.next.when - now < 72 * HOUR ? `${d.inside.jobs[x.next.id]?.short ?? x.next.title}, ${small(dayTag(x.next.when, now))}` : f.states[x.state] }));
   return (
     <section className={s.stage} aria-labelledby="next">

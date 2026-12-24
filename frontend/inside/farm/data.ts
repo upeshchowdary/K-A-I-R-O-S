@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { catalog, useDemo, useFarmSeasons, useFields, useJobs, useMoney, useNotes, type Job } from "@/grain/app/data";
 import { addDays, daysTo, useToday } from "@/grain/app/now";
-import type { CropStage, Field, Observation } from "@/lib/demo/types";
+import type { Field, Observation } from "@/lib/demo/types";
 import { agroOf } from "@/lib/grow/agro-data";
 import { calendar } from "@/lib/grow/climate";
 import { CROPS } from "@/lib/grow/crops";
@@ -11,8 +11,9 @@ import type { CropId } from "@/lib/grow/types";
 import { useFieldStates } from "../desk/FieldTable";
 import type { Plot } from "../desk/farm";
 import { useDayJobs, useMoved } from "../today/data";
-import { istMs } from "../words";
+import { hourIst, istMs } from "../words";
 import { shaped } from "./rows";
+import { stageAt } from "./sums";
 
 /** Readings are saved under these names, so every page that lists them says the same thing. */
 export const READING = { water: "Standing water depth", grain: "Grain moisture", shoots: "Shoots a plant" } as const;
@@ -31,19 +32,19 @@ export function usePatches() {
   const fields = useFields();
   const notes = useNotes();
   const aims = useDemo((s) => s.seasonNotes);
-  const today = useToday();
   return useMemo(() => rows.map((r) => {
     const field = fields.find((f) => f.id === r.id)!;
     const mine = live(notes.filter((n) => n.fieldId === r.id));
     const read = (id: ReadingId) => { const n = mine.find((x) => readingOf(x.type.en) === id && Number.isFinite(parseFloat(x.value))); return n ? { value: parseFloat(n.value), day: n.date } : null; };
     const own = !shaped(r.id) && !catalog.FIELDS.some((f) => f.id === r.id);
     const water = read("water"), grain = read("grain");
-    const state: State = own && r.state === "good" && !mine.length ? "fresh" : r.state;
+    // "on track" needs something behind it: a picture from above or a reading, not only a crop's name
+    const state: State = r.state === "good" && !r.last && !mine.some((n) => n.value) ? "fresh" : r.state, wrote = mine.find((n) => !n.value) ?? null;
     const planted = field.transplantDate ?? field.sowDate ?? null, plantId = cropId(r.crop), sure = plantId === "paddy" || plantId === "groundnut"; // the only crops whose length these pages know
     const grown = r.grown === null || !sure ? null : Math.max(0, r.grown);
     const plot: Plot = { id: r.id, crop: r.state === "ready" ? "ready" : r.crop ? "growing" : "rest", grown: grown ?? 0.3, wet: (water?.value ?? 0) > 0 && !!r.crop && r.state !== "ready" };
-    return { ...r, field, state, own, planted, grown, plot, water, grain, notes: mine, harvest: r.crop && planted && sure ? addDays(planted, r.long) : null, life: r.crop && planted && sure ? calendar(agroOf(plantId!), planted, r.long) : null, seasonId: field.seasonId, aim: Number(aims[field.seasonId]?.targetMoisture) || CUT_AT };
-  }), [rows, fields, notes, aims, today]);
+    return { ...r, stage: (r.crop && !sure ? "growing" : r.stage) as string, field, state, own, planted, grown, plot, water, grain, wrote, notes: mine, harvest: r.crop && planted && sure ? addDays(planted, r.long) : null, life: r.crop && planted && sure ? calendar(agroOf(plantId!), planted, r.long) : null, seasonId: field.seasonId, aim: Number(aims[field.seasonId]?.targetMoisture) || CUT_AT };
+  }), [rows, fields, notes, aims]);
 }
 /** Paddy, Black gram: the crop the growing rules know, by the first word of its name. */
 export const cropId = (name: string | null | undefined): CropId | null => { const n = name?.trim().toLowerCase(); return n ? ((Object.keys(CROPS) as CropId[]).find((id) => n.startsWith(CROPS[id].name.en.toLowerCase().split(" ")[0]!)) ?? null) : null; };
@@ -104,21 +105,25 @@ export function saveJob(j: { fieldId: string; title: string; due: string }) {
   s.set("localTasks", [...s.localTasks, { id, ...j }]);
   return () => removeJob(id);
 }
+/** Puts a job on another day at the same hour. Hands back the way to where it stood. */
+export function moveJob(move: (id: string, when: number | undefined) => void, moved: Record<string, number>, job: { id: string; when: number }, day: string) {
+  const before = moved[job.id];
+  move(job.id, istMs(day, hourIst(job.when)));
+  return () => move(job.id, before);
+}
 export function removeJob(id: string) {
   const s = useDemo.getState(), gone = s.localTasks.find((t) => t.id === id);
   s.set("localTasks", s.localTasks.filter((t) => t.id !== id));
   return () => { const now = useDemo.getState(); if (gone && !now.localTasks.some((t) => t.id === id)) now.set("localTasks", [...now.localTasks, gone]); };
 }
 
-/** How far along a crop is from its age, for a field the farmer adds. */
-const stageAt = (day: number | null, long: number): CropStage => { if (day === null) return "tillering"; const x = day / long; return x < 0.45 ? "tillering" : x < 0.62 ? "panicle" : x < 0.75 ? "flowering" : x < 0.93 ? "grain-fill" : "mature"; };
 export interface NewField { name: string; acres: number; crop: string | null; variety: string; planted: string; water: string; seasonId: string }
 export function saveField(f: NewField, today: string, old?: Field) {
   const s = useDemo.getState();
   const field: Field = {
     ...(old ?? { id: uid("fld-local"), farmId: s.farmId, recordedAreaUnit: "acre" as const, geometryVersion: 1, geometryUpdated: today, soilType: { en: "Not recorded" }, quality: "fair" as const }),
     name: { en: f.name }, areaAcres: f.acres, crop: f.crop ? { en: f.crop } : null, variety: f.crop && f.variety ? { en: f.variety } : null, transplantDate: f.crop && f.planted ? f.planted : undefined,
-    stage: f.crop ? stageAt(f.planted ? daysTo(f.planted, today) : null, 110) : "fallow", seasonId: f.seasonId, irrigation: { en: f.water },
+    stage: !f.crop ? "fallow" : cropId(f.crop) === "paddy" ? stageAt(f.planted ? daysTo(f.planted, today) : null, 110) : "tillering", seasonId: f.seasonId, irrigation: { en: f.water },
   };
   const before = s.customFields;
   if (old) s.set("customFields", before.map((x) => (x.id === old.id ? field : x))); else s.addField(field);

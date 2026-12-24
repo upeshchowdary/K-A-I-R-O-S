@@ -11,8 +11,8 @@ test("the live map does not depend on the downloaded regional extract", async ({
 test("a failed weather source says so and shows no numbers", async ({ page }) => {
   await page.route("**/api/weather**", (r) => r.fulfill({ status: 502 }));
   await page.goto("/app/farm/weather");
-  await expect(page.getByText("Live weather could not be loaded.")).toBeVisible();
-  await expect(page.locator(".kpi")).toHaveCount(0);
+  await expect(page.getByText("The weather did not load")).toBeVisible();
+  await expect(page.locator("#wx-hours")).toHaveCount(0);
 });
 
 test("live pages do not scroll sideways", async ({ page }) => {
