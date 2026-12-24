@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { cropKey, sameCondition } from "@/lib/eye/server/agree";
 import { twoLeaf } from "@/lib/eye/server/leaf";
+import { compareComposition, fertilizerReading, pesticideReading } from "@/lib/eye/server/pack";
 import { firstJson, visionSchema, type Vision } from "@/app/api/eye/vision";
 
 const v = (o: Partial<Vision>, model = "gemini-x"): Vision => ({
@@ -59,5 +60,40 @@ describe("Eye: do two opinions agree?", () => {
   });
   it("reads JSON wrapped in model chatter", () => {
     expect(firstJson('Sure:\n```json\n{"subject":"other"}\n```')).toEqual({ subject: "other" });
+  });
+});
+
+describe("Eye: two readings of a pack label", () => {
+  const p = (o: Partial<Vision>, model = "gemini-x") => v({ subject: "pesticide_pack", ...o } as Partial<Vision>, model);
+  it("confirms when both readings name the same chemical and strength", () => {
+    expect(compareComposition("Tricyclazole 75% W.P.", "TRICYCLAZOLE 75 % WP")).toBe("same");
+    const r = pesticideReading(p({ label_active_ingredient: "Tricyclazole", label_strength_formulation: "75% WP" }),
+      p({ label_active_ingredient: "Tricyclazole", label_strength_formulation: "75% W.P." }, "gemma-4"));
+    expect(r.kind === "pesticide" && r.compositionConfirmed && !r.readingsDiffer).toBe(true);
+  });
+  it("does not confirm, nor warn, when one reading only has less", () => {
+    expect(compareComposition("Tricyclazole 75% WP", "Tricyclazole")).toBe("fits");
+  });
+  it("shows both readings and no uses when strength or chemical differ", () => {
+    expect(compareComposition("Imidacloprid 17.8% SL", "Imidacloprid 70% WG")).toBe("differs");
+    const r = pesticideReading(p({ label_active_ingredient: "Imidacloprid", label_strength_formulation: "17.8% SL" }),
+      p({ label_active_ingredient: "Imidacloprid", label_strength_formulation: "70% WG" }, "gemma-4"));
+    expect(r.kind).toBe("pesticide");
+    if (r.kind !== "pesticide") return;
+    expect(r.readingsDiffer).toHaveLength(2);
+    expect(r.uses).toEqual([]);
+    expect(r.compositionConfirmed).toBe(false);
+  });
+  it("never hides a banned chemical behind a misread", () => {
+    const r = pesticideReading(p({ label_active_ingredient: "Mancozeb", label_strength_formulation: "75% WP" }),
+      p({ label_active_ingredient: "Aldicarb", label_strength_formulation: "10% GR" }, "gemma-4"));
+    expect(r.kind === "pesticide" && r.legalStatus).toBe("BANNED");
+  });
+  it("gives no nutrient advice when two N-P-K readings differ", () => {
+    const f = (g: string, m?: string) => v({ subject: "fertilizer_pack", label_npk_grade: g } as Partial<Vision>, m);
+    const r = fertilizerReading(f("18-46-0"), f("10-26-26", "gemma-4"));
+    expect(r.kind === "fertilizer" && r.grade.length === 0 && r.readingsDiffer?.length === 2).toBe(true);
+    const ok = fertilizerReading(f("18-46-0"), f("18:46:0", "gemma-4"));
+    expect(ok.kind === "fertilizer" && ok.gradeConfirmed).toBe(true);
   });
 });

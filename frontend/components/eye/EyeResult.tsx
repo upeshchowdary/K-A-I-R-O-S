@@ -80,7 +80,12 @@ export function PesticideView({ r }: { r: PesticideReading }) {
       <p className="eye-kicker">{t.kicker} · {t.read}</p>
       <h2 id="eye-ans" className="eye-h eye-h-sm">{r.composition ?? r.labelSays?.product ?? "—"}</h2>
       {r.composition && r.labelSays?.product && <p className="eye-sub">{r.labelSays.product}</p>}
-      {r.composition && !r.compositionConfirmed && <p className="meta">{t.confirmComposition}</p>}
+      {r.readingsDiffer ? (
+        <Notice tone="warn" title={d.eye.labelSays.differ}>
+          <ul className="eye-differ">{r.readingsDiffer.map((x) => <li key={x}>{x}</li>)}</ul>
+          <p>{d.eye.labelSays.differHow}</p>
+        </Notice>
+      ) : r.composition && <p className="meta">{r.compositionConfirmed ? d.eye.labelSays.agreed : t.confirmComposition}</p>}
       {r.categories.length > 0 && (
         <p className="eye-tags">{r.categories.map((c) => <Status key={c} tone="none">{(t.category as Record<string, string>)[c] ?? c}</Status>)}</p>
       )}
@@ -118,6 +123,13 @@ export function FertilizerView({ r }: { r: FertilizerReading }) {
       <p className="eye-kicker">{t.kicker}</p>
       <h2 id="eye-ans" className="eye-h">{lt(r.product, locale)}</h2>
       {r.grade.length > 0 && <p className="eye-grade tnum" aria-label={t.grade}>{gradeLabel(r.grade)}</p>}
+      {r.grade.length > 0 && r.gradeConfirmed && <p className="meta">{d.eye.labelSays.agreed}</p>}
+      {r.readingsDiffer && (
+        <Notice tone="warn" title={d.eye.labelSays.differ}>
+          <ul className="eye-differ">{r.readingsDiffer.map((x) => <li key={x}>{x}</li>)}</ul>
+          <p>{d.eye.labelSays.differHow}</p>
+        </Notice>
+      )}
       {r.grade.length > 0 && <section className="eye-sec">
         <h3>{r.packKg ? fill(t.inBag, "kg", r.packKg) : t.grade}</h3>
         <ul className="eye-nut">
@@ -131,7 +143,7 @@ export function FertilizerView({ r }: { r: FertilizerReading }) {
         </ul>
         <p className="meta">{r.fcoGrade ? t.fco : t.notFco}</p>
       </section>}
-      {r.grade.length === 0 && <p className="meta">{t.noGrade}</p>}
+      {r.grade.length === 0 && !r.readingsDiffer && <p className="meta">{t.noGrade}</p>}
       {r.roles.length > 0 && <section className="eye-sec"><h3>{t.does}</h3><ul className="eye-steps eye-steps-plain">{r.roles.map((x) => <li key={x.key}>{lt(x.text, locale)}</li>)}</ul></section>}
       {r.timing.length > 0 && <section className="eye-sec"><h3>{t.when}</h3><ul className="eye-steps eye-steps-plain">{r.timing.map((x, i) => <li key={i}>{lt(x, locale)}</li>)}</ul></section>}
       {!r.fcoGrade && r.labelSays && <LabelSaysView s={r.labelSays} />}

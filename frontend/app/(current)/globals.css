@@ -6,6 +6,8 @@
 @import "../../styles/daylight.css";
 @import "../../styles/eye.css";
 @import "../../styles/grow.css";
+@import "../../styles/schemes.css";
+@import "../../styles/knowledge.css";
 
 @theme inline {
   --color-brand-950: var(--brand-950);

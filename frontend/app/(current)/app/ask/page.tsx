@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { AssistantPanel } from "@/components/assistant/AssistantPanel";
 import { useI18n } from "@/lib/i18n";
 import { useCatalog } from "@/lib/data";
+import { practiceTitle } from "@/lib/data/knowledge";
 import { lt } from "@/lib/demo/types";
 import { useDemo, useHydrated } from "@/lib/store";
 import { runAssistantTurn } from "@/lib/assistant/executor";
@@ -16,7 +17,7 @@ import { Notice } from "@/components/ui/primitives";
 import { Reveal, TactileButton } from "@/components/ui/MotionPrimitives";
 
 function AskContent() {
-  const { FARMS, SEASONS, GUIDANCE } = useCatalog();
+  const { FARMS, SEASONS } = useCatalog();
   const { d, locale, setLocale } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
@@ -44,7 +45,7 @@ function AskContent() {
   const [memDraft, setMemDraft] = useState("");
 
   const topicId = params.get("topic");
-  const topic = GUIDANCE.find((g) => g.id === topicId);
+  const topic = practiceTitle(topicId);
   const askedTopicRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -82,13 +83,13 @@ function AskContent() {
         <section className="ask-main surface" aria-label={d.routes.ask.title}>
           {topic && (
             <div style={{ padding: "12px 16px 0" }}>
-              <Notice tone="info" title={lt(topic.title, locale)}>
+              <Notice tone="info" title={topic.title}>
                 <button
                   type="button"
                   className="link-btn"
-                  onClick={() => replayQuery(`Tell me about ${lt(topic.title, "en")} and whether it applies to my farm`)}
+                  onClick={() => replayQuery(`Does this work on my farm, and how strong is the proof: ${topic.title}`)}
                 >
-                  {d.know.askAbout}
+                  {d.know.ask}
                 </button>
               </Notice>
             </div>

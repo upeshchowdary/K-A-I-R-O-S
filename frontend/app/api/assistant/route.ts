@@ -15,6 +15,9 @@ import {
   type TaskPlanItem,
 } from "@/lib/assistant/types";
 
+import { asksForDose, type knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
+import { guardKnowledgeReply } from "@/lib/assistant/server/knowledge-guard";
+import { factsNeeded, guardSchemeReply, schemeCards } from "@/lib/assistant/server/scheme-guard";
 import { buildVoiceSystemPrompt, guardSpokenClaims, keepFarmerWords, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
 
 const VOICE_TOOLS = voiceTools(ASSISTANT_TOOLS);
@@ -393,6 +396,17 @@ export async function POST(request: Request): Promise<Response> {
     const msg = completion.message;
     const toolCalls = msg.tool_calls ?? [];
 
+    // Answered without looking anything up, though the library or the scheme rules cover it: look it
+    // up here and let the model answer again from that.
+    const need = toolCalls.length === 0 && useTools && !toolNames.length && !attachment ? factsNeeded(message) : null;
+    if (need) {
+      const args = JSON.stringify(need), id = `facts-${step}`;
+      toolNames.push("query_knowledge_and_schemes");
+      messages.push({ role: "assistant", content: null, tool_calls: [{ id, type: "function", function: { name: "query_knowledge_and_schemes", arguments: args } }] });
+      messages.push({ role: "tool", tool_call_id: id, name: "query_knowledge_and_schemes", content: await executeTool("query_knowledge_and_schemes", args, ctx) });
+      continue;
+    }
+
     if (toolCalls.length === 0 || !useTools) {
       finalReply = sanitizeReply(msg.content ?? "");
       break;
@@ -440,6 +454,19 @@ export async function POST(request: Request): Promise<Response> {
   if (voice && replyLocale === "te") finalReply = finalReply.replace(/\s*\([A-Za-z][A-Za-z .,'/-]*\)/g, "");
   if (voice) finalReply = keepFarmerWords(finalReply, message);
   if (voice) finalReply = guardSpokenClaims(finalReply, replyLocale, ctx.confirmations?.length || (ctx.confirmation ? 1 : 0));
+  // A reply about government schemes or farm practice leaves only if every figure, plant, product and
+  // place in it is in this turn's data and it promises nothing. Otherwise the page's own words go out.
+  if (finalReply) {
+    const results = messages.filter((m) => m.role === "tool").map((m) => m.content ?? "");
+    const support = [message, ...history.filter((m) => m.role === "user").map((m) => m.content), ...results].join("\n");
+    const best = messages.filter((m) => m.role === "tool" && m.name === "query_knowledge_and_schemes").map((m) => {
+      try { return (JSON.parse(m.content ?? "") as { knowledge?: ReturnType<typeof knowledgeFacts> }).knowledge?.best ?? null; } catch { return null; }
+    }).filter((b) => b !== null).at(-1) ?? null;
+    const looked = !best && results.some((r) => /"schemeRules"/.test(r));
+    const scheme = guardSchemeReply({ reply: finalReply, message, locale: replyLocale, support, looked, known: snapshot?.schemeFacts });
+    finalReply = scheme.ids.length || looked ? scheme.reply : guardKnowledgeReply({ reply: finalReply, support, best, dose: asksForDose(message), locale: replyLocale, spoken: !!voice }).reply;
+    if (scheme.ids.length && (scheme.replaced || results.some((r) => /"schemeRules"/.test(r)))) ctx.cards.push(...schemeCards(scheme.ids, snapshot?.schemeFacts).slice(0, Math.max(0, 4 - ctx.cards.length)));
+  }
   if (!finalReply && voice) {
     finalReply = replyLocale === "te"
       ? ctx.confirmations?.length || ctx.confirmation ? "సరేనండి, స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి ఓకే నొక్కండి." : ctx.uiActions.length ? "సరేనండి, స్క్రీన్ మీద చూపిస్తున్నా." : "క్షమించండి, సరిగ్గా అర్థం కాలేదు. ఇంకోసారి చెప్తారా?"

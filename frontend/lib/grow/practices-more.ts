@@ -65,6 +65,7 @@ export const MORE_PRACTICES: Practice[] = [
       { en: "KVK Chittoor: grew from 0.2 ha in one mandal (rabi 2006) to 4,621 ha in 46 mandals (rabi 2012). Yield 6,469 kg/ha against 5,784 kg/ha transplanted, with 37.5 kg of seed per hectare against 75 kg." },
       { en: "Same KVK: one person sows a hectare in 5–6 hours; for planting, its table lists 3 workers per hectare against 50 for transplanting. The crop matures 7–10 days earlier." },
       { en: "Visakhapatnam on-farm demonstrations (kharif 2018 and 2019): 12.49% more grain than transplanting, 12 man-days and 25 woman-days less work per hectare." },
+      { en: "Not every place gains: a pooled study of trials around the world (2019) found 12% less yield on average with direct seeding, from 2 to 42% less, mostly because of weeds, water and weather." },
       { en: "A NICRA demonstration in Andhra Pradesh: the drum-seeded crop needed four irrigations, two fewer than transplanted paddy. In Matsyapuri (West Godavari) tail-end farmers took it up because canal water came too late to transplant on time." },
     ],
     steps: [
@@ -83,6 +84,7 @@ export const MORE_PRACTICES: Practice[] = [
     sources: [
       { title: "AESA: Direct seeding in rice using drum seeder (KVK Chittoor)", url: "https://aesanetwork.org/direct-seeding-in-rice-using-drum-seeder/" },
       { title: "Tejeswara Rao et al., Direct seeding rice with drum seeder in North Coastal Andhra Pradesh (J. Pharmacognosy and Phytochemistry)", url: "https://phytojournal.com/archives/2020.v9.i6.13121/direct-seeding-rice-with-drum-seeder-is-made-easy-to-rice-cultivation-in-north-coastal-andhra-pradesh", year: 2020 },
+      { title: "Xu et al., Comparing the grain yields of direct-seeded and transplanted rice: a meta-analysis (Agronomy)", url: "https://doi.org/10.3390/agronomy9110767", year: 2019 },
       { title: "Vikaspedia: Drum seeding of rice for water saving and timeliness in planting", url: "https://en.vikaspedia.in/viewcontent/agriculture/crop-production/crop-management-for-aberrant-weather-conditions/smart-practices-technologies/drum-seeding-of-rice-for-water-saving-and-timeliness-in-planting" },
       { title: "Outlook: Andhra Pradesh rice farmers vs El Niño, is DSR the new normal?", url: "https://www.outlookindia.com/national/andhra-pradesh-rice-farmers-vs-el-niño-is-dsr-the-new-normal", year: 2026 },
     ],

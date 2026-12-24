@@ -9,15 +9,15 @@
  *   only when both name the same ones; otherwise it shows both as possible (UNCERTAIN, no %).
  * - What to spray comes only from the government list of registered uses for that crop and problem,
  *   never from a model. Facts about a pack come from the government lists; what the label itself
- *   says is shown separately, as "the label says".
+ *   says is shown separately, as "the label says". A pack label is read twice, by two model
+ *   families; contradicting readings are both shown, with no uses or nutrient advice.
  */
 import { NextResponse } from "next/server";
 import { askVision, isBusy, visionConfigured, type Vision } from "./vision";
-import { describePesticide } from "@/lib/eye/server/reference";
-import { describeFertilizer } from "@/lib/eye/fertilizers";
+import { fertilizerReading, pesticideReading } from "@/lib/eye/server/pack";
 import type { EyeKind, EyeReading, Quality } from "@/lib/eye/types";
 import { classifyLeaf } from "@/lib/eye/server/m04";
-import { labelSays, m04On, riceLeaf, riceOf, singleLeaf, STRONG, titleCase, twoLeaf } from "@/lib/eye/server/leaf";
+import { m04On, riceLeaf, riceOf, singleLeaf, STRONG, twoLeaf } from "@/lib/eye/server/leaf";
 
 export const runtime = "nodejs";
 const MAX = 4 * 1024 * 1024;
@@ -73,23 +73,11 @@ export async function POST(req: Request) {
       answer = second ? twoLeaf(v, second) : singleLeaf(v);
       if (second) provider = `${v.model} + ${second.model}`;
     }
-  } else if (kind === "pesticide") {
-    const comp = [v.label_active_ingredient, v.label_strength_formulation].filter(Boolean).join(" ").trim();
-    const says = labelSays(v);
-    if (!comp && !says?.product) answer = { kind: "unclear", issues: ["label"] };
-    else {
-      answer = describePesticide(comp || null, { confirmed: false, mrpPaise: v.label_mrp_rupees ? Math.round(v.label_mrp_rupees * 100) : null, expiresOn: /^\d{4}-\d{2}/.test(v.label_expiry) ? v.label_expiry.slice(0, 7) : null });
-      answer.labelSays = says;
-    }
-  } else if (kind === "fertilizer") {
-    const says = labelSays(v);
-    const mrp = v.label_mrp_rupees ? Math.round(v.label_mrp_rupees * 100) : null;
-    const f = describeFertilizer(v.label_npk_grade || null, v.label_product_name || null, v.label_pack_size_kg, mrp);
-    if (f) answer = { ...f, labelSays: says };
-    else if (says?.product || says?.type) {
-      // no N-P-K grade printed or readable (micronutrient mix, bio-fertilizer, organic manure): say what the label says it is
-      answer = { kind: "fertilizer", product: { en: says.product ?? titleCase(says.type!) }, grade: [], packKg: v.label_pack_size_kg, fcoGrade: false, roles: [], timing: [], printedMrpPaise: mrp, expiresOn: null, labelSays: says };
-    } else answer = { kind: "unclear", issues: ["label"] };
+  } else if (kind === "pesticide" || kind === "fertilizer") {
+    // the independent second reading of the label (pack.ts): agreeing readings confirm, contradicting ones are both shown
+    const second = await askVision(bytes, [v.family]).catch(() => null);
+    answer = kind === "pesticide" ? pesticideReading(v, second) : fertilizerReading(v, second);
+    if (second) provider = `${v.model} + ${second.model}`;
   } else answer = { kind: "other" };
   return ok({ answer, route, quality }, provider);
 }
