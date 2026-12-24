@@ -68,7 +68,7 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
             <Link href="/app/money/entries/new" className={s.add}><Plus size={17} strokeWidth={2.4} aria-hidden="true" /><span>{t.add}</span></Link>
           </div>
         </header>
-        <main id="page" className={s.page}>{children}</main>
+        <main id="page" key={path} tabIndex={-1} className={s.page}>{children}</main>
       </div>
       <nav className={s.dock} aria-label={t.bar.name}>
         {BAR.slice(0, 2).map((p) => <Tab key={p.id} href={p.href} icon={p.icon} name={t.nav[p.id]} on={p.id === here} />)}

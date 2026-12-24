@@ -21,7 +21,7 @@
 .bell { position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 12px; background: #fff; box-shadow: var(--lift); color: #33413a; transition: scale .15s; } .bell:active { scale: .94; } .bell i { position: absolute; right: .62rem; top: .55rem; width: .5rem; height: .5rem; border-radius: 50%; background: #d8452f; box-shadow: 0 0 0 2px #fff; }
 .add { display: inline-flex; align-items: center; gap: .4rem; height: 2.5rem; padding: 0 1rem 0 .8rem; border-radius: 12px; background: var(--deep); color: #fff; font-weight: 600; box-shadow: 0 8px 18px -10px rgb(17 63 42 / .8), inset 0 1px 0 rgb(255 255 255 / .14); transition: background-color .15s, scale .15s; } .add svg { color: var(--gold); transition: rotate .35s var(--ease); } .add:active { scale: .97; }
 @media (hover: hover) { .add:hover { background: #17533a; } .add:hover svg { rotate: 90deg; } .search:hover { box-shadow: 0 0 0 1px rgb(17 63 42 / .16), 0 10px 24px -16px rgb(17 63 42 / .4); } }
-.page { padding: .5rem 1.5rem 2.5rem .6rem; }
+.page { padding: .5rem 1.5rem 2.5rem .6rem; outline: none; animation: arrive .38s var(--ease) backwards; } @keyframes arrive { from { opacity: 0; translate: 0 10px; } }
 .dock { display: none; }
 .frame[data-full] .page { height: calc(100svh - 4rem); padding: 0 .75rem .75rem .1rem; }
 
