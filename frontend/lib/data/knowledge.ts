@@ -6,9 +6,10 @@
  * checked them). The farm's crops, dates and stages come from the sample farm. A live backend can
  * later serve GET /api/v1/knowledge/search with the same shapes; the pages do not change.
  */
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import photos from "@/data/knowledge/photos.json";
-import { useFields } from "@/lib/data";
+import { useFields } from "@/grain/app/data";
+import { useToday } from "@/grain/app/now";
 import { useDemo } from "@/lib/store";
 import { fitFor, usefulNow, type Fit } from "@/lib/knowledge/fit";
 import { COLLECTED_ON, PRACTICES, practiceById, sourcesOf } from "@/lib/knowledge/library";
@@ -24,21 +25,12 @@ export const KNOWLEDGE_SOURCE: SourceRef = {
   name: { en: "KAIROS practice library, collected from the sources on each card. Not yet checked by an agronomist." },
 };
 
-const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-/** today's date in India; the server renders the collection date, the phone then shows its own day */
-function useToday(): string {
-  return useSyncExternalStore((changed) => {
-    document.addEventListener("visibilitychange", changed);
-    return () => document.removeEventListener("visibilitychange", changed);
-  }, todayIST, () => COLLECTED_ON);
-}
-
 export interface FieldSeason extends SeasonNow { id: string; name: LText; transplanted: boolean }
-/** what stands on the farm today, field by field */
+/** what stands on the farm today, field by field. The sample farm's dates have moved with the calendar, as on every page. */
 export function useFarmSeason(): FieldSeason[] {
-  const fields = useFields().data;
+  const fields = useFields();
   const today = useToday();
-  return useMemo(() => (fields ?? []).map((f) => ({
+  return useMemo(() => fields.map((f) => ({
     id: f.id, name: f.name, transplanted: !!f.transplantDate,
     ...seasonNow({ crop: cropTagOf(f.crop?.en), stage: f.stage, plantedOn: f.transplantDate ?? f.sowDate }, today),
   })), [fields, today]);

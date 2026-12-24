@@ -10,8 +10,8 @@ vi.mock("next/navigation", () => ({
   notFound: () => { throw new Error("not found"); },
 }));
 
-import KnowledgePage from "@/app/(current)/app/knowledge/page";
-import PracticePage from "@/app/(current)/app/knowledge/[id]/page";
+import KnowledgePage from "@/app/(grain)/app/knowledge/page";
+import PracticePage from "@/app/(grain)/app/knowledge/[id]/page";
 
 const render = (el: React.ReactNode) => renderToStaticMarkup(<I18nProvider initial="en">{el}</I18nProvider>);
 

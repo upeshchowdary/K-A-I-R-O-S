@@ -1,7 +1,7 @@
 "use client";
 /** Every figure on the dashboard. The farm, its money and its stock are samples; the weather is live. Connecting the backend changes only this file. */
 import { useMemo } from "react";
-import { moveDay, SAMPLE_DAY, useDemo, useMoney, useShift, useWeather } from "@/grain/app/data";
+import { moveDay, SAMPLE_DAY, useDemo, useMoney, usePrices, useShift, useWeather } from "@/grain/app/data";
 import { addDays, daysTo, useToday } from "@/grain/app/now";
 import { ACTIONS } from "@/lib/demo/decide";
 import { INVENTORY, QUOTES } from "@/lib/demo/inputs";
@@ -138,4 +138,26 @@ export function useDaysAhead() {
     const first = days.findIndex((d) => d.wet);
     return { days, dry: first < 0 ? days.length : first, rain: first < 0 ? null : days[first]!, lastDry: first > 0 ? days[first - 1]!.day : null };
   }, [w.data, today]);
+}
+
+/** The districts round the farm, whose mandis a hired tractor can reach. */
+const NEAR = ["Guntur", "Bapatla", "Palnadu", "Krishna", "NTR", "Eluru"];
+export interface MandiPrice { id: string; name: string; district: string; day: string; low: number; now: number; high: number }
+/** Today's paddy prices from the government's own mandi report, a mandi once, its newest day first and then its best grade. Rupees a quintal. */
+export function useLivePaddy() {
+  const m = usePrices();
+  return useMemo(() => {
+    const by = new Map<string, MandiPrice>();
+    for (const r of m.rows) {
+      const day = r.reportedDay ?? m.data?.day;
+      if (!r.crop.startsWith("paddy") || !NEAR.includes(r.district) || !day) continue;
+      const [low, now, high] = [r.min, r.modal, r.max].map(Number) as [number, number, number];
+      if (![low, now, high].every((v) => Number.isFinite(v) && v > 0)) continue;
+      const old = by.get(r.id);
+      if (old && (old.day > day || (old.day === day && old.now >= now))) continue;
+      by.set(r.id, { id: r.id, name: r.market.replace(/ APMC$/, "").replace(/\s*\(.*$/, ""), district: r.district, day, low: Math.min(low, now), now, high: Math.max(high, now) });
+    }
+    const all = [...by.values()].sort((a, b) => b.now - a.now || a.name.localeCompare(b.name));
+    return { all, status: m.status, reload: m.reload, day: all.reduce((d, r) => (r.day > d ? r.day : d), "") };
+  }, [m]);
 }

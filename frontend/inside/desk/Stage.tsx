@@ -8,7 +8,7 @@ import { useNow } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
 import { useDayJobs, useMoved } from "../today/data";
 import { clock, dayTag, fill, rupee, shortDay } from "../words";
-import { perBag, useDaysAhead, useHours, useWays } from "./data";
+import { perBag, useDaysAhead, useHours, useLivePaddy, useWays } from "./data";
 import { useFieldStates, STATES } from "./FieldTable";
 import { FarmView } from "./FarmView";
 import { Hours } from "./Hours";
@@ -29,6 +29,7 @@ export function Stage({ open }: { open: (id: string) => void }) {
   const { now: air, window: good, hours } = useHours();
   const { days, dry, rain, lastDry } = useDaysAhead();
   const best = useWays()[0]!;
+  const top = useLivePaddy().all[0];
   const job = jobs[0];
   const words = job ? d.inside.jobs[job.id] : undefined;
   const title = job ? words?.title ?? job.job.title.en : b.none;
@@ -38,7 +39,7 @@ export function Stage({ open }: { open: (id: string) => void }) {
   const facts = [
     ...(hours.length ? [{ id: "spray", icon: SprayCan, tone: good ? "green" : "plain", text: good ? fill(b.spray, { day: small(dayTag(at(good.start), now)), from: clock(at(good.start)), to: clock(at(good.end)) }) : b.noSpray }] : []),
     ...(days.length ? [{ id: "rain", icon: CloudRain, tone: "blue", text: !rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? cap(fill(b.wetNow, { rain: b.rains[rain.wet!] })) : fill(b.dry, { day: shortDay(lastDry!), rain: b.rains[rain.wet!] }) }] : []),
-    { id: "offer", icon: IndianRupee, tone: "gold", text: fill(b.offer, { price: rupee(Math.round(perBag(best.price))), unit: t.units.perBag, who: (best.id === "govt" ? t.offers.names.govt! : t.offers.names[best.id]!).replace(/^T/, "t") }) },
+    { id: "offer", icon: IndianRupee, tone: "gold", text: top ? fill(b.live, { price: rupee(Math.round(perBag(top.now))), unit: t.units.perBag, name: top.name }) : fill(b.offer, { price: rupee(Math.round(perBag(best.price))), unit: t.units.perBag, who: (best.id === "govt" ? t.offers.names.govt! : t.offers.names[best.id]!).replace(/^T/, "t") }) },
   ];
   const spoken = `${title}. ${when} ${note} ${facts.map((x) => x.text).join(". ")}.`.replace(/₹([\d,]+)/g, "$1 rupees").replace(/(\d+)%/g, "$1 percent");
   const plots = fields.map((x) => ({ id: x.id, crop: x.state === "ready" ? ("ready" as const) : x.crop ? ("growing" as const) : ("rest" as const), grown: x.grown ?? 0, wet: /cm/.test(x.reading?.value ?? "") }));

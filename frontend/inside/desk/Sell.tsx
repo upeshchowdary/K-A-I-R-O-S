@@ -8,9 +8,10 @@ import { useI18n } from "@/lib/i18n";
 import { HARVEST_CONTEXT } from "@/lib/demo/markets";
 import { useYardPrices } from "../board/data";
 import { fill, rupee, shortDay } from "../words";
-import { perBag, support, useWays, type Way } from "./data";
+import { perBag, support, useLivePaddy, useWays, type MandiPrice, type Way } from "./data";
 import { WayTile } from "./icons";
 import { T, TONE } from "./look";
+import { Ghost } from "../kit";
 import { Badge, Drawer, Lined, Lines, Panel } from "./parts";
 import { useFieldStates } from "./FieldTable";
 import s from "./sell.module.css";
@@ -28,7 +29,7 @@ export function Offers({ unit }: { unit: Unit }) {
   const name = (id: string) => (id === "govt" ? t.govt : w.ways[id]!);
   const most = Math.ceil(Math.max(...ways.map((x) => x.bags)));
   return (
-    <Panel id="sell" title={t.title} note={fill(best.price < next.price ? t.though : t.lead, { a: cap(t.names[best.id]!), n: rupee(best.kept - next.kept), b: t.names[next.id]!, x: rupee(per(unit, next.price - best.price)), unit: u })} className={d2.w8} flush tools={<Badge tone="plain">{fill(t.guess, { n: Math.round(best.bags) })}</Badge>}>
+    <Panel id="sell" title={t.title} note={fill(best.price < next.price ? t.though : t.lead, { a: cap(t.names[best.id]!), n: rupee(best.kept - next.kept), b: t.names[next.id]!, x: rupee(per(unit, next.price - best.price)), unit: u })} className={d2.w8} flush tools={<><Badge tone="plain">{fill(t.guess, { n: Math.round(best.bags) })}</Badge><Badge tone="plain">{t.sample}</Badge></>}>
       <ol className={s.offers}>{ways.map((x, i) => (
         <li key={x.id} data-best={i === 0 || undefined}>
           <button type="button" onClick={() => setOpen(x)}>
@@ -59,6 +60,48 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Where each yard's price stands between its five-week low and high, with the government's price as one line through them all. */
 export function Board({ unit }: { unit: Unit }) {
+  const live = useLivePaddy();
+  if (live.all.length > 1) return <LiveBoard unit={unit} live={live} />;
+  if (live.status === "loading") return <Waiting />;
+  return <SampleBoard unit={unit} />;
+}
+function Waiting() { const { d } = useI18n(); return <Panel id="board" title={d.inside.stage.live.title} className={d2.w4}><Ghost h="19rem" /></Panel>; }
+
+/** What the mandis round the farm really paid, from the government's report of the day. */
+function LiveBoard({ unit, live }: { unit: Unit; live: ReturnType<typeof useLivePaddy> }) {
+  const { d } = useI18n();
+  const t = d.inside.stage.live, b = d.inside.stage.board, u = unit === "bag" ? d.inside.stage.units.perBag : d.inside.stage.units.perQ;
+  const [every, setEvery] = useState(false);
+  const [open, setOpen] = useState<MandiPrice | null>(null);
+  const over = live.all.filter((m) => m.now > support.price).length;
+  const rows = every ? live.all : live.all.slice(0, 5);
+  const lo = Math.min(support.price, ...rows.map((m) => m.low)) - 30, hi = Math.max(support.price, ...rows.map((m) => m.high)) + 30;
+  const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
+  const top = live.all[0]!;
+  return (
+    <Panel id="board" title={t.title} note={`${fill(t.lead, { name: top.name, price: rupee(per(unit, top.now)), unit: u })} ${over ? fill(t.over, { n: over, m: live.all.length }) : t.none}`} className={d2.w4}>
+      <div className={s.board}>
+        <div className={s.line} data-left={at(support.price) < 45 || undefined} style={{ left: `${at(support.price)}%` }}><span>{fill(b.govt, { price: rupee(per(unit, support.price)) })}</span></div>
+        <ul data-long={every || undefined}>{rows.map((m, i) => (
+          <li key={m.id}><button type="button" onClick={() => setOpen(m)}>
+            <span className={s.yard} data-live=""><strong>{m.name}</strong><b>{rupee(per(unit, m.now))}</b></span>
+            <span className={s.track} aria-hidden="true"><i style={{ left: `${at(m.low)}%`, width: `${Math.max(1.5, at(m.high) - at(m.low))}%` }} /><motion.u initial={{ left: `${at(m.low)}%` }} whileInView={{ left: `${at(m.now)}%` }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 120, damping: 18, delay: 0.12 + Math.min(i, 6) * 0.06 }} /></span>
+          </button></li>
+        ))}</ul>
+      </div>
+      {live.all.length > 5 && <button type="button" className={d2.more} aria-expanded={every} onClick={() => setEvery(!every)}>{every ? t.less : fill(t.more, { m: live.all.length })}</button>}
+      <Moisture />
+      <p className={d2.src}>{fill(t.source, { day: shortDay(live.day) })}</p>
+      {open && <Drawer title={open.name} note={fill(t.at, { district: open.district, day: shortDay(open.day) })} close={() => setOpen(null)}>
+        <dl className={d2.sum}><div><dt>{t.usual}</dt><dd>{rupee(per(unit, open.now))} {u}</dd></div><div><dt>{t.low}</dt><dd>{rupee(per(unit, open.low))}</dd></div><div><dt>{t.high}</dt><dd>{rupee(per(unit, open.high))}</dd></div><div data-total=""><dt>{t.against}</dt><dd>{open.now > support.price ? "+" : ""}{rupee(per(unit, open.now - support.price))}</dd></div></dl>
+        <Link href="/app/markets" className={d2.go}>{t.open}<ArrowRight size={16} /></Link>
+      </Drawer>}
+    </Panel>
+  );
+}
+
+/** When the government's report cannot be read: the sample yards, and they say so. */
+function SampleBoard({ unit }: { unit: Unit }) {
   const { d } = useI18n();
   const t = d.inside.stage.board, u = unit === "bag" ? d.inside.stage.units.perBag : d.inside.stage.units.perQ;
   const [open, setOpen] = useState<string | null>(null);
@@ -68,7 +111,7 @@ export function Board({ unit }: { unit: Unit }) {
   const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const one = yards.find((y) => y.id === open);
   return (
-    <Panel id="board" title={t.title} note={under === yards.length ? t.all : under ? fill(t.some, { n: under, m: yards.length }) : t.none} className={d2.w4}>
+    <Panel id="board" title={t.title} tools={<Badge tone="plain">{d.inside.desk.sample}</Badge>} note={under === yards.length ? t.all : under ? fill(t.some, { n: under, m: yards.length }) : t.none} className={d2.w4}>
       <div className={s.board}>
         <div className={s.line} style={{ left: `${at(support.price)}%` }}><span>{fill(t.govt, { price: rupee(per(unit, support.price)) })}</span></div>
         <ul>{yards.map((y, i) => (

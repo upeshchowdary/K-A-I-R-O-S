@@ -1,0 +1,3 @@
+.sack { display: block; width: 100%; height: auto; overflow: visible; }
+.line { fill: none; stroke: #d6e0da; transition: stroke .3s calc(var(--i) * 10ms); } .line[data-is="have"] { stroke: #157a4c; } .line[data-is="coming"] { stroke: #9cc9b2; } .line[data-is="add"] { stroke: #e3a11f; }
+.sack:not([data-still]) .line[data-is] { animation: pile .35s calc(var(--i) * 26ms + .1s) backwards; } @keyframes pile { from { stroke: #d6e0da; } }

@@ -70,12 +70,16 @@ export const QUOTES: Quote[] = [
 export const deliveredPerKg = (q: { price: Paise; delivery: Paise; packG: number; packs: number }) =>
   paisePerKg((q.price + q.delivery) as Paise, q.packG * q.packs);
 
-export type Verdict = "PASS_CHECKS" | "PRICE_ALERT" | "POSSIBLE_DUPLICATE" | "BLOCKED_RESTRICTION" | "UNKNOWN_IDENTITY" | "INSUFFICIENT_EVIDENCE" | "NOT_NEEDED";
+export type Verdict = "PASS_CHECKS" | "PRICE_ALERT" | "PRICE_NOT_ASSESSED" | "POSSIBLE_DUPLICATE" | "BLOCKED_RESTRICTION" | "UNKNOWN_IDENTITY" | "INSUFFICIENT_EVIDENCE" | "NOT_NEEDED";
 
-export interface CheckInput { productId: string; packG: number; packs: number; price: Paise; delivery: Paise; invoice?: string; duplicateOf?: string }
+/** `price`/`delivery` null = not entered: never ₹0. Without both, or with a price of ₹0, the price is not compared. */
+export interface CheckInput { productId: string; packG: number; packs: number; price: Paise | null; delivery: Paise | null; invoice?: string; duplicateOf?: string }
 export interface CheckResult { verdicts: Verdict[]; perKg: Paise | null; best: Quote | null; bestPerKg: Paise | null; needG: number | null; buyingG: number }
 
-/** Deterministic, fail-closed purchase check (identity → rule → duplicate → need → price). */
+/**
+ * Deterministic, fail-closed purchase check (identity → rule → duplicate → need → price).
+ * "Passes" is only said when every check ran: a purchase without a price gets PRICE_NOT_ASSESSED instead.
+ */
 export function checkPurchase(i: CheckInput, ledgerInvoices: string[] = []): CheckResult {
   const v: Verdict[] = [];
   const p = PRODUCTS.find((x) => x.id === i.productId);
@@ -88,13 +92,15 @@ export function checkPurchase(i: CheckInput, ledgerInvoices: string[] = []): Che
   const inv = INVENTORY.find((x) => x.productId === i.productId);
   const needG = inv ? additionalNeedG(inv) : null;
   if (needG === 0 && p && p.restriction === "ALLOW") v.push("NOT_NEEDED");
-  const perKg = buyingG > 0 ? paisePerKg((i.price + i.delivery) as Paise, buyingG) : null;
+  const priced = i.price !== null && i.price > 0 && i.delivery !== null;
+  const perKg = buyingG > 0 && priced ? paisePerKg(((i.price ?? 0) + (i.delivery ?? 0)) as Paise, buyingG) : null;
+  if (!priced) v.push("PRICE_NOT_ASSESSED");
   const now = new Date("2026-12-06T03:30:00Z");
   const valid = QUOTES.filter((q) => q.productId === i.productId && q.comparable && new Date(q.validTo) > now);
   const best = valid.reduce<Quote | null>((a, q) => (!a || deliveredPerKg(q) < deliveredPerKg(a) ? q : a), null);
   const bestPerKg = best ? deliveredPerKg(best) : null;
   if (perKg !== null && bestPerKg !== null && perKg * 100 > bestPerKg * 105) v.push("PRICE_ALERT");
   const blocking = v.some((x) => x === "UNKNOWN_IDENTITY" || x === "BLOCKED_RESTRICTION" || x === "INSUFFICIENT_EVIDENCE");
-  if (!blocking && !v.includes("POSSIBLE_DUPLICATE")) v.unshift("PASS_CHECKS");
+  if (!blocking && !v.includes("POSSIBLE_DUPLICATE") && priced) v.unshift("PASS_CHECKS");
   return { verdicts: v, perKg, best, bestPerKg, needG, buyingG };
 }
