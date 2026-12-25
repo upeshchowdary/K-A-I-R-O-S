@@ -63,7 +63,7 @@ export const ROUTES = [
   { id: "schemeDetail", path: "/app/schemes/:id", group: "more", features: ["F11"], parent: "schemes", seeded: ["/app/schemes/pm-kisan", "/app/schemes/crop-insurance", "/app/schemes/cultivator-card"], keywords: ["rule", "papers", "pm kisan", "insurance", "tenant card"] },
   { id: "actions", path: "/app/actions", group: "more", features: ["F10"], keywords: ["approvals", "inbox", "status"] },
   { id: "actionDetail", path: "/app/actions/:id", group: "more", features: ["F10"], parent: "actions", seeded: ["/app/actions/act-urea-rfq", "/app/actions/act-harvest-transport", "/app/actions/act-input-order", "/app/actions/act-expense-record", "/app/actions/act-group-allocation"], keywords: ["approve", "reconcile", "receipt"] },
-  { id: "moreSection", path: "/app/more/:section", group: "more", features: [], seeded: ["/app/more/home", "/app/more/notifications", "/app/more/settings", "/app/more/help"], keywords: ["all features", "settings", "help", "notifications"] },
+  { id: "moreSection", path: "/app/more/:section", group: "more", features: [], seeded: ["/app/more/home", "/app/more/notifications", "/app/more/settings", "/app/more/data", "/app/more/help"], keywords: ["all features", "settings", "help", "notifications"] },
   { id: "system", path: "/app/system", group: "more", features: ["F07", "F10"], parent: "today", keywords: ["backend", "api", "health", "consents", "jobs", "vault", "evidence", "sse"] },
   { id: "maps", path: "/app/maps", group: "maps", features: ["MAPS", "F01", "F04", "F08"], keywords: ["map", "boundaries", "layers", "satellite", "3d"] },
 ] as const satisfies readonly RouteDef[];

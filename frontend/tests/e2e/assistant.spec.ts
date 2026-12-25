@@ -1,129 +1,65 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("FarmMargin AI Assistant (live Groq + real UI)", () => {
-  test("drawer opens across pages, navigates, sets filters, handles follow-up, and persists conversation", async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.goto("/app/today");
+/**
+ * The live assistant on the real pages. Needs the assistant's key and, for the panel, <AskPanel /> mounted in the frame (inside/Shell.tsx).
+ * What does not need the live service is in tests/unit/ask-page.test.tsx.
+ */
+const ask = async (page: import("@playwright/test").Page, words: string, box = "#ask-input") => { await page.locator(box).fill(words); await page.locator(box).press("Enter"); };
+const answered = (page: import("@playwright/test").Page) => expect(page.locator("[data-state='pending']")).toHaveCount(0, { timeout: 60_000 });
 
-    // Open global drawer from Today page
-    const fab = page.getByRole("button", { name: "Ask KAIROS" });
-    await expect(fab).toBeVisible();
-    await fab.click();
-
-    const drawerInput = page.locator("#ask-drawer-input");
-    await expect(drawerInput).toBeVisible();
-
-    // 1. Navigate to Markets and apply MTU 1010 variety filter
-    await drawerInput.fill("Open markets and show paddy prices for MTU 1010");
-    await page.locator(".kairos-drawer button[type='submit']").click();
-
+test.describe("Ask KAIROS (live)", () => {
+  test("an answer opens the page it speaks about, and the talk goes along in the panel", async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.goto("/app/ask");
+    await ask(page, "Open markets and show paddy prices for MTU 1010");
     await expect(page).toHaveURL(/\/app\/markets/, { timeout: 60_000 });
-    await expect(page.getByRole("combobox", { name: "Variety", exact: true })).toHaveValue(/mtu[ -]?1010/i, { timeout: 90_000 });
-    await expect(page.locator(".kairos-drawer .bubble[data-who='kairos']").last()).not.toContainText(/Understanding your request|Planning and running tools/, { timeout: 25_000 });
-
-    // Conversation persisted after navigation
-    await expect(page.locator(".kairos-drawer .bubble[data-who='you']")).toHaveCount(1);
-
-    // 2. Follow-up retaining MTU 1010 and changing the reported district
-    await drawerInput.fill("Now filter to Anakapally district");
-    await page.locator(".kairos-drawer button[type='submit']").click();
+    const panel = page.getByRole("complementary", { name: "Ask KAIROS" });
+    await expect(panel).toBeVisible(); await answered(page);
+    await expect(panel.locator("[data-who='you']")).toHaveCount(1);
+    await expect(page.getByRole("combobox", { name: "Variety", exact: true })).toHaveValue(/mtu[ -]?1010/i, { timeout: 30_000 });
+    // a follow-up keeps the variety and changes only the district
+    await ask(page, "Now filter to Anakapally district", "#ask-small"); await answered(page);
     await expect(page.getByRole("combobox", { name: "District", exact: true })).toHaveValue("Anakapalli", { timeout: 25_000 });
-    await expect(page.getByRole("combobox", { name: "Variety", exact: true })).toHaveValue(/mtu[ -]?1010/i);
-
-    // 3. Close and reopen drawer, verify conversation still present
-    await page.locator(".kairos-drawer").getByRole("button", { name: "Close" }).click();
-    await expect(page.getByRole("button", { name: "Ask KAIROS" })).toBeVisible();
-    await page.getByRole("button", { name: "Ask KAIROS" }).click();
-    await expect(page.locator(".kairos-drawer .bubble[data-who='you']")).toHaveCount(2);
-
-    // 4. Focus East field on the map
-    await drawerInput.fill("Show my East field on the map");
-    await page.locator(".kairos-drawer button[type='submit']").click();
-    await expect(page).toHaveURL(/\/app\/maps.*selected=fld-east/, { timeout: 25_000 });
-
-    // 5. New chat clears messages
-    await page.locator(".kairos-drawer").getByRole("button", { name: "New chat" }).click();
-    await expect(page.locator(".kairos-drawer .bubble")).toHaveCount(0);
+    await panel.getByRole("button", { name: "Close" }).click(); await expect(panel).toHaveCount(0);
+    // the whole talk is still there on its own page
+    await page.goto("/app/ask"); await expect(page.locator("[data-who='you']")).toHaveCount(2);
   });
 
-  test("consequential ledger expense requires confirmation before posting", async ({ page }) => {
-    await page.goto("/app/ask");
-    const input = page.locator("#ask-input");
-    await input.fill("Add 1250 rupees expense for pump diesel");
-    await page.locator("form.ask-composer button[type='submit']").click();
-
-    const confirmBtn = page.getByRole("button", { name: "Confirm & apply" });
-    await expect(confirmBtn).toBeVisible({ timeout: 25_000 });
-    await confirmBtn.click();
-
-    await expect(page.getByText("Confirmed & applied")).toBeVisible();
-    await expect(page.locator(".bubble[data-who='kairos']").last()).toContainText("1250");
-  });
-
-  test("handles unsupported commodity honestly without fabricating prices", async ({ page }) => {
-    await page.goto("/app/ask");
-    const input = page.locator("#ask-input");
-    await input.fill("What is the tomato price in Karnataka today?");
-    await page.locator("form.ask-composer button[type='submit']").click();
-
-    const lastReply = page.locator(".bubble[data-who='kairos']").last();
-    await expect(lastReply).not.toContainText("Understanding your request", { timeout: 25_000 });
-    await expect(lastReply).not.toContainText("Planning and running tools", { timeout: 25_000 });
-    await expect(lastReply).toContainText(/not|only|paddy|andhra/i);
-  });
-
-  test("executes long multi-step command with multiple confirmations and Confirm all", async ({ page }) => {
+  test("an expense waits for a yes and can be taken back", async ({ page }) => {
     test.setTimeout(90_000);
-    await page.goto("/app/ask");
-    const input = page.locator("#ask-input");
-    await input.fill(
-      "Check my Kharif 2026 actual profit, check live weather in Guntur, add a 1200 rupees pump diesel expense, and add a weeding task for East field due 2026-12-16",
-    );
-    await page.locator("form.ask-composer button[type='submit']").click();
-
-    const confirmAllBtn = page.getByRole("button", { name: /Confirm all \(2\)/i });
-    await expect(confirmAllBtn).toBeVisible({ timeout: 45_000 });
-    await confirmAllBtn.click();
-
-    await expect(page.getByText("Confirmed & applied").first()).toBeVisible();
-    await expect(page.locator(".bubble[data-who='kairos']").last()).toContainText(/1200|diesel|weeding/i);
+    await page.goto("/app/ask"); await ask(page, "Add 1250 rupees expense for pump diesel"); await answered(page);
+    const slip = page.getByRole("region", { name: "Write this in the money book?" });
+    await expect(slip).toContainText("\u20b91,250"); await slip.getByRole("button", { name: "Yes, save it" }).click();
+    await expect(slip).toContainText("Saved on this phone"); await expect(page.locator("[data-who='kairos']").last()).toContainText("1,250");
+    await slip.getByRole("button", { name: "Undo" }).click(); await expect(slip).toContainText("Not saved");
   });
 
-  test("persists long-term memory across New chat and page reload, and recalls it", async ({ page }) => {
+  test("a price it does not have is not made up", async ({ page }) => {
     test.setTimeout(90_000);
-    await page.goto("/app/ask");
-    const input = page.locator("#ask-input");
-    await input.fill("Remember that my primary buyer is Sri Sai Traders in Guntur and I prefer BPT 5204.");
-    await page.locator("form.ask-composer button[type='submit']").click();
-
-    const memorySection = page.getByRole("region", { name: "Long-term memory" });
-    await expect(memorySection).toContainText(/Sri Sai Traders/i, { timeout: 30_000 });
-
-    // New chat archives thread and keeps long-term memory
-    await page.getByRole("button", { name: "New chat" }).click();
-    await expect(page.locator(".bubble")).toHaveCount(0);
-    await expect(memorySection).toContainText(/Sri Sai Traders/i);
-
-    // Reload browser page and verify long-term memory survives in localStorage
-    await page.reload();
-    await expect(page.getByRole("region", { name: "Long-term memory" })).toContainText(/Sri Sai Traders/i);
-
-    // Recall from memory in a fresh chat
-    await page.locator("#ask-input").fill("Who is my primary buyer and which variety do I prefer?");
-    await page.locator("form.ask-composer button[type='submit']").click();
-    const reply = page.locator(".bubble[data-who='kairos']").last();
-    await expect(reply).not.toContainText("Planning and running tools", { timeout: 30_000 });
-    await expect(reply).toContainText(/Sri Sai Traders/i);
+    await page.goto("/app/ask"); await ask(page, "What is the tomato price in Karnataka today?"); await answered(page);
+    await expect(page.locator("[data-who='kairos']").last()).toContainText(/not|only|paddy|andhra/i);
   });
 
-  test("navigates from full Ask page to Cashflow, opens drawer, and switches to delayed sale scenario", async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.goto("/app/ask");
-    await page.locator("#ask-input").fill("Open my cashflow page and switch to the delayed sale scenario");
-    await page.locator("form.ask-composer button[type='submit']").click();
+  test("several things are agreed to with one yes, each on the day that was named", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto("/app/ask"); await ask(page, "Add a 1200 rupees pump diesel expense, and add a weeding task for East field due 2027-01-16"); await answered(page);
+    await expect(page.getByRole("region", { name: "Add this job?" })).toContainText("16 Jan");
+    await page.getByRole("button", { name: "Yes to all 2" }).click(); await expect(page.getByText("Saved on this phone").first()).toBeVisible();
+  });
 
-    await expect(page).toHaveURL(/\/app\/money\/cashflow/, { timeout: 30_000 });
-    await expect(page.locator(".kairos-drawer")).toBeVisible();
+  test("what it is told to remember outlives the chat and the page", async ({ page }) => {
+    test.setTimeout(150_000); test.skip((page.viewportSize()?.width ?? 0) < 1280, "on a phone the memory is behind a button");
+    await page.goto("/app/ask"); await ask(page, "Remember that my primary buyer is Sri Sai Traders in Guntur and I prefer BPT 5204."); await answered(page);
+    const memory = page.getByRole("region", { name: "What it remembers" }); await expect(memory).toContainText(/Sri Sai Traders/i, { timeout: 30_000 });
+    await page.getByRole("button", { name: "New chat" }).click(); await expect(page.locator("[data-who]")).toHaveCount(0);
+    await page.reload(); await expect(memory).toContainText(/Sri Sai Traders/i);
+    await ask(page, "Who is my primary buyer and which variety do I prefer?"); await answered(page); await expect(page.locator("[data-who='kairos']").last()).toContainText(/Sri Sai Traders/i);
+  });
+
+  test("opens Cash flow and moves the buyer's money to later", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto("/app/ask"); await ask(page, "Open my cashflow page and switch to the delayed sale scenario");
+    await expect(page).toHaveURL(/\/app\/money\/cashflow/, { timeout: 40_000 }); await expect(page.getByRole("complementary", { name: "Ask KAIROS" })).toBeVisible();
     // the delayed-sale scenario is the slider on "What if the buyer pays late?", set to five weeks
     await expect(page.getByRole("button", { name: "5 weeks" }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
   });

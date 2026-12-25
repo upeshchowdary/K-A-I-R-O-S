@@ -91,7 +91,8 @@ export function Schemes() {
   const note = !started ? fill(t.sub.start, { n: checked.length, rules: checked.reduce((a, r) => a + r.clauses.length, 0) }) : [ask ? (ask === 1 ? t.sub.askOne : fill(t.sub.ask, { n: ask })) : "", no ? (no === 1 ? t.sub.noOne : fill(t.sub.no, { n: no })) : ""].filter(Boolean).join(" ");
   const settles = ({ settles: a, touches: b }: NextQuestion) => (a.length ? (a.length === 1 ? t.q.settlesOne : fill(t.q.settles, { n: a.length })) : b.length === 1 ? t.q.helpsOne : fill(t.q.helps, { n: b.length }));
   const read = results.map((r) => r.readOn).sort()[0]!, due = results.map((r) => r.recheckOn).sort()[0]!;
-  let at = 0;
+  // the lines stand up from the top of the list to its foot, across the groups
+  const place = GROUPS.flatMap((g) => shown.filter((r) => g.has.includes(r.outcome))).map((r) => r.scheme.id);
   return (
     <>
       <PageHead title={<span aria-live="polite">{title}</span>} note={`${note} ${t.sub.office}`}>{started && <Button icon={UserRound} aria-haspopup="dialog" onClick={() => setFacts(true)}>{t.answers.title}<span className={s.number1}>{said}</span></Button>}</PageHead>
@@ -107,7 +108,7 @@ export function Schemes() {
               return rows.length > 0 && (
                 <section key={g.id} aria-labelledby={`group-${g.id}`} className={s.group}>
                   <motion.header layout="position" transition={move}><h3 id={`group-${g.id}`}>{t.groups[g.id]} <b>{rows.length}</b></h3><p>{t.groupNote[g.id]}</p></motion.header>
-                  <ul>{rows.map((r) => <Row key={r.scheme.id} r={r} at={(at += 1)} sheet={sheet} today={today} />)}</ul>
+                  <ul>{rows.map((r) => <Row key={r.scheme.id} r={r} at={place.indexOf(r.scheme.id) + 1} sheet={sheet} today={today} />)}</ul>
                 </section>
               );
             })}

@@ -46,7 +46,7 @@ import { knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
 import { schemeFacts } from "./scheme-facts";
 import { supplyFacts } from "./supply-facts";
 import { outlookFacts, type OutlookFacts } from "./forecast-facts";
-import { GROW_PAGE, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST } from "./grow-facts";
+import { GROW_PAGE, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST, weekAhead } from "./grow-facts";
 
 export interface ToolRunContext {
   session: SessionContext;
@@ -2151,7 +2151,7 @@ export function buildSystemPrompt(
 You execute multi-step workflows, run real queries, navigate pages, operate UI controls, remember user/farm facts, and prepare safe confirmations.
 
 SESSION:
-- today=${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())} (India)
+- today=${weekAhead()} (India)
 - route=${session.currentRoute}, locale=${session.locale}, farm=${session.farmId}, season=${session.seasonId}
 - context: state=${session.lastState ?? "-"}, district=${session.lastDistrict ?? "-"}, crop=${session.lastCrop ?? "-"}, variety=${session.lastVariety ?? "-"}, grade=${session.lastGrade ?? "-"}, market=${session.lastMarketId ?? "-"}, field=${session.lastFieldId ?? "-"}
 

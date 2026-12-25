@@ -3,7 +3,7 @@
 import { ArrowRight, Bookmark, BookOpen, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
-import { Badge, Button, ButtonLink, desk, Empty, PageHead, Panel, Search, Select, Tabs } from "@/inside/kit";
+import { Badge, Button, ButtonLink, Empty, PageHead, Panel, Search, Select, Tabs } from "@/inside/kit";
 import { usePageControl } from "@/lib/assistant/store";
 import { COLLECTED_ON, useLibrary, type Card, type FieldSeason, type Filters } from "@/lib/data/knowledge";
 import { lt } from "@/lib/demo/types";
@@ -97,7 +97,7 @@ export function Knowledge() {
         )}
         <Stairs cards={all} on={strength} set={step} />
       </div>
-      <Panel id="practices" title={asked ? (n === 1 ? t.foundOne : fill(t.found, { n })) : t.list} note={fill(t.status, { date: formatDate(COLLECTED_ON) })} flush className={desk.w12}>
+      <Panel id="practices" title={asked ? (n === 1 ? t.foundOne : fill(t.found, { n })) : t.list} note={fill(t.status, { date: formatDate(COLLECTED_ON) })} flush>
         <div className={s.find} role="search">
           <Search value={q} set={setQ} label={t.search} />
           <Tabs name={t.show} items={(["all", "mine", "saved"] as const).map((id) => ({ id, label: t.views[id] }))} on={view} set={setView} />

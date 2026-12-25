@@ -47,7 +47,7 @@ const know = {
   page: "Knowledge", back: "All practices",
   title: "{n} practices suit your farm now", titleOne: "1 practice suits your farm now", titleNone: "Does this practice really work?",
   now: "Useful now", nowOn: "{field}: {crop}, day {day} after sowing.", nowOnT: "{field}: {crop}, day {day} after transplanting.", nowEmpty: "{field}: no crop recorded.", nowPlain: "{field}: {crop}.", nowOld: "{field}: {crop}, planted {day} days ago and not marked as harvested.", sample: "Sample farm.",
-  read: "Read how", also: "Also useful now",
+  read: "Read how", also: "Also useful now, and not yet checked either",
   unchecked: "Not yet checked by an agronomist", status: "Collected from the sources on each card on {date}. Not yet checked by an agronomist.",
   steps: "The steps of proof", stepsNote: "Each line is one practice. Press a step to see only those.", stepsMine: "Higher means we can be surer it works, not that it does more.", key: { mine: "For your crops", other: "Other crops", claim: "Claim that does not hold" }, stepCount: "{name}: {n} practices, step {step} of 5", stepAt: "{name}, step {n} of 5", here: "This practice",
   strength: { "many-trials": "Many trials together", "field-trials": "Field trials", "farm-comparisons": "Compared on farms", "expert-guidance": "Expert advice only", "farmer-reports": "What farmers say" },
@@ -84,4 +84,98 @@ const know = {
   pestRule: "KAIROS gives no pesticide names or amounts.", pestNote: "The label on the pack and your local extension officer decide which product, how much, and how many days before harvest.",
 };
 
-export const help = { schemes, know };
+const ask = {
+  page: "Ask KAIROS", title: "What do you want to know?", titleOn: "Ask KAIROS",
+  note: "Ask about prices, weather, your fields, your money or a scheme. Nothing is written down until you say yes.",
+  placeholder: "Type your question", send: "Send", stop: "Stop", attach: "Add a photo", remove: "Take the photo away", you: "You asked", kairos: "KAIROS",
+  photoNote: "The photo stays on this phone, only its name is sent. To have a leaf or a pack read, use Eye.", photoSent: "Photo: {name}", openEye: "Open Eye",
+  tryThese: "You can say it like this",
+  groups: { ask: "Ask", write: "Write down", show: "Show me" },
+  samples: {
+    ask: ["Will it rain this week in Vijayawada?", "What is paddy selling for near Guntur?", "Which schemes help a tenant farmer?"],
+    write: ["Add ₹1,200 diesel for the pump", "Remind me to weed the East field on Monday"],
+    show: ["Show paddy prices in Krishna district", "Open my cash flow"],
+  },
+  working: "Looking it up", steps: "What it looked at", stepsN: "What it looked at, {n} steps",
+  again: "Try again", read: "Read aloud", quiet: "Stop reading",
+  yes: "Yes, save it", confirm: "Confirm", no: "No", yesAll: "Yes to all {n}", noAll: "No to all", waiting: "{n} things wait for your yes", saved: "Saved on this phone", notSaved: "Not saved", takenBack: "Taken back", undo: "Undo", clearIt: "Yes, clear it", check: "Check it, then say yes",
+  ops: { add_ledger_entry: "Write this in the money book?", reverse_ledger_entry: "Take this entry back?", add_farm_task: "Add this job?", complete_farm_task: "Change this job?", add_observation: "Note this about the field?", create_field_draft: "Add this field?", set_group_intent: "Change your part in the buying group?", update_scheme_fact: "Keep this answer for the schemes?", reset_demo_data: "Clear everything you added?" } as Record<string, string>,
+  resetNote: "This takes away what you wrote down here and brings the sample farm back.",
+  keys: { amountRupees: "Amount", amount: "Amount", category: "For", date: "Day", description: "What", note: "Note", kind: "Type", vendor: "Who", entryId: "Entry", title: "Job", fieldId: "Field", due: "Day", taskId: "Job", status: "Mark as", type: "What", value: "Reading", unit: "Unit", name: "Name", areaAcres: "Size", crop: "Crop", stage: "Stage", variety: "Variety", irrigation: "Water", soilType: "Soil", seasonId: "Season", groupId: "Group", joined: "In the group", qty: "Quantity", factKey: "Question", season: "Season", priority: "How urgent" } as Record<string, string>,
+  kinds: { expense: "Expense", sale: "Sale", done: "Done", todo: "Not done", true: "Yes", false: "No", normal: "Normal", high: "Urgent", low: "Can wait" } as Record<string, string>,
+  acres: "{n} acres", remembered: "Remembered: {text}", forgot: "Forgotten: {text}", forget: "Forget it",
+  chats: "Old chats", chatsNote: "Kept until you close this window.", noChats: "No old chats. Press New chat and this one moves here.", newChat: "New chat", deleteChat: "Delete the chat: {title}", deleted: "Chat deleted",
+  memory: "What it remembers", memoryNote: "Kept on this phone and sent with each question, so the answer fits you.", noMemory: "Nothing yet. Tell it something that stays true, such as the buyer you trust.", remember: "Something to remember", rememberHint: "I sell to Sri Sai Traders in Guntur", keep: "Remember", forgetOne: "Forget: {text}", forgetAll: "Forget everything", forgotAll: "All forgotten",
+  topic: "About this practice", topicAsk: "Does this work on my farm, and how strong is the proof: {title}?", topicButton: "Ask about it",
+  recent: "Asked before", lately: "Done lately, also remembered",
+  emergency: "Get help now", call108: "Call 108, ambulance", call112: "Call 112, any emergency",
+  panel: "Ask KAIROS", full: "Open the full page", close: "Close",
+  say: {
+    stopped: "Stopped. Nothing was saved.", stoppedStep: "You stopped it", offline: "The assistant did not answer. Check your connection and try again. Nothing was saved.", failedStep: "No answer",
+    off: "The assistant is not switched on here yet. All the pages still work.", busy: "Too many questions at once. Try again in a minute. Nothing was saved.", partly: "It got only this far. Check what is below, or try again in a minute.", failed: "It could not finish this one. Nothing was saved. Try again.", invalid: "It could not read that question. Write it again in other words.",
+    amount: "The amount was missing, so nothing was written down.", wrote: { expense: "Expense written down: {amount}, {what}, {day}.", sale: "Sale written down: {amount}, {what}, {day}." }, noEntry: "That entry was not found.", noReverse: "That entry could not be taken back. It may have been taken back already.", reversed: "Taken back: {what}. A second entry, dated {day}, cancels it.",
+    noTitle: "The job has no name, so it was not added.", job: "Job added: {title}, {day}.", noJob: "That job was not found.", jobDone: "Job marked done.", jobTodo: "Job marked not done.",
+    noReading: "The reading was missing, so nothing was noted.", noted: "Noted: {what}, {value}.", noField: "A field needs a name and a size.", field: "Field added: {name}, {n} acres.",
+    noGroup: "That buying group was not found.", group: "Your part in the group is changed.", left: "You are out of the group.", badAnswer: "The scheme rules cannot use that answer.", private: "This answer is private. Please choose it on the Schemes page.", fact: "Your answer is kept for the schemes.", reset: "Everything you added is cleared. The sample farm is back.", cancelled: "Not saved: {what}", cancelledAll: "None of it was saved.",
+  },
+};
+
+const call = {
+  region: "Voice call with KAIROS", call: "Call", callLabel: "Call KAIROS and talk", end: "End call", mute: "Mute", unmute: "Unmute", language: "Call language",
+  status: { connecting: "Connecting", listening: "Listening", hearing: "Hearing you", thinking: "Looking it up", speaking: "Speaking" }, muted: "Muted", you: "You said", hint: "Just talk. Stop for a moment when you are done, or talk over it to break in.",
+  safety: "Nothing is written down until you press Confirm.", close: "Close", again: "Call again",
+  unavailable: "Calls are not working on this device right now. You can still type.", micBlocked: "This page may not use the microphone. Allow it in the address bar of the browser, then call again.",
+  micSilent: "The microphone sends no sound. It may be muted, or a headset may be in the way. Check the sound settings, then call again.", failed: "Something went wrong there. Say it once more, or type it.",
+};
+
+const more = {
+  back: "Everything", sample: "Sample farm",
+  home: {
+    title: "Everything in KAIROS", note: "{n} pages, by what you want to do. What each one says now stands beside it.", search: "Find: loan, urea, rain", none: "No page is called that", noneNote: "Try another word, or ask in your own words.", ask: "Ask KAIROS", show: "Show all pages",
+    groups: { land: "Look after my land", grow: "Grow better", buy: "Buy without loss", sell: "Sell at the right time", money: "Keep the money straight", help: "Get help", me: "My phone and me" },
+    pages: {
+      today: ["Today", "The next job, the weather, the money"], farm: ["My farm", "Every field, and how it is doing"], fields: ["Fields", "Size, crop, pictures from above, notes"], tasks: ["Jobs", "What to do, day by day"], weather: ["Weather", "Two days by the hour, then the days ahead"], maps: ["Maps", "Your land from above, soil, water, air"], eye: ["Eye", "A photo of a leaf or a pack, read for you"],
+      grow: ["Grow more", "What to plant, and what to plant beside it"], plans: ["Compare plans", "Two ways to farm this season, side by side"], knowledge: ["Knowledge", "Does this practice really work?"],
+      inputs: ["Stock and need", "What is in the shed, what is short"], check: ["Check a purchase", "Is it safe, is it needed, is the price fair?"], documents: ["Bills and labels", "Photos of bills, read line by line"], quotes: ["Shop prices", "The same thing at different shops"], groups: ["Group buying", "Buy together with other farmers"],
+      markets: ["Mandi prices", "What the government report says today"], harvest: ["Harvest and sale", "Sell now or wait, and where"], supply: ["When mandis are crowded", "The months when most of a crop arrives"],
+      money: ["Money", "Sold, spent and what is left"], entry: ["Add an entry", "Write down a sale or a cost"], ledger: ["Money book", "Every entry, its bill, what is owed"], cashflow: ["Cash flow", "Money coming and going, day by day"], outcomes: ["Real savings", "What was saved, only where a bill proves it"],
+      schemes: ["Schemes", "Which government help may fit you"], ask: ["Ask KAIROS", "Say it in your own words"], help: ["Help", "How it works, and what to do in an emergency"],
+      actions: ["Slips", "What waits for your yes"], notifications: ["Notices", "What changed, and where to go"], settings: ["Settings", "Farm, text size, weights"], data: ["My data", "What is kept, what leaves this phone"],
+    } as Record<string, [string, string]>,
+    words: { today: "home next", farm: "land plots", fields: "field boundary acre soil water", tasks: "work reminder", weather: "rain wind spray heat", maps: "satellite village", eye: "disease pest leaf medicine label", grow: "intercrop vegetables fish", plans: "scenario direct sowing", knowledge: "practice proof advice", inputs: "urea seed fertiliser stock", check: "pesticide fake expiry", documents: "receipt invoice", quotes: "dealer rate", groups: "together bulk", markets: "price rate paddy chilli", harvest: "sell store mill", supply: "glut arrivals", money: "profit loss", entry: "expense sale add", ledger: "account entries", cashflow: "loan due", outcomes: "saving", schemes: "subsidy pm kisan insurance loan pension", ask: "chat call voice", help: "emergency poison number", actions: "orders approve", notifications: "news alerts", settings: "text size language weight", data: "privacy delete download" } as Record<string, string>,
+    now: { jobs: "{n} waiting", late: "{n} late", fields: "{n} fields", temp: "{n}\u00b0 now", short: "{n} short", nothing: "Nothing short", profit: "{amount} so far", cash: "{amount} in hand", owed: "{n} to settle", price: "{amount} a bag", fit: "{n} may fit", slips: "{n} waiting", unread: "{n} new" },
+  },
+  news: {
+    title: "{n} things need you", titleOne: "1 thing needs you", titleNone: "Nothing needs you now", note: "Each line is one notice. It stands until you have read it.", noteSample: "The farm, its money and its stock are the sample. Weather and prices are live.", views: { all: "All", unread: "Not read" }, view: "Show", readAll: "Mark all as read", allRead: "All marked as read", read: "Mark as read: {what}", empty: "You have read everything", emptyNote: "New notices come here when something changes.", new: "New",
+    parts: { now: "Now", week: "In the coming days", know: "Good to know" }, line: "{unread} of {n} not read", wait: "Reading the weather and the mandi report", noWeather: "The weather did not load, so rain is not on this list.", noPrice: "The mandi report did not load, so today's price is not on this list.", again: "Try again",
+    job: "{day}, {time}. {why}", late: "Late: {job}", pay: "Pay {amount}: {what}", payLate: "Not paid yet: {amount}, {what}", get: "{amount} should come: {what}", getLate: "Not come yet: {amount}, {what}", by: "By {day}, in {n} days.", today: "Today.", tomorrow: "Tomorrow.", ago: "It was due on {day}.",
+    bills: "{n} entries have no bill", billOne: "1 entry has no bill", billsNote: "The largest is {what}, {amount}. A photo of the bill is enough.", stock: "{name}: {n} short", stockNote: "You have {have} of the {need} you need.", slip: "Waits for your yes: {what}", slipNote: "{amount}, {to}.", slipBy: "{amount}, {to}. Open until {day}.",
+    rain: { drops: "A few drops on {day}", light: "A little rain on {day}", rain: "Rain on {day}, about {mm} mm", heavy: "Heavy rain on {day}, about {mm} mm" }, rainNote: { drops: "Too little to stop work. Look at the hours before you spray. Forecast read at {time}.", light: "Do not spray just ahead of it. Forecast read at {time}.", rain: "Bring in what is cut, and do not spray ahead of it. Forecast read at {time}.", heavy: "Bring in what is cut and open the drains. Forecast read at {time}." }, price: "Paddy at {place}: {amount} {unit}", above: "{by} more than the government price.", below: "{by} less than the government price.", same: "The same as the government price.", report: "Government mandi report of {day}.", perBag: "a bag", perQ: "a quintal",
+  },
+  settings: {
+    title: "Settings", note: "Kept on this phone. A change counts at once.",
+    farm: "Farm", farmNote: "The first two are sample farms. The last one is empty and is for your own land.", farmPick: "Which farm", season: "Season", noSeason: "No season yet", farmSaved: "Showing {name}", seasonSaved: "Showing {name}",
+    text: "Text size", textNote: "Try it here. The whole site follows.", sizes: { normal: "Normal", large: "Large" }, sizeNote: { normal: "As on most phones", large: "Easier to read at arm's length" }, sampleLine: "Lower the water in the canal-side field", sampleUnder: "Tomorrow at 7 am. It stands at 5 cm.",
+    motion: "Movement", motionNote: "Leaves in the wind, lines that grow, pages that slide.", motions: { phone: "Same as my phone", less: "Less movement" }, motionHint: { phone: "Follows what the phone itself is set to", less: "Things appear without moving" },
+    units: "Weights", unitsNote: "Used for prices and sales.", unit: { bag: "Bags of 75 kg", q: "Quintals, 100 kg" },
+    voice: "Language of calls", voiceNote: "What KAIROS listens for and speaks in a call. The pages are in English.", langs: { te: "\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41", en: "English" },
+    saved: "Saved on this phone", mine: "My data", mineNote: "What is kept, what leaves this phone, download it", other: "Also here", about: "About KAIROS", aboutNote: "Who made it and what it can do", clear: "Clear my data", clearNote: "Takes away everything you wrote here and brings the sample farm back.",
+  },
+  data: {
+    title: "{n} things of yours are kept on this phone", titleOne: "1 thing of yours is kept on this phone", titleNone: "Nothing of yours is kept yet", note: "There is no account behind these pages. Whoever has this phone can see them, and if the browser is cleared they are gone.",
+    kept: "What is kept here", keptNote: "Each line is one thing you wrote down.", none: "None", kinds: { money: "Entries in the money book", jobs: "Jobs, added or done", notes: "Notes on fields", fields: "Fields you added or drew", shed: "Stock counts and own prices", checks: "Checks, slips and bills", photos: "Photos of bills and labels", schemes: "Answers for schemes", saved: "Saved practices and papers", chat: "Things the assistant remembers" },
+    allowed: "What I have allowed", allowedNote: "You can stop any of it here or in the browser.", groupNote: "The total of a group shows only when five farmers or more take part. For now this choice stays on this phone and no group is told.", phone: "Asked by the browser", states: { granted: "Allowed", denied: "Not allowed", prompt: "Asks first", unknown: "Asks first" }, devices: { geolocation: "Your place, for the map and the weather", camera: "Camera, for Eye and bills", microphone: "Microphone, for calls" }, change: "To change one, press the sign beside the address of this page.",
+    leaves: "What leaves this phone, and when", leavesNote: "Only when you do one of these.", out: [["You ask KAIROS something", "Your question, a summary of the farm and what it remembers go to the assistant's service (Groq). Your private scheme answers do not."], ["You give Eye a photo", "The photo goes to Google's Gemini service to be read, and Google may keep it. Do not photograph people or papers with numbers."], ["You make a call", "Your voice goes to this site to be turned into words. The words of the reply may go to a voice service (Sarvam) to be spoken."], ["You open the map or the weather", "The place you look at goes to the map and weather services."]] as [string, string][],
+    download: "Download my data", downloadNote: "One file with everything above, for a computer. {n} photos are counted in it but not included.", downloadNone: "One file with everything above, for a computer.", downloaded: "The file is in your downloads",
+    remove: "Delete everything", removeNote: "Everything you wrote down here, the photos and the chats go. The sample farm comes back.",
+    sheet: "Delete everything?", sheetNote: "This cannot be undone.", gone: "These go from this phone:", nothing: "You have not written anything down yet. The sample farm goes back to how it was.", stays: "Text size, movement and weights stay as you set them.", first: "Download it first", yes: "Yes, delete it all", no: "Keep it", done: "Deleted. The sample farm is back.", partly: "Deleted, but the browser kept some photos. Clear this site's data in the browser too.",
+  },
+  help: {
+    title: "How can we help?", note: "In an emergency, call first and read later.",
+    danger: "Someone feels ill after spraying", dangerCall: "Call 108, ambulance", dangerAny: "Call 112, any emergency", dangerFrom: "These steps are from our card on safe spraying. No doctor has checked them, so call even if the person feels better.", dangerCard: "Read the whole card", snake: "Snakebite, electric shock, an animal poisoned", snakeNote: "Call 108 or 112 at once, or go to the nearest hospital or animal doctor. KAIROS is not an emergency service.",
+    how: "How it works, in five lines", lines: [["Open Today in the morning.", "It has the next job, the reason for it, and the hours when the weather allows it."], ["Write down what you spend and sell.", "The money pages count the rest, and show what each bag really cost."], ["Check before you buy, compare before you sell.", "A minute there can be worth a bag."], ["KAIROS never buys, pays or sends for you.", "A yes here makes a slip on this phone. You take it to the shop."], ["Look for the word Sample.", "Sample figures only show how a page works. Live ones say when they were read."]] as [string, string][],
+    numbers: "Numbers to call", numbersNote: "From the official texts we read for the schemes.", call: "Call {n}", ask: "Ask in your own words", askNote: "The assistant knows these pages and can open them for you.", askButton: "Ask KAIROS", find: "Find a page", findNote: "Every page, by what you want to do", officer: "For your own crop, the extension officer at the Rythu Seva Kendra knows the village. KAIROS does not.",
+  },
+};
+
+export const help = { schemes, know, ask, call, more };

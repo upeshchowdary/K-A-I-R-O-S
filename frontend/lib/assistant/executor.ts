@@ -3,12 +3,14 @@
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { catalog } from "@/lib/data";
 import { lt, type CropStage } from "@/lib/demo/types";
-import { DEMO_NOW, parseRupees } from "@/lib/format";
+import { formatMoney, formatShort, parseRupees } from "@/lib/format";
+import { help } from "@/lib/i18n/inside-help";
 import { useDemo } from "@/lib/store";
 import { cleanAnswers, isPrivate, parseAnswer, shareable } from "@/lib/schemes/facts";
 import { useMapControl, type MapCommandRequest } from "@/lib/maps/mapControlStore";
 import { postAssistantTurn } from "@/lib/api/client";
 import type { BaseStyleId, DrawToolMode, MapLayerId, SatelliteProviderId } from "@/lib/maps/types";
+import { sameDay, withNamedDay } from "./day";
 import { useAssistantMemory } from "./memory";
 import { buildRouteUrl, isAllowedRoute } from "./registry";
 import { useAssistant, type AssistantChatMessage } from "./store";
@@ -21,6 +23,14 @@ import type {
 } from "./types";
 import { HISTORY_CONTENT_MAX } from "./types";
 
+const say = help.ask.say;
+const put = (text: string, v: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
+/** The calendar day in India. What a person writes down belongs to the day they write it. */
+const todayIn = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
+const dayOf = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : todayIn());
+/** What went wrong, said plainly. The words of the service itself speak of keys and models. */
+const PLAIN: Record<string, string> = { GROQ_UNCONFIGURED: say.off, GROQ_RATE_LIMITED: say.busy, INVALID_JSON: say.invalid, INVALID_REQUEST: say.invalid };
+
 let activeTurnController: AbortController | null = null;
 let activeTurnBotMsgId: string | null = null;
 
@@ -30,9 +40,9 @@ export function cancelActiveAssistantTurn(): boolean {
   activeTurnController = null;
   if (activeTurnBotMsgId) {
     useAssistant.getState().updateMessage(activeTurnBotMsgId, {
-      text: "Stopped before completion — no changes were saved.",
+      text: say.stopped,
       state: "done",
-      steps: ["Cancelled by user"],
+      steps: [say.stoppedStep],
     });
     activeTurnBotMsgId = null;
   }
@@ -161,7 +171,7 @@ export function executeUiActions(
           category: typeof act.patch.category === "string" ? act.patch.category : "inputs",
           amount: act.patch.amount !== undefined && act.patch.amount !== null ? String(act.patch.amount) : undefined,
           vendor: typeof act.patch.vendor === "string" ? act.patch.vendor : undefined,
-          date: typeof act.patch.date === "string" ? act.patch.date : DEMO_NOW.toISOString().slice(0, 10),
+          date: dayOf(act.patch.date),
           note: typeof act.patch.note === "string" ? act.patch.note : undefined,
         });
       }
@@ -224,6 +234,13 @@ const VALID_STAGES = new Set<CropStage>([
   "sown",
 ]);
 
+const COSTS = new Set(["inputs", "labour", "irrigation", "transport", "interest", "harvest", "other", "sale"]);
+/** The kind of cost an entry is saved under. The slip shows the same one, so what is agreed is what is written. */
+export function categoryOf(kind: "sale" | "expense", raw: unknown): string {
+  const c = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return COSTS.has(c) ? c : kind === "sale" ? "sale" : /fuel|diesel|pump/.test(c) ? "irrigation" : "other";
+}
+
 export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: boolean; message: string } {
   const demo = useDemo.getState();
   const p = proposal.payload;
@@ -233,20 +250,12 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
       const amountNum = Number(p.amountRupees ?? p.amount);
       const paise = parseRupees(String(Number.isFinite(amountNum) ? amountNum : ""));
       if (!paise || paise <= 0) {
-        return { ok: false, message: "Invalid amount — nothing was posted to the ledger." };
+        return { ok: false, message: say.amount };
       }
       const desc = String(p.description ?? p.note ?? "Assistant entry").trim().slice(0, 140);
       const kind = p.kind === "sale" ? "sale" : "expense";
-      const rawCat = typeof p.category === "string" ? p.category.trim().toLowerCase() : "";
-      const validCats = new Set(["inputs", "labour", "irrigation", "transport", "interest", "harvest", "other", "sale"]);
-      const category = validCats.has(rawCat)
-        ? rawCat
-        : kind === "sale"
-          ? "sale"
-          : rawCat.includes("fuel") || rawCat.includes("diesel") || rawCat.includes("pump")
-            ? "irrigation"
-            : "other";
-      const date = typeof p.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : DEMO_NOW.toISOString().slice(0, 10);
+      const category = categoryOf(kind, p.category);
+      const date = dayOf(p.date);
       demo.addLedger({
         id: `led-ai-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
         seasonId: demo.seasonId || "ssn-rabi-2026",
@@ -260,40 +269,41 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
         description: { en: desc },
         counterparty: typeof p.vendor === "string" && p.vendor.trim() ? { en: p.vendor.trim().slice(0, 80) } : undefined,
       });
-      return { ok: true, message: `Posted ${kind} of ₹${(paise / 100).toFixed(2)} ("${desc}") to your demo ledger.` };
+      return { ok: true, message: put(say.wrote[kind], { amount: formatMoney(paise), what: desc, day: formatShort(date) }) };
     }
     case "reverse_ledger_entry": {
       const entryId = String(p.entryId ?? "").trim();
-      if (!entryId) return { ok: false, message: "Missing ledger entry ID." };
-      const today = DEMO_NOW.toISOString().slice(0, 10);
+      if (!entryId) return { ok: false, message: say.noEntry };
+      const today = todayIn();
+      const entry = demo.ledger.find((x) => x.id === entryId);
       const res = demo.reverseLedger(entryId, today);
       if (!res.ok) {
-        return { ok: false, message: `Could not reverse entry ${entryId} (${res.reason ?? "error"}).` };
+        return { ok: false, message: res.reason === "not-found" ? say.noEntry : say.noReverse };
       }
-      return { ok: true, message: `Posted reversal for ledger entry ${entryId} as of ${today}.` };
+      return { ok: true, message: put(say.reversed, { what: entry ? lt(entry.description, "en") : "", day: formatShort(today) }) };
     }
     case "add_farm_task": {
       const title = String(p.title ?? "").trim().slice(0, 120);
       const fieldId = typeof p.fieldId === "string" && p.fieldId ? p.fieldId : "fld-canal";
-      const due = typeof p.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.due) ? p.due : DEMO_NOW.toISOString().slice(0, 10);
-      if (!title) return { ok: false, message: "Task title is required." };
+      const due = dayOf(p.due);
+      if (!title) return { ok: false, message: say.noTitle };
       demo.set("localTasks", [...demo.localTasks, { id: `ltask-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`, fieldId, title, due }]);
-      return { ok: true, message: `Added task "${title}" due ${due}.` };
+      return { ok: true, message: put(say.job, { title, day: formatShort(due) }) };
     }
     case "complete_farm_task": {
       const taskId = String(p.taskId ?? "").trim();
       const status = p.status === "todo" ? "todo" : "done";
-      if (!taskId) return { ok: false, message: "Task ID is missing." };
+      if (!taskId) return { ok: false, message: say.noJob };
       demo.setTask(taskId, status);
-      return { ok: true, message: `Updated task ${taskId} to ${status}.` };
+      return { ok: true, message: status === "done" ? say.jobDone : say.jobTodo };
     }
     case "add_observation": {
       const fieldId = typeof p.fieldId === "string" && p.fieldId ? p.fieldId : "fld-east";
       const type = String(p.type ?? "Other").slice(0, 60);
       const value = String(p.value ?? "").trim().slice(0, 40);
       const unit = String(p.unit ?? "").slice(0, 12);
-      const date = typeof p.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : DEMO_NOW.toISOString().slice(0, 10);
-      if (!value) return { ok: false, message: "Observation value is required." };
+      const date = dayOf(p.date);
+      if (!value) return { ok: false, message: say.noReading };
       demo.set("observations", [
         ...demo.observations,
         {
@@ -306,13 +316,13 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
           note: typeof p.note === "string" ? p.note.slice(0, 280) : undefined,
         },
       ]);
-      return { ok: true, message: `Recorded observation (${type}: ${value} ${unit}) on ${fieldId}.` };
+      return { ok: true, message: put(say.noted, { what: type, value: `${value} ${unit}`.trim() }) };
     }
     case "create_field_draft": {
       const name = String(p.name ?? "").trim().slice(0, 80);
       const areaAcres = Number(p.areaAcres);
       if (!name || !Number.isFinite(areaAcres) || areaAcres <= 0) {
-        return { ok: false, message: "Field name and positive area (acres) are required." };
+        return { ok: false, message: say.noField };
       }
       const rawStage = typeof p.stage === "string" ? p.stage.trim().toLowerCase() : "sown";
       const stage: CropStage = VALID_STAGES.has(rawStage as CropStage) ? (rawStage as CropStage) : "sown";
@@ -336,30 +346,30 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
         soilType: { en: soilType },
         quality: "fair",
         geometryVersion: 1,
-        geometryUpdated: DEMO_NOW.toISOString().slice(0, 10),
+        geometryUpdated: todayIn(),
       });
-      return { ok: true, message: `Created local field "${name}" (${areaAcres} acres, ${stage}).` };
+      return { ok: true, message: put(say.field, { name, n: Math.round(areaAcres * 100) / 100 }) };
     }
     case "set_group_intent": {
       const groupId = String(p.groupId ?? "").trim();
       const joined = p.joined !== false;
       const qty = Math.max(0, Number(p.qty ?? 0));
       if (!groupId || !catalog.GROUPS.some((g) => g.id === groupId)) {
-        return { ok: false, message: "Unknown buying group." };
+        return { ok: false, message: say.noGroup };
       }
       demo.setGroupMember(groupId, joined, qty);
-      return { ok: true, message: joined ? `Updated group buying intent (${groupId}: ${qty}).` : `Withdrew intent from ${groupId}.` };
+      return { ok: true, message: joined ? say.group : say.left };
     }
     case "update_scheme_fact": {
       const answer = parseAnswer(String(p.factKey ?? "").trim(), p.value);
-      if (!answer) return { ok: false, message: "That is not an answer the scheme rules can use." };
-      if (isPrivate(answer.key)) return { ok: false, message: "This answer is private. Please choose it on the Schemes page." };
+      if (!answer) return { ok: false, message: say.badAnswer };
+      if (isPrivate(answer.key)) return { ok: false, message: say.private };
       demo.set("schemeFacts", { ...demo.schemeFacts, _known: { ...cleanAnswers(demo.schemeFacts._known), [answer.key]: answer.value } as Record<string, string | boolean> });
-      return { ok: true, message: "Saved your answer for the scheme rules." };
+      return { ok: true, message: say.fact };
     }
     case "reset_demo_data": {
       demo.reset();
-      return { ok: true, message: "Demo workspace reset to initial sample data." };
+      return { ok: true, message: say.reset };
     }
   }
 }
@@ -416,14 +426,14 @@ export async function runAssistantTurn(params: {
     attachmentUrl: params.attachment?.previewUrl,
   });
   store.pushRecentQuery(query);
-  store.setBusy(true, "Planning and running tools…");
+  store.setBusy(true, help.ask.working);
   store.addMessage({
     id: botMsgId,
     who: "kairos",
     text: "",
     createdAt: new Date().toISOString(),
     state: "pending",
-    steps: ["Planning and running tools…"],
+    steps: [help.ask.working],
   });
 
   const controller = new AbortController();
@@ -481,12 +491,9 @@ export async function runAssistantTurn(params: {
         : [];
 
     const mergedSteps = [...new Set([...(data.steps ?? []), ...executedSteps])];
-    const proposals =
-      data.confirmations && data.confirmations.length > 0
-        ? data.confirmations
-        : data.confirmation
-          ? [data.confirmation]
-          : [];
+    const written = data.confirmations?.length ? data.confirmations : data.confirmation ? [data.confirmation] : [];
+    const proposals = written.map((p) => withNamedDay(p, query, todayIn()));
+    const reply = written.reduce((text, p, i) => sameDay(text, p, proposals[i]!), data.reply ?? "");
     const confirmationStatuses = proposals.length
       ? Object.fromEntries(proposals.map((p) => [p.id, "pending" as const]))
       : undefined;
@@ -499,8 +506,11 @@ export async function runAssistantTurn(params: {
       );
     }
 
+    // a cry for help is not a question to offer again
+    if (data.emergency) useAssistant.setState({ recentQueries: useAssistant.getState().recentQueries.filter((q) => q !== query) });
     useAssistant.getState().updateMessage(botMsgId, {
-      text: data.reply,
+      // an error is said plainly; an answer, and everything its safety checks put into it, stays word for word
+      text: data.ok || params.voice || params.locale !== "en" || data.language === "te" ? reply : data.cards?.length || proposals.length ? say.partly : PLAIN[data.errorCode ?? ""] ?? say.failed,
       state: data.ok ? "done" : "error",
       steps: mergedSteps,
       plan: data.plan,
@@ -521,9 +531,9 @@ export async function runAssistantTurn(params: {
     useAssistant.getState().updateMessage(botMsgId, {
       text: params.voice && params.locale === "te"
         ? "అసిస్టెంట్ ఇప్పుడు అందట్లేదండి. ఏదీ మారలేదు. ఇంకోసారి అడగండి."
-        : "Could not reach the assistant backend right now. Please try again.",
+        : say.offline,
       state: "error",
-      steps: ["Request failed"],
+      steps: [say.failedStep],
     });
   } finally {
     if (activeTurnController === controller) {

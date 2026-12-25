@@ -17,6 +17,12 @@ export const GROW_PAGE = "/app/farm/grow";
 /** facts the sample fields do not record; the Grow page asks the farmer to confirm them */
 const ASSUMED_FACTS = ["zone", "waterSure", "drainage", "budget", "labour", "animalsOk"] as const;
 
+/** "2026-12-25 Friday; Sat 2026-12-26, Sun 2026-12-27 ..." so that "on Monday" is looked up, not worked out */
+export function weekAhead(now = new Date()): string {
+  const name = (at: number, weekday: "long" | "short") => new Intl.DateTimeFormat("en-IN", { weekday, timeZone: "Asia/Kolkata" }).format(at);
+  const t = Number(now), days = Array.from({ length: 7 }, (_, i) => t + (i + 1) * 86_400_000);
+  return `${todayIST(now)} ${name(t, "long")}; ${days.map((x) => `${name(x, "short")} ${todayIST(new Date(x))}`).join(", ")}`;
+}
 /** today's calendar date in India (same as todayIST in lib/data/grow.ts) */
 export function todayIST(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

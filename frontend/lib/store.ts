@@ -85,7 +85,7 @@ const SEED = {
   dismissed: [],
   schemeFacts: {},
   checklist: {},
-  consent: { anonymisedOutcomes: false, groupBuying: true },
+  consent: { anonymisedOutcomes: false, groupBuying: false },
   customFields: [] as Field[],
   customScenarios: [] as Scenario[],
   seasonNotes: {},

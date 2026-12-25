@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFarm, useFields } from "@/grain/app/data";
 import { daysTo, useNow, useToday } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
+import { CallBar, CallButton } from "../help/CallBar";
 import { fill, fullDay, shortDay } from "../words";
 import { useBooks, useHours, useWaiting } from "./data";
 import { Tile } from "./icons";
@@ -65,10 +66,12 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
           <button type="button" className={s.search} aria-label={t.search.open} onClick={() => setFind(true)}><Search size={17} aria-hidden="true" /><span>{t.search.open}</span><kbd>Ctrl K</kbd></button>
           <div className={s.right}>
             {now?.tempC != null && <span className={s.air}><strong>{Math.round(now.tempC)}°</strong> {t.weather.wind.toLowerCase()} {Math.round(now.windKmh ?? 0)} km/h</span>}
+            <CallButton round />
             <Link href="/app/more/notifications" className={s.bell} aria-label={d.inside.desk.todo.title}><Bell size={19} strokeWidth={1.9} /><i /></Link>
             <Link href="/app/money/entries/new" className={s.add}><Plus size={17} strokeWidth={2.4} aria-hidden="true" /><span>{t.add}</span></Link>
           </div>
         </header>
+        <CallBar />
         <main id="page" key={path} tabIndex={-1} className={s.page}>{children}</main>
       </div>
       <nav className={s.dock} aria-label={t.bar.name}>
