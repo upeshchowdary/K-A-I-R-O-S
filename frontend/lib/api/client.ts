@@ -4,6 +4,7 @@
  * otherwise returns an explicit not_configured / unavailable / unauthorized state with NO data, so Connected mode never shows illustrative values.
  */
 
+import { normaliseForecast, normaliseModels, openMeteoUrls, type LiveWeather } from "@/lib/weather";
 import { resolveApiOrigin, type ApiOrigin } from "./origin";
 
 const PRODUCTION = process.env.NODE_ENV === "production";
@@ -197,6 +198,29 @@ export async function getLocal(path: string, signal?: AbortSignal): Promise<Resp
   const response = await fetch(path, { cache: "no-store", signal });
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
   return response;
+}
+
+/**
+ * The weather at a place, as text. When the server cannot get it (its address is shared with other sites and used up), the
+ * visitor's own browser asks Open-Meteo the same question. Warnings and the airport reading still come from the server.
+ */
+export async function getWeather(lat: number, lon: number): Promise<string> {
+  const path = `/api/weather?lat=${lat}&lon=${lon}`, res = await fetch(path, { cache: "no-store" });
+  if (res.ok) return res.text();
+  if (res.status !== 502) throw new Error(`${path}: ${res.status}`);
+  const side = ((await res.json().catch(() => null)) as { side?: Partial<LiveWeather> } | null)?.side;
+  const { forecast, models } = openMeteoUrls(Math.round(lat * 100) / 100, Math.round(lon * 100) / 100);
+  const ask = async (url: string) => { const r = await fetch(url, { signal: AbortSignal.timeout(15_000), referrerPolicy: "no-referrer" }); if (!r.ok) throw new Error(`Open-Meteo: ${r.status}`); return r.json() as Promise<unknown>; };
+  const [main, compare] = await Promise.allSettled([ask(forecast), side?.modelsOk ? Promise.resolve(null) : ask(models)]);
+  if (main.status === "rejected") throw main.reason;
+  const body: LiveWeather = { ...normaliseForecast(main.value, { lat, lon }, new Date()), models: [], modelsOk: false, alerts: [], alertsOk: false, station: null, ...side };
+  if (!body.modelsOk && compare.status === "fulfilled") try { body.models = normaliseModels(compare.value); body.modelsOk = true; } catch { /* shown as not available */ }
+  return JSON.stringify(body);
+}
+
+/** Asks this site's server to wake the backend. Nobody waits for the answer, and a failure changes nothing on the page. */
+export function wakeBackend(): void {
+  void fetch("/api/wake", { method: "POST", cache: "no-store", keepalive: true }).catch(() => {});
 }
 
 /** Same-origin call to the server-side Groq assistant endpoint (/api/assistant). */

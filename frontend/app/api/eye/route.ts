@@ -13,7 +13,8 @@
  *   families; contradicting readings are both shown, with no uses or nutrient advice.
  */
 import { NextResponse } from "next/server";
-import { askVision, isBusy, visionConfigured, type Vision } from "./vision";
+import { refused } from "@/lib/server-guard";
+import { askVision, isBusy, visionConfigured, within, type Vision } from "./vision";
 import { fertilizerReading, pesticideReading } from "@/lib/eye/server/pack";
 import type { EyeKind, EyeReading, Quality } from "@/lib/eye/types";
 import { classifyLeaf } from "@/lib/eye/server/m04";
@@ -27,7 +28,13 @@ const KIND: Record<Vision["subject"], EyeKind | "other"> = {
 };
 const ok = (reading: EyeReading, provider: string) => NextResponse.json({ reading, provider }, { headers: { "Cache-Control": "no-store" } });
 
+/** One photo takes 10 to 40 s; past this the page says "busy, try again" instead of waiting for minutes. */
+const DEADLINE_MS = 110_000;
+
 export async function POST(req: Request) {
+  const no = refused(req, "eye", 8);
+  if (no) return no;
+  const end = Date.now() + DEADLINE_MS, left = () => end - Date.now();
   if (!visionConfigured() && !m04On()) return NextResponse.json({ error: "not_configured" }, { status: 503 });
   let form: FormData;
   try { form = await req.formData(); } catch { return NextResponse.json({ error: "bad_form" }, { status: 400 }); }
@@ -41,7 +48,7 @@ export async function POST(req: Request) {
 
   const bytes = Buffer.from(await photo.arrayBuffer());
   let v: Vision;
-  try { v = await askVision(bytes); }
+  try { v = await within(left() - 35_000, askVision(bytes)); }
   catch (e) {
     // no vision opinion: a paddy leaf can still get the trained model's answer (only if switched on), never "confirmed"
     const m = (want === "leaf" || !want) && m04On() ? await classifyLeaf(bytes).catch(() => null) : null;
@@ -56,11 +63,11 @@ export async function POST(req: Request) {
   const route = { guess, confidence: want ? 1 : Math.max(0.5, v.confidence), ask: kind === "other" };
   let answer: EyeReading["answer"];
   let provider = v.model;
-  if (kind === "leaf" && !STRONG.includes(v.family)) {
+  if (kind === "leaf" && !STRONG.includes(v.family) && left() > 45_000) {
     // Backup models cannot confirm a leaf (leaf.ts). When the main model was busy, give it one more
     // chance after a short pause (2026-12-23 test: it was busy for about half the photos).
     await new Promise((ok) => setTimeout(ok, 8000));
-    const again = await askVision(bytes, [], STRONG).catch(() => null);
+    const again = await within(left() - 25_000, askVision(bytes, [], STRONG)).catch(() => null);
     if (again) { v = again; provider = v.model; }
   }
   if (kind === "leaf") {
@@ -69,13 +76,13 @@ export async function POST(req: Request) {
     if (fromM04) answer = fromM04;
     else {
       // the independent second look: a different model family on the same photo
-      const second = await askVision(bytes, [v.family]).catch(() => null);
+      const second = await within(left(), askVision(bytes, [v.family])).catch(() => null);
       answer = second ? twoLeaf(v, second) : singleLeaf(v);
       if (second) provider = `${v.model} + ${second.model}`;
     }
   } else if (kind === "pesticide" || kind === "fertilizer") {
     // the independent second reading of the label (pack.ts): agreeing readings confirm, contradicting ones are both shown
-    const second = await askVision(bytes, [v.family]).catch(() => null);
+    const second = await within(left(), askVision(bytes, [v.family])).catch(() => null);
     answer = kind === "pesticide" ? pesticideReading(v, second) : fertilizerReading(v, second);
     if (second) provider = `${v.model} + ${second.model}`;
   } else answer = { kind: "other" };

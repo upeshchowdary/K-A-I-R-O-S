@@ -10,7 +10,6 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
 import type { InferenceSession, Tensor } from "onnxruntime-node";
 
 type Bundle = {
@@ -34,7 +33,8 @@ export function m04Available(): boolean {
 
 async function load() {
   if (!m04Available()) return null;
-  const ort = await import("onnxruntime-node");
+  // 294 MB on disk: left out of the build, and simply absent where the model is not used
+  const ort = await import(/*turbopackIgnore: true*/ "onnxruntime-node");
   const bundle = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ path.join(DIR, "m04_bundle.json"), "utf8")) as Bundle;
   const session = await ort.InferenceSession.create(path.join(DIR, "m04_model.onnx"), { executionProviders: ["cpu"], graphOptimizationLevel: "all" });
   return { bundle, session, ort };
@@ -42,6 +42,7 @@ async function load() {
 
 /** The bundle's letterbox, as uint8 HWC (exported for the parity test). */
 export async function letterbox(image: Buffer, b: Bundle["preprocess"]): Promise<Uint8Array> {
+  const { default: sharp } = await import("sharp"); // here, so Eye works on a server that never runs this model
   const side = b.pad.square, long = b.resize.long_side;
   const img = sharp(image, { failOn: "none" }).rotate(); // EXIF orientation
   const meta = await img.metadata();
@@ -65,7 +66,7 @@ function toTensor(u8: Uint8Array, side: number, mean: number[], std: number[]): 
 
 /** Raw logits for preprocessed pixels (exported for the parity test). */
 export async function logitsFor(u8: Uint8Array): Promise<Float32Array | null> {
-  loaded ??= load();
+  loaded ??= load().catch(() => null);
   const m = await loaded;
   if (!m) return null;
   const side = m.bundle.preprocess.pad.square;
@@ -75,7 +76,7 @@ export async function logitsFor(u8: Uint8Array): Promise<Float32Array | null> {
 }
 
 export async function bundleInfo(): Promise<Bundle | null> {
-  loaded ??= load();
+  loaded ??= load().catch(() => null);
   return (await loaded)?.bundle ?? null;
 }
 

@@ -11,6 +11,8 @@ public/_animatic/
 # depth-engine test scenes (pipeline/engine fixtures, not product assets)
 public/overview/scenes/test-*/
 public/regional/
+# mandi prices of the moment of a build (scripts/price-snapshot.mjs)
+data/prices/
 scripts/.*.tmp.mjs
 asset-pipeline/grain/_*.py
 debug.log

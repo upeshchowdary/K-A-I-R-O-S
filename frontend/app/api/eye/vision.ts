@@ -184,6 +184,12 @@ export function visionConfigured(): boolean {
   return order().length > 0;
 }
 
+/** An answer in time, or "busy". */
+export function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([work, new Promise<never>((_, no) => { timer = setTimeout(() => no(new Busy("took too long")), Math.max(0, ms)); })]).finally(() => clearTimeout(timer));
+}
+
 /** True when every provider failed only because it was overloaded or out of quota (try again later). */
 export const isBusy = (e: unknown) => e instanceof Busy;
 

@@ -18,6 +18,8 @@ export const marketReport = z.object({
   day: z.iso.date(),
   checked: z.iso.datetime({ offset: true }),
   rejected: z.number().int().nonnegative(),
+  /** set by this site: a newer reading is due and is not in here yet */
+  older: z.boolean().optional(),
   disagreements: z.number().int().nonnegative().optional(),
   coverage: z.object({ from: z.iso.date(), to: z.iso.date(), unavailable: z.array(z.iso.date()) }).optional(),
   rows: z.array(z.object({

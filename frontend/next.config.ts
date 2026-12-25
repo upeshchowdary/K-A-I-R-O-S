@@ -18,7 +18,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://tile.openstreetmap.org https://a.tile.openstreetmap.org https://b.tile.openstreetmap.org https://c.tile.openstreetmap.org https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org https://server.arcgisonline.com https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://tiles.openfreemap.org https://tiles.maps.eox.at https://tiles.mapterhorn.com",
   "font-src 'self' https://tiles.openfreemap.org",
-  `connect-src ${connectSrc} https://tiles.openfreemap.org https://tile.openstreetmap.org https://a.tile.openstreetmap.org https://b.tile.openstreetmap.org https://c.tile.openstreetmap.org https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org https://server.arcgisonline.com https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://tiles.mapterhorn.com`,
+  // Open-Meteo: the visitor's own browser asks for the weather when this server's shared address is refused
+  `connect-src ${connectSrc} https://api.open-meteo.com https://tiles.openfreemap.org https://tile.openstreetmap.org https://a.tile.openstreetmap.org https://b.tile.openstreetmap.org https://c.tile.openstreetmap.org https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org https://server.arcgisonline.com https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://tiles.mapterhorn.com`,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "media-src 'self' blob:",
@@ -28,10 +29,22 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+const FORECAST = "./data/forecast/*.json", PRICES = "./data/prices/*.json", WRIS = "./lib/maps/server/sectigo-r36.pem";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Earth Engine's client is a large Closure-compiled bundle: load it from node_modules at runtime instead of bundling.
   serverExternalPackages: ["@google/earthengine"],
+  // A Vercel function holds only the files the build traces, and these are opened by path, out of its sight.
+  outputFileTracingIncludes: {
+    "/api/forecast": [FORECAST, PRICES],
+    "/api/assistant": [FORECAST, PRICES, WRIS],
+    "/api/markets": [PRICES],
+    "/api/voice/command": [PRICES],
+    "/api/maps/groundwater": [WRIS],
+  },
+  // 294 MB for a leaf model that is not in Git; lib/eye/server/m04.ts does without it.
+  outputFileTracingExcludes: { "/*": ["**/onnxruntime-node*", "**/onnxruntime-node*/**/*", "./models/**/*"] },
   allowedDevOrigins: ["127.0.0.1"],
   reactStrictMode: true,
   devIndicators: false,
@@ -52,9 +65,9 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "geolocation=(self), camera=(self), payment=(), microphone=(self)" },
         ],
       },
-      // public/ is served with max-age=0, so every visit re-fetched the film's 20 MB of plates and the map
+      // public/ is served with max-age=0, so every visit re-fetched the film, the pictures and the map
       // layers from the free-tier host. They change only with a deploy: keep them a day, refresh in the background.
-      ...["/overview/:path*", "/regional/:path*", "/photos/:path*", "/fonts/:path*"].map((source) => ({
+      ...["/grain/:path*", "/story/:path*", "/brand/:path*", "/knowledge/:path*", "/regional/:path*"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),

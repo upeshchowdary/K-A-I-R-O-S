@@ -9,6 +9,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { diskFile } from "@/lib/server/keep";
 import { readServerVar } from "./env";
 
 const URL = "https://api.sarvam.ai/text-to-speech";
@@ -29,7 +30,7 @@ export type CloudVoice = { model: string; speaker: string };
  * cloud voice steps aside before it runs out, or for a day after Sarvam reports no quota
  * (402): replies then use the local voice. SARVAM_CHAR_BUDGET sets the ceiling.
  */
-const USAGE_FILE = () => path.join(process.cwd(), ".next", "cache", "kairos-sarvam-usage.json");
+const USAGE_FILE = () => diskFile("kairos-sarvam-usage.json");
 type Usage = { chars: number; exhaustedAt?: number };
 let usage: Usage | undefined;
 function readUsage(): Usage {

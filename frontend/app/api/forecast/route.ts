@@ -1,4 +1,4 @@
-import { mandiSeries, priceOutlook } from "@/lib/forecast/server";
+import { mandiSeries, priceOutlook, ready } from "@/lib/forecast/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +14,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Name one mandi." }, { status: 400 });
   }
   try {
+    await ready();
     if (!crop) return Response.json(mandiSeries(market), { headers: { "Cache-Control": "no-store" } });
     return Response.json(priceOutlook({ market, crop, variety: variety ?? null, grade: grade ?? null }), { headers: { "Cache-Control": "no-store" } });
   } catch {

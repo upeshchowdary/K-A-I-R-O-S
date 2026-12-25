@@ -14,7 +14,7 @@ const config = [
   },
   {
     // grain/lib/frames.worker.ts loads same-origin picture frames only
-    files: ["grain/lib/frames.worker.ts", "lib/api/client.ts", "app/api/**", "public/voice/**", "lib/assistant/server/**", "lib/maps/server/**", "scripts/refresh-satellite.mjs", "scripts/grow-climate.mjs"],
+    files: ["grain/lib/frames.worker.ts", "lib/api/client.ts", "app/api/**", "public/voice/**", "lib/assistant/server/**", "lib/maps/server/**", "lib/market-report-remote.ts", "scripts/price-snapshot.mjs", "scripts/refresh-satellite.mjs", "scripts/grow-climate.mjs"],
     rules: {
       "no-restricted-globals": "off",
       "no-restricted-syntax": "off",

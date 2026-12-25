@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { assignMarketDistrict, combineReports, marketDay, marketReport, reconcileMarketDay, type MarketReport } from "@/lib/market-report";
 import { cached, cachedStale } from "@/lib/maps/server/cache";
+import { heldMarketDay, remoteLatest, remoteMarketDay } from "@/lib/market-report-remote";
+import { pricesFrom } from "@/lib/server/backend";
 
 const run = promisify(execFile);
 let nextRead = 0;
@@ -28,6 +30,8 @@ async function readRelease(day: string): Promise<MarketReport> {
 }
 
 export async function readMarketDay(day: string): Promise<MarketReport> {
+  const from = pricesFrom();
+  if (from.by === "backend") return remoteMarketDay(from.base, day);
   const [history, current] = await Promise.all([
     readRelease(day).catch(() => null),
     day >= marketDay(3) ? readRelease("current").catch(() => null) : null,
@@ -35,7 +39,14 @@ export async function readMarketDay(day: string): Promise<MarketReport> {
   return reconcileMarketDay(day, history, current);
 }
 
-export function latestMarketReport() {
+/** A day this server need not ask for again: kept between functions when the backend reads the prices. Python on this computer keeps its own. */
+export async function storedMarketDay(day: string) {
+  return pricesFrom().by === "backend" ? heldMarketDay(day) : null;
+}
+
+export async function latestMarketReport(): Promise<MarketReport> {
+  const from = pricesFrom();
+  if (from.by === "backend") return remoteLatest(from.base);
   const now = Date.now();
   // A fresh read takes ~25 s (the provider is paced at one call per 6 s); answer from the
   // last read of today while the next one loads.

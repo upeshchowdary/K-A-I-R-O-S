@@ -24,6 +24,7 @@ import { guardForecastReply } from "@/lib/assistant/server/forecast-guard";
 import { guardKnowledgeReply, unsupportedWords } from "@/lib/assistant/server/knowledge-guard";
 import { asksNearToo, asksToOpen, laterPriceQuestion, supplyFacts, supplyPatch, supplyQuestion, supplyTurn, tooFar } from "@/lib/assistant/server/supply-facts";
 import { factsNeeded, guardSchemeReply, schemeCards } from "@/lib/assistant/server/scheme-guard";
+import { refused } from "@/lib/server-guard";
 import { ACTION_REGISTRY } from "@/lib/assistant/registry";
 import { voiceCrop } from "@/lib/voice/market";
 import { POST as quickCommand } from "@/app/api/voice/command/route";
@@ -289,15 +290,19 @@ export async function GET(): Promise<Response> {
     {
       ok: true,
       configured: cfg.keys.length > 0,
-      model: cfg.model,
-      keyCount: cfg.keys.length,
     },
     { headers: { "cache-control": "no-store" } },
   );
 }
 
+/** The whole answer, waits included. The chat then says that it could not finish, instead of hanging. */
+const DEADLINE_MS = 90_000;
+
 export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
+  const no = refused(request, "assistant", 20);
+  if (no) return no;
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(DEADLINE_MS)]);
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -405,7 +410,7 @@ export async function POST(request: Request): Promise<Response> {
       tools: useTools ? (VOICE_TOOLS) : undefined,
       temperature: 0.15,
       maxTokens: 900,
-      signal: request.signal,
+      signal,
       reasoningEffort: "low",
       ...(voice ? { maxWaitMs: 2500 } : {}),
     });

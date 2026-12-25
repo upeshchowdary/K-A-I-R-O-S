@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { refused } from "@/lib/server-guard";
 import { validateFieldPolygon } from "@/lib/maps/geometry";
 import { computeFieldVegetationStats } from "@/lib/maps/server/satellite";
 
@@ -11,6 +12,8 @@ const StatsReqSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const no = refused(req, "stats", 12);
+  if (no) return no;
   const parsed = StatsReqSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid field polygon ring" }, { status: 400 });

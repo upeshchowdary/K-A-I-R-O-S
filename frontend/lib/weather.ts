@@ -38,6 +38,15 @@ const modelSchema = z.object({
 /** Open-Meteo is asked for Asia/Kolkata wall-clock times, which carry no offset. */
 const ist = (t: string) => `${t}:00+05:30`;
 
+/** The two questions to Open-Meteo, asked by the server, or by the visitor's browser when the server's shared address is refused. */
+export function openMeteoUrls(lat: number, lon: number): { forecast: string; models: string } {
+  const base = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=Asia%2FKolkata`;
+  return {
+    forecast: `${base}&past_days=7&forecast_days=10&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,cloud_cover&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m,cloud_cover`,
+    models: `${base}&forecast_days=7&daily=temperature_2m_max,precipitation_sum&models=ecmwf_ifs025,gfs_seamless`,
+  };
+}
+
 export function normaliseForecast(raw: unknown, point: { lat: number; lon: number }, now: Date): Omit<LiveWeather, "models" | "modelsOk" | "alerts" | "alertsOk" | "station"> {
   const f = forecastSchema.parse(raw);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);

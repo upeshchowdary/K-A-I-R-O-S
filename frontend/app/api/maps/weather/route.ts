@@ -10,14 +10,14 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Valid lat (-85..85) and lon (-180..180) required" }, { status: 400 });
   }
 
-  const where = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=auto`;
+  const where = `latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&timezone=auto`;
   const forecastUrl =
     `https://api.open-meteo.com/v1/forecast?${where}&past_days=7&forecast_days=10` +
     `&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m&forecast_hours=48&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
     `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,shortwave_radiation_sum,et0_fao_evapotranspiration`;
 
   const [omRes] = await Promise.allSettled([
-    fetch(forecastUrl, { signal: AbortSignal.timeout(10_000) }).then(async (r) => (r.ok ? r.json() : null)),
+    fetch(forecastUrl, { next: { revalidate: 900 }, signal: AbortSignal.timeout(10_000) }).then(async (r) => (r.ok ? r.json() : null)),
   ]);
 
   const om =

@@ -47,6 +47,7 @@ import { knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
 import { schemeFacts } from "./scheme-facts";
 import { supplyFacts } from "./supply-facts";
 import { outlookFacts, type OutlookFacts } from "./forecast-facts";
+import { ready as outlookReady } from "@/lib/forecast/server";
 import { GROW_PAGE, besideCrop, cropIn, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST } from "./grow-facts";
 
 export interface ToolRunContext {
@@ -1970,9 +1971,10 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
   };
 }
 
-function execPriceOutlook(args: Record<string, unknown>, ctx: ToolRunContext) {
+async function execPriceOutlook(args: Record<string, unknown>, ctx: ToolRunContext) {
   pushStep(ctx, "Looked at the price outlook");
   try {
+    await outlookReady();
     const facts = outlookFacts({ ...args, place: args.place || ctx.session.lastDistrict });
     addCard(ctx, outlookCard(facts));
     return facts;
@@ -2064,6 +2066,7 @@ export async function executeTool(
           latestReportedDay: report.day,
           coverage: report.coverage,
           retrieved: report.checked,
+          ...(report.older ? { newerReport: "Still loading. Say which day these prices are from." } : {}),
           unit: "INR per quintal",
           totalMatches: matches.length,
           highestModal: highestModal
@@ -2083,7 +2086,7 @@ export async function executeTool(
       break;
     }
     case "price_outlook":
-      result = execPriceOutlook(args, ctx);
+      result = await execPriceOutlook(args, ctx);
       break;
     case "supply_outlook": {
       pushStep(ctx, "Supply outlook from past years");

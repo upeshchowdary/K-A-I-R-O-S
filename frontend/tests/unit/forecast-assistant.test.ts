@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ordinal } from "@/lib/forecast/features";
 import type { Outlook } from "@/lib/forecast/types";
 
-vi.mock("@/lib/forecast/server", () => ({ outlookSeries: vi.fn(), priceOutlook: vi.fn() }));
+vi.mock("@/lib/forecast/server", () => ({ outlookSeries: vi.fn(), priceOutlook: vi.fn(), ready: vi.fn() }));
 const server = await import("@/lib/forecast/server");
 const { cropIn, outlookFacts, sayOutlook } = await import("@/lib/assistant/server/forecast-facts");
 const { asksFuturePrice, guardForecastReply, outlookProblem } = await import("@/lib/assistant/server/forecast-guard");

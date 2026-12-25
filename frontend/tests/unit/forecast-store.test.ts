@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/market-report-server", () => ({ latestMarketReport: vi.fn(), readMarketDay: vi.fn() }));
+vi.mock("@/lib/market-report-server", () => ({ latestMarketReport: vi.fn(), readMarketDay: vi.fn(), storedMarketDay: vi.fn(async () => null) }));
 const NOW = Date.parse("2026-12-24T10:00:00+05:30");
 const row = (modal: string, crop = "tomato") => ({ district: "Chittoor", market: "Madanapalle APMC", id: "IN-AP.mkt.madanapalle-apmc", crop, variety: "tomato.local", grade: "faq", min: null, modal, max: null });
 const report = (day: string, rows = [row("1200")]) => ({ day, checked: `${day}T18:00:00+05:30`, rejected: 0, rows });
@@ -35,6 +35,19 @@ describe("recent reports for the outlook", () => {
     const s = store.readStore(NOW);
     expect(s.byKey.get(KEY)!.modal).toEqual([1000, 1100]);
     expect(s.unread).toEqual(["2026-12-23", "2026-12-22", "2026-12-21"]);
+  });
+
+  it("takes the days the site has already read before asking for any, and reads only the rest", async () => {
+    const { store, read } = await open();
+    const { storedMarketDay } = await import("@/lib/market-report-server");
+    vi.mocked(storedMarketDay).mockImplementation(async (day) => (day === "2026-12-24" ? null : { at: NOW - 60_000, report: report(day) }));
+    read.mockImplementation(async (day) => report(day));
+    const done = store.refresh(NOW, 0);
+    await store.storedIn();
+    expect(store.readStore(NOW).unread).toEqual([]);
+    await done;
+    expect(read.mock.calls.map(([day]) => day)).toEqual(["2026-12-24"]);
+    vi.mocked(storedMarketDay).mockImplementation(async () => null);
   });
 
   it("reads missing days newest first, keeps only followed crops, and remembers them after a restart", async () => {

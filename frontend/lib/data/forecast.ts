@@ -11,7 +11,7 @@ import { mandiSeriesSchema, outlookSchema, type MandiSeries, type Outlook } from
 
 export type OutlookState<T> = { status: "loading" | "ready" | "error"; data: T | null; reload: () => void };
 
-const AGAIN_MS = 15_000, MOST_TRIES = 40;
+const AGAIN_MS = 15_000, MOST_TRIES = 8;
 
 function useAnswer<T>(path: string | null, schema: z.ZodType<T>, more: (v: T) => boolean): OutlookState<T> {
   const [state, setState] = useState<{ path: string | null; status: OutlookState<T>["status"]; data: T | null }>({ path, status: "loading", data: null });

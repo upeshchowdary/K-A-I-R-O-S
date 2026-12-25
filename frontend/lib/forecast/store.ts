@@ -5,8 +5,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { marketDay } from "@/lib/market-report";
-import { readMarketDay } from "@/lib/market-report-server";
+import { marketDay, type MarketReport } from "@/lib/market-report";
+import { readMarketDay, storedMarketDay } from "@/lib/market-report-server";
+import { diskFile } from "@/lib/server/keep";
 import { isoDay, LOOKBACK, ordinal } from "./features";
 import type { StoredSeries } from "./outlook";
 
@@ -17,13 +18,14 @@ interface Snapshot { source: string; made?: string; first: string; last: string;
 interface Day { at: number; rows: Row[] }
 
 const file = (name: string) => path.join(/*turbopackIgnore: true*/ process.cwd(), "data/forecast", name);
-const CACHE = () => path.join(/*turbopackIgnore: true*/ process.cwd(), ".next", "cache", "kairos-forecast-days.json");
+const CACHE = () => diskFile("kairos-forecast-days.json");
 const SETTLED_AFTER = 2 * 86_400_000, AGAIN_AFTER = 30 * 60_000, AFTER_FAILURE = 10 * 60_000, BREATH = 4_000;
 
 let snapshot: Snapshot | null = null;
 let days = new Map<string, Day>();
 const failed = new Map<string, number>();
 let running: Promise<void> | null = null;
+let taking: Promise<void> = Promise.resolve();
 let quietUntil = 0; // the source did not answer three times running: ask nothing before this
 let built: { stamp: string; byKey: Map<string, StoredSeries>; byCrop: Map<string, StoredSeries[]> } | null = null;
 let stamp = 0;
@@ -67,19 +69,37 @@ function due(now: number): string[] {
   return [...new Set([...young, ...unreadDays(now), ...open])].filter((d) => now - (failed.get(d) ?? 0) > AFTER_FAILURE);
 }
 
+const rowsOf = (report: MarketReport): Row[] => report.rows.filter((r) => load().crops[r.crop] !== undefined)
+  .map((r) => [r.id, r.crop, r.variety, r.grade, Number(r.modal), r.min === null ? null : Number(r.min), r.max === null ? null : Number(r.max)]);
+
+/** days another function of this site has already read: a new one starts with an empty memory */
+async function takeStored(list: string[]) {
+  let took = false;
+  await Promise.all(list.map(async (day) => {
+    const held = await storedMarketDay(day).catch(() => null);
+    if (!held || held.at <= (days.get(day)?.at ?? 0)) return;
+    days.set(day, { at: held.at, rows: rowsOf(held.report) });
+    took = true;
+  }));
+  if (took) { stamp++; keep(); }
+}
+
 /** reads what is missing, newest first, leaving room for the Market page's own requests */
 export function refresh(now = Date.now(), pause = BREATH): Promise<void> {
   if (running) return running;
   if (now < quietUntil) return Promise.resolve();
   const list = due(now);
   if (!list.length) return Promise.resolve();
+  taking = takeStored(list);
   running = (async () => {
     let misses = 0;
-    for (const day of list) {
+    await taking;
+    for (const day of due(now)) {
+      const began = Date.now();
       try {
         const report = await readMarketDay(day);
-        const wanted = report.rows.filter((r) => load().crops[r.crop] !== undefined);
-        days.set(day, { at: Date.now(), rows: wanted.map((r) => [r.id, r.crop, r.variety, r.grade, Number(r.modal), r.min === null ? null : Number(r.min), r.max === null ? null : Number(r.max)]) });
+        // an older reading counts from when it was read, so the day is looked at again
+        days.set(day, { at: report.older ? Date.parse(report.checked) : Date.now(), rows: rowsOf(report) });
         failed.delete(day);
         stamp++;
         keep();
@@ -88,11 +108,14 @@ export function refresh(now = Date.now(), pause = BREATH): Promise<void> {
         failed.set(day, Date.now());
         if (++misses >= 3) { quietUntil = Date.now() + AFTER_FAILURE; break; }
       }
-      if (pause) await new Promise((done) => setTimeout(done, pause));
+      if (pause && Date.now() - began > 500) await new Promise((done) => setTimeout(done, pause));
     }
   })().finally(() => { running = null; });
   return running;
 }
+
+/** the days already read elsewhere are in; a matter of milliseconds, unlike the reading of new ones */
+export const storedIn = () => taking;
 
 function build() {
   const snap = load(), mark = `${snap.last}:${stamp}`;

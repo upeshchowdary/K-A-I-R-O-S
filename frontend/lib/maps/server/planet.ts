@@ -285,7 +285,7 @@ export async function searchPlanetScenes(
             resolutionM: f.properties.pixel_resolution ?? 3,
             availableBands: bands,
             supportedIndices: indices,
-            previewUrl: `/api/maps/planet/preview?itemType=${encodeURIComponent(f.properties.item_type ?? "PSScene")}&itemId=${encodeURIComponent(f.id)}`,
+            previewUrl: null,
             attribution: "© Planet Labs PBC",
             licence: canDownload ? "Planet Active Subscription" : "Planet Preview / Catalogue Only (Analytic Fallback -> Sentinel-2)",
             dataKind: "satellite_scene",

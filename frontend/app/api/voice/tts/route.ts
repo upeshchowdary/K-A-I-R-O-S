@@ -1,5 +1,6 @@
 import { ttsUrl } from "@/lib/voice/ports";
 import { cloudVoice, sarvamSpeak } from "@/lib/assistant/server/sarvam-tts";
+import { refused } from "@/lib/server-guard";
 import { z } from "zod";
 export const runtime = "nodejs";
 const schema = z.object({ text: z.string().trim().min(1).max(360), locale: z.enum(["en", "te"]) });
@@ -9,7 +10,7 @@ const headers = { "cache-control": "no-store" };
 export async function POST(req: Request) {
   const local = process.env.KAIROS_LOCAL_TTS === "1";
   if (!local && !cloudVoice()) return new Response(null, { status: 503, headers });
-  if (req.headers.get("sec-fetch-site") === "cross-site") return new Response(null, { status: 403, headers });
+  if (refused(req, "tts", 40)) return new Response(null, { status: 403, headers });
   const n = Number(req.headers.get("content-length"));
   if (!n || n > 4096) return new Response(null, { status: 400, headers });
   const value = schema.safeParse(await req.json().catch(() => null));

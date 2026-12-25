@@ -22,8 +22,9 @@ export interface PlaceAt {
 /** Names the point: village and mandal from OpenStreetMap, AP district from the real outline. */
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const lat = Number(searchParams.get("lat") ?? NaN);
-  const lon = Number(searchParams.get("lon") ?? NaN);
+  // about a hundred metres: close enough for a village, and neighbours share one question
+  const lat = Math.round(Number(searchParams.get("lat") ?? NaN) * 1000) / 1000;
+  const lon = Math.round(Number(searchParams.get("lon") ?? NaN) * 1000) / 1000;
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) {
     return NextResponse.json({ error: "Valid lat and lon required" }, { status: 400 });
   }
@@ -48,5 +49,5 @@ export async function GET(req: Request) {
     district: apDistrict ?? address.state_district?.replace(/\s+district$/i, "") ?? null,
     state: apDistrict ? "Andhra Pradesh" : address.state ?? null,
   };
-  return NextResponse.json(place, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json(place, { headers: { "cache-control": place.village ? "public, max-age=86400, s-maxage=604800" : "no-store" } });
 }

@@ -2,7 +2,7 @@
 /** Live data hooks (weather route and local satellite layers). Pages read live data only through these. */
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
-import { getLocal } from "@/lib/api/client";
+import { getLocal, getWeather } from "@/lib/api/client";
 import { liveWeatherSchema } from "@/lib/weather";
 import { marketReport } from "@/lib/market-report";
 
@@ -13,7 +13,8 @@ const shared = new Map<string, { at: number; text: Promise<string> }>();
 function fetchShared(path: string): Promise<string> {
   const hit = shared.get(path);
   if (hit && Date.now() - hit.at < 5_000) return hit.text;
-  const text = getLocal(path).then((r) => r.text());
+  const at = /^\/api\/weather\?lat=([-\d.]+)&lon=([-\d.]+)$/.exec(path);
+  const text = at ? getWeather(Number(at[1]), Number(at[2])) : getLocal(path).then((r) => r.text());
   text.catch(() => shared.delete(path));
   shared.set(path, { at: Date.now(), text });
   return text;
