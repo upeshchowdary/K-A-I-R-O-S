@@ -32,6 +32,9 @@ A changed variable counts only after a new deploy.
 | `GEMINI_API_KEY` | needed for Eye | Eye uses the other models it has a key for. With none it says it is not set up. |
 | `OPENROUTER_API_KEY` | optional | Eye has one spare model less. |
 | `CDSE_CLIENT_ID`, `CDSE_CLIENT_SECRET` | optional | No satellite search, no greenness of a field, and no own map layers from the build. The base maps still work. |
+| `KAIROS_CLOUD_ASR` = `on` | needed for calls | No Call button. Each spoken sentence goes to Sarvam (Telugu) or Groq (English) to be turned into words. |
+| `SARVAM_API_KEY` | needed for good Telugu | Telugu is heard by Groq's Whisper, which misspells it. The free credit is small; when it is gone, the site goes on without it. |
+| `KAIROS_CLOUD_TTS` = `sarvam` | optional | Replies are read by the visitor's own device, when it has the voice. |
 | `EE_PROJECT_ID`, `EE_SERVICE_ACCOUNT_JSON` | optional | No Earth Engine layers. The second one holds the whole text of the key file. |
 | `OPENAQ_API_KEY` | optional | No readings from air stations. |
 | `PLANET_API_KEY` | optional | No Planet pictures. |
@@ -44,7 +47,6 @@ A changed variable counts only after a new deploy.
 |---|---|
 | `EE_SERVICE_ACCOUNT_KEY_FILE` | It names a file on this computer. It wins over `EE_SERVICE_ACCOUNT_JSON`, and then Earth Engine fails. |
 | `KAIROS_PYTHON`, `KAIROS_BACKEND_FILE`, `KAIROS_LOCAL_VOICE`, `KAIROS_LOCAL_TTS` | They belong to programs on this computer. |
-| `KAIROS_CLOUD_TTS`, `SARVAM_API_KEY` | The spoken voice needs the speech programs of this computer, and the count of used characters does not survive on Vercel. |
 | `EYE_M04` | The leaf model is not in Git and is left out of the build. |
 | `DATABASE_URL`, `AUTH_SECRET` | No page of the site uses them. The farm's book stays on the phone. |
 | `OGD_API_KEY` | Only the backend reads the government's site. It belongs on Render. |
@@ -55,4 +57,4 @@ A changed variable counts only after a new deploy.
 - **Prices look old.** The page says so and asks again every 20 seconds, six times. If they stay old, open the backend's `/api/v1/health/live` and then its log on Render.
 - **Going back.** In Vercel open **Deployments**, pick the last good one and choose **Promote**.
 - **The old site on Render** still builds with `scripts/render-build.sh`. It reads prices with its own Python.
-- **Protect the allowance.** In Vercel, **Firewall**, one rate-limit rule covers `/api/assistant`, `/api/eye`, `/api/maps/satellite/stats` and `/api/maps/satellite/search`: 30 requests a minute per IP address. The site also limits each visitor by itself, but only within one running copy.
+- **Protect the allowance.** In Vercel, **Firewall**, one rate-limit rule covers `/api/assistant`, `/api/eye`, `/api/maps/satellite/stats`, `/api/maps/satellite/search`, `/api/voice/asr` and `/api/voice/tts`: 60 requests a minute per IP address (a call uses about 20). The site also limits each visitor by itself, but only within one running copy.

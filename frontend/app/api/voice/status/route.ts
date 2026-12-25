@@ -1,3 +1,4 @@
+import { cloudEars } from "@/lib/assistant/server/cloud-ears";
 import { asrUrl, ttsUrl } from "@/lib/voice/ports";
 import { latestMarketReport } from "@/lib/market-report-server";
 import { cloudVoice, sarvamBudget } from "@/lib/assistant/server/sarvam-tts";
@@ -11,9 +12,14 @@ async function probe(url: string): Promise<Record<string, unknown> | null> {
     return null;
   }
 }
-/** Tells the browser whether the on-device speech workers are up, so the mic only shows where it works. */
+/** Tells the browser whether anybody here can hear, so the call button only shows where it works. */
 export async function GET() {
-  if (process.env.KAIROS_LOCAL_VOICE !== "1") return Response.json({ asr: false, tts: false }, { headers });
+  if (process.env.KAIROS_LOCAL_VOICE !== "1") {
+    // online: a speech service hears, and speaks; without its voice the visitor's own device reads the reply
+    const ears = cloudEars();
+    if (ears) void latestMarketReport().catch(() => {});
+    return Response.json({ asr: ears, tts: ears && !!cloudVoice() }, { headers });
+  }
   // A page that can call is about to be asked for prices: make sure they are in memory.
   void latestMarketReport().catch(() => {});
   const [asr, tts] = await Promise.all([

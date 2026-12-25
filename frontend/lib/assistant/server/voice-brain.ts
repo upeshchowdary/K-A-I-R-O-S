@@ -71,7 +71,9 @@ export function transcriptHints(message: string): string | undefined {
   const notes: string[] = [];
   const repaired = repairTranscript(message);
   if (repaired !== message) notes.push(`probably "${repaired}"`);
-  for (const d of districtsIn(repaired)) notes.push(`district ${d} (${teluguDistrict(d)})`);
+  // the Telugu name beside an English question tempted the model to answer in Telugu
+  const telugu = /[\u0C00-\u0C7F]/.test(message);
+  for (const d of districtsIn(repaired)) notes.push(telugu ? `district ${d} (${teluguDistrict(d)})` : `district ${d}`);
   for (const c of cropsIn(repaired)) {
     // Say the crop back in the farmer's own word ("వడ్లు", not a look-alike such as "పండ్లు").
     const said = (lexicon.crops as Record<string, string[]>)[c]?.find(a => /\p{Script=Telugu}/u.test(a) && repaired.includes(a));

@@ -6,6 +6,9 @@ vi.mock("@/lib/assistant/server/env", () => ({
   readServerVar: (name: string) => process.env[name]?.trim() || undefined,
 }));
 
+// and never its count file: a test that plays "out of credit" once switched the real voice off for a day
+vi.mock("@/lib/server/keep", async () => { const { tmpdir } = await import("node:os"), { join } = await import("node:path"); return { diskFile: (name: string) => join(tmpdir(), `kairos-test-${process.pid}-${name}`) }; });
+
 describe("Sarvam cloud voice", () => {
   beforeEach(() => { clearSarvamCacheForTest(); resetSarvamUsageForTest(); vi.unstubAllEnvs(); });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });

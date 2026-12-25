@@ -37,7 +37,7 @@ const GROW_ASKED = /\b(?:what|which)\b.{0,40}\b(?:grow|plant|sow|cultivate)\b|\b
 /** Names may stand in the other script; most of an answer may not. */
 function wrongScript(reply: string, locale: "en" | "te" | "hi"): boolean {
   const te = (reply.match(/[\u0C00-\u0C7F]/g) ?? []).length, en = (reply.match(/[A-Za-z]/g) ?? []).length;
-  return locale === "en" ? te > en : locale === "te" ? en > 40 && te === 0 : false;
+  return locale === "en" ? te > 8 : locale === "te" ? en > 40 && te === 0 : false;
 }
 const PRICE_ASKED = "Quick price lookup";
 
@@ -541,6 +541,8 @@ export async function POST(request: Request): Promise<Response> {
   // Read aloud, "వరి (paddy)" sounds like a stutter: drop English glosses in brackets.
   if (voice && replyLocale === "te") finalReply = finalReply.replace(/\s*\([A-Za-z][A-Za-z .,'/-]*\)/g, "");
   finalReply = datePrices(finalReply, pricesRead(messages.filter((m) => m.role === "tool").map((m) => m.content ?? "")), marketDay());
+  // asked twice and still in the other language: say less, but in theirs
+  if (asked && wrongScript(finalReply, replyLocale)) finalReply = doneReply(ctx, replyLocale) ?? (replyLocale === "te" ? "వివరాలు స్క్రీన్ మీద ఉన్నాయండి." : "I have put what I found on your screen.");
   finalReply = rightWeekdays(finalReply, marketDay());
   if (replyLocale === "en") finalReply = honestMap(finalReply, messages.filter((m) => m.role === "tool").map((m) => m.content ?? ""));
   if (voice) finalReply = keepFarmerWords(finalReply, message);
