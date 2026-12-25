@@ -23,8 +23,8 @@ function keep(all: Land[]) {
   memo = { raw, all };
   ears.forEach((f) => f());
 }
-const listen = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
-export const useLand = () => useSyncExternalStore(listen, readLand, () => none);
+export const subscribeLand = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
+export const useLand = () => useSyncExternalStore(subscribeLand, readLand, () => none);
 export const land = {
   add: (l: Omit<Land, "id" | "made">) => { const one = { ...l, id: `land-${Date.now().toString(36)}`, made: new Date().toISOString() }; keep([...readLand(), one]); return one; },
   remove: (id: string) => { const before = readLand(); keep(before.filter((l) => l.id !== id)); return () => keep(before); },

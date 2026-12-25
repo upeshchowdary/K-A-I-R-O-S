@@ -11,6 +11,7 @@ import { SEASONS, useBooks, type SeasonId } from "../desk/data";
 import { TONE } from "../desk/look";
 import { Badge, Button, ButtonLink, desk, Empty, Facts, Item, kit, Lined, List, Note, PageHead, Panel, say, Spark, Tabs, Tile } from "../kit";
 import { fill, rupee, shortDay } from "../words";
+import { BookAsk, BookMark } from "../help/Book";
 import { settle } from "./acts";
 import { isSeason, useBook, useCash, useOwed, type Owed } from "./data";
 import { LineField, type Plot } from "./LineField";
@@ -33,9 +34,11 @@ export function Money() {
     <>
       <div className={s.top}><Nav of="money" /><span className={desk.wideOnly}>{seasons("season")}</span></div>
       <PageHead title={answer} note={!b.sold && b.spent ? t.unsoldNote : b.sold ? fill(b.loan ? t.sumLoan : t.sum, { sold: rupee(b.sold), spent: rupee(b.spent), loan: rupee(b.loan?.amount ?? 0) }) : t.noneNote}>
+        <BookMark />
         <ButtonLink href={`/app/money/entries/new?kind=expense&season=${season}`} icon={Minus}>{t.cost}</ButtonLink>
         <ButtonLink href={`/app/money/entries/new?kind=sale&season=${season}`} look="main" icon={Plus}>{t.sale}</ButtonLink>
       </PageHead>
+      <BookAsk />
       <div className={`${desk.phoneOnly} ${s.seasons}`}>{seasons(t.season)}</div>
       <div className={kit.grid}>
         <Where key={season} season={season} mode={mode} setMode={setMode} />

@@ -10,6 +10,7 @@ import { cleanAnswers, isPrivate, parseAnswer, shareable } from "@/lib/schemes/f
 import { useMapControl, type MapCommandRequest } from "@/lib/maps/mapControlStore";
 import { postAssistantTurn } from "@/lib/api/client";
 import type { BaseStyleId, DrawToolMode, MapLayerId, SatelliteProviderId } from "@/lib/maps/types";
+import { forgetBook } from "@/lib/farmbook/store";
 import { sameDay, withNamedDay } from "./day";
 import { useAssistantMemory } from "./memory";
 import { buildRouteUrl, isAllowedRoute } from "./registry";
@@ -368,6 +369,7 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
       return { ok: true, message: say.fact };
     }
     case "reset_demo_data": {
+      void forgetBook();
       demo.reset();
       return { ok: true, message: say.reset };
     }

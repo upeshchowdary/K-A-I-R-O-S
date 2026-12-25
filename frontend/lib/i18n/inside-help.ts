@@ -170,6 +170,17 @@ const more = {
     remove: "Delete everything", removeNote: "Everything you wrote down here, the photos and the chats go. The sample farm comes back.",
     sheet: "Delete everything?", sheetNote: "This cannot be undone.", gone: "These go from this phone:", nothing: "You have not written anything down yet. The sample farm goes back to how it was.", stays: "Text size, movement and weights stay as you set them.", first: "Download it first", yes: "Yes, delete it all", no: "Keep it", done: "Deleted. The sample farm is back.", partly: "Deleted, but the browser kept some photos. Clear this site's data in the browser too.",
   },
+  book: {
+    title: "A safe copy of the farm book", note: "If this phone is lost or cleared, the book is still there.", on: "Keep the farm book on the KAIROS server",
+    what: "Sends the amount, the day, the kind and the weight of each entry, and the size, corners and crop of each field.", stays: "Your own words, names of buyers, notes, bills and photos stay on this phone and are not sent.",
+    ask: "Keep a safe copy of your farm book?", askNote: "Amounts, days and field sizes go to the KAIROS server. Your own words, names and photos stay on this phone. You can stop at any time in My data.", yes: "Yes, keep a copy", later: "Not now",
+    turnedOn: "The farm book is being copied", turnedOff: "Stopped. The server keeps what it had, and shows it to no one", failed: "The server did not answer. Nothing changed",
+    mark: { off: "Only on this phone", busy: "Saving", same: "Safe on the server", away: "Waiting for the server", asks: "Needs your yes again", field: "Waiting for a field" }, someRefused: "{n} not accepted",
+    awayNote: "The server does not answer now. Everything is safe on this phone, and {n} records will go when it comes back.", asksNote: "Your yes has ended. Switch this on again to go on.", fieldNote: "Money is kept under a field and its season. Add your first field, and the entries go too.",
+    season: "Money in less money out", phone: "This phone", server: "Server", equal: "{n} entries, both agree", differs: "The two sums differ", at: "Checked at {time}", never: "Not checked yet", now: "Check now",
+    none: "Not set up on this site", noneNote: "Everything is kept on this phone only. Download a copy now and then.",
+    names: { CROP_SALE: "Crop sale", BYPRODUCT_SALE: "Straw or other sale", LOAN_DISBURSEMENT: "Loan received", SUBSIDY: "Subsidy", INPUTS: "Seed, fertiliser or spray", LABOR_HIRED: "Labour", IRRIGATION: "Water and diesel", MACHINERY: "Machine hire", TRANSPORT: "Transport", MARKET_FEES: "Cut by the buyer", STORAGE: "Storage", INTEREST: "Loan interest", LOAN_PRINCIPAL_REPAYMENT: "Loan paid back" }, otherSale: "Money received", otherCost: "Other cost",
+  },
   sources: {
     title: "Where each number comes from", note: "Five kinds, from the surest to the least sure. Know the kind before you trust a figure with money.", again: "Read again", reading: "Reading the live sources again",
     kinds: {

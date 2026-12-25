@@ -1,4 +1,21 @@
-# KAIROS frontend: backend integration status (audited 2026-12-13)
+# KAIROS frontend: backend integration status
+
+## Update 2026-12-25: the farm book is connected
+Fields, seasons and money (F01 records, F07 ledger, cash and margin) are kept on the FastAPI backend, after the farmer's yes.
+
+* Run it: `<backend worktree>/.venv/Scripts/python.exe scripts/backend/local.py up` (Docker must be running). It makes its own database and cache
+  (`kairos-local-*`, ports 15440 and 16440), brings them up to date, creates one farmer with three farms and serves on 127.0.0.1:8000.
+  Key, passwords and ids are in `~/.kairos-local`. The site finds them through `KAIROS_BACKEND_FILE` in `.env.local`. Without it nothing changes: all stays on the phone.
+* Path: page -> `lib/farmbook/store.ts` -> `/api/farm` (this site's server) -> backend. The browser never holds a token. `/api/farm` answers only on
+  localhost and only to this site's own pages, because whoever calls it acts as the farmer. A public site needs real sign-in first (see "Production identity").
+* Rules: the phone comes first and works without the server; one record always has one id, so a retry never doubles it; a take-back is a correction,
+  never a deletion; entries go 9 seconds after they are written, when "Undo" has gone; own words, names, bills and photos are not sent; clearing a phone ends
+  the yes and takes nothing back on the server.
+* Tests: `tests/unit/farm-book*.test.ts`; against the real backend `node scripts/book.mjs`.
+* Not connected, asked on 2026-12-25: schemes answers with an empty list (no rule set is published), the crop calendar with "profile unapproved", all eleven
+  capabilities with UNAVAILABLE, and sale options need market prices that this database does not hold. The pages keep their own live or official sources for these.
+
+The rest of this file is the audit of 2026-12-13.
 
 Status words: **CONNECTED** = the page calls the API and renders its answer; **DEMO** = illustrative fixtures from
 `lib/demo/*` through `lib/data` (labelled `demoOnly`); **BLOCKED** = an endpoint exists but cannot be used yet.
