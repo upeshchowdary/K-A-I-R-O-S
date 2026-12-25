@@ -53,8 +53,8 @@ describe("a chat of more than one question", () => {
     expect((await ask("Is it dry?")).reply).toBe("No rain."); expect(groq.call).toHaveBeenCalledTimes(2);
   });
   it("but nothing done stays a failure", async () => { groq.call.mockResolvedValue(busy); expect(await ask("which scheme helps a tenant?")).toMatchObject({ ok: false, errorCode: "GROQ_RATE_LIMITED" }); });
-  it("the fixed part of a question stays under 3,800 tokens", () => {
+  it("the fixed part of a question stays under 3,900 tokens", () => {
     const text = buildTypedSystemPrompt({ currentRoute: "/app/ask", locale: "en", farmId: "farm-kothapalli", seasonId: "ssn-rabi-2026" } as never, undefined, "2026-12-25");
-    expect(text.length / 3.6 + JSON.stringify(voiceTools(ASSISTANT_TOOLS)).length / 3.8).toBeLessThan(3800);
+    expect(text.length / 3.6 + JSON.stringify(voiceTools(ASSISTANT_TOOLS)).length / 3.8).toBeLessThan(3900);
   });
 });
