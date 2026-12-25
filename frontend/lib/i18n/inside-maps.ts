@@ -48,6 +48,7 @@ export const maps = {
   zoomIn: "Closer",
   zoomOut: "Further",
   you: "You are here",
+  orders: { not: "This map does not show: {what}.", noField: "{name} is not marked on this map. Press Mark my field and tap its corners.", noFields: "No field of yours is marked yet. Press Mark my field and tap its corners." },
   place: {
     denied: "Location is off for this page. Allow it in your browser.",
     unavailable: "Your place could not be found just now.",

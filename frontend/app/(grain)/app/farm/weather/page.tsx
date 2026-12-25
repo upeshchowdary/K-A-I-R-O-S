@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Weather | KAIROS" };
 const within = (v: string | undefined, min: number, max: number) => { const n = Number(v); return v?.trim() && n >= min && n <= max ? Math.round(n * 1000) / 1000 : undefined; };
 export default async function Page({ searchParams }: { searchParams: Promise<{ lat?: string; lon?: string }> }) {
   const q = await searchParams, lat = within(q.lat, AP_BOUNDS.minLat, AP_BOUNDS.maxLat), lon = within(q.lon, AP_BOUNDS.minLon, AP_BOUNDS.maxLon);
-  return lat !== undefined && lon !== undefined ? <Weather lat={lat} lon={lon} /> : <Weather />;
+  return lat !== undefined && lon !== undefined ? <Weather key={`${lat},${lon}`} lat={lat} lon={lon} /> : <Weather />;
 }

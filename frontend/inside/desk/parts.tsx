@@ -183,7 +183,7 @@ export function Drawer({ title, note, close, children, low }: { title: string; n
   useEffect(() => { const el = box.current!; if (!el.open) el.showModal(); }, []);
   const shut = () => { setBy(null); setOut(true); setTimeout(() => box.current?.close(), 220); };
   return (
-    <dialog ref={box} className={s.drawer} data-out={out || undefined} data-low={low || undefined} data-held={by !== null || undefined} style={by ? { translate: `0 ${by}px` } : undefined} aria-label={title} onClose={close} onCancel={(e) => { e.preventDefault(); shut(); }} onClick={(e) => e.target === e.currentTarget && shut()}>
+    <dialog ref={box} className={s.drawer} data-out={out || undefined} data-low={low || undefined} data-held={by !== null || undefined} style={by ? { translate: `0 ${by}px` } : undefined} aria-label={title} onClose={close} onCancel={(e) => { e.preventDefault(); shut(); }} onClick={(e) => (e.target === e.currentTarget || (e.defaultPrevented && (e.target as Element).closest("a[href]"))) && shut() /* a page chosen in the sheet is not opened underneath it */}>
       <div>
         <header onPointerDown={(e) => { if (innerWidth > 700 || (e.target as HTMLElement).closest("button")) return; pull.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => pull.current !== null && setBy(Math.max(0, e.clientY - pull.current))} onPointerUp={() => { if (pull.current === null) return; pull.current = null; if ((by ?? 0) > 80) shut(); else setBy(null); }} onPointerCancel={() => { pull.current = null; setBy(null); }}>
           <div><h2>{title}</h2>{note && <p>{note}</p>}</div><button type="button" className={s.icon} aria-label={d.inside.desk.shut} onClick={shut}><X size={19} /></button>

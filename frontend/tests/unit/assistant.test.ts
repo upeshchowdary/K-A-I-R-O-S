@@ -162,6 +162,12 @@ describe("Assistant regressions", () => {
     expect(JSON.stringify(ctx.uiActions)).not.toMatch(/"mode"|"view"/);
   });
 
+  it("says what the map cannot draw instead of claiming it is on screen", async () => {
+    const ctx = { session: { currentRoute: "/app/ask" }, steps: [], uiActions: [], cards: [], confirmation: null, contextPatch: {} } as unknown as Parameters<typeof executeTool>[2];
+    const out = await executeTool("operate_map_workspace", JSON.stringify({ enable_layers: ["buildings"], action_summary: "Turned on buildings" }), ctx);
+    expect(out).toContain("cannot draw buildings"); expect(ctx.uiActions).toEqual([]); expect(ctx.steps.join()).not.toContain("Turned on");
+  });
+
   it("builds the confirmation card from the payload, not from model text", async () => {
     const ctx = { session: {}, steps: [], uiActions: [], cards: [], confirmation: null, contextPatch: {} } as unknown as Parameters<typeof executeTool>[2];
     await executeTool(

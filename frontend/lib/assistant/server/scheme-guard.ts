@@ -42,6 +42,8 @@ export function factsNeeded(message: string): { kind: "knowledge" | "schemes"; t
   const topic = withoutDose(message);
   // prices, selling and the farm's own money have their own tools; and a bare "stop" is no question
   if (/\b(?:price|rate|sell|selling|mandi|spend|spent|profit|expense|earn(?:ed)?)\b/i.test(message)) return null;
+  // "turn on the groundwater layer" is about the map, not about drying chilli off the ground
+  if (/\b(?:maps?|layers?|satellite|3d)\b/i.test(message)) return null;
   const u = understand(topic);
   if (!u.words.length || (!u.crops.length && u.words.length < 2)) return null;
   return searchPractices({ q: topic }).length ? { kind: "knowledge", topic } : null;

@@ -47,7 +47,13 @@ export const voiceAvailable = () => (available ??= voiceStatus().then(s => s.asr
 /** The page supplies routing for each turn; the call itself lives outside React. */
 type Host = { router: AppRouterInstance; setLocale: (l: "en" | "te" | "hi") => void };
 let host: Host | null = null;
-export const bindCallHost = (next: Host | null) => { host = next; };
+let alone: ReturnType<typeof setTimeout> | undefined;
+/** Going from the farm pages to Features or the front page hands the call over; with nobody to take it on, it ends. */
+export const bindCallHost = (next: Host | null) => {
+  host = next;
+  clearTimeout(alone);
+  if (!next) alone = setTimeout(() => { if (state.status !== "off") endCall(); }, 5000);
+};
 
 let meter: HTMLElement | null = null;
 export const bindCallMeter = (el: HTMLElement | null) => { meter = el; };
@@ -172,16 +178,32 @@ async function transcribe(audio: Blob, lang: CallLang, signal: AbortSignal): Pro
   throw new Error("speech service unavailable");
 }
 
-const END_WORDS = /\b(?:bye|good ?bye|end (?:the )?call|hang up|stop (?:the )?call|that'?s all)\b|బై|కాల్ ఆపు|కాల్ కట్|ఇంక చాలు|ఉంటాను|ఉంటానండి/iu;
-const REPEAT_WORDS = /\b(?:repeat|say (?:that|it) again|come again|pardon)\b|మళ్ళీ చెప్పు|మళ్లీ చెప్పు|ఇంకోసారి చెప్పు|రిపీట్/iu;
+/*
+ * A control phrase counts only when nothing else is said with it. "బై" also stands inside ముంబై, బైట and మొబైల్, and
+ * "that's all" inside "that's all my cotton": those are requests, and hanging up on them would be the worst answer.
+ */
+const END_WORDS = ["good bye", "goodbye", "bye", "end the call", "end call", "stop the call", "stop call", "cut the call", "cut call", "hang up", "thats all", "that is all", "బై", "కాల్ ఆపు", "కాల్ ఆపండి", "కాల్ ఆపేయండి", "కాల్ ఆపేయ్", "కాల్ కట్", "ఇంక చాలు", "ఇక చాలు", "ఉంటాను", "ఉంటానండి", "ఉంటా"];
+const REPEAT_WORDS = ["repeat", "repeat that", "say that again", "say it again", "come again", "pardon", "once more", "మళ్లీ చెప్పు", "మళ్లీ చెప్పండి", "ఇంకోసారి చెప్పు", "ఇంకోసారి చెప్పండి", "రిపీట్"];
+const POLITE_WORDS = ["ok", "okay", "alright", "thanks", "thank you", "please", "now", "then", "for now", "for today", "sorry", "me", "can you", "could you", "one more time", "the last answer", "kairos", "సరే", "సరేనండి", "అండి", "థాంక్స్", "థాంక్యూ", "ధన్యవాదాలు", "నేను", "మరి", "ఇక", "ఇంక", "ఇప్పుడు", "ఒకసారి", "చెయ్", "చేయి", "చెయ్యి", "చేయండి", "చెయ్యండి", "కైరోస్"];
+const tokens = (text: string) => text.toLowerCase().normalize("NFC").replace(/[\u200b-\u200d'’]/g, "").replaceAll("ళ్ళ", "ళ్ల").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
+function onlySays(text: string, phrases: string[]): boolean {
+  const said = tokens(text), lists = [phrases, POLITE_WORDS].map((l) => l.map((p) => p.split(" ")).sort((a, b) => b.length - a.length));
+  let found = false;
+  for (let i = 0; i < said.length;) {
+    const at = lists.map((l) => l.find((p) => p.every((w, k) => said[i + k] === w))), hit = (at[0]?.length ?? 0) >= (at[1]?.length ?? 0) ? at[0] : at[1];
+    if (!hit) return false;
+    if (hit === at[0]) found = true;
+    i += hit.length;
+  }
+  return found;
+}
 const HUSH_WORDS = /^(?:stop|wait|hold on|ఆగు|ఆగండి|ఆపు|ఆపండి|ఒక్క నిమిషం)[.!]?$/iu;
 
 /** Short call-control phrases are handled here; everything else is a request. */
 export function callControl(text: string): "end" | "repeat" | "hush" | undefined {
-  const words = text.split(/\s+/).length;
   if (HUSH_WORDS.test(text.trim())) return "hush";
-  if (words <= 5 && END_WORDS.test(text)) return "end";
-  if (words <= 5 && REPEAT_WORDS.test(text)) return "repeat";
+  if (onlySays(text, END_WORDS)) return "end";
+  if (onlySays(text, REPEAT_WORDS)) return "repeat";
 }
 
 /** Timing marks for tests and tuning (performance timeline only; nothing is sent). */

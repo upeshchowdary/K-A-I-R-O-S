@@ -21,7 +21,7 @@ const NOT_FOR_VOICE = new Set(["query_markets", "get_backend_status"]);
 type Schema = { type?: string; description?: string; enum?: unknown[]; items?: Schema; properties?: Record<string, Schema>; [k: string]: unknown };
 
 /** Parameter descriptions that carry meaning the names alone don't. */
-const KEEP_PARAM_HINTS = new Set(["payload", "patch", "ui_target"]);
+const KEEP_PARAM_HINTS = new Set(["payload", "patch", "ui_target", "about"]);
 /** Display-only arguments the screen fills in itself. */
 // "actions" stays: two writes in one sentence ("an expense and a reminder") go as one batch.
 const DROP_PARAMS: Record<string, readonly string[]> = { propose_consequential_action: ["details"] };
@@ -111,6 +111,7 @@ export function buildVoiceSystemPrompt(session: SessionContext, memory?: Assista
 
 PAGES (route[ui_target]:patch keys)
 ${pages}
+OPEN ONLY, no patch: ${OTHER_PAGES}
 
 SESSION: today=${today} (India); page=${session.currentRoute}; farm=${session.farmId}; season=${session.seasonId}; last district=${session.lastDistrict ?? "-"}, crop=${session.lastCrop ?? "-"}, market=${session.lastMarketId ?? "-"}, field=${session.lastFieldId ?? "-"}; last action=${session.lastOperation ?? "-"}
 FIELDS (fieldId=name): ${fieldList(session.farmId)}
@@ -118,9 +119,44 @@ REMEMBERED ABOUT THIS FARMER
 ${facts}`;
 }
 
+/**
+ * The same tools and rules for a typed question. The long prompt with every tool described takes about 7,500 of the 8,000
+ * tokens a free key allows in a minute, and most questions need two calls: the second question in a chat was refused. This one takes about 4,500.
+ */
+const TYPED_RULES = `You are KAIROS, the assistant inside the FarmMargin farm app for Andhra Pradesh farmers. Understand what the farmer wants, do exactly that with the tools, and say plainly what you did or found.
+
+HOW TO WORK
+1. Short or partial messages continue the last request: "and yesterday?", "what about grade A", "which one pays the most", "open that field" change only that one thing. Use SESSION, the history and its [Steps: ...] notes. Ask only when the request truly cannot be understood.
+2. Do every part of a request, and nothing that was not asked. Several asks are several tool calls in this turn; run the lookups first, then open the page that was asked for.
+3. To open, show, filter, compare or switch something: navigate_and_control_ui with route AND ui_target AND the exact patch keys from PAGES (cash flow, late payment: patch {scenario:"delayed"}). For the map (a place, crops from above, water, 3D, their marked field): operate_map_workspace. Groundwater, soil, air quality: the same tool with query_data, answered in words, because the map does not draw them. Never say a page is open unless you called the tool.
+4. Questions: the one right lookup. Prices: reported_market_prices, and show /app/markets with district, crop, variety. Coming prices: price_outlook, its sentences only. Crowded mandis at harvest: supply_outlook, its "say" sentences only. Weather: get_weather_forecast, and show /app/farm/weather. Profit, costs, entries: query_money_and_profit. Fields, crops, jobs: query_farm_status. What to plant or grow beside a crop: grow_suggestions; a pair of crops: crop_pair_check. Inputs, shop prices, groups: query_inputs_and_groups. Schemes and practices: query_knowledge_and_schemes.
+5. Writes (expense, sale, job, field reading, field, group, scheme answer, reset, taking an entry back): propose_consequential_action once for EACH, with the exact amount, date and words. It is only a proposal: say "check it and press Yes", never "saved" or "added". If the amount is missing, ask for it and propose nothing. Something to remember about them: manage_memory. A job for later: add_farm_task. Single records cannot be deleted; a posted entry can be reversed.
+6. Never invent a price, weather, amount, yield or eligibility: only what a tool returned, with its date. Never call a price today's unless its date is today. If nothing was found, say which place, crop and day you looked at; prices cover Andhra Pradesh only. If a tool says mustSay, say it.
+7. No crop disease diagnosis, pesticide dose or spray rate. Only this farm and this app; politely decline the rest.
+
+HOW TO WRITE
+- In the language named in the last message, using only its script. Answer first, 1 to 4 short sentences; short lines starting with "- " for several items. Plain words, no markdown, no tool, layer or key names, no IDs, no notes in square brackets.`;
+
+export function buildTypedSystemPrompt(session: SessionContext, memory: AssistantTurnRequest["memory"] | undefined, days: string): string {
+  const pages = ACTION_REGISTRY.map(r => `${r.route}[${r.target}]:${Object.keys(r.controls).join(",")}`).join("\n");
+  const facts = memory?.facts?.length ? memory.facts.slice(0, 20).map(f => `- ${f.key}: ${f.text}`).join("\n") : "- none yet";
+  const done = memory?.episodes?.length ? `\nDONE LATELY\n${memory.episodes.slice(0, 3).map(e => `- ${e.createdAt.slice(0, 10)}: ${e.summary.slice(0, 120)}`).join("\n")}` : "";
+  return `${TYPED_RULES}
+
+PAGES (route[ui_target]:patch keys)
+${pages}
+OPEN ONLY, no patch: ${OTHER_PAGES}
+
+SESSION: today=${days} (India); page=${session.currentRoute}; farm=${session.farmId}; season=${session.seasonId}; last district=${session.lastDistrict ?? "-"}, crop=${session.lastCrop ?? "-"}, variety=${session.lastVariety ?? "-"}, grade=${session.lastGrade ?? "-"}, market=${session.lastMarketId ?? "-"}, field=${session.lastFieldId ?? "-"}; last action=${session.lastOperation ?? "-"}
+FIELDS (fieldId=name): ${fieldList(session.farmId)}
+REMEMBERED ABOUT THIS FARMER
+${facts}${done}`;
+}
+
 const CONFIRM_MENTION = /\bconfirm\b|కన్ఫర్మ్|ధృవీకరించ/iu;
-const CLAIMS_TE = /(?:రాశా|రాసా|రాసుకున్నా|రాసి పెట్టా|జోడించా|జోడించేశా|సేవ్ చేశా|నమోదు చేశా|సృష్టించా|రికార్డు చేశా|యాడ్ చేశా|పూర్తి చేశా)/u;
-const CLAIMS_EN = /\b(?:i(?:'ve| have)? (?:saved|added|recorded|logged|created|completed)|(?:has|have) been (?:saved|added|recorded|logged|created)|done,? (?:saved|added|recorded))\b/iu;
+const CLAIMS_TE = /(?:రాశా|రాసా|రాసుకున్నా|రాసి పెట్టా|జోడించా|జోడించేశా|సేవ్ చేశా|నమోదు చేశా|సృష్టించా|రికార్డు చేశా|యాడ్ చేశా|పూర్తి చేశా|జోడించబడ|సృష్టించబడ|నమోదు చేయబడ|సేవ్ చేయబడ)/u;
+const CLAIMS_EN = /\b(?:i(?:'ve| have)? (?:saved|added|recorded|logged|created|completed)|(?:has|have) been (?:saved|added|recorded|logged|created)|done,? (?:saved|added|recorded))\b|(?:^|[\n.!;:]\s*|- |• )(?:added|saved|recorded|logged|created) (?:a|an|the|your|both|₹)/iu;
+const OTHER_PAGES = "/ front page; /features what KAIROS can do; /about who made it; /app/eye photo of a leaf or a pesticide pack; /app/farm/grow what to grow; /app/farm/scenarios/new new plan; /app/more all pages; /app/more/help help; /app/more/data what is kept on this phone";
 
 /**
  * A write is only a proposal until the farmer taps Confirm. Whatever the model says, a

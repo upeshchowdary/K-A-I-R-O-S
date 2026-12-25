@@ -79,6 +79,27 @@ export function resolveCrop(raw: unknown): CropId | null {
   return CROP_ALIASES[q] ?? null;
 }
 
+/** the first crop a sentence names: "what goes well beside black gram" */
+export function cropIn(text: string): CropId | null {
+  const w = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  for (let i = 0; i < w.length; i++) { const two = resolveCrop(`${w[i]} ${w[i + 1] ?? ""}`) ?? resolveCrop(w[i]!); if (two) return two; }
+  return null;
+}
+/** every system in the records that puts another crop beside this one, whichever field it is asked for */
+export function besideCrop(crop: CropId) {
+  return { crop: cropName(crop), systems: PRACTICES.filter((p) => p.hosts.includes(crop) && p.adds.crops?.length).map((p) => ({ title: en(p.title), adds: p.adds.crops!.map(cropName), evidence: p.evidence, origin: en(p.origin.where) })) };
+}
+/** What to grow in the records' own words, for when the model named a crop that is in none of them. */
+export function sayGrow(results: string[]): string {
+  for (const text of results) {
+    let r: { beside?: ReturnType<typeof besideCrop>; fields?: { name: string; topNow: string | null; topPlant: string | null; nextPlan: string | null }[] };
+    try { r = JSON.parse(text); } catch { continue; }
+    if (r?.beside) return r.beside.systems.length ? `Our records have these beside ${r.beside.crop.toLowerCase()}:\n${r.beside.systems.slice(0, 4).map((x) => `- ${x.title}`).join("\n")}\nThe Grow more page shows the proof for each and whether it fits your field.` : `Our records have no tested crop to put beside ${r.beside.crop.toLowerCase()}, so I will not guess one. The Grow more page shows what fits your fields.`;
+    if (r?.fields) return `This is what fits your fields:\n${r.fields.map((f) => `- ${f.name}: ${f.topNow ?? f.topPlant ?? f.nextPlan ?? "nothing new now"}`).join("\n")}\nThe Grow more page shows the reasons.`;
+  }
+  return "I can only name what is in our records. The Grow more page shows what fits your fields, with the reasons.";
+}
+
 // ------------------------------------------------------------------ compact summaries
 const texts = (rs: Reason[], n: number) => rs.slice(0, n).map((r) => en(r.text));
 

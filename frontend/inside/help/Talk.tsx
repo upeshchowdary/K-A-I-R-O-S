@@ -57,9 +57,10 @@ function Reply({ m, again, reader, route }: { m: AssistantChatMessage; again?: (
   const forget = useAssistantMemory((x) => x.removeFact);
   const status = useAssistant((x) => x.activeStatus);
   if (m.state === "pending") return <div className={s.wait} role="status"><Row on /><p>{status || t.working}</p></div>;
-  const links = [...new Map((m.actions ?? []).flatMap((a) => (a.type === "navigate" && isAllowedRoute(a.route) ? [[buildRouteUrl(a.route, a.query), a.label] as const] : [])))].map(([href, label]) => ({ href, label }));
+  const links = [...new Map((m.actions ?? []).flatMap((a) => (a.type === "navigate" && isAllowedRoute(a.route) ? [[buildRouteUrl(a.route, a.query), a.label] as const] : [])))].map(([href, label]) => ({ href, label: label.replace(/^Opened /, "Open ") })).filter((l) => l.href.split("?")[0] !== route); // no way to the page that is already open
   const own = m.id.startsWith("sys-"); // what this page itself says after a yes or a no
   const steps = m.emergency ? [] : (m.steps ?? []).filter((x) => x !== t.say.stoppedStep && x !== t.say.failedStep);
+  const looked = steps.some((x) => !/^Open(?:ed)? /.test(x)); // that a page was opened is plain to see
   return (
     <>
       {m.emergency
@@ -68,7 +69,7 @@ function Reply({ m, again, reader, route }: { m: AssistantChatMessage; again?: (
       {m.cards?.map((c, i) => <section key={i} className={s.card} aria-label={neat(c.title)}><strong>{neat(c.title)}</strong>{c.subtitle && <small>{neat(c.subtitle)}</small>}<Facts rows={c.items.map((x) => [neat(x.label), neat(x.value)])} />{c.links?.length ? <p className={s.go}>{c.links.map((l) => <ButtonLink key={l.href + l.label} href={l.href} look={l.variant === "primary" ? "main" : "soft"}>{neat(l.label)}</ButtonLink>)}</p> : null}</section>)}
       <Slips m={m} route={route} />
       {m.memoryMutations?.map((x, i) => <p key={i} className={s.kept}>{fill(x.action === "save" ? t.remembered : t.forgot, { text: x.text ?? x.key.replaceAll("_", " ") })}{x.action === "save" && <Button look="plain" onClick={() => { forget(x.key); say(fill(t.forgot, { text: x.text ?? x.key })); }}>{t.forget}</Button>}</p>)}
-      {steps.length > 0 && <details className={s.steps}><summary>{steps.length === 1 ? t.steps : fill(t.stepsN, { n: steps.length })}<ChevronDown size={15} aria-hidden="true" /></summary><ul>{steps.map((x) => <li key={x}>{neat(x)}</li>)}</ul></details>}
+      {looked && <details className={s.steps}><summary>{steps.length === 1 ? t.steps : fill(t.stepsN, { n: steps.length })}<ChevronDown size={15} aria-hidden="true" /></summary><ul>{steps.map((x) => <li key={x}>{neat(x)}</li>)}</ul></details>}
       <div className={s.tools}>
         {m.state === "done" && !own && m.text && reader.can && <Button look="plain" icon={reader.at === m.id ? Square : Volume2} aria-pressed={reader.at === m.id} onClick={() => reader.read(m.id, neat(m.text))}>{reader.at === m.id ? t.quiet : t.read}</Button>}
         {reader.at === m.id && <Row on n={12} />}
@@ -106,7 +107,7 @@ export function Talk({ compact, empty }: { compact?: boolean; empty?: ReactNode 
   const messages = useAssistant((x) => x.messages);
   const busy = useAssistant((x) => x.busy);
   const reader = useReader();
-  const [text, setText] = useState("");
+  const text = useAssistant((x) => x.draft), setText = useAssistant((x) => x.setDraft), follow = useAssistant((x) => x.setDrawerOpen);
   const [photo, setPhoto] = useState<{ kind: "photo"; name: string; previewUrl?: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const seen = useRef(0);
@@ -129,7 +130,7 @@ export function Talk({ compact, empty }: { compact?: boolean; empty?: ReactNode 
   const id = compact ? "ask-small" : "ask-input";
   return (
     <div className={s.talk} data-compact={compact || undefined}>
-      <div ref={log} className={s.log} role="log" aria-live="polite" aria-relevant="additions" aria-label={t.page}>
+      <div ref={log} onClick={(e) => { const to = (e.target as Element).closest("a[href^='/app/']")?.getAttribute("href"); if (to && !to.startsWith("/app/ask")) follow(true); /* a page opened from an answer keeps the talk beside it */ }} className={s.log} role="log" aria-live="polite" aria-relevant="additions" aria-label={t.page}>
         {messages.length === 0 && empty}
         {messages.map((m, i) => (
           <article key={m.id} className={s.said} data-who={m.who} data-state={m.state} aria-label={m.who === "you" ? t.you : t.kairos}>
@@ -138,6 +139,7 @@ export function Talk({ compact, empty }: { compact?: boolean; empty?: ReactNode 
               : <Reply m={m} again={retry(i)} reader={reader} route={route} />}
           </article>
         ))}
+        {!busy && messages.at(-1)?.who === "you" && <p className={s.lost}>{t.lost} <Button icon={RotateCcw} onClick={() => send(messages.at(-1)!.text)}>{t.again}</Button></p>}
       </div>
       <form className={s.write} onSubmit={(e) => { e.preventDefault(); go(text); }}>
         {photo && <div className={s.photo}>{photo.previewUrl && <Thumb src={photo.previewUrl} alt="" />}<p>{t.photoNote} <Link href="/app/eye">{t.openEye}</Link></p><button type="button" aria-label={t.remove} onClick={() => setPhoto(null)}><X size={18} aria-hidden="true" /></button></div>}

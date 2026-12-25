@@ -55,6 +55,8 @@ let nextPageControlSeq = 1;
 
 interface AssistantStoreState {
   drawerOpen: boolean;
+  /** What is half written. It goes along from the Ask page to the small chat and back. */
+  draft: string;
   busy: boolean;
   activeStatus: string | null;
   messages: AssistantChatMessage[];
@@ -64,6 +66,7 @@ interface AssistantStoreState {
   context: Partial<SessionContext>;
   pageControl: Partial<Record<UiTarget, PageControlEntry>>;
   setDrawerOpen: (open: boolean) => void;
+  setDraft: (draft: string) => void;
   setBusy: (busy: boolean, status?: string | null) => void;
   addMessage: (msg: AssistantChatMessage) => void;
   updateMessage: (id: string, patch: Partial<AssistantChatMessage>) => void;
@@ -98,6 +101,7 @@ export const useAssistant = create<AssistantStoreState>()(
   persist(
     (set, get) => ({
       drawerOpen: false,
+      draft: "",
       busy: false,
       activeStatus: null,
       messages: [],
@@ -107,6 +111,7 @@ export const useAssistant = create<AssistantStoreState>()(
       context: INITIAL_CONTEXT,
       pageControl: {},
       setDrawerOpen: (open) => set({ drawerOpen: open }),
+      setDraft: (draft) => set({ draft }),
       setBusy: (busy, status = null) => set({ busy, activeStatus: status }),
       addMessage: (msg) => set({ messages: [...get().messages.slice(-59), msg] }),
       updateMessage: (id, patch) =>

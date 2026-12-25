@@ -66,7 +66,7 @@ export async function POST(req:Request) {
     if(!row) return json(te?`${region}లో ${day?when(day,true)+" ":""}${cropName} రేటు ఏదీ నమోదు కాలేదండి. వేరే జిల్లా లేదా వేరే రోజు చూద్దామా?`:`No ${cropName?cropName+" ":""}price was reported for ${region}${day?` ${when(day,false)}`:""}. Want me to try another district or day?`,{uiActions,period,crop,district});
     const date=row.reportedDay??report.day;
     const rowCrop=crop?cropName:label(row.crop);
-    const more=rows.length-1;
+    const more=new Set(rows.map(r=>r.market)).size-1; // the latest report holds several days: one mandi can stand in it many times
     const tail=more>0?(te?` ఇంకో ${more} మార్కెట్ల రేట్లు స్క్రీన్ మీద ఉన్నాయి.`:` ${more} more market${more===1?"":"s"} on screen.`):"";
     return json(te?`${row.market} మార్కెట్‌లో ${rowCrop} క్వింటాల్‌కి ₹${rupees(row.modal)} పలికింది. ఇది ${when(date,true)} Agmarknet రేటు.${tail}`:
       `${rowCrop[0]?.toUpperCase()}${rowCrop.slice(1)} went for ₹${rupees(row.modal)} a quintal at ${row.market} — that's ${when(date,false)}'s Agmarknet modal rate.${tail}`,{uiActions,period,crop,district});

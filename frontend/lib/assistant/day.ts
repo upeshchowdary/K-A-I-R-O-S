@@ -21,9 +21,18 @@ export function dayNamed(text: string, today: string): string | null {
   return found.size === 1 ? [...found][0]! : null;
 }
 
+const MONEY = /₹|\b(?:rs|rupees?|spent|paid|pay|expense|cost|sold|sale|bought)\b/i;
+/** "500 rupees labour today and remind me to weed on Monday": each thing takes the day of its own part of the sentence. */
+function dayOfPart(p: ConfirmationProposal, message: string, today: string): string | null {
+  if (DATED.test(message)) return null;
+  const parts = message.split(/\b(?:and|then|also)\b|[,;]|\.\s/i), money = p.operation === "add_ledger_entry";
+  const days = new Set(parts.filter((x) => MONEY.test(x) === money).map((x) => dayNamed(x, today)).filter((x) => x !== null));
+  return days.size === 1 ? [...days][0]! : null;
+}
+
 /** A job takes the day that lies ahead, an entry or a reading the day that has come. Anything else keeps what the assistant wrote. */
 export function withNamedDay(p: ConfirmationProposal, message: string, today: string): ConfirmationProposal {
-  const day = dayNamed(message, today);
+  const day = dayNamed(message, today) ?? dayOfPart(p, message, today);
   if (!day) return p;
   if (p.operation === "add_farm_task" && day >= today) return { ...p, payload: { ...p.payload, due: day } };
   if ((p.operation === "add_ledger_entry" || p.operation === "add_observation") && day <= today) return { ...p, payload: { ...p.payload, date: day } };

@@ -4,7 +4,6 @@ import { classifyEmergency, emergencyMessage } from "@/lib/assistant/server/emer
 import { callGroqChat, type GroqMessage } from "@/lib/assistant/server/groq";
 import {
   ASSISTANT_TOOLS,
-  buildSystemPrompt,
   executeTool,
   outlookCard,
   type ToolRunContext,
@@ -16,16 +15,55 @@ import {
   type TaskPlanItem,
 } from "@/lib/assistant/types";
 
+import { sayGrow, weekAhead } from "@/lib/assistant/server/grow-facts";
 import { asksForDose, type knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
+import { datePrices, pricesRead, rightWeekdays } from "@/lib/assistant/server/price-day";
+import { marketDay } from "@/lib/market-report";
 import { guardForecastReply } from "@/lib/assistant/server/forecast-guard";
-import { guardKnowledgeReply } from "@/lib/assistant/server/knowledge-guard";
+import { guardKnowledgeReply, unsupportedWords } from "@/lib/assistant/server/knowledge-guard";
 import { asksNearToo, asksToOpen, laterPriceQuestion, supplyFacts, supplyPatch, supplyQuestion, supplyTurn, tooFar } from "@/lib/assistant/server/supply-facts";
 import { factsNeeded, guardSchemeReply, schemeCards } from "@/lib/assistant/server/scheme-guard";
-import { buildVoiceSystemPrompt, guardSpokenClaims, keepFarmerWords, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
+import { ACTION_REGISTRY } from "@/lib/assistant/registry";
+import { voiceCrop } from "@/lib/voice/market";
+import { POST as quickCommand } from "@/app/api/voice/command/route";
+import { buildTypedSystemPrompt, buildVoiceSystemPrompt, guardSpokenClaims, keepFarmerWords, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
 
 const VOICE_TOOLS = voiceTools(ASSISTANT_TOOLS);
 
 const MAX_TOOL_STEPS = 10;
+const GROW_ASKED = /\b(?:what|which)\b.{0,40}\b(?:grow|plant|sow|cultivate)\b|\bintercrop|\b(?:grow|plant|sow)\b.{0,30}\b(?:beside|between|along|with|together)\b/i;
+const PRICE_ASKED = "Quick price lookup";
+
+/** "Open markets" and "maize price in Guntur" need no model: the same strict reader that serves calls answers them at once. */
+async function quickTurn(message: string, locale: "en" | "te" | "hi", context: ToolRunContext["session"]): Promise<Partial<AssistantTurnResponse> | undefined> {
+  if (locale === "hi") return undefined;
+  const crop = context.lastCrop ? voiceCrop(context.lastCrop) : undefined;
+  const last = context.lastOperation === PRICE_ASKED && context.lastDistrict ? { district: context.lastDistrict, period: "latest", ...(crop ? { crop } : {}) } : undefined;
+  const res = await quickCommand(new Request("http://localhost/quick", { method: "POST", body: JSON.stringify({ text: message, locale, currentRoute: context.currentRoute.split("?")[0], last }) })).catch(() => null);
+  const r = res?.ok ? ((await res.json()) as { reply?: string; handoff?: boolean; emergency?: boolean; clarification?: unknown; uiActions?: AssistantTurnResponse["uiActions"]; district?: string; crop?: string; period?: string }) : null;
+  // a question back, "go back" and "what is this page" are left to the assistant, which knows the chat
+  if (!r?.reply || !r.uiActions?.length || r.handoff || r.emergency || r.clarification) return undefined;
+  const open = r.uiActions.find((a) => a.type === "navigate"), title = ACTION_REGISTRY.find((x) => open?.type === "navigate" && x.route === open.route)?.title;
+  return {
+    reply: r.period ? r.reply : locale === "te" ? "సరేనండి, ఓపెన్ చేశా." : `${title ?? "The page"} is open. What would you like to know about it?`,
+    uiActions: r.uiActions.map((a) => (a.type === "navigate" ? { ...a, label: `Opened ${title ?? "the page"}` } : a)),
+    steps: r.period ? ["Read the reported mandi prices"] : [],
+    contextPatch: { currentRoute: open?.type === "navigate" ? open.route : undefined, lastOperation: r.period ? PRICE_ASKED : "Opened a page", ...(r.district ? { lastDistrict: r.district } : {}), ...(r.crop ? { lastCrop: r.crop } : {}) },
+  };
+}
+
+/** What was done, in fixed words, when the model has no turn left to say it. */
+function doneReply(ctx: ToolRunContext, locale: "en" | "te" | "hi"): string | undefined {
+  const te = locale === "te", waits = ctx.confirmations?.length ?? (ctx.confirmation ? 1 : 0), open = ctx.uiActions.findLast((a) => a.type === "navigate");
+  const title = open?.type === "navigate" ? ACTION_REGISTRY.find((r) => r.route === open.route.split("?")[0])?.title : undefined;
+  return [
+    ctx.uiActions.length ? (te ? "సరేనండి, స్క్రీన్ మీద చూపిస్తున్నా." : ctx.uiActions.some((a) => a.type === "map_command") ? "It is on the map now." : title ? `${title} is open.` : "Done, it is on your screen.") : "",
+    ctx.memoryMutations?.length ? (te ? "సరేనండి, గుర్తుంచుకుంటా." : "Okay, noted in my memory.") : "",
+    waits ? (te ? "ఒకసారి చూసి Confirm నొక్కండి." : waits > 1 ? `${waits} things are ready. Check them, then press Yes.` : "It is ready. Check it, then press Yes.") : "",
+  ].filter(Boolean).join(" ") || undefined;
+}
+/** Only a short order can be answered with "done": a question, or a list of things, needs the model's own words. */
+const isPlainOrder = (message: string) => message.length <= 90 && !/\?|\b(?:what|how|why|which|when|who|whose|should|can|could|is|are|will|do|does|tell|explain|compare|then|also|and)\b/i.test(message) && !/[\u0C00-\u0C7F]/.test(message);
 
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(2000),
@@ -191,10 +229,13 @@ function detectLanguage(text: string, fallback: "en" | "te" | "hi"): "en" | "te"
   return fallback;
 }
 
+const LAYER_WORDS: Record<string, string> = { sat_true_colour: "photo", surface_water: "water", irrigation_canals: "canals", terrain_3d: "3D" };
 function sanitizeReply(raw: string): string {
   // Remove stray CJK characters, normalize non-breaking spaces/hyphens,
   // strip markdown bold/headings, and preserve intentional newlines for multi-step replies.
   return raw
+    .replace(/\s*\[(?:Steps|Proposals|Turn context|Reply in|Heard as)\b[^\]]*\]/gi, "")
+    .replace(/\b(?:sat_[a-z_]+|surface_water|irrigation_canals|terrain_3d)\b/g, (id) => LAYER_WORDS[id] ?? "crops")
     .replace(/[\u4E00-\u9FFF]+/g, "")
     .replace(/[\u00A0\u2009\u202F]/g, " ")
     .replace(/\u2011/g, "-")
@@ -294,6 +335,14 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json(out, { headers: { "cache-control": "no-store" } });
   }
 
+  if (!voice && !attachment) {
+    const quick = await quickTurn(message, replyLocale, context);
+    if (quick) return Response.json({
+      ok: true, reply: "", language: detectedLang, steps: [], uiActions: [], cards: [], confirmation: null, confirmations: [], memoryMutations: [], contextPatch: {}, ...quick,
+      meta: { model: null, keySlot: null, fallbackUsed: false, durationMs: Date.now() - started, tools: ["quick"] },
+    } satisfies AssistantTurnResponse, { headers: { "cache-control": "no-store" } });
+  }
+
   // 2. Build tool context and initial message list
   const ctx: ToolRunContext = {
     session: context,
@@ -309,7 +358,7 @@ export async function POST(request: Request): Promise<Response> {
   };
 
   // Spoken turns: pin the reply language to what they just said (history may be in the other one).
-  const hints = voice ? [transcriptHints(message), `[Reply in ${replyLocale === "te" ? "Telugu" : "English"}]`].filter(Boolean).join(" ") : undefined;
+  const hints = voice ? [transcriptHints(message), `[Reply in ${replyLocale === "te" ? "Telugu" : "English"}]`].filter(Boolean).join(" ") : `[Reply in ${replyLocale === "te" ? "Telugu" : replyLocale === "hi" ? "Hindi" : "English"}]`;
   const userPrompt = attachment
     ? `${message}\n[Attached ${attachment.kind}: ${attachment.name}. Note: image bytes stay local on the device; do not diagnose crop disease or invent OCR values — guide to /app/inputs/documents for receipt/label review or /app/farm/fields for observation.]`
     : hints ? `${message}\n${hints}` : message;
@@ -319,12 +368,12 @@ export async function POST(request: Request): Promise<Response> {
     content: m.meta ? `${m.content}\n[${m.meta}]` : m.content,
   }));
 
-  // Spoken turns use the compact brain: same tools and rules in about a third of the tokens.
+  // Both brains are compact: a free key allows 8,000 tokens a minute, and a chat is more than one question.
   const messages: GroqMessage[] = [
     voice
       ? { role: "system", content: buildVoiceSystemPrompt(context, memory) }
-      : { role: "system", content: buildSystemPrompt(context, memory) },
-    ...(voice ? formattedHistory.slice(-10) : formattedHistory),
+      : { role: "system", content: buildTypedSystemPrompt(context, memory, weekAhead()) },
+    ...formattedHistory.slice(-10),
     { role: "user", content: userPrompt },
   ];
 
@@ -333,6 +382,7 @@ export async function POST(request: Request): Promise<Response> {
   let fallbackUsed = false;
   let finalReply = "";
   const toolNames: string[] = [];
+  let unsaid = false; // a tool refused, or has something that must be told in words
   let lastPriceArgs: string | undefined;
   let lastSupplyArgs: string | undefined;
   let promptTokens = 0;
@@ -345,14 +395,18 @@ export async function POST(request: Request): Promise<Response> {
     const llmStarted = Date.now();
     const completion = await callGroqChat({
       messages,
-      tools: useTools ? (voice ? VOICE_TOOLS : ASSISTANT_TOOLS) : undefined,
+      tools: useTools ? (VOICE_TOOLS) : undefined,
       temperature: 0.15,
-      maxTokens: voice ? 900 : 1600,
+      maxTokens: 900,
       signal: request.signal,
-      ...(voice ? { reasoningEffort: "low" as const, maxWaitMs: 2500 } : {}),
+      reasoningEffort: "low",
+      ...(voice ? { maxWaitMs: 2500 } : {}),
     });
 
     if (!completion.ok || !completion.message) {
+      // the work itself was done and only the closing sentence is missing: say it in fixed words rather than call it a failure
+      const done = step > 0 && !unsaid ? doneReply(ctx, replyLocale) : undefined;
+      if (done) { finalReply = done; break; }
       const errorMsg =
         completion.errorCode === "GROQ_UNCONFIGURED"
           ? "Assistant AI service is not configured on the server (missing GROQ_API_KEY)."
@@ -411,6 +465,15 @@ export async function POST(request: Request): Promise<Response> {
       continue;
     }
 
+    // The same for what to grow: seen live, "mustard as a cover crop" from the model's memory, though the farm's own page works it out.
+    if (toolCalls.length === 0 && useTools && !toolNames.length && !attachment && GROW_ASKED.test(message)) {
+      const id = `grow-${step}`, args = JSON.stringify({ about: message.slice(0, 60) });
+      toolNames.push("grow_suggestions");
+      messages.push({ role: "assistant", content: null, tool_calls: [{ id, type: "function", function: { name: "grow_suggestions", arguments: args } }] });
+      messages.push({ role: "tool", tool_call_id: id, name: "grow_suggestions", content: await executeTool("grow_suggestions", args, ctx) });
+      continue;
+    }
+
     if (toolCalls.length === 0 || !useTools) {
       finalReply = sanitizeReply(msg.content ?? "");
       break;
@@ -430,7 +493,8 @@ export async function POST(request: Request): Promise<Response> {
       const toolStarted = Date.now();
       const toolOutput = await executeTool(tc.function.name, tc.function.arguments, ctx);
       toolMs[tc.function.name] = (toolMs[tc.function.name] ?? 0) + Date.now() - toolStarted;
-      if (/"error"\s*:/.test(toolOutput)) failed = true;
+      // a refusal, or something that must be said in words, cannot be answered with "it's on screen now"
+      if (/"(?:error|mustSay)"\s*:/.test(toolOutput)) failed = true;
       messages.push({
         role: "tool",
         tool_call_id: tc.id,
@@ -438,9 +502,10 @@ export async function POST(request: Request): Promise<Response> {
         content: toolOutput,
       });
     }
-    // A spoken turn that only changed the screen, proposed a write or saved a memory needs no
+    unsaid ||= failed;
+    // A turn that only changed the screen, proposed a write or saved a memory needs no
     // second model call to say so: answer at once, in fixed words that cannot overclaim.
-    const said = voice && !failed ? screenOnlyReply(toolCalls, replyLocale, ctx) : undefined;
+    const said = failed ? undefined : voice ? screenOnlyReply(toolCalls, replyLocale, ctx) : isPlainOrder(message) && screenOnlyReply(toolCalls, replyLocale, ctx) ? doneReply(ctx, replyLocale) : undefined;
     if (said) { finalReply = said; break; }
   }
 
@@ -457,8 +522,13 @@ export async function POST(request: Request): Promise<Response> {
 
   // Read aloud, "వరి (paddy)" sounds like a stutter: drop English glosses in brackets.
   if (voice && replyLocale === "te") finalReply = finalReply.replace(/\s*\([A-Za-z][A-Za-z .,'/-]*\)/g, "");
+  finalReply = datePrices(finalReply, pricesRead(messages.filter((m) => m.role === "tool").map((m) => m.content ?? "")), marketDay());
+  finalReply = rightWeekdays(finalReply, marketDay());
   if (voice) finalReply = keepFarmerWords(finalReply, message);
-  if (voice) finalReply = guardSpokenClaims(finalReply, replyLocale, ctx.confirmations?.length || (ctx.confirmation ? 1 : 0));
+  const waiting = ctx.confirmations?.length || (ctx.confirmation ? 1 : 0);
+  if (voice) finalReply = guardSpokenClaims(finalReply, replyLocale, waiting);
+  // typed: "added" while a slip still waits for a yes is untrue, whatever else the sentence says
+  else if (waiting && guardSpokenClaims(finalReply, replyLocale, waiting) !== finalReply) finalReply = doneReply(ctx, replyLocale) ?? finalReply;
   // A reply about government schemes or farm practice leaves only if every figure, plant, product and
   // place in it is in this turn's data and it promises nothing. Otherwise the page's own words go out.
   if (finalReply) {
@@ -477,6 +547,8 @@ export async function POST(request: Request): Promise<Response> {
     if (lastSupplyArgs && !later) try { supply = supplyFacts(JSON.parse(lastSupplyArgs) as Record<string, unknown>); } catch { /* the tool refused these arguments too */ }
     // Future prices first: what the outlook did not say (a figure, a direction, advice) never leaves.
     // A question about crowded mandis at harvest was already answered from past years: the 14-day price outlook has no say in it.
+    // a crop to plant that no record names is never passed on (the word list is English, like the check for practices)
+    if (replyLocale === "en" && toolNames.some((n) => n === "grow_suggestions" || n === "crop_pair_check") && unsupportedWords(finalReply, support).length) finalReply = sayGrow(results);
     const ahead = supply && (onlyLater || !toolNames.includes("price_outlook")) ? { reply: finalReply, facts: null, replaced: false } : guardForecastReply({ reply: finalReply, message, results });
     if (ahead.replaced && !toolNames.includes("price_outlook") && ahead.facts && ctx.cards.length < 4) ctx.cards.push(outlookCard(ahead.facts));
     const modelReply = finalReply;

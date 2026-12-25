@@ -92,18 +92,12 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
   {
     target: "maps",
     route: "/app/maps",
-    title: "Maps Explorer",
-    description:
-      "Interactive global & India agricultural mapping workspace (6 base styles, 3D terrain, Terra Draw boundaries, PostGIS fields, Planet/Sentinel-2/Sentinel-1/Landsat, CGWB groundwater, OpenAQ air quality, SoilGrids, weather).",
+    title: "Maps",
+    description: "The land from above, with a lens that shows crops, water or roads, and the farmer's own fields marked on it.",
     controls: {
-      mode: "live | field | markets | regional",
-      baseStyle: "standard | satellite | hybrid | terrain | light | dark",
-      threeD: "boolean",
-      satelliteProvider: "auto | earthengine | planet | sentinel2 | sentinel1 | landsat | esri",
-      layer: "sat_ndvi | sat_ndmi | sat_true_colour | sat_evi | sat_ndre | sat_savi | sat_radar | groundwater | air_quality | weather_rain | soil_properties | agricultural_land | irrigation_canals | admin_boundaries",
-      view: "map | 3d | list",
-      selected: "feature id",
-      fitAll: "boolean",
+      layer: "photo | crops | water | roads",
+      view: "map | 3d",
+      selected: "field or mandi id",
     },
   },
   {

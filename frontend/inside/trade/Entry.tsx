@@ -49,9 +49,9 @@ function begin(q: URLSearchParams, today: string): { v: Draft; found: number | n
 }
 
 export function Entry() {
-  const ready = useHydrated();
+  const ready = useHydrated(), asked = useSearchParams().toString();
   const { d } = useI18n();
-  return ready ? <Form /> : <><PageHead title={d.inside.trade.entry.titles.expense} back={{ href: "/app/money", label: d.inside.trade.entry.back }} /><Ghost h="32rem" /></>;
+  return ready ? <Form key={asked /* "I sold something", chosen while a cost is open, opens the sale */} /> : <><PageHead title={d.inside.trade.entry.titles.expense} back={{ href: "/app/money", label: d.inside.trade.entry.back }} /><Ghost h="32rem" /></>;
 }
 
 function Form() {

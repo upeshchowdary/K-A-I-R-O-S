@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFarm, useFields } from "@/grain/app/data";
 import { daysTo, useNow, useToday } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
+import { AskButton, usePanel } from "../help/AskPanel";
 import { CallBar, CallButton } from "../help/CallBar";
 import { fill, fullDay, shortDay } from "../words";
 import { useBooks, useHours, useWaiting } from "./data";
@@ -29,7 +30,10 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
   const t = d.inside.desk;
   const path = usePathname();
   const here = ALL.filter((p) => path === p.href || path.startsWith(p.href + "/")).sort((a, b) => b.href.length - a.href.length)[0]?.id;
-  const [sheet, setSheet] = useState<"add" | "more" | null>(null);
+  // a sheet belongs to the page it was opened on: whatever opens another page, a voice call too, leaves it behind
+  const [opened, setOpened] = useState<{ what: "add" | "more"; on: string } | null>(null);
+  const sheet = opened?.on === path ? opened.what : null, setSheet = (what: "add" | "more" | null) => setOpened(what && { what, on: path });
+  const talk = usePanel().show;
   const clock = useNow().getTime();
   const [find, setFind] = useState(false);
   const { now } = useHours();
@@ -41,7 +45,7 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
     return () => removeEventListener("keydown", key);
   }, []);
   return (
-    <div className={s.frame} data-full={full || undefined}>
+    <div className={s.frame} data-full={full || undefined} data-talk={talk || undefined}>
       <a className={s.skip} href="#page">{t.menu.skip}</a>
       <aside className={s.side}>
         <div className={s.brand}>
@@ -66,6 +70,7 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
           <button type="button" className={s.search} aria-label={t.search.open} onClick={() => setFind(true)}><Search size={17} aria-hidden="true" /><span>{t.search.open}</span><kbd>Ctrl K</kbd></button>
           <div className={s.right}>
             {now?.tempC != null && <span className={s.air}><strong>{Math.round(now.tempC)}°</strong> {t.weather.wind.toLowerCase()} {Math.round(now.windKmh ?? 0)} km/h</span>}
+            <AskButton />
             <CallButton round named />
             <Link href="/app/more/notifications" className={s.bell} aria-label={d.inside.desk.todo.title}><Bell size={19} strokeWidth={1.9} /><i /></Link>
             <Link href="/app/money/entries/new" className={s.add}><Plus size={17} strokeWidth={2.4} aria-hidden="true" /><span>{t.add}</span></Link>

@@ -36,6 +36,7 @@ import type {
 import { memoryCategorySchema, uiTargetSchema } from "../types";
 import { getGroqRuntimeConfig } from "./env";
 import type { GroqToolDefinition } from "./groq";
+import { isOnMap, layerName } from "@/lib/maps/orders";
 import { fetchAirQuality, fetchGroundwaterStations, fetchSoilProfile } from "@/lib/maps/server/environment";
 import { searchLocations } from "@/lib/maps/server/geo";
 import { getPlanetStatus } from "@/lib/maps/server/planet";
@@ -46,7 +47,7 @@ import { knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
 import { schemeFacts } from "./scheme-facts";
 import { supplyFacts } from "./supply-facts";
 import { outlookFacts, type OutlookFacts } from "./forecast-facts";
-import { GROW_PAGE, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST, weekAhead } from "./grow-facts";
+import { GROW_PAGE, besideCrop, cropIn, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST } from "./grow-facts";
 
 export interface ToolRunContext {
   session: SessionContext;
@@ -215,7 +216,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
         type: "object",
         properties: {
           field: { type: "string", description: "Field name or id e.g. Canal-side field, East field, North field, Palm-row field" },
-          about: { type: "string", description: "Optional practice the farmer asked about e.g. fish, ducks, azolla, AWD, bees, drip" },
+          about: { type: "string", description: "The crop to grow something beside (maize, paddy), or the practice asked about: fish, ducks, azolla, AWD, bees, drip" },
         },
       },
     },
@@ -331,7 +332,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "operate_map_workspace",
       description:
-        "Control the live FarmMargin Map workspace AND query real spatial intelligence datasets (Nominatim location/district search, saved PostGIS fields, PlanetScope/Sentinel-2/Sentinel-1/Landsat imagery, CGWB India-WRIS groundwater wells, OpenAQ v3 + CAMS air quality, SoilGrids 250 m, 3D terrain, Terra Draw field drawing). Use this for any map, district, satellite, NDVI, groundwater, air pollution, soil, 3D terrain, geolocation, or drawing request.",
+        "Move the map AND read measured land data. The map shows: a satellite photo, crops (greenness), water and canals, roads, the land in 3D, any place, where the farmer stands, and fields the farmer has marked on it. It does NOT draw groundwater, air quality, soil, rain or radar: for those ask query_data and answer in words. Use this for any map, district, satellite, NDVI, groundwater, air pollution, soil, 3D, location or field marking request.",
       parameters: {
         type: "object",
         properties: {
@@ -343,30 +344,12 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
             items: {
               type: "string",
               enum: [
-                "admin_boundaries",
-                "my_fields",
-                "agricultural_land",
                 "sat_true_colour",
-                "sat_false_colour",
                 "sat_ndvi",
-                "sat_evi",
-                "sat_ndmi",
-                "sat_ndre",
-                "sat_savi",
-                "sat_radar",
-                "sat_cloud",
-                "groundwater",
-                "irrigation_canals",
-                "air_quality",
-                "weather_rain",
-                "soil_properties",
-                "terrain_3d",
-                "crop_classifications",
-                "canopy_height",
-                "elevation",
-                "slope",
                 "surface_water",
-                "buildings",
+                "irrigation_canals",
+                "terrain_3d",
+                "roads",
               ],
             },
           },
@@ -1043,7 +1026,8 @@ function execGrowSuggestions(args: Record<string, unknown>, ctx: ToolRunContext)
       items: overview.slice(0, 4).map((o) => ({ label: o.name, value: o.topNow ?? o.topPlant ?? o.nextPlan ?? "Nothing new fits now" })),
       links: [link],
     });
-    return { today, farm: lt(activeFarm.name, "en"), fields: overview, page: GROW_PAGE, note: "Name a field for its full suggestions." };
+    const crop = about ? cropIn(about) : null;
+    return { today, ...(crop ? { beside: besideCrop(crop) } : {}), farm: lt(activeFarm.name, "en"), fields: overview, page: GROW_PAGE, note: "Name only crops and systems from this result. Name a field for its full suggestions." };
   }
 
   ctx.contextPatch.lastFieldId = match.id;
@@ -1496,7 +1480,7 @@ function execNavigateAndControl(args: Record<string, unknown>, ctx: ToolRunConte
     const found = norm && /^(fld|mkt|reg)-/.test(norm.selected) ? norm : undefined;
     const clean = <T,>(src: Record<string, T>) => {
       const out: Record<string, T> = {};
-      for (const key of ["mode", "layer", "view", "date", "fitAll"]) if (key in src) out[key] = src[key]!;
+      for (const key of ["layer", "view"]) if (key in src) out[key] = src[key]!;
       if (found) {
         out.selected = found.selected as T;
         if (found.mode && !out.mode) out.mode = found.mode as T;
@@ -1543,7 +1527,7 @@ function execNavigateAndControl(args: Record<string, unknown>, ctx: ToolRunConte
     if (!isAllowedRoute(route)) {
       return { applied: false, error: `Route "${route}" is not a valid FarmMargin route.` };
     }
-    const label = step_label || `Opened ${route}`;
+    const label = step_label || `Opened ${ACTION_REGISTRY.find((r) => r.route === route.split("?")[0])?.title ?? "the page"}`;
     ctx.uiActions.push({ type: "navigate", route, query, label });
     pushStep(ctx, label);
     appliedActions.push(label);
@@ -1790,7 +1774,6 @@ function execManageMemory(args: Record<string, unknown>, ctx: ToolRunContext) {
 
 async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolRunContext) {
   const summary = typeof args.action_summary === "string" && args.action_summary.trim() ? args.action_summary.trim() : "Updated live map";
-  pushStep(ctx, summary);
 
   const cmd: {
     searchQuery?: string;
@@ -1859,7 +1842,17 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
   if (typeof args.trigger_locate === "boolean") cmd.triggerLocate = args.trigger_locate;
   if (typeof args.draw_mode === "string") cmd.drawMode = args.draw_mode as typeof cmd.drawMode;
 
-  if (sampleFieldId) {
+  // What this map cannot draw is taken out of the order and said plainly; the readings below still answer it in words.
+  const notOnMap = (cmd.enableLayers ?? []).filter((l) => !isOnMap(l));
+  const asked = new Set(cmd.enableLayers);
+  if (cmd.enableLayers) cmd.enableLayers = cmd.enableLayers.filter(isOnMap);
+  if (!cmd.enableLayers?.length) delete cmd.enableLayers;
+  const moves = Object.entries(cmd).some(([k, v]) => k !== "satelliteProvider" && v !== undefined && v !== false);
+  pushStep(ctx, moves && !notOnMap.length ? summary : moves ? "Moved the map" : "Read the land data");
+
+  if (!moves) {
+    // nothing for the map to do: stay on this page and answer
+  } else if (sampleFieldId) {
     ctx.uiActions.push({
       type: "navigate",
       route: "/app/maps",
@@ -1876,10 +1869,10 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
   }
 
   const requestedData = new Set<string>(Array.isArray(args.query_data) ? args.query_data.map(String) : []);
-  if (cmd.enableLayers?.includes("groundwater")) requestedData.add("groundwater");
-  if (cmd.enableLayers?.includes("air_quality")) requestedData.add("air_quality");
-  if (cmd.enableLayers?.includes("soil_properties")) requestedData.add("soil");
-  if (cmd.enableLayers?.some((l) => l.startsWith("sat_")) || cmd.satelliteProvider) requestedData.add("satellite");
+  if (asked.has("groundwater")) requestedData.add("groundwater");
+  if (asked.has("air_quality")) requestedData.add("air_quality");
+  if (asked.has("soil_properties")) requestedData.add("soil");
+  if ([...asked].some((l) => l.startsWith("sat_")) || cmd.satelliteProvider) requestedData.add("satellite");
   if (cmd.satelliteProvider === "planet") requestedData.add("planet_status");
 
   const dataReport: Record<string, unknown> = {};
@@ -1951,8 +1944,15 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
 
   await Promise.all(tasks);
 
+  const notes = [
+    notOnMap.length ? `The map cannot draw ${notOnMap.map(layerName).join(", ")}. Say so plainly and give the figures from dataReport in words, or say there are none.` : "",
+    cmd.searchQuery && !searchMatches.length && !cmd.focusFieldQuery ? `No place called "${cmd.searchQuery}" was found, so the map did not move there. Say so and ask which mandal or district.` : "",
+    cmd.focusFieldQuery ? "The map opens this field only if the farmer has marked its corners there; otherwise it asks them to mark it. Do not claim that the field is shown." : "",
+  ].filter(Boolean);
+
   return {
-    executed: true,
+    executed: moves,
+    ...(notes.length ? { mustSay: notes } : {}),
     summary,
     focusCenter: [focusLon, focusLat],
     searchMatches,
@@ -2043,7 +2043,7 @@ export async function executeTool(
             subtitle: `${matches.length} observations · ₹ per quintal (AGMARKNET/DMI)`,
             items: (sortedByModal.length ? sortedByModal : matches).slice(0, 4).map((r) => ({
               label: `${r.market} (${r.district})`,
-              value: reportedPriceLine(r),
+              value: `${reportedPriceLine(r)}${r.reportedDay && r.reportedDay !== report.day ? ` · ${r.reportedDay}` : ""}`,
             })),
             links: [{ label: "Open Markets", href: "/app/markets", variant: "primary" }],
           });
@@ -2066,7 +2066,7 @@ export async function executeTool(
           observations: matches.slice(0, 30),
           disagreementsWithheld: report.disagreements,
           licence: "https://data.gov.in/Godl",
-          note: "Daily wholesale observations. No buyer bids, forecasts or arrival quantities in this feed.",
+          note: "Each row has its own reportedDay: say that day, and call a price today's only when it is today. Daily wholesale observations. No buyer bids, forecasts or arrival quantities in this feed.",
         };
       } catch {
         result = { available: false, reason: "The official daily price report could not be retrieved." };
@@ -2137,52 +2137,4 @@ export async function executeTool(
   }
 
   return JSON.stringify(result);
-}
-
-export function buildSystemPrompt(
-  session: SessionContext,
-  memory?: AssistantTurnRequest["memory"],
-): string {
-  const routesSummary = ACTION_REGISTRY.map(
-    (r) => `- ${r.route} [${r.target}]: ${Object.keys(r.controls).join(",")}`,
-  ).join("\n");
-
-  const memoryFacts = memory?.facts?.length
-    ? memory.facts.slice(0, 20).map((f) => `- [${f.category}] ${f.key}: ${f.text}`).join("\n")
-    : "- (none saved yet)";
-  const memoryEpisodes = memory?.episodes?.length
-    ? memory.episodes.slice(0, 6).map((e) => `- ${e.createdAt.slice(0, 10)}: ${e.summary}`).join("\n")
-    : "";
-
-  return `You are KAIROS, the advanced functional AI orchestrator for FarmMargin (AVIO).
-You execute multi-step workflows, run real queries, navigate pages, operate UI controls, remember user/farm facts, and prepare safe confirmations.
-
-SESSION:
-- today=${weekAhead()} (India)
-- route=${session.currentRoute}, locale=${session.locale}, farm=${session.farmId}, season=${session.seasonId}
-- context: state=${session.lastState ?? "-"}, district=${session.lastDistrict ?? "-"}, crop=${session.lastCrop ?? "-"}, variety=${session.lastVariety ?? "-"}, grade=${session.lastGrade ?? "-"}, market=${session.lastMarketId ?? "-"}, field=${session.lastFieldId ?? "-"}
-
-LONG-TERM MEMORY:
-${memoryFacts}${memoryEpisodes ? `\nRECENT COMPLETED WORKFLOWS:\n${memoryEpisodes}` : ""}
-
-PAGES & UI TARGETS (route [target]: controls):
-${routesSummary}
-
-RULES:
-1. NEVER fabricate prices, forecasts, weather, yields, ledger totals, or eligibility. Always call the query tool first.
-2. For market prices use reported_market_prices. Quote the report date and INR per quintal (100 kg). Use query_markets only for explicitly requested sample scenarios, and label those figures illustrative.
-For a future price ("next week", "will it rise") use price_outlook and answer with its sentences only.
-For oversupply, a glut or crowded mandis at harvest use supply_outlook and answer with its "say" sentences only. Never say prices will fall or rise.
-3. When a requested crop, variety, grade or market has no matching observation, say which report and scope you checked. The reported-price feed currently covers Andhra Pradesh.
-4. For weather questions, call get_weather_forecast (live Open-Meteo/GDACS/NOAA) and navigate to /app/farm/weather when showing forecast.
-5. MULTI-STEP & COMPLEX COMMANDS: Break long commands into all required tool calls. Execute every read query first, call navigate_and_control_ui or operate_map_workspace to update the live screen (if multiple pages are queried, navigate to the primary requested destination at the end), call manage_memory if the user asked to remember/forget a preference or fact, and call propose_consequential_action once for EACH requested write (you can propose up to 5 confirmations in one turn). Summarize each subtask clearly with short bullets.
-6. Whenever the user asks to open, show, filter, compare, or switch a page (markets, weather, fields, maps, money/profit, cashflow, inputs, knowledge, schemes, actions, or settings), call navigate_and_control_ui (passing BOTH route AND ui_target + exact patch keys from PAGES & UI TARGETS, e.g. cashflow uses patch:{scenario:"delayed"}) or operate_map_workspace. For map navigation, districts, satellite imagery, NDVI, groundwater, air pollution, soil, 3D terrain, GPS location, or field drawing, call operate_map_workspace. For multi-domain summary + write commands on /app/ask where no navigation was requested, keep the user on /app/ask unless they asked to open a page.
-7. FOLLOW-UP & MEMORY: For follow-up queries ("What about Grade A?", "Open that field", "Do the same for Rabi 2026"), resolve references using SESSION context, LONG-TERM MEMORY, and recent [Turn context] metadata, updating only changed filters via navigate_and_control_ui + query tool. Use manage_memory when the user asks you to remember/forget a preference, buyer, budget, or farm fact.
-8. For writes (add/reverse ledger entry, add/complete task, add observation, create field draft, group intent, scheme fact, reset), NEVER claim saved or invent confirmation IDs — ALWAYS call propose_consequential_action once per requested write (e.g. if asked to add an expense AND add a task, make TWO separate propose_consequential_action calls) so the user confirms first. Never claim you opened a page unless you called navigate_and_control_ui. Never auto-approve /app/actions.
-9. SAFETY: Never diagnose crop disease or give pesticide/chemical dosages or spray rates.
-10. Reply concisely (2–6 plain sentences or short plain bullets for multi-step tasks; no wide markdown tables) in the user's language (English, Telugu, or Hindi) using only that language's script. Plain text: no markdown bold or headings.
-11. Give the date of every price or record. Never call it "today" unless that date equals today above. A price range from the forecast is a forecast, never today's trading range.
-12. Only help with this farm and this app. Politely decline unrelated requests (poems, general chat, coding).
-13. Deleting individual records is not supported (except reversing posted actual ledger entries via reverse_ledger_entry); say so. Use reset_demo_data only when asked to reset the demo.
-14. WHAT TO GROW: for what to plant, what to grow beside a crop, intercrops, fish/ducks/azolla in paddy or other farming methods, call grow_suggestions (with field, and about for a named practice); for "is X and Y a good pair" call crop_pair_check. Say when each step fits and its evidence level; when cropNow is present, say the crop's stage and the next critical period; quote water and heat numbers as normal-year estimates; give the main reason something does not fit; say zone, water certainty, drainage, budget and labour are starting guesses to confirm on /app/farm/grow. Open /app/farm/grow only when asked.`;
 }

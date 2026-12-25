@@ -2,6 +2,7 @@
 /** Maps: the ground from above, and a lens that shows what the eye cannot see. */
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MLMap } from "maplibre-gl";
+import { useSearchParams } from "next/navigation";
 import NumberFlow from "@number-flow/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -10,6 +11,12 @@ import { useAtlasMap } from "@/features/atlas/engine/useAtlasMap";
 import { LocationPuck } from "@/features/atlas/location/puck";
 import { useLiveLocation } from "@/features/atlas/location/useLiveLocation";
 import { useNow } from "@/grain/app/now";
+import { catalog } from "@/grain/app/data";
+import { localJson } from "@/lib/api/client";
+import { usePageControl } from "@/lib/assistant/store";
+import { useMapControl } from "@/lib/maps/mapControlStore";
+import { fieldMeant, orderOf, orderOfPage, type MapOrder } from "@/lib/maps/orders";
+import type { SearchPlaceResult } from "@/lib/maps/types";
 import { useI18n } from "@/lib/i18n";
 import { hasWebGL } from "@/lib/maps/webgl";
 import { MapPinned, SquarePen } from "lucide-react";
@@ -291,6 +298,34 @@ function Land({ onAgain }: { onAgain: () => void }) {
   }, [asked, me.fix, ring, t, mapRef, still]);
   const go = (id: string) => { const f = fields.find((x) => x.id === id); if (!f) return; setSpot(null); setField(id); const cam = mapRef.current?.cameraForBounds(boxOf(f.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.flyTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1800, essential: true }); bring(); };
   const shown = fields.find((f) => f.id === field);
+
+  /* What is asked in the chat or on a call happens on this map, and what cannot is said here too. */
+  const obey = async (o: MapOrder) => {
+    if (o.not.length) setToast({ text: fill(t.orders.not, { what: [...new Set(o.not)].join(", ") }) });
+    if (o.view) setView(o.view);
+    // the flight to a place would undo the tilt: lean once the camera has arrived
+    if (o.tilt !== undefined && o.tilt !== tilted) setTimeout(tilt, (o.at || o.place || o.field) && !still ? 3200 : 0);
+    if (o.at) travel({ at: [o.at[0], o.at[1]], zoom: o.at[2] });
+    if (o.field) { const own = fieldMeant(fields, o.field); if (own) go(own.id); else setToast({ text: fields.length ? fill(t.orders.noField, { name: o.field }) : t.orders.noFields }); }
+    if (o.me) void me.locate();
+    if (o.mark) mark();
+    if (!o.place) return;
+    const r = await localJson<{ results: SearchPlaceResult[] }>(`/api/maps/search?q=${encodeURIComponent(o.place)}&suggest=1&lat=${move.center[1].toFixed(3)}&lon=${move.center[0].toFixed(3)}`).catch(() => null), hit = r?.data?.results?.[0];
+    if (hit) travel({ at: hit.center, box: hit.bbox }); else setToast({ text: r?.ok ? fill(t.noMatch, { q: o.place }) : t.findFail });
+  };
+  const does = useRef(obey);
+  useEffect(() => { does.current = obey; });
+  const orders = useMapControl((x) => x.pendingCommands), took = useMapControl((x) => x.shiftCommand);
+  useEffect(() => { const next = orders[0]; if (!map || !next) return; const x = setTimeout(() => { took(next.id); void does.current(orderOf(next)); }, 0); return () => clearTimeout(x); }, [map, orders, took]);
+  const nameOfField = (id: string) => catalog.FIELDS.find((f) => f.id === id)?.name.en;
+  const [wish, setWish] = useState<Record<string, unknown> | null>(null);
+  usePageControl("maps", (p) => setWish(p));
+  useEffect(() => { if (!map || !wish) return; const x = setTimeout(() => { setWish(null); void does.current(orderOfPage(wish, nameOfField)); }, 0); return () => clearTimeout(x); }, [map, wish]);
+  const address = useSearchParams().toString();
+  useEffect(() => { if (!map || !address) return; const x = setTimeout(() => void does.current(orderOfPage(Object.fromEntries(new URLSearchParams(address)), nameOfField)), 0); return () => clearTimeout(x); }, [map, address]);
+  // "is there groundwater here" needs a here: the place to about a kilometre, and nothing of the farmer's own fields
+  const tellPlace = useMapControl((x) => x.setTelemetry);
+  useEffect(() => { tellPlace({ center: [Math.round(move.center[0] * 100) / 100, Math.round(move.center[1] * 100) / 100], zoom: Math.round(move.zoom), baseStyle: view === "roads" ? "standard" : "satellite", activeLayers: view === "crops" ? ["sat_ndvi"] : view === "water" ? ["surface_water"] : [], selectedField: null }); }, [move, view, tellPlace]);
 
 
   /* The hand on the lens: drag to move it, tap to read the ground under the finger, two fingers to come closer. */

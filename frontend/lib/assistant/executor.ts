@@ -13,7 +13,7 @@ import type { BaseStyleId, DrawToolMode, MapLayerId, SatelliteProviderId } from 
 import { forgetBook } from "@/lib/farmbook/store";
 import { sameDay, withNamedDay } from "./day";
 import { useAssistantMemory } from "./memory";
-import { buildRouteUrl, isAllowedRoute } from "./registry";
+import { ACTION_REGISTRY, buildRouteUrl, isAllowedRoute } from "./registry";
 import { useAssistant, type AssistantChatMessage } from "./store";
 import type {
   AssistantTurnRequest,
@@ -115,6 +115,9 @@ export function buildClientSnapshot(): ClientSnapshot {
   };
 }
 
+/** Choices that hold everywhere: they need no page to be open. */
+const EVERYWHERE = new Set(["farmId", "seasonId", "locale", "fontSize", "motion", "quality"]);
+
 export function executeUiActions(
   actions: AssistantUiAction[],
   router: AppRouterInstance,
@@ -182,6 +185,13 @@ export function executeUiActions(
           qtyKg: act.patch.qtyKg !== undefined && act.patch.qtyKg !== null ? String(act.patch.qtyKg) : undefined,
           quoteInr: act.patch.quoteInr !== undefined && act.patch.quoteInr !== null ? String(act.patch.quoteInr) : undefined,
         });
+      }
+      // a filter means nothing on another page: open the one it belongs to, or the reply would claim what nobody sees
+      const home = ACTION_REGISTRY.find((r) => r.target === act.target)?.route;
+      if (home && !home.includes("[") && activePath.split("?")[0] !== home && Object.keys(act.patch).some((k) => !EVERYWHERE.has(k))) {
+        if (activePath === "/app/ask") assistant.setDrawerOpen(true);
+        router.push(home);
+        activePath = home;
       }
       assistant.setPageControl(act.target, act.patch);
       executed.push(act.label);
@@ -542,6 +552,7 @@ export async function runAssistantTurn(params: {
       activeTurnController = null;
       activeTurnBotMsgId = null;
     }
-    useAssistant.getState().setBusy(false, null);
+    // a question asked right after this one was stopped is still being answered: leave its state alone
+    if (!activeTurnController) useAssistant.getState().setBusy(false, null);
   }
 }

@@ -355,7 +355,7 @@ export async function callGroqChat(params: {
 
     if (!waitedAfterBurst && (lastErrorCode === "GROQ_RATE_LIMITED" || sawRateCooldown) && !params.signal?.aborted) {
       waitedAfterBurst = true;
-      const delay = process.env.VITEST ? 10 : Math.min(Math.max(4000, soonestRateWaitMs === Infinity ? 6000 : soonestRateWaitMs), 8000);
+      const delay = process.env.VITEST ? 10 : Math.min(Math.max(4000, soonestRateWaitMs === Infinity ? 6000 : soonestRateWaitMs), 20_000); // someone typing would rather wait a little than be sent away
       if (params.maxWaitMs !== undefined && delay > params.maxWaitMs) break;
       await new Promise((r) => setTimeout(r, delay));
       continue;

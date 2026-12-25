@@ -25,6 +25,10 @@
 .dock { display: none; }
 .frame[data-full] .page { height: calc(100svh - 4rem); padding: 0 .75rem .75rem .1rem; }
 
+/* the small chat stands beside the page, not on it, wherever the page keeps the width it has on a small laptop */
+@media (min-width: 1440px) { .frame[data-talk]:not([data-full]) .page { padding-right: 27.4rem; } }
+@media (min-width: 1200px) { .frame[data-talk][data-full] .page { padding-right: 27.4rem; } }
+
 .finder { width: min(36rem, calc(100vw - 1.5rem)); max-width: none; margin: 12vh auto auto; padding: 0; border: 0; border-radius: 18px; background: #fff; color: #14201a; font-family: "Archivo Variable", Archivo, sans-serif; box-shadow: 0 0 0 1px rgb(17 63 42 / .08), 0 30px 80px -20px rgb(17 40 28 / .5); animation: pop .2s var(--ease); } .finder::backdrop { background: rgb(14 30 22 / .38); animation: fade .2s; } @keyframes pop { from { opacity: 0; translate: 0 -8px; scale: .98; } } @keyframes fade { from { opacity: 0; } }
 .finder label { display: flex; align-items: center; gap: .7rem; padding: 0 1.1rem; border-bottom: 1px solid #e3e9e5; color: #55635c; } .finder input { flex: 1; min-width: 0; height: 3.6rem; border: 0; outline: none; font: inherit; font-size: 1.0625rem; color: #14201a; background: none; } .finder ul { padding: .45rem; } .finder li { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; padding: 0 .8rem; border-radius: 10px; font-size: .9375rem; font-weight: 520; cursor: pointer; } .finder li[aria-selected="true"] { background: #eef2ef; } .finder small { font-size: .8125rem; font-weight: 400; color: #55635c; } .finder p { padding: 1rem 1.2rem 1.3rem; color: #55635c; }
 

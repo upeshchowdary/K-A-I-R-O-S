@@ -46,6 +46,11 @@ describe("the day a person names", () => {
   it.each([["on Monday 27 Dec 2026", "on Monday 28 Dec 2026"], ["due 2026-12-27", "due 2026-12-28"], ["on December 27th", "on December 28"], ["on 27 December, 27 bags", "on 28 December, 27 bags"]])("and the sentence follows: %s", (from, to) => {
     const was = { ...weed, payload: { ...weed.payload, due: "2026-12-27" } }; expect(sameDay(from, was, withNamedDay(was, "weed on Monday", "2026-12-25"))).toBe(to);
   });
+  it("each thing takes the day of its own part of the sentence", () => {
+    const words = "Add 500 rupees labour today and remind me to weed the East field on Monday", was = { ...weed, payload: { ...weed.payload, due: "2026-12-30" } };
+    expect(withNamedDay(was, words, "2026-12-25").payload.due).toBe("2026-12-28"); expect(withNamedDay(diesel, words, "2026-12-25").payload.date).toBe("2026-12-25");
+    expect(withNamedDay(was, "weed today or on Monday", "2026-12-25").payload.due).toBe("2026-12-30");
+  });
   it("moves the job and not the money", () => {
     expect(withNamedDay(weed, "Add diesel, and weed on Monday", "2026-12-25").payload.due).toBe("2026-12-28");
     expect(withNamedDay(diesel, "Add diesel, and weed on Monday", "2026-12-25").payload.date).toBe("2026-12-25");

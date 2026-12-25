@@ -2,7 +2,7 @@
 /** A voice call that goes with you from page to page. The bar stands under the header; the call itself lives outside React (lib/voice/call). */
 import { Mic, MicOff, Phone, PhoneOff, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Button } from "@/inside/kit";
 import { useAssistant } from "@/lib/assistant/store";
 import { useI18n } from "@/lib/i18n";
@@ -31,7 +31,7 @@ export function CallButton({ round, named }: { round?: boolean; named?: boolean 
 
 const LANGS: [CallLang, string][] = [["te", "తెలుగు"], ["en", "English"]];
 
-/** Mount once, in the frame that stays while pages change. Leaving the inside of KAIROS ends the call. */
+/** Mount once, in the frame that stays while pages change. Where no page takes the call on, it ends by itself. */
 export function CallBar() {
   const { d, setLocale } = useI18n();
   const t = d.inside.help.call;
@@ -41,7 +41,16 @@ export function CallBar() {
   const voice = useVoice();
   const waiting = useAssistant((x) => x.messages.findLast((m) => slipsOf(m).some((p) => stateOf(m, p.id) === "pending")));
   useEffect(() => { bindCallHost({ router, setLocale }); }, [router, setLocale]);
-  useEffect(() => () => { bindCallHost(null); endCall(); }, []);
+  useEffect(() => () => bindCallHost(null), []);
+  // what was said on the call stays in view afterwards, so the next question can be typed
+  const said = useRef(false);
+  useEffect(() => {
+    if (call.heard) said.current = true;
+    if (call.status !== "off" || !said.current) return;
+    said.current = false;
+    const a = useAssistant.getState();
+    if (route !== "/app/ask" && a.messages.length) a.setDrawerOpen(true);
+  }, [call.status, call.heard, route]);
   if (call.status === "off") {
     if (!call.note) return null;
     return <div className={s.note} role="alert"><p>{t[call.note]}</p>{voice && call.note !== "unavailable" && <Button look="main" icon={Phone} onClick={() => void startCall()}>{t.again}</Button>}<button type="button" aria-label={t.close} onClick={clearCallNote}><X size={18} aria-hidden="true" /></button></div>;
