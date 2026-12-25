@@ -1,6 +1,7 @@
 /** A free key allows 8,000 tokens a minute. A chat of several questions must fit, and work that was done is never reported as a failure. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/assistant/route";
+import { honestMap } from "@/lib/assistant/server/map-claims";
 import { datePrices, pricesRead, rightWeekdays } from "@/lib/assistant/server/price-day";
 import { factsNeeded } from "@/lib/assistant/server/scheme-guard";
 import { ASSISTANT_TOOLS } from "@/lib/assistant/server/tools";
@@ -38,6 +39,11 @@ describe("a chat of more than one question", () => {
   it("never says added while the slip waits, and answers in the language of the question", async () => {
     groq.call.mockResolvedValueOnce(call("propose_consequential_action", { operation: "add_ledger_entry", title: "x", summary: "x", payload: { kind: "expense", amountRupees: 500, category: "labour", description: "Labour" } })).mockResolvedValue({ ok: true, fallbackUsed: false, message: { role: "assistant", content: "The expense has been added. [Steps: proposed]" } });
     const r = await ask("What if I add 500 rupees for labour?"); expect(r.reply).toBe("It is ready. Check it, then press Yes."); expect(JSON.stringify(groq.call.mock.calls[0]![0].messages)).toContain("[Reply in English]");
+  });
+  it("the map never claims to draw groundwater", () => {
+    const data = [JSON.stringify({ dataReport: { groundwater: { nearestStations: [{ name: "Kaikalur", latestDepthMBgl: 6.52, date: "2026-05-19" }] } } })];
+    expect(honestMap("Groundwater data is now displayed on the map, showing recent depths.", data)).toBe("The map does not draw groundwater. The nearest measured wells: Kaikalur, 6.52 m below the ground (2026-05-19).");
+    for (const ok of ["The map cannot show groundwater.", "Water is shown on the map now.", "The soil needs lime."]) expect(honestMap(ok, data)).toBe(ok);
   });
   it("speaks of the map in plain words", async () => { groq.call.mockResolvedValue({ ok: true, fallbackUsed: false, message: { role: "assistant", content: "It shows sat_true_colour and surface_water. [Steps: looked]" } }); expect((await ask("what can the map show?")).reply).toBe("It shows photo and water."); });
   it("what to grow is looked up even when the model did not", async () => { groq.call.mockResolvedValue({ ok: true, fallbackUsed: false, message: { role: "assistant", content: "Mustard." } }); const r = await ask("What should I grow beside maize?"); expect(r.meta.tools).toEqual(["grow_suggestions"]); expect(r.reply).toContain("Our records have these beside maize"); expect(r.reply).not.toContain("Mustard"); });

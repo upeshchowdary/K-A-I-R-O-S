@@ -17,6 +17,7 @@ import {
 
 import { sayGrow, weekAhead } from "@/lib/assistant/server/grow-facts";
 import { asksForDose, type knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
+import { honestMap } from "@/lib/assistant/server/map-claims";
 import { datePrices, pricesRead, rightWeekdays } from "@/lib/assistant/server/price-day";
 import { marketDay } from "@/lib/market-report";
 import { guardForecastReply } from "@/lib/assistant/server/forecast-guard";
@@ -536,6 +537,7 @@ export async function POST(request: Request): Promise<Response> {
   if (voice && replyLocale === "te") finalReply = finalReply.replace(/\s*\([A-Za-z][A-Za-z .,'/-]*\)/g, "");
   finalReply = datePrices(finalReply, pricesRead(messages.filter((m) => m.role === "tool").map((m) => m.content ?? "")), marketDay());
   finalReply = rightWeekdays(finalReply, marketDay());
+  if (replyLocale === "en") finalReply = honestMap(finalReply, messages.filter((m) => m.role === "tool").map((m) => m.content ?? ""));
   if (voice) finalReply = keepFarmerWords(finalReply, message);
   const waiting = ctx.confirmations?.length || (ctx.confirmation ? 1 : 0);
   if (voice) finalReply = guardSpokenClaims(finalReply, replyLocale, waiting);
