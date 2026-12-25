@@ -5,7 +5,7 @@
   "description": "KAIROS: a farmer decision app for Andhra Pradesh.",
   "packageManager": "pnpm@10.30.2",
   "engines": {
-    "node": ">=22"
+    "node": "22.x || 24.x"
   },
   "scripts": {
     "dev": "next dev --port 3500",
