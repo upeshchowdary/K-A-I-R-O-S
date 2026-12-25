@@ -55,4 +55,4 @@ A changed variable counts only after a new deploy.
 - **Prices look old.** The page says so and asks again every 20 seconds, six times. If they stay old, open the backend's `/api/v1/health/live` and then its log on Render.
 - **Going back.** In Vercel open **Deployments**, pick the last good one and choose **Promote**.
 - **The old site on Render** still builds with `scripts/render-build.sh`. It reads prices with its own Python.
-- **Protect the allowance.** In Vercel open **Firewall** and add one rate-limit rule for paths starting with `/api/assistant`, `/api/eye` and `/api/maps/satellite`, counted per IP address, 30 requests a minute. The site also limits each visitor by itself, but only within one running copy.
+- **Protect the allowance.** In Vercel, **Firewall**, one rate-limit rule covers `/api/assistant`, `/api/eye`, `/api/maps/satellite/stats` and `/api/maps/satellite/search`: 30 requests a minute per IP address. The site also limits each visitor by itself, but only within one running copy.

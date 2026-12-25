@@ -117,7 +117,7 @@ export function firstJson(text: string): unknown {
 
 class Busy extends Error { constructor(m: string) { super(m); this.name = "Busy"; } }
 const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-const TIMEOUT = 75_000;
+const TIMEOUT = 40_000; // a stuck model must leave time for the next one within the route's own limit
 
 /** One Google AI Studio call. JSON mode only for Gemini (Gemma does not take it). */
 async function google(model: string, jpeg: Buffer, key: string): Promise<unknown> {
