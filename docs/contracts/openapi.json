@@ -174,6 +174,81 @@
         }
       }
     },
+    "/api/v1/market-report": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Andhra Pradesh mandi prices for one market day (AGMARKNET / DMI via data.gov.in)",
+        "operationId": "get_market_report_api_v1_market_report_get",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "`current`, or YYYY-MM-DD in the last 40 days",
+              "default": "",
+              "title": "Day"
+            },
+            "description": "`current`, or YYYY-MM-DD in the last 40 days"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed, future or too old day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Provider unavailable; see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farm_id}/sale-options": {
       "post": {
         "tags": [
@@ -6684,6 +6759,126 @@
           "net_margin_paise"
         ],
         "title": "MarginBreakdown"
+      },
+      "MarketReportResponse": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day",
+            "description": "Market day the rows belong to (Asia/Kolkata, YYYY-MM-DD)"
+          },
+          "checked": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked",
+            "description": "When the provider was read"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MarketReportRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "rejected": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rejected",
+            "description": "Provider rows that failed validation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "checked",
+          "rows",
+          "rejected"
+        ],
+        "title": "MarketReportResponse"
+      },
+      "MarketReportRow": {
+        "properties": {
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "crop": {
+            "type": "string",
+            "title": "Crop"
+          },
+          "variety": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variety"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "modal": {
+            "type": "string",
+            "title": "Modal"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "district",
+          "market",
+          "id",
+          "crop",
+          "variety",
+          "grade",
+          "min",
+          "modal",
+          "max"
+        ],
+        "title": "MarketReportRow",
+        "description": "One mandi-reported price series. Prices are INR per quintal as exact decimal text."
       },
       "MediaOut": {
         "properties": {

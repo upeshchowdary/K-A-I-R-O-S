@@ -41,7 +41,14 @@ def register_exception_handlers(app: FastAPI) -> None:
             retryable=exc.retryable,
             field_errors=exc.field_errors,
         )
-        return JSONResponse(status_code=exc.status_code, content=envelope.model_dump())
+        headers = (
+            None
+            if exc.retry_after_seconds is None
+            else {"Retry-After": str(exc.retry_after_seconds)}
+        )
+        return JSONResponse(
+            status_code=exc.status_code, content=envelope.model_dump(), headers=headers
+        )
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(

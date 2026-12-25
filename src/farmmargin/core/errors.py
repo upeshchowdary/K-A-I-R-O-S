@@ -46,6 +46,7 @@ class AppError(Exception):
         status_code: int = 400,
         retryable: bool = False,
         field_errors: list[FieldErrorDetail] | None = None,
+        retry_after_seconds: int | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
@@ -53,6 +54,7 @@ class AppError(Exception):
         self.status_code = status_code
         self.retryable = retryable
         self.field_errors = field_errors or []
+        self.retry_after_seconds = retry_after_seconds
 
 
 def build_error_envelope(

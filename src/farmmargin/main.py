@@ -28,6 +28,7 @@ from farmmargin.api.v1.purchase_checks import router as purchase_check_router
 from farmmargin.api.v1.quotes import router as quote_router
 from farmmargin.api.v1.router import api_v1_router
 from farmmargin.api.v1.schemes import router as scheme_router
+from farmmargin.application.market_report import MarketReportService, OgdMarketReportReader
 from farmmargin.core.artifact_codec import ArtifactCodec
 from farmmargin.core.clock import Clock, SystemClock
 from farmmargin.core.config import Settings, load_settings
@@ -91,6 +92,14 @@ def create_app(
                 error_code=exc.code,
             )
         app.state.ocr_slots = asyncio.Semaphore(1)  # one OCR read at a time (bounded memory)
+        ogd_key = resolved_settings.ogd_api_key
+        app.state.market_reports = MarketReportService(  # without a key it only answers 503
+            OgdMarketReportReader(ogd_key, resolved_clock)
+            if ogd_key and ogd_key.get_secret_value()
+            else None,
+            clock=resolved_clock,
+            logger=telemetry.logger,
+        )
         app.state.identity_verifier = None
         engine = None
         if (
@@ -124,6 +133,7 @@ def create_app(
         try:
             yield
         finally:
+            await app.state.market_reports.close()
             if app.state.artifact_cache is not None:
                 await app.state.artifact_cache.aclose()
             if engine is not None:

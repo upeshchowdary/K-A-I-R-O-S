@@ -5,6 +5,7 @@ Never logs or returns request URLs, headers or payload text: URLs may carry prov
 
 import asyncio
 import hashlib
+import logging
 import random
 import ssl
 from collections.abc import Awaitable, Callable
@@ -20,6 +21,9 @@ from farmmargin.core.clock import Clock, to_utc
 from farmmargin.core.numeric import StrictModel
 from farmmargin.domain.sources.batch import FetchErrorKind, RawPayload, SourceFetchError
 from farmmargin.domain.sources.manifest import MediaType, SourceManifest
+
+# httpx logs every request URL at INFO, and a provider URL may carry a key.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 _SIGNATURES: dict[str, Callable[[bytes], bool]] = {
     "application/json": lambda b: b.removeprefix(b"\xef\xbb\xbf").lstrip()[:1] in (b"{", b"["),
