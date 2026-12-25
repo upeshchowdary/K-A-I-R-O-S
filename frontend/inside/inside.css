@@ -1,0 +1,18 @@
+/* The inside of KAIROS: pale ground, soft white surfaces, one photograph. */
+:root {
+  --bg: #f1f2f1; --card: #fff; --ink: #101312; --ink-2: #5a615f; --soft: #e6e8e7; --green: #14804a; --sun: #ffce45;
+  --r-xl: 2rem; --r-l: 1.75rem; --gap: .75rem;
+  --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--ink); font: 400 1rem/1.45 "Inter Variable", Inter, system-ui, sans-serif; font-optical-sizing: auto; letter-spacing: -.011em; }
+h1, h2, h3 { font-weight: 500; font-stretch: 100%; letter-spacing: -.035em; line-height: 1.06; }
+/* the overview's own typeface for what is said loudest, so the site is one voice */
+.loud { font-family: "Archivo Variable", Archivo, sans-serif; font-weight: 500; font-stretch: 108%; letter-spacing: -.03em; line-height: 1.02; }
+button { background: none; border: 0; padding: 0; color: inherit; text-align: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 999px; }
+::selection { background: var(--ink); color: #fff; }
+.num { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; } }

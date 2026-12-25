@@ -1,0 +1,124 @@
+# Licence register for external data sources (owner-accepted terms; records rights, never grants them).
+# Every quote was read from the cited page on the access date. NOT_FOUND = the pages read do not say;
+# it is never filled from memory. Owner acceptance does not replace AVIO authorization.
+schema_version: "1"
+sources:
+  - source_ids: [ogd_market_current]
+    dataset: Current Daily Price of Various Commodities from Various Markets (Mandi), resource 9ef84268-d588-465a-a308-a864a43d0070
+    licence: Government Open Data License - India (GODL)
+    owner_acceptance: {date: "2026-12-15", scope: "Owner-authorized Andhra Pradesh FarmMargin pilot market comparison, subject to dataset conditions"}
+    attribution: "AGMARKNET / Directorate of Marketing and Inspection via Open Government Data Platform India"
+    evidence: [https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070, https://data.gov.in/Godl]
+    accessed: "2026-12-15"
+  - source_ids: [ogd_market_prices]
+    dataset: AGMARKNET variety-wise daily prices via data.gov.in (resource 35985678-0d79-46b4-9ed6-6f13308a1d24)
+    licence: Government Open Data License - India (GODL)
+    owner_acceptance: {date: "2026-12-06", scope: "AVIO FarmMargin AI pilot, subject to dataset conditions and company authorization"}
+    attribution: "AGMARKNET / DMI via data.gov.in"
+    redistribution: UNKNOWN
+    accessed: "2026-12-06"
+  - source_ids: [nasa_power_daily]
+    dataset: NASA POWER Daily API (header api.version v2.10.5; "POWER Data v10" release notice on /docs/)
+    licence: NOT_FOUND  # no licence name on the pages read; the homepage calls the data "free"
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    attribution: >-
+      The data was obtained from National Aeronautics and Space Administration (NASA) Langley Research
+      Center's Prediction Of Worldwide Energy Resources (POWER) project funded through the NASA Earth
+      Science Division. Include the service name, version number and date accessed.
+    redistribution: "The Project requests notification if POWER data is transmitted to other researchers."
+    evidence: [https://power.larc.nasa.gov/docs/referencing/, https://power.larc.nasa.gov/docs/acknowledgements/]
+    resolution_stated: "Release 9 text: 1/2 deg latitude x 5/8 deg longitude (meteorology), 1 deg x 1 deg (radiation); Release 10 text gives no grid figures"
+    accessed: "2026-12-06"
+  - source_ids: [soilgrids]
+    dataset: SoilGrids250m version 2.0 (ISRIC)
+    licence: CC-BY 4.0  # ISRIC data policy: SoilGrids "may be freely distributed by ISRIC under a CC-BY 4.0 licence"
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    attribution: >-
+      Poggio, L., de Sousa, L. M., Batjes, N. H., Heuvelink, G. B. M., Kempen, B., Ribeiro, E., and
+      Rossiter, D.: SoilGrids 2.0: producing soil information for the globe with quantified spatial
+      uncertainty, SOIL, 7, 217-240, 2021. https://doi.org/10.5194/soil-7-217-2021
+    redistribution: "CC-BY 4.0: permitted with attribution"
+    evidence: [https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs.html, "ISRIC data policy (isric_data_policy_2023mar27doi_v2024-1.pdf)"]
+    resolution_stated: 250 m, six depth intervals
+    accessed: "2026-12-06"
+  - source_ids: [chirps]
+    dataset: CHIRPS v2 (CHC, UCSB); "Production of CHIRPS v2 will end after December 2026"; "CHIRPS v3 is now available"
+    licence: Public domain (CC0-style waiver)  # "CHIRPS data is in the public domain as registered with Creative Commons."
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    attribution: NOT_FOUND  # page links https://www.nature.com/articles/sdata201566; cite it once read
+    redistribution: "Public domain"
+    evidence: [https://www.chc.ucsb.edu/data/chirps]
+    resolution_stated: 0.05 deg
+    open_items: ["Choose v3 vs v2 before integrating (v2 ends Dec 2026)", "Final vs preliminary latency NOT_FOUND"]
+    accessed: "2026-12-06"
+  - source_ids: [noaa_gfs]
+    dataset: NOAA GFS 0.25 deg (NCEI/NODD; NOMADS v2.3.29)
+    licence: NOT_FOUND for GFS files  # NWS web pages: public domain unless noted otherwise
+    owner_acceptance: {date: "2026-12-06", scope: "pilot development, subject to AVIO authorization"}
+    attribution: "Do not claim as own, imply NOAA/NWS endorsement, or present modified content as official (weather.gov disclaimer)"
+    redistribution: "NWS information may be used without charge for any lawful purpose (weather.gov disclaimer)"
+    evidence: [https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast, https://www.weather.gov/disclaimer]
+    usage_limits: "NOMADS limits NOT_FOUND; NWS guidance: request only needed data, retry at >= 1 minute intervals"
+    accessed: "2026-12-06"
+  # --- Map sources used by the Atlas map (frontend/features/atlas, lib/maps/server/geo.ts). Read 2026-12-23. ---
+  # owner_acceptance PENDING: recorded for the owner's review before any public deploy; nothing here accepts terms.
+  - source_ids: [atlas_openfreemap_tiles]
+    dataset: OpenFreeMap public vector tiles and fonts (tiles.openfreemap.org, OpenMapTiles schema)
+    licence: "Map data from OpenStreetMap (ODbL); OpenFreeMap project code MIT"  # homepage: "Map data is from OpenStreetMap." / "The license of this project is MIT"
+    owner_acceptance: PENDING
+    attribution: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"  # homepage: "Attribution is required." and "The OpenMapTiles and OpenStreetMap parts are required by their licenses."
+    redistribution: "Commercial use: homepage FAQ 'Is commercial usage allowed?' 'Yes.'"
+    usage_limits: "Homepage: 'there are no limits on the number of map views or requests.' ToS (Last Updated December 19, 2026): do not 'Collect data from the service in automated ways, except for offline downloads'; offline downloads at most 3,000 tiles / 50 MB, at most 4 parallel requests. No SLA."
+    terms_operator: "Hyperknot Software Kft. (Hungary); governed by Hungarian law; integrators must be at least 18"
+    evidence: [https://openfreemap.org/, https://openfreemap.org/tos/]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_openstreetmap]
+    dataset: OpenStreetMap data (via OpenFreeMap tiles and Photon search)
+    licence: Open Data Commons Open Database License (ODbL)
+    owner_acceptance: PENDING
+    attribution: "credit OpenStreetMap and its contributors"  # copyright page: "Provide credit to OpenStreetMap by displaying our attribution notice."
+    redistribution: "Copyright page: 'If you alter or build upon our data, you may distribute the result only under the same license.'"
+    evidence: [https://www.openstreetmap.org/copyright]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_openmaptiles_schema]
+    dataset: OpenMapTiles vector schema (used by OpenFreeMap)
+    licence: NOT_FOUND  # openmaptiles.org homepage read gives no schema licence; OpenFreeMap says the OpenMapTiles credit is required by its licence
+    owner_acceptance: PENDING
+    attribution: "© OpenMapTiles"
+    evidence: [https://openmaptiles.org/, https://openfreemap.org/]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_mapterhorn_terrain]
+    dataset: Mapterhorn terrain tiles (tiles.mapterhorn.com, terrarium webp); over India the source is Copernicus GLO-30
+    licence: "Per source; glo30 entry: 'COPERNICUS full, free and open license'"  # attribution.json; Mapterhorn code BSD-3
+    owner_acceptance: PENDING
+    attribution: >-
+      © Mapterhorn; Copernicus DEM GLO-30: DLR e.V. 2010-2014, Airbus Defence and Space GmbH 2014-2018, provided under
+      COPERNICUS by the European Union and ESA (attribution.json producer text for glo30)
+    usage_limits: NOT_FOUND  # homepage and attribution page give no rate or usage limits
+    evidence: [https://mapterhorn.com/, https://mapterhorn.com/attribution, https://download.mapterhorn.com/attribution.json]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_terrain_tiles_fallback]
+    dataset: Mapzen/Tilezen Terrain Tiles on AWS Open Data (s3 elevation-tiles-prod, terrarium), Atlas fallback DEM
+    licence: "Per source (joerd attribution.md); SRTM and ETOPO1 are public domain"
+    owner_acceptance: PENDING
+    attribution: "SRTM terrain data courtesy of the U.S. Geological Survey"  # joerd: "Attribution is required for many terrain tile data providers."
+    evidence: [https://registry.opendata.aws/terrain-tiles/, https://github.com/tilezen/joerd/blob/master/docs/attribution.md]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_photon_search]
+    dataset: Photon public geocoding API (photon.komoot.io), search-as-you-type suggestions
+    licence: "OpenStreetMap data (ODbL); Photon software Apache-2.0"
+    owner_acceptance: PENDING
+    attribution: "Photon (komoot) · OpenStreetMap (ODbL)"
+    usage_limits: "photon.komoot.io: 'please be fair - extensive usage will be throttled.' README: 'There are no guarantees for availability of the demo server'. Atlas debounces typing 280 ms and caches each query 10 min on the server."
+    evidence: [https://photon.komoot.io/, https://github.com/komoot/photon]
+    accessed: "2026-12-23"
+  - source_ids: [atlas_esri_world_imagery]
+    dataset: Esri World Imagery basemap (server.arcgisonline.com, item 10df2279f9684e4a9f6a7f08febac2a9)
+    licence: Esri Master License Agreement  # item licenseInfo: "This work is licensed under the Esri Master License Agreement."
+    owner_acceptance: PENDING
+    attribution: "Esri, Vantor, Earthstar Geographics, and the GIS User Community"  # item accessInformation
+    redistribution: "Item: 'This layer is not intended to be used to export tiles for offline.'"
+    open_items:
+      - "Not an open licence. Whether a public non-ArcGIS web app may use these tiles without an ArcGIS account or Location Platform key is NOT_FOUND in the item text; the Esri terms of use page could not be read here. Settle before a public deploy, or switch the public site's imagery to a source whose licence has been read and recorded here."
+    evidence: ["https://www.arcgis.com/sharing/rest/content/items/10df2279f9684e4a9f6a7f08febac2a9?f=json"]
+    accessed: "2026-12-23"

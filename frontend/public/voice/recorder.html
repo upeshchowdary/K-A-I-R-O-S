@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAIROS voice recording kit</title>
+<style>body{font:17px/1.6 system-ui;max-width:42rem;margin:4vh auto;padding:1.5rem;color:#0b0c0b}button,select{font:inherit;border:1px solid #0d7a42;border-radius:999px;padding:.35rem .8rem;background:white;color:#08341f}button:disabled{opacity:.45}output{display:block}p[lang]{font-size:1.4rem;min-height:4rem}</style>
+<h1>KAIROS voice recording kit</h1><p>Use only fictional examples. Do not record anyone else without consent. Audio stays on this device unless you choose to share a downloaded WAV. You can skip prompts or stop anytime.</p>
+<label for="choice">Sentence</label> <select id="choice"></select>
+<p id="sentence" lang="en"></p><button id="start">Start recording</button> <button id="stop" disabled>Stop</button> <button id="save" disabled>Save WAV</button><output id="status" aria-live="polite"></output>
+<script type="module" src="./recorder.mjs"></script></html>

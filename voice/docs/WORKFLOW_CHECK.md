@@ -1,0 +1,4 @@
+# Voice workflow verification — 2026-12-21
+Exact reported crop filters for maize, tomato, paddy, cotton, onion and chilli; specific AP districts or the whole AP report. The same crop matcher is used in the spoken result and the real Markets filter. The latest approved market context keeps crop and relative day when asking about another district. Undo only restores the previous approved voice URL while the current URL still matches the voice destination. A newer turn aborts an old price lookup and ignores obsolete replies; navigation is not blocked on the report. Explicit microphone language, Telugu text and recognized language select the spoken reply without switching the page's locale. Low-confidence transcripts are flagged; review is still required for all commands. Voice writes remain disabled.
+
+(Historical: the scripts named here were replaced by frontend/tests/voice-e2e.mjs.)

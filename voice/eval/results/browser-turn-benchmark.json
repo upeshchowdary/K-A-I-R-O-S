@@ -1,0 +1,31 @@
+[
+  {
+    "autoEnded": true,
+    "transcript": "Open markets",
+    "startedToReviewMs": 4786,
+    "explicitReviewBeforeAction": true,
+    "stopControlWorked": true
+  },
+  {
+    "steps": [
+      {
+        "task": "maize in Guntur",
+        "ms": 393
+      },
+      {
+        "task": "follow-up preserves maize",
+        "ms": 170
+      },
+      {
+        "task": "undo restores district and crop",
+        "ms": 171
+      },
+      {
+        "task": "clarification answer keeps onion",
+        "ms": 126
+      }
+    ],
+    "reviewedSyntheticTranscript": true,
+    "writeDenied": true
+  }
+]

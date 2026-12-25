@@ -1,0 +1,62 @@
+/* KAIROS "One grain". See docs/frontend/GRAIN.md. Nothing here is shared with app/(current). */
+:root {
+  --tarp: #1558b0; --tarp-deep: #0b356f; --haze: #dfe8ec; --sheet: #fff; --ink: #0c1a26; --ink-2: #465663;
+  --line: rgb(12 26 38 / .16); --paddy: #d99a2b; --leaf: #1d6b34; --clay: #b4431f;
+  --edge: clamp(1.25rem, 3.6vw, 4.25rem); --gap: clamp(1rem, 1.7vw, 1.75rem); --r: 3px;
+  --display: clamp(2.75rem, 6.6vw, 7rem); --title: clamp(2rem, 4vw, 4rem); --lead: clamp(1.125rem, 1.35vw, 1.375rem);
+  --out: cubic-bezier(.16, 1, .3, 1); --inout: cubic-bezier(.65, 0, .2, 1);
+  --head: 4.75rem;
+}
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+body { background: var(--haze); color: var(--ink); font: 400 1.0625rem/1.5 "Archivo Variable", Archivo, system-ui, sans-serif; font-synthesis: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; overflow-x: clip; }
+img, canvas, svg, video { display: block; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-weight: 560; font-stretch: 112%; letter-spacing: -.035em; line-height: 1; text-wrap: balance; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 2px; }
+::selection { background: var(--paddy); color: var(--ink); }
+
+.g-display { font-size: var(--display); line-height: .94; letter-spacing: -.045em; }
+.g-title { font-size: var(--title); line-height: 1; letter-spacing: -.038em; }
+.g-lead { font-size: var(--lead); line-height: 1.42; letter-spacing: -.008em; }
+.g-num { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum", "lnum"; }
+.g-wrap { padding-inline: var(--edge); }
+.g-stage { position: relative; }
+.g-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
+.g-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* One button shape. `.is-light` sits on the tarpaulin, the default on light ground. The label slides, the box holds still. */
+.g-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .7em; min-height: 3.25rem; padding: 0 1.5rem; border-radius: var(--r); background: var(--tarp); color: #fff; font-weight: 560; letter-spacing: -.01em; white-space: nowrap; transition: background-color .2s, transform .16s var(--out); }
+.g-btn:active { transform: scale(.975); }
+.g-btn.is-light { background: #fff; color: var(--ink); }
+.g-btn.is-ghost { background: none; color: inherit; padding-inline: 0; }
+.g-arrow { flex: none; width: 1.05em; height: 1.05em; }
+.g-btn .g-arrow { width: 1.05em; height: 1.05em; transition: transform .35s var(--out); }
+.g-line { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; padding-bottom: .12em; transition: background-size .4s var(--out); }
+@media (hover: hover) and (pointer: fine) {
+  .g-btn:hover { background: var(--tarp-deep); } .g-btn.is-light:hover { background: var(--haze); } .g-btn.is-ghost:hover { background: none; }
+  .g-btn:hover .g-arrow { transform: translateX(.28em); }
+  a:hover > .g-line, .g-line:hover { background-size: 0 1px; background-position: 100% 100%; }
+}
+
+/* A figure's status. A mark and a word, the same everywhere. */
+.g-status { display: inline-flex; align-items: center; gap: .5em; font-size: .9375rem; letter-spacing: -.005em; white-space: nowrap; }
+.g-status::before { content: ""; width: .8em; height: .34em; border-radius: 50%; transform: rotate(-24deg); background: currentColor; }
+.g-status[data-kind="sample"]::before { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+.g-status[data-kind="estimate"]::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px currentColor; }
+.g-status[data-kind="none"]::before { background: none; border-radius: 0; height: 1.5px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.g-skip { position: fixed; z-index: 60; left: var(--edge); top: -5rem; padding: .8rem 1.2rem; background: var(--ink); color: #fff; border-radius: var(--r); } .g-skip:focus { top: 1rem; }
+/* The price tag: one instrument for every crop. Paper, so it reads on any picture. */
+.g-tag { display: grid; grid-template-columns: auto auto; column-gap: 1.75rem; align-items: baseline; padding: .95rem 1.2rem .9rem; background: #fff; color: var(--ink); border-radius: var(--r); }
+.g-tag span { font-size: clamp(1.25rem, 1.65vw, 1.7rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
+.g-tag span + span { justify-self: end; color: var(--crop, var(--tarp)); }
+.g-tag small { grid-column: 1 / -1; margin-top: .4rem; font-size: .875rem; color: var(--ink-2); letter-spacing: -.005em; }

@@ -1,0 +1,205 @@
+"""Bounded, allowlisted HTTPS reads for reviewed source manifests (MASTER_SPEC §6.2).
+
+Never logs or returns request URLs, headers or payload text: URLs may carry provider keys.
+"""
+
+import asyncio
+import hashlib
+import random
+from collections.abc import Awaitable, Callable
+from email.utils import parsedate_to_datetime
+from typing import cast
+
+import httpx
+from pydantic import Field
+
+from farmmargin.core.clock import Clock, to_utc
+from farmmargin.core.numeric import StrictModel
+from farmmargin.domain.sources.batch import FetchErrorKind, RawPayload, SourceFetchError
+from farmmargin.domain.sources.manifest import MediaType, SourceManifest
+
+_SIGNATURES: dict[str, Callable[[bytes], bool]] = {
+    "application/json": lambda b: b.removeprefix(b"\xef\xbb\xbf").lstrip()[:1] in (b"{", b"["),
+    "application/xml": lambda b: b.removeprefix(b"\xef\xbb\xbf").lstrip()[:1] == b"<",
+    "text/xml": lambda b: b.removeprefix(b"\xef\xbb\xbf").lstrip()[:1] == b"<",
+    "application/pdf": lambda b: b.startswith(b"%PDF-"),
+    "application/zip": lambda b: b.startswith(b"PK\x03\x04"),
+    "application/gzip": lambda b: b.startswith(b"\x1f\x8b"),
+    "image/tiff": lambda b: b[:4] in (b"II*\x00", b"MM\x00*"),
+    "text/csv": lambda b: _utf8_text(b),
+}
+_RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504}
+
+
+def _utf8_text(body: bytes) -> bool:
+    try:
+        body.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return b"\x00" not in body
+
+
+class FetchRequest(StrictModel):
+    url: str
+    headers: tuple[tuple[str, str], ...] = ()
+
+
+class Validators(StrictModel):
+    etag: str | None = None
+    last_modified: str | None = None
+
+
+class FetchPolicy(StrictModel):
+    total_deadline_seconds: float = Field(default=60.0, gt=0, le=3600)
+    max_attempts: int = Field(default=3, ge=1, le=10)
+    backoff_base_seconds: float = Field(default=1.0, gt=0, le=60)
+    backoff_cap_seconds: float = Field(default=30.0, gt=0, le=600)
+
+
+def build_client(transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClient:
+    """Shared pool: no redirects, no ambient proxy/netrc credentials, explicit timeouts."""
+    return httpx.AsyncClient(
+        transport=transport,
+        follow_redirects=False,
+        trust_env=False,
+        timeout=httpx.Timeout(connect=5.0, read=20.0, write=10.0, pool=5.0),
+        limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+        headers={"User-Agent": "farmmargin-ingest/0.1"},
+    )
+
+
+def check_egress(manifest: SourceManifest, url: str) -> httpx.URL:
+    try:
+        parsed = httpx.URL(url)
+    except (httpx.InvalidURL, TypeError):
+        raise SourceFetchError("NOT_PERMITTED", "Malformed source URL") from None
+    if (
+        parsed.scheme != "https"
+        or parsed.userinfo
+        or parsed.fragment
+        or parsed.port not in (None, 443)
+        or parsed.host not in manifest.egress_hosts
+    ):
+        raise SourceFetchError("NOT_PERMITTED", "URL outside the manifest egress allowlist")
+    return parsed
+
+
+def _retry_after(response: httpx.Response, clock: Clock) -> float | None:
+    value = response.headers.get("Retry-After")
+    if value is None:
+        return None
+    if value.strip().isdigit():
+        return float(value.strip())
+    try:
+        return max(0.0, (to_utc(parsedate_to_datetime(value)) - clock.now_utc()).total_seconds())
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+async def _read_once(
+    client: httpx.AsyncClient,
+    manifest: SourceManifest,
+    url: httpx.URL,
+    headers: dict[str, str],
+    previous: Validators | None,
+    clock: Clock,
+) -> RawPayload:
+    async with client.stream("GET", url, headers=headers) as response:
+        status = response.status_code
+        if status == 304:
+            if previous is None:
+                raise SourceFetchError("UNAVAILABLE", "Unexpected 304 without validators")
+            return RawPayload(
+                outcome="NOT_MODIFIED", content=b"", sha256=None, media_type=None,
+                fetched_at=clock.now_utc(), etag=previous.etag, last_modified=previous.last_modified,
+            )  # fmt: skip
+        if status == 204:
+            return RawPayload(
+                outcome="NO_CONTENT", content=b"", sha256=None, media_type=None,
+                fetched_at=clock.now_utc(),
+            )  # fmt: skip
+        if status in (401, 403):
+            raise SourceFetchError("AUTH", f"Provider refused credentials ({status})")
+        if status in _RETRY_STATUS:
+            kind: FetchErrorKind = "RATE_LIMITED" if status == 429 else "UNAVAILABLE"
+            raise SourceFetchError(
+                kind, f"Transient provider status {status}", retryable=True,
+                retry_after_seconds=_retry_after(response, clock),
+            )  # fmt: skip
+        if status != 200:
+            raise SourceFetchError("UNAVAILABLE", f"Provider status {status}")
+        media = response.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        if media not in manifest.media_types:
+            raise SourceFetchError("CONTENT_REJECTED", "Content type not allowed by manifest")
+        declared = response.headers.get("Content-Length")
+        if declared is not None and (not declared.isdigit() or int(declared) > manifest.max_bytes):
+            raise SourceFetchError("CONTENT_REJECTED", "Declared size exceeds manifest bound")
+        chunks: list[bytes] = []
+        size = 0
+        # aiter_bytes yields decoded bytes, so the bound also stops decompression bombs.
+        async for chunk in response.aiter_bytes():
+            size += len(chunk)
+            if size > manifest.max_bytes:
+                raise SourceFetchError("CONTENT_REJECTED", "Body exceeds manifest bound")
+            chunks.append(chunk)
+        body = b"".join(chunks)
+        if not body:
+            raise SourceFetchError("CONTENT_REJECTED", "Empty body with 200 status")
+        if not _SIGNATURES[media](body[:65536] if media != "text/csv" else body):
+            raise SourceFetchError("CONTENT_REJECTED", "Body signature does not match type")
+        return RawPayload(
+            outcome="CONTENT", content=body, sha256=hashlib.sha256(body).hexdigest(),
+            media_type=cast(MediaType, media), fetched_at=clock.now_utc(),
+            etag=response.headers.get("ETag"), last_modified=response.headers.get("Last-Modified"),
+        )  # fmt: skip
+
+
+async def fetch(
+    client: httpx.AsyncClient,
+    manifest: SourceManifest,
+    request: FetchRequest,
+    *,
+    clock: Clock,
+    previous: Validators | None = None,
+    policy: FetchPolicy | None = None,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    rng: random.Random | None = None,
+) -> RawPayload:
+    """GET once per attempt; retry only transient read failures inside the total deadline."""
+    policy = policy or FetchPolicy()
+    rng = rng or random.Random()
+    url = check_egress(manifest, request.url)
+    headers = dict(request.headers)
+    if previous and previous.etag:
+        headers["If-None-Match"] = previous.etag
+    if previous and previous.last_modified:
+        headers["If-Modified-Since"] = previous.last_modified
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + policy.total_deadline_seconds
+    for attempt in range(1, policy.max_attempts + 1):
+        remaining = deadline - loop.time()
+        try:
+            if remaining <= 0:
+                raise SourceFetchError("TIMEOUT", "Total deadline exhausted", retryable=True)
+            async with asyncio.timeout(remaining):
+                return await _read_once(client, manifest, url, headers, previous, clock)
+        except SourceFetchError as exc:
+            error = exc
+        except (TimeoutError, httpx.TimeoutException):
+            error = SourceFetchError("TIMEOUT", "Provider read timed out", retryable=True)
+        except httpx.DecodingError:
+            error = SourceFetchError("CONTENT_REJECTED", "Undecodable content encoding")
+        except httpx.TransportError:
+            # Includes truncated bodies: a partial fetch is never returned as content.
+            error = SourceFetchError(
+                "UNAVAILABLE", "Transport failure or partial body", retryable=True
+            )
+        if not error.retryable or attempt == policy.max_attempts:
+            raise error
+        backoff = min(policy.backoff_cap_seconds, policy.backoff_base_seconds * 2 ** (attempt - 1))
+        delay = error.retry_after_seconds
+        delay = backoff * (0.5 + rng.random() / 2) if delay is None else delay
+        if loop.time() + delay >= deadline:
+            raise error
+        await sleep(delay)
+    raise AssertionError("unreachable")

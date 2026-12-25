@@ -1,0 +1,82 @@
+[
+  {
+    "threads": 2,
+    "beam": 1,
+    "p50_ms": 647.5,
+    "max_ms": 724,
+    "samples_ms": [
+      724,
+      659,
+      638,
+      626,
+      640,
+      655,
+      620,
+      693
+    ],
+    "examples": [
+      "Open Markets.",
+      "Show latest prices in Guntur."
+    ]
+  },
+  {
+    "threads": 2,
+    "beam": 3,
+    "p50_ms": 653,
+    "max_ms": 673,
+    "samples_ms": [
+      616,
+      664,
+      649,
+      673,
+      653,
+      653,
+      654,
+      648
+    ],
+    "examples": [
+      "Open Markets.",
+      "Show latest prices in Guntur."
+    ]
+  },
+  {
+    "threads": 4,
+    "beam": 1,
+    "p50_ms": 520.5,
+    "max_ms": 562,
+    "samples_ms": [
+      557,
+      521,
+      526,
+      517,
+      507,
+      520,
+      505,
+      562
+    ],
+    "examples": [
+      "Open Markets.",
+      "Show latest prices in Guntur."
+    ]
+  },
+  {
+    "threads": 4,
+    "beam": 3,
+    "p50_ms": 534.5,
+    "max_ms": 632,
+    "samples_ms": [
+      525,
+      541,
+      533,
+      554,
+      508,
+      536,
+      521,
+      632
+    ],
+    "examples": [
+      "Open Markets.",
+      "Show latest prices in Guntur."
+    ]
+  }
+]

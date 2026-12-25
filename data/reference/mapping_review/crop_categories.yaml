@@ -1,0 +1,62 @@
+# Reviewer classification of AGMARKNET commodities (Claude Code AI review, 2026-12-06).
+# Category drives the support level only; agronomic profiles are separate reviewed data.
+Ajwan: {category: spice}
+Bajra(Pearl Millet/Cumbu): {category: millet}
+Banana: {category: fruit, note: "Ripe banana; distinct from Banana - Green"}
+Banana - Green: {category: vegetable, note: "Raw/cooking banana; distinct commodity from ripe Banana"}
+Beans: {category: vegetable}
+Bengal Gram(Gram)(Whole): {category: pulse}
+Black Gram Dal(Urd Dal): {category: processed, note: "Milled dal, not a farm-gate product; whole grain is Black Gram(Urd Beans)(Whole)"}
+Black Gram(Urd Beans)(Whole): {category: pulse}
+Brinjal: {category: vegetable}
+Cabbage: {category: vegetable}
+Cashewnuts: {category: dry_fruit_nut, note: "Raw nut vs kernel not stated by the source"}
+Cauliflower: {category: vegetable}
+Chili Red: {category: spice, note: "Separate AGMARKNET code from Dry Chillies; kept distinct, not merged (possible overlap)"}
+Cluster beans: {category: vegetable}
+Coconut: {category: plantation}
+Cotton: {category: fibre, note: "Seed cotton (kapas) vs lint not stated by the source"}
+Dry Chillies: {category: spice}
+Fish: {category: fishery}
+Foxtail Millet(Navane): {category: millet}
+Ghee: {category: livestock_product}
+Ginger(Dry): {category: spice}
+Green Chilli: {category: vegetable}
+Green Gram(Moong)(Whole): {category: pulse}
+Ground Nut Seed: {category: oilseed, note: "Kernels; distinct from Groundnut (pods)"}
+Groundnut: {category: oilseed, note: "Pods; distinct from Ground Nut Seed (kernels)"}
+Gur(Jaggery): {category: processed, note: "Processed sugarcane product"}
+Jowar(Sorghum): {category: millet}
+Lemon: {category: fruit}
+Lime: {category: fruit}
+Maize: {category: cereal}
+Mango: {category: fruit}
+Millets: {category: millet, note: "Generic multi-millet commodity; species unknown, so not comparable with a specific millet"}
+Mousambi(Sweet Lime): {category: fruit}
+Onion: {category: vegetable}
+Other Pulses: {category: pulse, note: "Generic multi-pulse commodity; species unknown"}
+Paddy(Common): {category: cereal}
+Papaya: {category: fruit}
+Potato: {category: vegetable}
+Ragi(Finger Millet): {category: millet}
+Red gram split/Arhar dal/Tur dal: {category: processed, note: "Milled dal, not a farm-gate product; whole grain is Red gram/Arhar/Tur(whole)"}
+Red gram/Arhar/Tur(whole): {category: pulse}
+Rice: {category: processed, note: "Milled rice; the farm-gate product is Paddy"}
+Ridgeguard(Tori): {category: vegetable}
+Sesamum(Sesame,Gingelly,Til): {category: oilseed}
+Soyabean: {category: oilseed}
+Sunflower/Sunflower Seed: {category: oilseed}
+Tamarind Fruit: {category: spice, note: "Tree product, largely collected; classified as spice for market use"}
+Tomato: {category: vegetable}
+Turmeric: {category: spice}
+Wood: {category: forest_product}
+Yam: {category: vegetable}
+Bengal Gram Dal(Chana Dal): {category: processed, note: "Milled dal; whole grain is Bengal Gram(Gram)(Whole)"}
+Jack Fruit(Ripe): {category: fruit}
+Tender Coconut: {category: plantation, note: "Fresh tender nut; distinct commodity from Coconut"}
+Castor Seed: {category: oilseed}
+Jaggery: {category: processed, note: "AGMARKNET code 151, distinct from Gur(Jaggery) code 74; not merged (no evidence of identity); last reported 2026-03"}
+Red Gram: {category: pulse, note: "AGMARKNET code 7, distinct from Red gram/Arhar/Tur(whole) code 49; not merged (no evidence of identity); last reported 2026-05"}
+Sunflower Seed: {category: oilseed, note: "AGMARKNET code 285, distinct from Sunflower/Sunflower Seed code 14; not merged (no evidence of identity); last reported 2026-04"}
+Sweet Potato: {category: vegetable, note: "Rare in AP data (1 row in the year)"}
+Tamarind Seed: {category: other_crop, note: "By-product seed; rare in AP data (1 row in the year)"}

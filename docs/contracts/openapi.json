@@ -744,8 +744,8 @@
             "title": "Product Ready",
             "default": false
           },
-          "provisional_scope": {
-            "$ref": "#/components/schemas/ProvisionalScope"
+          "pilot_scope": {
+            "$ref": "#/components/schemas/PilotScope"
           },
           "optional_providers": {
             "additionalProperties": {
@@ -771,7 +771,7 @@
         "required": [
           "mode",
           "foundation_phase",
-          "provisional_scope",
+          "pilot_scope",
           "optional_providers",
           "features",
           "trace_id"
@@ -1243,7 +1243,7 @@
         ],
         "title": "Member"
       },
-      "ProvisionalScope": {
+      "PilotScope": {
         "properties": {
           "region": {
             "type": "string",
@@ -1251,11 +1251,17 @@
             "title": "Region",
             "default": "Andhra Pradesh"
           },
-          "crop": {
+          "crop_policy": {
             "type": "string",
-            "const": "paddy",
-            "title": "Crop",
-            "default": "paddy"
+            "const": "ALL_SUPPORTED_CROPS",
+            "title": "Crop Policy",
+            "default": "ALL_SUPPORTED_CROPS"
+          },
+          "scope_status": {
+            "type": "string",
+            "const": "CONFIRMED_FOR_PILOT",
+            "title": "Scope Status",
+            "default": "CONFIRMED_FOR_PILOT"
           },
           "primary_language": {
             "type": "string",
@@ -1275,17 +1281,23 @@
               "en"
             ]
           },
-          "provisional": {
+          "languages_provisional": {
             "type": "boolean",
             "const": true,
-            "title": "Provisional",
+            "title": "Languages Provisional",
             "default": true
+          },
+          "production_approved": {
+            "type": "boolean",
+            "const": false,
+            "title": "Production Approved",
+            "default": false
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "ProvisionalScope",
-        "description": "Provisional pilot defaults per docs/MASTER_SPEC.md §1.3 (unapproved by AVIO)."
+        "title": "PilotScope",
+        "description": "Pilot scope (BLK-005 region/crop confirmed by the project owner on 2026-12-06).\n\nAndhra Pradesh is the initial pilot geography, not a product restriction. The product is\ncrop-agnostic: any crop with verified data and reviewed mappings is in scope, and anything\nelse is reported as unsupported. Languages remain provisional, and production use still\nneeds AVIO approval."
       },
       "ReadinessResponse": {
         "properties": {

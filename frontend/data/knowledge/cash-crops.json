@@ -1,0 +1,242 @@
+{
+  "sources": [
+    { "id": "thrips-dppqs", "kind": "guideline", "title": "Management strategies for invasive thrips (Thrips parvispinus) in Chilli (ad-hoc)", "by": "Directorate of Plant Protection, Quarantine and Storage, with ICAR", "year": 2022, "in": "Government of India", "url": "https://ppqs.gov.in/sites/default/files/adhoc_management_strategies_on_thrips_parvispinus.pdf", "licence": "Government document; facts cited", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "traps-raichur", "kind": "trial", "title": "Evaluation of coloured sticky traps for Thrips parvispinus (Karny) management and its impact on chilli yield", "by": "Entomology trial, College of Agriculture, Raichur (authors not listed in the record)", "year": 2025, "in": "Plant Archives", "url": "https://doi.org/10.51470/plantarchives.2025.v25.no.1.313", "doi": "10.51470/plantarchives.2025.v25.no.1.313", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "clcv-bengal", "kind": "trial", "title": "Molecular characterization of whitefly Bemisia tabaci (Genn.) and development of IPM module against chili leaf curl complex", "by": "Ghosal, Das, Kundu", "year": 2022, "in": "Indian Journal of Entomology", "url": "https://indianentomology.org/index.php/ije/article/download/63/501/2174", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24", "doi": "10.55446/IJE.2021.63" },
+    { "id": "clcv-lanka", "kind": "trial", "title": "The Effect of Border Crops and Physical Barriers on Incidence of Chilli Leaf Curl Complex and Associated Insect Populations", "by": "Sirisena, Devasinghe, Warnasooriya, Wickramasinghe and others", "year": 2024, "in": "Sri Lankan Journal of Agriculture and Ecosystems", "url": "https://doi.org/10.4038/sljae.v5i2.131", "doi": "10.4038/sljae.v5i2.131", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "mulch-pjtsau", "kind": "trial", "title": "Influence of fertigation levels and drip irrigation levels on yield and quality of rabi chilli under mulch and no mulched conditions", "by": "Rani, Uma Devi, Madhavi, Avil Kumar and others (PJTSAU, Hyderabad)", "year": 2023, "in": "The Journal of Research PJTSAU", "url": "https://epubs.icar.org.in/index.php/TJRP/article/download/181907/67299/541429", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "mulch-jabalpur", "kind": "trial", "title": "Combination effect of mulch and irrigation schedule on performance of Chilli under drip irrigation condition", "by": "Maida, Umesh Kumar", "year": 2020, "in": "Journal of Pharmacognosy and Phytochemistry", "url": "https://www.phytojournal.com/archives/2020/vol9issue5/PartAK/9-5-405-915.pdf", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "aflatoxin-chilli-tn", "kind": "survey", "title": "Prevalence of aflatoxin contamination in red chilli pepper (Capsicum annum L.) from India", "by": "Rajendran, Ganapathy, Mallikarjunan, Paranidharan", "year": 2021, "in": "International Journal of Food Science and Technology", "url": "https://doi.org/10.1111/ijfs.15103", "doi": "10.1111/ijfs.15103", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "dryer-haveri", "kind": "trial", "title": "Postharvest management of fruit rot of chilli using solar tunnel dryer", "by": "Horticulture Research Station, Haveri, Karnataka", "year": 2013, "in": "FAO AGRIS record", "url": "https://agris.fao.org/search/en/records/65deb90763b8185d9ca9460a", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "dryer-angrau", "kind": "guideline", "title": "Post Harvest Technology Centre, Bapatla: notable achievements (polyhouse solar dryer)", "by": "Acharya N.G. Ranga Agricultural University", "year": 2022, "in": "ANGRAU", "url": "https://angrau.ac.in/downloads/8.PHTC__Bapatla_Notable_Achievements.pdf", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "ipm-khandwa", "kind": "trial", "title": "Field validation of integrated pest management strategy in Bt cotton (Gossypium hirsutum) under farmers' participatory mode in central India", "by": "Birah, Acharya, Khokhar, Anoop Kumar and others (ICAR-NRIIPM)", "year": 2026, "in": "The Indian Journal of Agricultural Sciences", "url": "https://epubs.icar.org.in/index.php/IJAgS/article/download/168748/64966/516104", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24", "doi": "10.56093/ijas.v95i12.168748" },
+    { "id": "pbw-bandhan", "kind": "farm-study", "title": "Mega-field demonstration of management of pink bollworm, Pectinophora gossypiella in rain-fed cotton using mating disruption technology", "by": "Mayee, Chaudhary, Panchbhai, Annepu, Kapur", "year": 2023, "in": "Indian Journal of Plant Protection", "url": "https://epubs.icar.org.in/index.php/IJPP/article/view/135084", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "pbw-cicr-2026", "kind": "guideline", "title": "Holistic management strategies of pink bollworm in Bt cotton in north cotton growing zone of India", "by": "Satpal Singh, Rishi Kumar, Waghmare (ICAR-Central Institute for Cotton Research)", "year": 2026, "in": "Indian Farming (ICAR)", "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/176474/68096/556143", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "pbw-resistance", "kind": "survey", "title": "Pink bollworm, Pectinophora gossypiella (Saunders) (Lepidoptera: Gelechiidae) survival on transgenic cotton in India", "by": "Chinna Babu Naik, Subbireddy, Kranthi, Nagrare and others", "year": 2021, "in": "Egyptian Journal of Biological Pest Control", "url": "https://doi.org/10.1186/s41938-021-00393-7", "doi": "10.1186/s41938-021-00393-7", "licence": "CC BY 4.0", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "gap-anantapur", "kind": "farm-study", "title": "On-Farm Demonstrations with a Set of Good Agricultural Practices (GAPs) Proved Cost-Effective in Reducing Pre-Harvest Aflatoxin Contamination in Groundnut", "by": "Parimi, Kotamraju, Sudini (ICRISAT)", "year": 2018, "in": "Agronomy", "url": "https://doi.org/10.3390/agronomy8020010", "doi": "10.3390/agronomy8020010", "licence": "CC BY 4.0", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "seed-kurnool", "kind": "farm-study", "title": "Increased adoption of seed treatment for groundnut disease management through farmer participatory evaluation: A micro study in Kurnool District of Andhra Pradesh", "by": "Ravinder Reddy, Gurava Reddy, Thirupathi Reddy, Wani (ICRISAT)", "year": 2008, "in": "MANAGE Extension Research Review", "url": "https://epubs.icar.org.in/index.php/JAEM/article/download/170770/62024/484974", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "seed-iior", "kind": "trial", "title": "A Novel biopolymer-based T. harzianum, (Th4d) - a viable alternative to chemical seed treatment for management of collar rot of groundnut", "by": "Lakshmi Prasanna, Prasad, Chandrika (ICAR-Indian Institute of Oilseeds Research, Hyderabad)", "year": 2023, "in": "Journal of Oilseeds Research", "url": "https://doi.org/10.56739/jor.v40ispecialissue.145593", "doi": "10.56739/jor.v40ispecialissue.145593", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "bag-nuzvid", "kind": "trial", "title": "Study on the Effect of Pre-harvest Fruit Bagging for Enhancing Fruit Quality in Mango cv. Baneshan", "by": "Rani, Rajyalaksmi, Lakshmi, Sravanthi and others (Mango Research Station, Nuzvid, Dr YSR Horticultural University)", "year": 2026, "in": "International Journal of Economic Plants", "url": "https://doi.org/10.23910/2/2026.6753a", "doi": "10.23910/2/2026.6753a", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "bag-benishan", "kind": "farm-study", "title": "Assessment of pre harvest fruit bagging to manage pests of mango (Mangifera indica L.) cv. Benishan", "by": "Ravuri, Deva, Jyosthna, Nagamani, Raghavendra", "year": 2024, "in": "Indian Journal of Plant Protection", "url": "https://epubs.icar.org.in/index.php/IJPP/article/view/153288", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "fly-verghese", "kind": "trial", "title": "Economic evaluation of the integrated management of the oriental fruit fly Bactrocera dorsalis (Diptera: Tephritidae) in mango in India", "by": "Verghese, Tandon, Stonehouse", "year": 2004, "in": "Crop Protection", "url": "https://doi.org/10.1016/S0261-2194(03)00087-5", "doi": "10.1016/S0261-2194(03)00087-5", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "gypsum-icar-2024", "kind": "review", "title": "Soil ameliorant gypsum can improve pod yield of groundnut (Arachis hypogaea)", "by": "Kadirimangalam, Sawargaonkar, Choudhary (ICRISAT, Hyderabad)", "year": 2024, "in": "Indian Farming (ICAR)", "url": "https://epubs.icar.org.in/index.php/IndFarm/article/view/110893", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" }
+  ],
+  "practices": [
+    {
+      "id": "kn-chilli-thrips",
+      "title": "Keep thrips and leaf curl off chilli without a spray every week",
+      "crops": ["chilli"],
+      "stages": ["nursery", "early", "flowering"],
+      "words": ["black thrips", "thrips parvispinus", "leaf curl", "whitefly", "virus", "flower drop", "sticky trap", "silver mulch", "border crop", "nylon net", "bobbera", "mudatha"],
+      "verdict": "depends",
+      "answer": { "t": "Clean seedlings raised under net, traps and border rows lower the attack. No single step stops it, and the proof against black thrips is still thin.", "s": ["clcv-bengal", "traps-raichur"] },
+      "strength": "field-trials",
+      "why": { "t": "One trial each in Karnataka, West Bengal and Sri Lanka, each on a different part of the problem, plus official advice written after the 2021-22 outbreak in AP.", "s": ["traps-raichur", "clcv-bengal", "clcv-lanka", "thrips-dppqs"] },
+      "tested": { "in": "similar", "note": { "t": "Raichur in Karnataka is the nearest test place. The government advice came after a survey of fields in AP, Telangana and Karnataka.", "s": ["traps-raichur", "thrips-dppqs"] } },
+      "findings": [
+        { "t": "Blue sticky traps caught the most black thrips, and plots with traps yielded more than plots without. The team suggests traps mainly for counting, to decide in time. Yellow traps also caught useful ladybird beetles.", "s": ["traps-raichur"], "size": "One trial, 8 treatments, 3 repeats", "where": "Raichur, Karnataka", "when": "Late kharif 2023-24" },
+        { "t": "Treated seed, net-raised seedlings, a net border, yellow traps and spot sprays together cut leaf curl virus by 98.56%. The thrips in this trial was the older chilli thrips, not black thrips.", "s": ["clcv-bengal"], "size": "One trial, 2 seasons", "where": "Arapanch, West Bengal", "when": "2017 and 2018" },
+        { "t": "A net 1 m high with a maize border had the least leaf curl, but thrips and yield did not change.", "s": ["clcv-lanka"], "size": "One trial, 3 repeats", "where": "Sri Lanka", "when": "Published 2024" }
+      ],
+      "steps": [
+        { "when": "Before planting", "t": "Plough deep in summer. Remove weeds from the bunds, where thrips live between crops. Plant at the same time as your neighbours.", "s": ["thrips-dppqs"] },
+        { "when": "Nursery", "t": "Raise seedlings under insect-proof net and plant only clean ones.", "s": ["clcv-bengal"] },
+        { "when": "Planting", "t": "Sow 2 to 3 thick rows of maize, sorghum or bajra around the field first. Silver-coloured mulch keeps thrips from resting in the soil.", "s": ["thrips-dppqs"] },
+        { "when": "From the first weeks", "t": "Hang blue sticky traps at the height of the plants, 25 to 30 an acre.", "s": ["thrips-dppqs"] },
+        { "when": "Every week", "t": "Look for thrips in the flowers and under the leaves. Pull out badly hit plants and bury them.", "s": ["thrips-dppqs"] },
+        { "when": "If thrips keep rising", "t": "Ask the extension officer which registered product to use. Use one at a time, not a mixture.", "s": ["thrips-dppqs"] }
+      ],
+      "dont": [{ "t": "Do not spray mixtures of insecticides. The government advice warns that they burn the plants and drop flowers and fruit.", "s": ["thrips-dppqs"] }, { "t": "Do not expect a sick plant to recover from leaf curl virus. No spray cures it." }],
+      "risks": [{ "t": "Yellow traps kill helpful beetles too. Use blue for thrips.", "s": ["traps-raichur"] }],
+      "signs": [{ "t": "Fewer thrips in each flower week after week, and new leaves that open flat." }],
+      "cost": "medium",
+      "costNote": { "t": "Nets, traps and mulch cost money at the start. They may save some sprays later." },
+      "unknown": [{ "t": "We found no published trial from Guntur or Palnadu that measured these steps against black thrips." }],
+      "pesticide": true,
+      "related": ["kn-chilli-mulch-drip", "kn-pesticide-safety"],
+      "grow": "chilli-barrier"
+    },
+    {
+      "id": "kn-chilli-mulch-drip",
+      "title": "Grow chilli on plastic mulch with drip",
+      "crops": ["chilli"],
+      "stages": ["before-sowing", "early"],
+      "words": ["mulching sheet", "drip", "fertigation", "weeds", "water saving", "borewell", "silver mulch", "red chilli yield"],
+      "verdict": "works",
+      "answer": { "t": "Yes. Chilli on plastic mulch gave more fruit than chilli on bare soil in two trials. All the plots had drip, so the gain shown is from the mulch, not from the drip.", "s": ["mulch-pjtsau", "mulch-jabalpur"] },
+      "strength": "field-trials",
+      "why": { "t": "Two trials, in Hyderabad over 2 seasons and in Jabalpur for one, point the same way.", "s": ["mulch-pjtsau", "mulch-jabalpur"] },
+      "tested": { "in": "similar", "note": { "t": "Hyderabad, in Telangana, is the nearest test place.", "s": ["mulch-pjtsau"] } },
+      "findings": [
+        { "t": "On drip, mulched chilli gave 37.56 tonnes a hectare of fresh fruit, against 19.19 without mulch. This was a research farm. Expect less on yours.", "s": ["mulch-pjtsau"], "size": "One trial, 12 treatments, 2 seasons", "where": "Rajendranagar, Hyderabad", "when": "Rabi 2020-21 and 2021-22" },
+        { "t": "Silver-black mulch gave the most fruit per plant and the earliest flowers. Bare soil had the most weeds.", "size": "One trial, one season", "where": "Jabalpur, Madhya Pradesh", "when": "Rabi 2017-18", "s": ["mulch-jabalpur"] }
+      ],
+      "steps": [
+        { "when": "Before planting", "t": "Make raised beds, lay the drip line, then stretch the sheet tight with the silver side up.", "s": ["mulch-jabalpur"] },
+        { "when": "Planting", "t": "Cut small holes and plant in the cool of the evening." },
+        { "when": "Through the season", "t": "Give water little and often. Put your fingers under the sheet: the soil should be moist, not muddy." },
+        { "when": "After the last picking", "t": "Lift the whole sheet and sell or hand it over. Do not plough it in or burn it." }
+      ],
+      "dont": [{ "t": "Do not lay it on a field that stays waterlogged. Roots rot faster under the sheet." }, { "t": "On rented land, do not buy the drip system before you know you have the land for several seasons." }],
+      "risks": [{ "t": "Soil under the sheets was 2 to 4 °C warmer than bare soil, and hottest under plain black.", "s": ["mulch-jabalpur"] }],
+      "signs": [{ "t": "Few weeds, and even plants along the row." }],
+      "cost": "high",
+      "costNote": { "t": "Sheet every season and a drip system once. Ask about the micro-irrigation subsidy before you buy." },
+      "unknown": [{ "t": "Yields on a research farm are higher than on farms. We found no trial from Guntur fields." }],
+      "related": ["kn-chilli-thrips", "kn-chilli-drying"],
+      "grow": "micro-irrigation"
+    },
+    {
+      "id": "kn-chilli-drying",
+      "title": "Dry chilli fast and off the ground",
+      "crops": ["chilli"],
+      "stages": ["harvest"],
+      "words": ["aflatoxin", "mould", "red chilli drying", "solar dryer", "polyhouse", "tarpaulin", "kallam", "discoloured", "white pods", "export rejection", "taalu"],
+      "verdict": "works",
+      "answer": { "t": "Yes. Fast, clean drying to about 10% moisture means less fruit rot and leaves moulds less time to grow.", "s": ["dryer-haveri", "dryer-angrau"] },
+      "strength": "field-trials",
+      "why": { "t": "One drying trial in Karnataka and a technology note from the Bapatla centre. We could read no trial that measured aflatoxin in Guntur chilli.", "s": ["dryer-haveri", "dryer-angrau"] },
+      "tested": { "in": "similar", "note": { "t": "The rot trial was in Haveri, Karnataka. The covered dryer was developed and timed at Bapatla.", "s": ["dryer-haveri", "dryer-angrau"] } },
+      "findings": [
+        { "t": "A covered polyhouse dryer took 7 to 9 days, against 15 to 18 days in an open yard.", "size": "University technology note", "where": "Bapatla, AP", "when": "Read December 2026", "s": ["dryer-angrau"] },
+        { "t": "Drying in a solar tunnel for more than a day meant clearly less fruit rot than open sun, shade or heaps. Colour was best after one day in the tunnel, and longer drying lost some of it.", "s": ["dryer-haveri"], "size": "One drying trial", "where": "Haveri, Karnataka", "when": "Published 2013" },
+        { "t": "Of chilli samples taken from shops, about two thirds (66.7%) had more than 10 micrograms in a kilogram of aflatoxin, a poison made by mould.", "s": ["aflatoxin-chilli-tn"], "size": "42 samples in all, from farm to shop", "where": "Tamil Nadu", "when": "Published 2021" }
+      ],
+      "steps": [
+        { "when": "Picking", "t": "Pick fully red pods on a dry day. Keep rotten and broken pods apart from the start." },
+        { "when": "First two days", "t": "Spread in a thin layer on a clean tarpaulin, net or raised platform. Do not heap fresh pods." },
+        { "when": "Every day", "t": "Turn them. Cover before dew falls and before rain." },
+        { "when": "Before bagging", "t": "Dry until pods are crisp and the seeds rattle, about 10% moisture. Use a meter if the centre has one.", "s": ["dryer-angrau"] },
+        { "when": "Storing", "t": "Use clean, dry bags on wooden planks, away from the wall." }
+      ],
+      "dont": [{ "t": "Do not sprinkle water on dry pods to stop them breaking or to add weight. Damp pods grow mould." }, { "t": "Do not mix wet pods from a late picking into a dry heap." }],
+      "risks": [{ "t": "Aflatoxin cannot be seen or smelled. Good colour does not prove the lot is safe." }],
+      "signs": [{ "t": "Bright, even red pods, few pale ones, and no musty smell when you open a bag after a month." }],
+      "cost": "medium",
+      "costNote": { "t": "Tarpaulins are cheap. A polyhouse dryer costs much more, so ask whether your group can share one." },
+      "unknown": [{ "t": "How much more buyers pay for tested, low-aflatoxin chilli in Guntur." }],
+      "related": ["kn-chilli-mulch-drip", "kn-cyclone-care", "kn-groundnut-aflatoxin"]
+    },
+    {
+      "id": "kn-pink-bollworm",
+      "title": "Stop pink bollworm: traps, and end the cotton crop on time",
+      "crops": ["cotton"],
+      "stages": ["flowering", "harvest", "before-sowing"],
+      "words": ["gulabi purugu", "pbw", "pheromone trap", "mating disruption", "rosette flower", "bt cotton", "stalks", "ratoon", "december", "boll damage"],
+      "verdict": "works",
+      "answer": { "t": "Yes, as a full set. Pheromone traps and paste, sprays only when needed, and ending the crop by December gave more cotton with about half the sprays.", "s": ["ipm-khandwa"] },
+      "strength": "field-trials",
+      "why": { "t": "One trial with farmers over three seasons compared the full set with usual practice. A 300-acre demonstration used pheromone only.", "s": ["ipm-khandwa", "pbw-bandhan"] },
+      "tested": { "in": "similar", "note": { "t": "Khandwa in Madhya Pradesh and Nagpur in Maharashtra. We found no published trial from Andhra Pradesh.", "s": ["ipm-khandwa", "pbw-bandhan"] } },
+      "findings": [
+        { "t": "The full set gave 25.38% more seed cotton with 46.55% fewer sprays than farmers' usual practice. It also had border rows and cowpea between the cotton, so nobody knows how much each step adds.", "s": ["ipm-khandwa"], "size": "One trial with farmers, 3 seasons", "where": "Khandwa, Madhya Pradesh", "when": "Kharif 2022 to 2024" },
+        { "t": "Pheromone ropes that confuse the male moths cut boll damage by 58.3%. The ropes came from the company that sells them.", "size": "Demonstration on 300 acres", "where": "Nagpur district, Maharashtra", "when": "2021-22", "s": ["pbw-bandhan"] },
+        { "t": "Bt cotton no longer stops this pest: 36 to 91.20% of green bolls were attacked in the fields surveyed.", "size": "Field populations from several states", "where": "India", "when": "Published 2021", "s": ["pbw-resistance"] }
+      ],
+      "steps": [
+        { "when": "From 45 days after sowing", "t": "Hang 2 pheromone traps an acre and count the moths every few days.", "s": ["pbw-cicr-2026", "ipm-khandwa"] },
+        { "when": "At flowering", "t": "Look for flowers that stay closed like a rose. Pick and destroy them, with fallen squares and bolls." },
+        { "when": "Green bolls", "t": "Cut open some green bolls each week and look for pink worms. Show the result to the extension officer before spraying." },
+        { "when": "By the last week of December", "t": "End the crop. Do not keep it for a late flush with extra water.", "s": ["ipm-khandwa"] },
+        { "when": "Straight after", "t": "Shred or plough in the stalks and unopened bolls. Do not stack them by the field: the worm rests in them until the next season.", "s": ["ipm-khandwa", "pbw-cicr-2026"] }
+      ],
+      "dont": [{ "t": "Do not carry the crop into the new year for one more picking. That feeds next season's worms in the whole village." }, { "t": "Do not rely on Bt seed alone." }],
+      "risks": [{ "t": "One field alone gains little if the neighbours keep their stalks. Agree on it as a village." }],
+      "signs": [{ "t": "Few moths in the traps, few rose-shaped flowers, and clean white lint at picking." }],
+      "cost": "medium",
+      "costNote": { "t": "Traps and lures are cheap. Pheromone ropes or paste cost more, and were tested over whole blocks of fields, not one plot.", "s": ["pbw-bandhan"] },
+      "unknown": [{ "t": "How well traps and an early end work without the pheromone paste." }],
+      "pesticide": true,
+      "related": ["kn-pesticide-safety", "kn-early-spray"],
+      "grow": "cotton-pulse"
+    },
+    {
+      "id": "kn-groundnut-aflatoxin",
+      "title": "Gypsum at flowering and drying on tarpaulins for groundnut",
+      "crops": ["groundnut"],
+      "stages": ["early", "flowering", "harvest"],
+      "words": ["aflatoxin", "gypsum", "pegging", "pops", "empty pods", "calcium", "drying", "tarpaulin", "mould", "bitter seed", "drought", "verusenaga"],
+      "verdict": "works",
+      "answer": { "t": "Yes, as a full set. Manure, gypsum, one saving irrigation and clean drying together cut aflatoxin by 62 to 94% on farms in Anantapur and gave more pods.", "s": ["gap-anantapur"] },
+      "strength": "farm-comparisons",
+      "why": { "t": "Pairs of one-acre plots side by side on 89 farms over 3 years. The four steps were tested together, so nobody knows how much each one adds.", "s": ["gap-anantapur"] },
+      "tested": { "in": "ap", "note": { "t": "Eleven villages in Anantapur district.", "s": ["gap-anantapur"] } },
+      "findings": [
+        { "t": "Aflatoxin was 62 to 94% lower than in the neighbour plot under usual practice.", "size": "89 farms, 3 seasons", "where": "Anantapur, AP", "when": "Kharif 2013 to 2015", "s": ["gap-anantapur"] },
+        { "t": "Pod yield was 6.2 to 6.7 quintals an acre, against 4.3 to 5.5 under usual practice.", "size": "The same 89 farms", "where": "Anantapur, AP", "when": "Kharif 2013 to 2015", "s": ["gap-anantapur"] },
+        { "t": "Gypsum by itself raised pod yield by about 5 to 44% over plots without it, with different amounts on different soils.", "size": "Results of several studies gathered in one article", "where": "India and other countries", "when": "Published 2024", "s": ["gypsum-icar-2024"] }
+      ],
+      "steps": [
+        { "when": "Before sowing", "t": "Mix in well-rotted farmyard manure at the last ploughing.", "s": ["gap-anantapur"] },
+        { "when": "30 to 35 days after sowing, at flowering", "t": "Spread gypsum along the rows and mix it into the soil near the plants, then earth up.", "s": ["gap-anantapur"] },
+        { "when": "About 90 days after sowing", "t": "If it has not rained, give one saving irrigation. Drought at this time lets the mould into the pods.", "s": ["gap-anantapur"] },
+        { "when": "Harvest", "t": "Dig when most pods are dark inside. Do not wait for rain to soften the soil." },
+        { "when": "Drying", "t": "Dry the pods on a tarpaulin, not on bare soil, until the seeds rattle. Throw out damaged and mouldy pods.", "s": ["gap-anantapur"] }
+      ],
+      "dont": [{ "t": "Do not disturb the soil once the pegs have gone in." }, { "t": "Do not eat, sell as food or feed mouldy or shrivelled nuts." }],
+      "risks": [{ "t": "The package cost more: about 74 US dollars an acre extra at that time. The net gain was about 23 dollars.", "s": ["gap-anantapur"] }],
+      "signs": [{ "t": "Fewer empty pods, heavy kernels and no grey-green mould when you shell a handful." }],
+      "cost": "medium",
+      "costNote": { "t": "Manure is the largest part of the cost, gypsum and a tarpaulin the smaller part." },
+      "amount": { "t": "ICAR and ICRISAT advise 500 kg of gypsum a hectare (about 200 kg an acre) when calcium in the soil is below 1,000 ppm.", "place": "Indian Farming (ICAR), 2024. The Anantapur farms used the same amount. Let your soil test decide.", "s": ["gypsum-icar-2024", "gap-anantapur"] },
+      "unknown": [{ "t": "How it does under irrigation in rabi on sandy coastal soil." }],
+      "related": ["kn-groundnut-seed", "kn-salty-soil", "kn-hermetic-bags"],
+      "grow": "gn-redgram"
+    },
+    {
+      "id": "kn-groundnut-seed",
+      "title": "Treat groundnut seed before sowing",
+      "crops": ["groundnut"],
+      "stages": ["before-sowing"],
+      "words": ["seed treatment", "collar rot", "root rot", "trichoderma", "seedling death", "gaps", "germination", "seed drum"],
+      "verdict": "works",
+      "answer": { "t": "Yes. It saves seedlings from root and collar rot for little money. The gain in yield can be small.", "s": ["seed-kurnool", "seed-iior"] },
+      "strength": "farm-comparisons",
+      "why": { "t": "Farmers' trials in Kurnool compared treated and untreated seed, and one research trial in Hyderabad tested a biological treatment for two years.", "s": ["seed-kurnool", "seed-iior"] },
+      "tested": { "in": "ap", "note": { "t": "Farmers' fields in Kurnool district.", "s": ["seed-kurnool"] } },
+      "findings": [
+        { "t": "Seedling root rot fell from 24% to 4% and germination rose from 80% to 93 or 94%. Pod yield rose by 5.5%.", "size": "Farmers' trials; number of farms not given", "where": "Kurnool, AP", "when": "Published 2008", "s": ["seed-kurnool"] },
+        { "t": "Seed coated with the helpful fungus Trichoderma had 67.7% less collar rot than untreated seed. Seed given a chemical treatment had 45.1% less.", "s": ["seed-iior"], "size": "One trial, 2 years", "where": "Indian Institute of Oilseeds Research, Hyderabad", "when": "2020 and 2021" }
+      ],
+      "steps": [
+        { "when": "Before the season", "t": "Test germination first. Treating dead seed is wasted money." },
+        { "when": "Buying", "t": "Ask the extension office which seed treatment, chemical or biological, is approved for groundnut. Follow its label." },
+        { "when": "Treating", "t": "Use a closed drum or a lidded pot so that every seed is coated and none touches your hands. Wear gloves and a mask." },
+        { "when": "After", "t": "Dry the seed in shade and sow the same day or as the label says. Add rhizobium last, just before sowing." }
+      ],
+      "dont": [{ "t": "Never eat, sell or feed treated seed. Keep what is left over away from children and animals, and get rid of it as the label says." }, { "t": "Do not mix a biological treatment with a chemical one unless the label allows it." }],
+      "risks": [{ "t": "Mixing by bare hand left more disease (11%) than the drum (4%) and puts the chemical on your skin.", "s": ["seed-kurnool"] }],
+      "signs": [{ "t": "An even stand with few gaps and few wilting seedlings in the first month." }],
+      "cost": "low",
+      "costNote": { "t": "A small cost per acre next to the price of the seed." },
+      "unknown": [{ "t": "How much it helps when the seed is already certified and treated by the seller." }],
+      "pesticide": true,
+      "related": ["kn-germination-test", "kn-groundnut-aflatoxin", "kn-pulse-rhizobium"]
+    },
+    {
+      "id": "kn-mango-bagging",
+      "title": "Cover mangoes with paper bags against fruit fly",
+      "crops": ["mango"],
+      "stages": ["ripening"],
+      "words": ["fruit fly", "bagging", "banganapalli", "benishan", "spots", "worms in fruit", "export", "thrips", "sooty mould", "paper cover"],
+      "verdict": "works",
+      "answer": { "t": "Yes. Bagged fruit had no fruit fly damage at Nuzvid, where 42.33% of uncovered fruit was hit.", "s": ["bag-nuzvid"] },
+      "strength": "field-trials",
+      "why": { "t": "A research trial at Nuzvid over several seasons and one season of an on-farm trial with Benishan agree.", "s": ["bag-nuzvid", "bag-benishan"] },
+      "tested": { "in": "ap", "note": { "t": "Mango Research Station, Nuzvid, and an on-farm trial by the Kalikiri farm science centre.", "s": ["bag-nuzvid", "bag-benishan"] } },
+      "findings": [
+        { "t": "Fruit fly damage was nil in bagged fruit and 42.33% in fruit without bags. Reddish-brown bags did best.", "size": "One trial, 7 treatments, 3 repeats", "where": "Nuzvid, AP", "when": "March to June, 2021 to 2024", "s": ["bag-nuzvid"] },
+        { "t": "Bagged Benishan trees gave 9 tonnes a hectare, against 7.5 with regular spraying. The bags cost more, and the better price paid for them.", "size": "On-farm trial, one season", "where": "By the farm science centre at Kalikiri, Annamayya district, AP", "when": "Summer 2022", "s": ["bag-benishan"] },
+        { "t": "Collecting fallen fruit weekly, raking under the trees and three sprays cut fruit fly by 77 to 100%, but did not pay in years with few flies.", "size": "Field assessments over several years", "where": "Near Bengaluru", "when": "1985 to 1996", "s": ["fly-verghese"] }
+      ],
+      "steps": [{ "when": "When fruit weighs about 100 g", "t": "Choose clean, well-placed fruit. Slip a paper bag over it on a dry day and tie it on the stalk.", "s": ["bag-nuzvid"] }, { "when": "Every week", "t": "Pick up fallen fruit and bury it deep. Maggots inside become the next flies." }, { "when": "Harvest", "t": "Pick with the bag on, about 65 days after bagging, and take it off after picking.", "s": ["bag-nuzvid"] }],
+      "dont": [{ "t": "Do not bag fruit that is already stung, spotted or wet." }, { "t": "Do not try to bag every fruit of tall old trees. Bag what you can reach safely from a firm ladder." }],
+      "risks": [{ "t": "The on-farm trial noted less sweet fruit and hard work on old trees.", "s": ["bag-benishan"] }],
+      "signs": [{ "t": "Clean skin without sting marks, and no worms when you cut a sample." }],
+      "cost": "high",
+      "costNote": { "t": "Bags and labour for each fruit. It suits fruit sold at a good price more than fruit for pulp." },
+      "unknown": [{ "t": "Whether local buyers pay enough extra in a year of low prices." }],
+      "related": ["kn-pesticide-safety"]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+# Reviewer decisions for the IN-AP mapping table (Claude Code AI review, 2026-12-06).
+# Applied by scripts/build_market_mappings.py after auto-flagging. The owner approves the final table.
+decisions:
+  # Canonical district IDs use official district names; AGMARKNET spellings stay as aliases.
+  - {kind: district, scope: IN-AP, alias: Chittor, canonical_id: IN-AP.chittoor, status: MAPPED,
+     note: "AGMARKNET spelling of Chittoor district"}
+  - {kind: district, scope: IN-AP, alias: Vijayanagaram, canonical_id: IN-AP.vizianagaram, status: MAPPED,
+     note: "AGMARKNET spelling of Vizianagaram district"}
+  - {kind: district, scope: IN-AP, alias: Tirupathi, canonical_id: IN-AP.tirupati, status: MAPPED,
+     note: "AGMARKNET spelling of Tirupati district"}
+  - {kind: district, scope: IN-AP, alias: Anakapally, canonical_id: IN-AP.anakapalli, status: MAPPED,
+     note: "AGMARKNET spelling of Anakapalli district"}
+  - {kind: district, scope: IN-AP, alias: SPSR Nellore, canonical_id: IN-AP.sri-potti-sriramulu-nellore,
+     status: MAPPED, note: "Abbreviation of Sri Potti Sriramulu Nellore district"}
+  - {kind: district, scope: IN-AP, alias: Dr.B.R.A.Konaseema, canonical_id: IN-AP.dr-b-r-ambedkar-konaseema,
+     status: MAPPED, note: "Abbreviation of Dr. B.R. Ambedkar Konaseema district"}
+  # Two different places named Rompicherla (a mandal in Chittoor and one in Palnadu): distinct markets.
+  - {kind: market, scope: IN-AP.chittoor, alias: Rompicherla APMC, canonical_id: IN-AP.mkt.rompicherla-apmc-chittoor,
+     status: MAPPED, note: "Distinct market: Rompicherla in Chittoor district"}
+  - {kind: market, scope: IN-AP.palnadu, alias: Rompicherla APMC, canonical_id: IN-AP.mkt.rompicherla-apmc-palnadu,
+     status: MAPPED, note: "Distinct market: Rompicherla in Palnadu district"}
+  # Renamed or abbreviated district names reported alongside the current official name.
+  - {kind: district, scope: IN-AP, alias: Anantapur, canonical_id: IN-AP.ananthapuramu, status: MAPPED,
+     note: "Former spelling of Ananthapuramu district. Pre-2022 rows carry the old, larger boundary."}
+  - {kind: district, scope: IN-AP, alias: Nellore, canonical_id: IN-AP.sri-potti-sriramulu-nellore, status: MAPPED,
+     note: "Short name of Sri Potti Sriramulu Nellore district"}
+  # Same physical market reported under its old and new district after reorganization: one market ID.
+  - {kind: market, scope: "*", alias: Ambajipeta APMC, status: MAPPED, note: "Reassigned East Godavari -> Dr. B.R. Ambedkar Konaseema"}
+  - {kind: market, scope: "*", alias: Anakapally APMC, status: MAPPED, note: "Reassigned Visakhapatnam -> Anakapalli"}
+  - {kind: market, scope: "*", alias: Chintalapudi APMC, status: MAPPED, note: "Reassigned West Godavari -> Eluru"}
+  - {kind: market, scope: "*", alias: Denduluru APMC, status: MAPPED, note: "Reassigned West Godavari -> Eluru"}
+  - {kind: market, scope: "*", alias: Eluru APMC, status: MAPPED, note: "Reassigned West Godavari -> Eluru"}
+  - {kind: market, scope: "*", alias: Kalikiri APMC, status: MAPPED, note: "Reassigned Chittoor -> Annamayya"}
+  - {kind: market, scope: "*", alias: Madanapalli APMC, status: MAPPED, note: "Reassigned Chittoor -> Annamayya"}
+  - {kind: market, scope: "*", alias: Punganur APMC, status: MAPPED, note: "Reassigned Chittoor -> Annamayya"}
+  - {kind: market, scope: "*", alias: Puttur APMC, status: MAPPED, note: "Reassigned Chittoor -> Tirupati"}
+  - {kind: district, scope: IN-AP, alias: Cuddapah, canonical_id: IN-AP.ysr-kadapa, status: MAPPED,
+     note: "Pre-2005 name of Kadapa; official name YSR Kadapa (G.O.Ms. No. 170, 26 May 2025)"}
+  # Full-year review: more markets reported under a former district. Each destination district was
+  # confirmed on 2026-12-06 against the district's published mandal list (en.wikipedia.org district
+  # pages, edited Nov 2026); see docs/reviews/IN-AP-market-mapping.md.
+  - {kind: market, scope: "*", alias: Chintapally APMC, status: MAPPED, note: "Chintapalle mandal: Visakhapatnam -> Alluri Sitharama Raju (2022)"}
+  - {kind: market, scope: "*", alias: Paderu APMC, status: MAPPED, note: "Paderu (ASR district HQ): Visakhapatnam -> Alluri Sitharama Raju (2022)"}
+  - {kind: market, scope: "*", alias: Hindupur APMC, status: MAPPED, note: "Hindupur mandal: Anantapur -> Sri Sathya Sai (2022)"}
+  - {kind: market, scope: "*", alias: Kadiri APMC, status: MAPPED, note: "Kadiri mandal: Anantapur -> Sri Sathya Sai (2022)"}
+  - {kind: market, scope: "*", alias: Jaggampet APMC, status: MAPPED, note: "Jaggampeta mandal: East Godavari -> Kakinada (2022)"}
+  - {kind: market, scope: "*", alias: Nandyal APMC, status: MAPPED, note: "Nandyal (district HQ): Kurnool -> Nandyal (2022)"}
+  - {kind: market, scope: "*", alias: Rampachodvaram APMC, status: MAPPED, note: "Rampachodavaram (Polavaram HQ): ASR -> Polavaram (31 Dec 2025)"}
+  - {kind: market, scope: "*", alias: Tiruvuru APMC, status: MAPPED, note: "Tiruvuru mandal: Krishna -> NTR (2022)"}
+  # Market relabels (AGMARKNET, Apr-May 2026). Merged only with all of: name evidence, handover
+  # (old label ends <= 60 days after the new one starts) and identical prices on every overlap row.
+  # scripts/verify_market_mappings.py re-checks this evidence.
+  - {kind: market, scope: "*", alias: Divi APMC, canonical_id: IN-AP.mkt.divi-hq-avanigadda-apmc, status: MAPPED,
+     note: "Relabelled as Divi (HQ-Avanigadda) APMC; 9/9 overlap rows identical"}
+  - {kind: market, scope: "*", alias: Atmakur(SPS) APMC, canonical_id: IN-AP.mkt.atmakur-spsr-nellore-district-apmc, status: MAPPED,
+     note: "Relabelled as Atmakur (SPSR Nellore District) APMC; SPS = Sri Potti Sriramulu; 24/24 overlap rows identical"}
+  - {kind: market, scope: "*", alias: Ravulapelem APMC, canonical_id: IN-AP.mkt.ravulapalem-kothapeta-apmc, status: MAPPED,
+     note: "Relabelled as Ravulapalem (Kothapeta APMC) with the move to Konaseema; 137/137 overlap rows identical"}
+  - {kind: market, scope: "*", alias: Cuddapah APMC, canonical_id: IN-AP.mkt.kadapa, status: MAPPED,
+     note: "Cuddapah is the former name of Kadapa; relabelled as Kadapa; 57/57 overlap rows identical"}

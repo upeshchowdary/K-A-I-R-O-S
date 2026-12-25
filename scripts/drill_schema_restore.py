@@ -75,6 +75,7 @@ def main() -> None:
                 "CREATE EXTENSION vector",
                 "CREATE ROLE farmmargin_owner",
                 "CREATE ROLE farmmargin_app",
+                "CREATE ROLE farmmargin_ingest",
                 "CREATE SCHEMA fm AUTHORIZATION farmmargin_owner",
                 "SET LOCAL ROLE farmmargin_owner",
             ):

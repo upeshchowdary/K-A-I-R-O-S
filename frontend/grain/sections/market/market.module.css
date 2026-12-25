@@ -1,0 +1,35 @@
+.market { background: var(--sheet); padding: clamp(5.5rem, 12vh, 8.5rem) var(--edge) clamp(4.5rem, 10vh, 7rem); overflow: clip; }
+.head { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); align-items: end; }
+.head h2 span { display: block; }
+.read p:first-child { display: grid; gap: .3rem; }
+.read span { color: var(--ink-2); font-size: 1.0625rem; }
+.read strong { font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 560; font-stretch: 112%; letter-spacing: -.045em; line-height: 1; margin-left: -.04em; }
+.gap { margin-top: .7rem; font-size: var(--lead); min-height: 1.5em; }
+.plot { --gutter: 4.25rem; position: relative; padding-left: var(--gutter); margin-top: clamp(1.5rem, 3vh, 2.5rem); cursor: ew-resize; touch-action: pan-y; user-select: none; }
+.row { position: relative; aspect-ratio: 1200 / 500; }
+.row svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.marks span { position: absolute; left: 0; transform: translateY(-50%); font-size: .9375rem; color: var(--ink-2); }
+/* the ground cuts the stalks off, however tall they stand */
+.field { position: absolute; inset: 0 0 auto; overflow: clip; overflow-clip-margin: 0; border-bottom: 1.5px solid var(--ink); }
+.field span { position: absolute; bottom: 0; transform-origin: 18% 100%; transition: rotate .7s var(--out); }
+.field img { width: 100%; height: auto; opacity: .56; transition: opacity .18s; }
+.field span[data-on] img { opacity: 1; }
+.now { position: absolute; transform: translate(-50%, .8rem); white-space: nowrap; font-size: 1.0625rem; font-variant-numeric: tabular-nums; transition: left .35s var(--out); }
+.now::before { content: ""; position: absolute; left: 50%; top: -.8rem; height: .6rem; border-left: 1.5px solid var(--ink); }
+.now b { font-weight: 600; margin-right: .35rem; }
+.now[data-side="l"] { transform: translate(0, .8rem); } .now[data-side="l"]::before { left: 0; } .now[data-side="r"] { transform: translate(-100%, .8rem); } .now[data-side="r"]::before { left: 100%; }
+.plot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.plot:has(input:focus-visible) { outline: 3px solid var(--tarp); outline-offset: 6px; }
+.foot { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); margin-top: 1rem; align-items: start; }
+.foot p { color: var(--ink-2); } .foot p > span { display: flex; margin-bottom: .35rem; color: var(--ink); }
+.mandis { display: flex; flex-wrap: wrap; gap: .25rem 2rem; }
+.mandis button { position: relative; background: none; border: 0; padding: .7rem 0; min-height: 2.75rem; cursor: pointer; font-size: 1.25rem; font-weight: 560; letter-spacing: -.02em; color: var(--ink-2); }
+.mandis button span { margin-left: .45rem; font-size: 1rem; font-weight: 400; letter-spacing: 0; }
+.mandis button::after { content: ""; position: absolute; inset: auto 0 .35rem; height: 2px; background: var(--tarp); transform: scaleX(0); transform-origin: left; transition: transform .4s var(--out); }
+.mandis button[aria-pressed="true"] { color: var(--ink); } .mandis button[aria-pressed="true"]::after { transform: scaleX(1); }
+@media (hover: hover) { .mandis button:hover { color: var(--ink); } }
+@media (max-width: 760px) {
+  .head, .foot { grid-template-columns: 1fr; } .read { margin-top: 1rem; }
+  .plot { --gutter: 3.35rem; } .row { aspect-ratio: 358 / 330; } .field span { width: 31% !important; margin-left: -9.6%; } .foot { margin-top: 3rem; } .marks span { font-size: .875rem; }
+}

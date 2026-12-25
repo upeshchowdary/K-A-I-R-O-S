@@ -1,0 +1,4458 @@
+{
+ "schemes": [
+  {
+   "id": "pm-kisan",
+   "mode": "checked",
+   "kind": "cash",
+   "name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+   "title": {
+    "en": "PM-KISAN: ₹6,000 a year"
+   },
+   "summary": {
+    "en": "Money from the central government for families whose farm land is in their own name."
+   },
+   "runBy": {
+    "en": "Central government. The state checks who fits."
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "₹6,000 a year for the family, in three payments of ₹2,000, straight to the bank account."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-guidelines",
+       "quote": "three installments of Rs.2000/- each every 4-month / trimester",
+       "where": "para 10.1",
+       "page": 10
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "The latest payment, the 24th, was released on 30 October 2026."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-home",
+       "quote": "has released the 24th installment of the PM-Kisan on 30th October 2026",
+       "where": "front page notice"
+      }
+     ]
+    }
+   ],
+   "versions": [
+    {
+     "id": "2020-03-29",
+     "from": "2018-12-01",
+     "to": null,
+     "clauses": [
+      {
+       "id": "own-name",
+       "kind": "must",
+       "text": {
+        "en": "Farm land is written in your own name in the land records, and it is used for farming"
+       },
+       "rule": {
+        "op": "IN",
+        "fact": "land_tenure",
+        "values": [
+         "OWNER",
+         "MIXED",
+         "OWN_LET"
+        ]
+       },
+       "cites": [
+        {
+         "source": "pmkisan-faq",
+         "quote": "The land must be in his / her own name",
+         "where": "question 17",
+         "page": 4
+        },
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "The benefit shall be paid to only those farmers’ families whose names are entered into the land records",
+         "where": "para 5.1",
+         "page": 3
+        },
+        {
+         "source": "pmkisan-faq",
+         "quote": "Agricultural land being used for non-agricultural purposes will not be covered",
+         "where": "question 33",
+         "page": 7
+        }
+       ],
+       "no": {
+        "en": "The land is not in your own name."
+       },
+       "fix": {
+        "en": "If the land is in your husband's or wife's name, that person can apply. If it came to you when the owner died, ask the village secretariat to put your name in the record. After that you can apply."
+       }
+      },
+      {
+       "id": "since-2019",
+       "kind": "must",
+       "text": {
+        "en": "Your name was in the record on 1 February 2019, or you got the land later because the owner died"
+       },
+       "rule": {
+        "op": "IN",
+        "fact": "land_name_since",
+        "values": [
+         "BY_FEB_2019",
+         "INHERITED_BY_AUG_2019",
+         "INHERITED_LATER"
+        ]
+       },
+       "open": {
+        "when": {
+         "op": "IN",
+         "fact": "land_name_since",
+         "values": [
+          "FEB_AUG_2019",
+          "OTHER_LATER"
+         ]
+        },
+        "text": {
+         "en": "Your land was bought, gifted or divided after 1 February 2019. The rule kept such land out for five years, and those years are over. We found no text that says what holds now. The PM-KISAN website still holds back money in such cases until someone checks. Only the office can tell you."
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "no changes thereafter shall be considered for eligibility of benefit under the scheme for next 5 years",
+         "where": "para 5.2",
+         "page": 3
+        },
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "The cut-off date for determination of eligibility of beneficiaries under the scheme shall be 01.02.2019",
+         "where": "para 5.2",
+         "page": 3
+        },
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "In such cases the family of the successors would be entitled to the benefits",
+         "where": "para 5.3.3 (i)",
+         "page": 4
+        },
+        {
+         "source": "pmkisan-home",
+         "quote": "Farmers who acquired land ownership after 01-02-2019",
+         "where": "Important Note (i)"
+        },
+        {
+         "source": "pmkisan-home",
+         "quote": "The benefits for such cases have been temporarily withheld till physical verification is completed",
+         "where": "Important Note"
+        }
+       ],
+       "no": {
+        "en": "Your name came into the record after 1 February 2019."
+       },
+       "reading": {
+        "en": "The guideline fixed this date “for next 5 years”, which ended in early 2024. The website today calls later land a “suspected case” and holds back payment until it is checked. That is not a clear no, so we leave it open."
+       }
+      },
+      {
+       "id": "one-per-family",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody else in your family (husband, wife, children under 18) already gets PM-KISAN"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_already_gets_pmkisan",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-home",
+         "quote": "Cases where more than one family member is receiving benefits",
+         "where": "Important Note (ii)"
+        },
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "a family comprising of husband, wife and minor children",
+         "where": "para 3",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "One family gets this once, and your family already gets it."
+       }
+      },
+      {
+       "id": "tax",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family paid income tax for the last assessment year"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_is_income_tax_payer",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "All Persons who paid Income Tax in last assessment year",
+         "where": "para 4.1 (b) v",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Someone in the family paid income tax."
+       }
+      },
+      {
+       "id": "govjob",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family has a job in the government, a government company or a regular job in a panchayat or town office, or is retired from one (Group D, Class IV and multi-tasking staff are allowed)"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_is_government_employee",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "All serving or retired officers and employees of Central",
+         "where": "para 4.1 (b) iii",
+         "page": 2
+        },
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "Central or State PSEs and",
+         "where": "para 4.1 (b) iii",
+         "page": 2
+        },
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "Excluding Multi Tasking Staff / Class IV",
+         "where": "para 4.1 (b) iii",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Government staff and retired staff are left out."
+       }
+      },
+      {
+       "id": "post",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family holds or held a high public post (minister, MP, MLA, MLC, city mayor, district panchayat chairperson or a constitutional post)"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_holds_constitutional_post",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "Former and present holders of constitutional posts",
+         "where": "para 4.1 (b) i and ii",
+         "page": 2
+        },
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "former and present Mayors of Municipal Corporations",
+         "where": "para 4.1 (b) i and ii",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "People who hold or held these posts are left out."
+       }
+      },
+      {
+       "id": "prof",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family works as a registered doctor, engineer, lawyer, chartered accountant or architect"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_is_registered_professional",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "registered with Professional bodies and carrying out profession by undertaking",
+         "where": "para 4.1 (b) vi",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Registered professionals who practise are left out."
+       }
+      },
+      {
+       "id": "inst",
+       "kind": "exclusion",
+       "text": {
+        "en": "The land belongs to a person, not to a trust, temple, company or other institution"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "is_institutional_landholder",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "All Institutional Land holders",
+         "where": "para 4.1 (a)",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "Land held by an institution is left out."
+       }
+      },
+      {
+       "id": "pension",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family gets a retirement pension of ₹10,000 a month or more (Group D, Class IV and multi-tasking staff are allowed)"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_pension_10000",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "whose monthly pension is Rs.10,000/- or more",
+         "where": "para 4.1 (b) iv",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "A retirement pension of ₹10,000 a month or more is left out."
+       }
+      },
+      {
+       "id": "nri",
+       "kind": "exclusion",
+       "text": {
+        "en": "Your family is not living abroad as Non-Resident Indians"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "is_nri",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkisan-guidelines",
+         "quote": "who are Non-resident Indians (NRIs) in terms of the provisions of the Income Tax Act, 1961 shall be excluded from any benefit",
+         "where": "para 4.1 (c)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Families who are Non-Resident Indians are left out."
+       }
+      }
+     ]
+    }
+   ],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "Tenants do not get PM-KISAN for land they rent."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-faq",
+       "quote": "Land holding is the sole criteria to avail the benefit under the Scheme",
+       "where": "question 18",
+       "page": 4
+      }
+     ]
+    },
+    {
+     "who": "joint",
+     "text": {
+      "en": "If several families are on one land record, each family can get it separately."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-faq",
+       "quote": "Each of such farmer family would be separately eligible for the benefit",
+       "where": "question 24",
+       "page": 6
+      }
+     ]
+    },
+    {
+     "who": "inherited",
+     "text": {
+      "en": "If the owner died, the family that gets the land can apply once the record is in its name. The website holds back money for some land that changed hands after 1 February 2019 until it is checked, so keep the papers that show how you got the land."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-guidelines",
+       "quote": "transfer of ownership of cultivable land takes place on account of succession due to death",
+       "where": "para 5.2",
+       "page": 3
+      },
+      {
+       "source": "pmkisan-home",
+       "quote": "The benefits for such cases have been temporarily withheld till physical verification is completed",
+       "where": "Important Note"
+      }
+     ]
+    },
+    {
+     "who": "assigned",
+     "text": {
+      "en": "For land the government assigned to you, or forest rights land, the rule we read only asks whose name is in the land record. It does not speak of such land. Ask the village secretariat."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-guidelines",
+       "quote": "The existing land-ownership system will be used for identification of beneficiaries",
+       "where": "para 3",
+       "page": 2
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "Aadhaar card. Show it only at the office or on the official website. KAIROS never asks for the number."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-guidelines",
+       "quote": "Aadhaar number shall be collected for all beneficiaries",
+       "where": "para 10.2",
+       "page": 10
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Bank passbook, with the account linked to Aadhaar"
+     },
+     "cites": [
+      {
+       "source": "pmkisan-faq",
+       "quote": "Bank Account Number and IFSC Code",
+       "where": "question 20",
+       "page": 5
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Land record in your name (pattadar passbook, 1B or Adangal)"
+     },
+     "cites": [
+      {
+       "source": "pmkisan-guidelines",
+       "quote": "whose names are entered into the land records",
+       "where": "para 5.1",
+       "page": 3
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Farmer ID, for a new registration. The central rule names 19 states without listing them; Andhra Pradesh keeps this register, so expect to be asked."
+     },
+     "cites": [
+      {
+       "source": "pib-pmkisan-2237740",
+       "quote": "The Farmer ID has been made mandatory for only new registrations under PM-KISAN in 19 States"
+      },
+      {
+       "source": "pib-farmerid-2244626",
+       "quote": "49,32,802",
+       "where": "state table, row 1"
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "On the PM-KISAN website, under New Farmer Registration, or with the village revenue officer."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-faq",
+       "quote": "The eligible farmers may apply with the village Patwaris, revenue officials",
+       "where": "question 34 (b)",
+       "page": 7
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Already registered? Finish eKYC and look at Know Your Status on the same website."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-home",
+       "quote": "eKYC is MANDATORY for PMKISAN Registered Farmers"
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "PM-KISAN website"
+     },
+     "url": "https://pmkisan.gov.in/"
+    }
+   ],
+   "days": [],
+   "unread": []
+  },
+  {
+   "id": "pm-kmy",
+   "mode": "checked",
+   "kind": "pension",
+   "name": "Pradhan Mantri Kisan Maan-Dhan Yojana (PM-KMY)",
+   "title": {
+    "en": "Farmer pension: ₹3,000 a month after 60"
+   },
+   "summary": {
+    "en": "You pay a small amount each month from now until 60. The government pays the same amount. After 60 you get a pension."
+   },
+   "runBy": {
+    "en": "Central government, with LIC"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "₹3,000 a month after you turn 60."
+     },
+     "cites": [
+      {
+       "source": "pmkmy-faq",
+       "quote": "minimum assured pension of Rs. 3000/- per month after attaining the age of 60 years",
+       "where": "question 3 (i)",
+       "page": 1
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "You pay ₹55 to ₹200 a month, set by your age when you join. The government puts in the same amount."
+     },
+     "cites": [
+      {
+       "source": "pmkmy-og",
+       "quote": "The amount of the monthly contribution shall range between Rs.55 to Rs.200 per month",
+       "where": "para 6 (x)",
+       "page": 5
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "If you die while getting the pension, your husband or wife gets half of it, unless they already have this pension themselves."
+     },
+     "cites": [
+      {
+       "source": "pmkmy-faq",
+       "quote": "shall be entitled to receive 50% of the pension received by the beneficiary as family pension",
+       "where": "question 3 (ii)",
+       "page": 1
+      }
+     ]
+    }
+   ],
+   "contributionByAge": {
+    "from": 18,
+    "rupees": [
+     55,
+     58,
+     61,
+     64,
+     68,
+     72,
+     76,
+     80,
+     85,
+     90,
+     95,
+     100,
+     105,
+     110,
+     120,
+     130,
+     140,
+     150,
+     160,
+     170,
+     180,
+     190,
+     200
+    ],
+    "cite": {
+     "source": "pmkmy-og",
+     "quote": "as per the following contribution chart",
+     "where": "para 6 (x)",
+     "page": 5
+    }
+   },
+   "versions": [
+    {
+     "id": "2019-08-09",
+     "from": "2019-08-09",
+     "to": null,
+     "clauses": [
+      {
+       "id": "age",
+       "kind": "must",
+       "text": {
+        "en": "You are 18 to 40 years old when you join"
+       },
+       "rule": {
+        "op": "AND",
+        "args": [
+         {
+          "op": "GTE",
+          "fact": "farmer_age_years",
+          "value": 18,
+          "unit": "years"
+         },
+         {
+          "op": "LTE",
+          "fact": "farmer_age_years",
+          "value": 40,
+          "unit": "years"
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "pmkmy-og",
+         "quote": "who are of the age of 18 years and above and upto the age of 40 years",
+         "where": "para 4",
+         "page": 3
+        },
+        {
+         "source": "pib-pmkmy-2026-09",
+         "quote": "Farmers must be between 18 and 40 years of age to enrol",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Joining is only for ages 18 to 40."
+       }
+      },
+      {
+       "id": "own-small",
+       "kind": "must",
+       "text": {
+        "en": "You own farm land in your own name, and it is not more than 2 hectares (about 4.94 acres)"
+       },
+       "rule": {
+        "op": "AND",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "MIXED",
+           "OWN_LET"
+          ]
+         },
+         {
+          "op": "LTE",
+          "fact": "cultivable_land_area",
+          "value": 2,
+          "unit": "ha"
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "pmkmy-og",
+         "quote": "a farmer who owns cultivable land upto 2 hectare as per land records of the concerned State",
+         "where": "para 3 (p)",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "This is only for owners of up to 2 hectares (about 4.94 acres)."
+       }
+      },
+      {
+       "id": "since-2019",
+       "kind": "must",
+       "text": {
+        "en": "Your name was in the land record on 1 August 2019"
+       },
+       "rule": {
+        "op": "IN",
+        "fact": "land_name_since",
+        "values": [
+         "BY_FEB_2019",
+         "INHERITED_BY_AUG_2019",
+         "FEB_AUG_2019"
+        ]
+       },
+       "cites": [
+        {
+         "source": "pmkmy-faq",
+         "quote": "whose names appear in the land records of States/UTs as on 01.08.2019",
+         "where": "question 4",
+         "page": 1
+        },
+        {
+         "source": "pib-pmkmy-2026-09",
+         "quote": "on 1 August 2019",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Your name came into the record after 1 August 2019."
+       },
+       "fix": {
+        "en": "The texts we read give no exception for land you got later when the owner died. Ask at the CSC before giving up."
+       },
+       "reading": {
+        "en": "The operational guideline itself has no date. The date is in the FAQ and in the September 2026 government note."
+       }
+      },
+      {
+       "id": "other-pension",
+       "kind": "exclusion",
+       "text": {
+        "en": "You are not in another pension or social security scheme (NPS, ESI, PF, PM-SYM or the traders' pension)"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "in_other_pension_scheme",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkmy-og",
+         "quote": "National Pension Scheme (NPS), Employees’ State Insurance Corporation scheme",
+         "where": "para 5.1 (i)",
+         "page": 3
+        },
+        {
+         "source": "pmkmy-og",
+         "quote": "Farmers who have opted for Pradhan Mantri Shram Yogi Maan Dhan Yojana",
+         "where": "para 5.1 (ii)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "People already in one of these schemes cannot join."
+       }
+      },
+      {
+       "id": "tax",
+       "kind": "exclusion",
+       "text": {
+        "en": "You did not pay income tax for the last assessment year"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "is_income_tax_payer",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkmy-og",
+         "quote": "All Persons who paid Income Tax in last assessment year",
+         "where": "para 5.1 (iv)(e)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "You paid income tax."
+       }
+      },
+      {
+       "id": "govjob",
+       "kind": "exclusion",
+       "text": {
+        "en": "You do not have a job in the government, a government company or a regular job in a panchayat or town office, and are not retired from one (Group D, Class IV and multi-tasking staff are allowed)"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "is_government_employee",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkmy-og",
+         "quote": "All serving or retired officers and employees of Central",
+         "where": "para 5.1 (iv)(d)",
+         "page": 3
+        },
+        {
+         "source": "pmkmy-og",
+         "quote": "Central or State PSEs and",
+         "where": "para 5.1 (iv)(d)",
+         "page": 3
+        },
+        {
+         "source": "pmkmy-og",
+         "quote": "Excluding Multi Tasking Staff / Class IV",
+         "where": "para 5.1 (iv)(d)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Government staff and retired staff are left out."
+       }
+      },
+      {
+       "id": "post",
+       "kind": "exclusion",
+       "text": {
+        "en": "You do not hold or held a high public post (minister, MP, MLA, MLC, city mayor, district panchayat chairperson or a constitutional post)"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "holds_constitutional_post",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkmy-og",
+         "quote": "Former and present holders of constitutional posts",
+         "where": "para 5.1 (iv)(b) and (c)",
+         "page": 3
+        },
+        {
+         "source": "pmkmy-og",
+         "quote": "former and present Mayors of Municipal Corporations",
+         "where": "para 5.1 (iv)(b) and (c)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "People who hold or held these posts are left out."
+       }
+      },
+      {
+       "id": "prof",
+       "kind": "exclusion",
+       "text": {
+        "en": "You do not work as a registered doctor, engineer, lawyer, chartered accountant or architect"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "is_registered_professional",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkmy-og",
+         "quote": "registered with Professional bodies and carrying out profession by undertaking",
+         "where": "para 5.1 (iv)(f)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Registered professionals who practise are left out."
+       }
+      },
+      {
+       "id": "inst",
+       "kind": "exclusion",
+       "text": {
+        "en": "The land belongs to a person, not to a trust, temple, company or other institution"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "is_institutional_landholder",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pmkmy-og",
+         "quote": "All Institutional Land holders",
+         "where": "para 5.1 (iv)(a)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Land held by an institution is left out."
+       }
+      }
+     ]
+    }
+   ],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "Tenants without land of their own cannot join: the scheme is for owners named in the land record."
+     },
+     "cites": [
+      {
+       "source": "pmkmy-og",
+       "quote": "owns cultivable land upto 2 hectare as per land records",
+       "where": "para 3 (p)",
+       "page": 2
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "Aadhaar card and bank passbook. Take your mobile phone if you have one. KAIROS never asks for the numbers."
+     },
+     "cites": [
+      {
+       "source": "pmkmy-og",
+       "quote": "along with his Aadhaar card and bank passbook or account details",
+       "where": "para 6 (xvi)",
+       "page": 6
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "The signed form that lets the bank take the monthly amount"
+     },
+     "cites": [
+      {
+       "source": "pmkmy-og",
+       "quote": "enrolment-cum-auto-debit-mandate form",
+       "where": "para 6 (v)",
+       "page": 4
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "At a Common Service Centre (CSC). Joining there is free."
+     },
+     "cites": [
+      {
+       "source": "pmkmy-faq",
+       "quote": "The enrolment at CSC Centres is free of cost",
+       "page": 6
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "PM-KMY papers on the PM-KISAN website"
+     },
+     "url": "https://pmkisan.gov.in/"
+    }
+   ],
+   "days": [],
+   "unread": []
+  },
+  {
+   "id": "crop-insurance",
+   "mode": "checked",
+   "kind": "insurance",
+   "name": "Pradhan Mantri Fasal Bima Yojana (PMFBY) and weather based insurance (RWBCIS)",
+   "title": {
+    "en": "Crop insurance"
+   },
+   "summary": {
+    "en": "You pay a small part of the price. When the harvest in your whole area falls far enough, the insurance pays the farmers who joined."
+   },
+   "runBy": {
+    "en": "Central and state governments, through insurance companies"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "Cover for loss from drought, flood, cyclone, hail, pests and disease on the insured crop."
+     },
+     "cites": [
+      {
+       "source": "pib-doc9735",
+       "quote": "non-preventable risks such as drought, dry spells, floods, inundation, cyclones",
+       "page": 3
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "The premium is the price of the insurance. You pay at most 1.5% of the insured amount for Rabi food crops and oilseeds, 2% in Kharif, and 5% for commercial and garden crops. The governments pay the rest."
+     },
+     "cites": [
+      {
+       "source": "pib-doc9735",
+       "quote": "Farmers pay a maximum premium of 2% for Kharif and 1.5% for Rabi foodgrain and oilseed crops",
+       "page": 4
+      },
+      {
+       "source": "pib-doc9735",
+       "quote": "For commercial and horticultural crops, the maximum premium is 5%",
+       "page": 4
+      }
+     ]
+    }
+   ],
+   "versions": [
+    {
+     "id": "2023-kharif",
+     "from": "2023-04-01",
+     "to": null,
+     "clauses": [
+      {
+       "id": "farmer",
+       "kind": "must",
+       "text": {
+        "en": "You farm land yourself, as owner, tenant or sharecropper"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "IN",
+         "fact": "land_tenure",
+         "values": [
+          "NONE",
+          "OWN_LET"
+         ]
+        }
+       },
+       "cites": [
+        {
+         "source": "mh-pmfby-kharif23",
+         "quote": "All farmers including sharecroppers and tenant farmers growing the notified crops in the notified areas are eligible for coverage",
+         "where": "para 3.1",
+         "page": 15
+        }
+       ],
+       "no": {
+        "en": "Only the person who farms the land can insure the crop."
+       }
+      },
+      {
+       "id": "notified",
+       "kind": "must",
+       "text": {
+        "en": "Your crop is on this season's insurance list for your village, and the last day to join has not passed"
+       },
+       "rule": {
+        "op": "EQ",
+        "fact": "crop_on_insurance_list",
+        "value": true
+       },
+       "cites": [
+        {
+         "source": "mh-pmfby-kharif23",
+         "quote": "growing the notified crops in the notified areas",
+         "where": "para 3.1",
+         "page": 15
+        },
+        {
+         "source": "sansad-au3825",
+         "quote": "it is State Government’s prerogative to notify districts and crops for implementation",
+         "where": "reply (a) to (c)",
+         "page": 2
+        },
+        {
+         "source": "apfin-vol7-2",
+         "quote": "(CSCs) before the specified cut-off dates",
+         "where": "section 1.2",
+         "page": 9
+        }
+       ],
+       "no": {
+        "en": "You can join only for a crop on the list for your village, and only before the last day."
+       },
+       "fix": {
+        "en": "Ask the bank, CSC or Rythu Seva Kendra whether the weather based insurance covers your crop, and when joining opens for the next season."
+       }
+      },
+      {
+       "id": "paper",
+       "kind": "must",
+       "text": {
+        "en": "You can show a paper for the land: a land record in your name, a Crop Cultivator Rights Card or a lease the state accepts"
+       },
+       "rule": {
+        "op": "EQ",
+        "fact": "has_land_or_lease_paper",
+        "value": true
+       },
+       "cites": [
+        {
+         "source": "mh-pmfby-kharif23",
+         "quote": "required to submit necessary documentary evidence of land records prevailing in the State",
+         "where": "para 3.1",
+         "page": 15
+        },
+        {
+         "source": "mh-pmfby-kharif23",
+         "quote": "contract/ agreement details/ other documents notified/ permitted by concerned State Governments",
+         "where": "para 3.1",
+         "page": 15
+        },
+        {
+         "source": "pib-doc9735",
+         "quote": "land documents or tenure agreements or sowing certificates as per state-specific pre-defined",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "The insurance asks for a land or lease paper."
+       },
+       "fix": {
+        "en": "Tenants: ask the village secretariat for a Crop Cultivator Rights Card. Also ask the CSC if a sowing certificate or your e-crop record is enough. The state decides that, and we could not read its list."
+       }
+      }
+     ]
+    }
+   ],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "Tenants and sharecroppers can insure their crop. The state decides which paper they must show."
+     },
+     "cites": [
+      {
+       "source": "pib-doc9735",
+       "quote": "Tenant and sharecropper farmers are included and covered under the scheme",
+       "page": 5
+      },
+      {
+       "source": "ap-nic-ccrc",
+       "quote": "The CCRC (Crop Cultivator Rights Card) empowers tenant farmers"
+      }
+     ]
+    },
+    {
+     "who": "loan",
+     "text": {
+      "en": "If you have a crop loan, the bank insures the crop and takes the premium from the loan. If you do not want it, tell the bank in writing at least 7 days before the last day. If your loan is long overdue, the bank does not do this by itself, so ask to join."
+     },
+     "cites": [
+      {
+       "source": "mh-pmfby-kharif23",
+       "quote": "at least seven days prior to the cut-off date for enrolment of farmers",
+       "where": "para 3.1.1.1",
+       "page": 16
+      },
+      {
+       "source": "mh-pmfby-kharif23",
+       "quote": "Farmer whose KCC loan has become sub-standard",
+       "where": "para 3.1.1.2",
+       "page": 16
+      }
+     ]
+    },
+    {
+     "who": "forest",
+     "text": {
+      "en": "Farmers with forest rights land can insure too."
+     },
+     "cites": [
+      {
+       "source": "mh-pmfby-kharif23",
+       "quote": "Tribal farmers and forest dwellers having cultivation in forest land under FRA are also allowed",
+       "where": "para 3.1",
+       "page": 15
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "Aadhaar card. KAIROS never asks for the number."
+     },
+     "cites": [
+      {
+       "source": "mh-pmfby-kharif23",
+       "quote": "required to submit Aadhaar Number or copy of Aadhaar card",
+       "where": "para 38.11.1",
+       "page": 133
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Land record, Crop Cultivator Rights Card or lease paper"
+     },
+     "cites": [
+      {
+       "source": "mh-pmfby-kharif23",
+       "quote": "submitting a copy of the LPC/Land Records or contract document",
+       "where": "para 38.11.3",
+       "page": 134
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Sowing certificate, or your own signed note of what you sowed or will sow"
+     },
+     "cites": [
+      {
+       "source": "mh-pmfby-kharif23",
+       "quote": "sowing certificate or self-declaration of intent to sow the proposed crop",
+       "where": "para 38.11.3",
+       "page": 134
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Copy of the bank passbook"
+     },
+     "cites": [
+      {
+       "source": "mh-pmfby-kharif23",
+       "quote": "copy of bank pass book",
+       "where": "para 38.11.3",
+       "page": 27
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Crop booking (e-crop or e-Panta) at the Rythu Seva Kendra. Andhra Pradesh uses it for insurance."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-1",
+       "quote": "made mandatory for usage in implementation of crop Insurance, procurement of agriculture produce, input subsidy",
+       "page": 17
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "At a bank or a Common Service Centre (CSC). If you have no crop loan you must ask for it yourself: in Andhra Pradesh it is not automatic any more."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-2",
+       "quote": "Starting from Rabi 2024-25, a voluntary enrolment model is reinstated",
+       "page": 9
+      },
+      {
+       "source": "apfin-vol7-2",
+       "quote": "farmers will pay a nominal premium through banks or Common Service Centers (CSCs)",
+       "page": 9
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "If hail, flood or rain after harvest damages your own insured field, report it within 72 hours to 14447, the bank or the CSC."
+     },
+     "cites": [
+      {
+       "source": "mh-pmfby-kharif23",
+       "quote": "or Insurance Company within 72 hours",
+       "where": "para 38.10.4",
+       "page": 134
+      },
+      {
+       "source": "pib-doc9735",
+       "quote": "dedicated toll-free helpline (14447)",
+       "page": 8
+      }
+     ]
+    }
+   ],
+   "helpline": {
+    "number": "14447",
+    "text": {
+     "en": "Crop insurance helpline, free"
+    },
+    "cites": [
+     {
+      "source": "pib-doc9735",
+      "quote": "dedicated toll-free helpline (14447)",
+      "page": 8
+     }
+    ]
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Crop insurance website"
+     },
+     "url": "https://pmfby.gov.in/"
+    }
+   ],
+   "days": [
+    {
+     "season": {
+      "en": "Kharif"
+     },
+     "monthDay": "07-15"
+    },
+    {
+     "season": {
+      "en": "Rabi"
+     },
+     "monthDay": "12-15"
+    },
+    {
+     "season": {
+      "en": "Summer"
+     },
+     "monthDay": "02-15"
+    }
+   ],
+   "daysCite": {
+    "source": "mh-pmfby-kharif23",
+    "quote": "normally may not be beyond 15th July for Kharif, 15th December for Rabi & 15th Feb for summer seasons",
+    "where": "para 16.2",
+    "page": 47
+   },
+   "unread": [
+    {
+     "en": "Andhra Pradesh's own order for this season, with the exact last day for each crop, the insured amount and the crop list by village. The state website that holds it did not open for us."
+    },
+    {
+     "en": "Garden crops the state named to Parliament in August 2026: onion and red chilli in Rabi; cashew, tomato and mango under weather insurance in Rabi. Paddy and field crops were not in that answer."
+    }
+   ]
+  },
+  {
+   "id": "kisan-credit-card",
+   "mode": "checked",
+   "kind": "loan",
+   "name": "Kisan Credit Card (KCC)",
+   "title": {
+    "en": "Crop loan card (Kisan Credit Card)"
+   },
+   "summary": {
+    "en": "A bank card for crop loans. You take what you need for the season and pay back after harvest."
+   },
+   "runBy": {
+    "en": "Banks and cooperative societies, under Reserve Bank rules"
+   },
+   "gives": [],
+   "versions": [
+    {
+     "id": "2017-07-03",
+     "from": "2017-07-03",
+     "to": "2026-12-31",
+     "gives": [
+      {
+       "text": {
+        "en": "A loan limit set by the bank from your crop and area, plus a little for home and farm repairs."
+       },
+       "cites": [
+        {
+         "source": "rbi-kcc-mc-2018",
+         "quote": "Extent of area cultivated + 10% of limit towards post-harvest/household/ consumption requirements",
+         "where": "para 5.1.1"
+        }
+       ]
+      },
+      {
+       "text": {
+        "en": "For very small farms, a simple limit of ₹10,000 to ₹50,000 that does not depend on the value of the land."
+       },
+       "cites": [
+        {
+         "source": "rbi-kcc-mc-2018",
+         "quote": "A flexible limit of ₹ 10, 000 to ₹ 50, 000 may be provided (as Flexi KCC)",
+         "where": "para 5.2"
+        }
+       ]
+      }
+     ],
+     "clauses": [
+      {
+       "id": "borrower",
+       "kind": "must",
+       "text": {
+        "en": "You farm your own or rented land, or you raise animals or fish"
+       },
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "TENANT",
+           "MIXED"
+          ]
+         },
+         {
+          "op": "EQ",
+          "fact": "rears_animals_or_fish",
+          "value": true
+         }
+        ]
+       },
+       "open": {
+        "when": {
+         "op": "AND",
+         "args": [
+          {
+           "op": "EQ",
+           "fact": "land_tenure",
+           "value": "FAMILY"
+          },
+          {
+           "op": "NOT",
+           "arg": {
+            "op": "EQ",
+            "fact": "rears_animals_or_fish",
+            "value": true
+           }
+          }
+         ]
+        },
+        "text": {
+         "en": "You farm family land that is not in your name. The bank rules list owners, tenants (also without a written lease) and sharecroppers. They do not say if you count. Ask the bank. The owner can apply, and you can ask to join that loan."
+        }
+       },
+       "cites": [
+        {
+         "source": "rbi-kcc-mc-2018",
+         "quote": "Tenant farmers, oral lessees & share croppers",
+         "where": "para 4 (ii)"
+        },
+        {
+         "source": "rbi-kcc-mc-2018",
+         "quote": "individual/joint borrowers who are owner cultivators",
+         "where": "para 4 (i)"
+        },
+        {
+         "source": "rbi-miss-2025-26",
+         "quote": "farmers involved only in activities related to animal husbandry, dairy, fisheries, bee keeping",
+         "where": "para 2 (iii)"
+        }
+       ],
+       "no": {
+        "en": "The card is for people who farm the land themselves, or raise animals or fish."
+       },
+       "reading": {
+        "en": "The rules list owner farmers, tenants, oral lessees and sharecroppers. Family land that is not in your name is not on that list, but nothing in it says no either. We leave it open."
+       }
+      }
+     ]
+    },
+    {
+     "id": "2026-06-19",
+     "from": "2027-01-01",
+     "to": null,
+     "gives": [
+      {
+       "text": {
+        "en": "A loan limit set by the bank from your crop and area, plus a part for home needs and farm upkeep. The card runs for six years."
+       },
+       "cites": [
+        {
+         "source": "rbi-kcc-13522",
+         "quote": "in the form of a composite facility with a tenure of six years",
+         "where": "para 8"
+        }
+       ]
+      },
+      {
+       "text": {
+        "en": "Loans up to ₹2 lakh without land or gold as security."
+       },
+       "cites": [
+        {
+         "source": "rbi-kcc-13522",
+         "quote": "Banks shall waive collateral security and margin requirements for agricultural loans including loans for allied activities up to ₹2 lakh per borrower",
+         "where": "para 23"
+        }
+       ]
+      },
+      {
+       "text": {
+        "en": "For farms up to 1 hectare, a simple limit of ₹10,000 to ₹50,000 that does not depend on the value of the land."
+       },
+       "cites": [
+        {
+         "source": "rbi-kcc-13522",
+         "quote": "flexible credit limit of ₹10,000 to ₹50,000 (as Flexi KCC)",
+         "where": "para 13 (7)"
+        }
+       ]
+      }
+     ],
+     "clauses": [
+      {
+       "id": "borrower",
+       "kind": "must",
+       "text": {
+        "en": "You farm your own or rented land, or you raise animals or fish"
+       },
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "TENANT",
+           "MIXED"
+          ]
+         },
+         {
+          "op": "EQ",
+          "fact": "rears_animals_or_fish",
+          "value": true
+         }
+        ]
+       },
+       "open": {
+        "when": {
+         "op": "AND",
+         "args": [
+          {
+           "op": "EQ",
+           "fact": "land_tenure",
+           "value": "FAMILY"
+          },
+          {
+           "op": "NOT",
+           "arg": {
+            "op": "EQ",
+            "fact": "rears_animals_or_fish",
+            "value": true
+           }
+          }
+         ]
+        },
+        "text": {
+         "en": "You farm family land that is not in your name. The bank rules list owners, tenants (also without a written lease) and sharecroppers. They do not say if you count. Ask the bank. The owner can apply, and you can ask to join that loan."
+        }
+       },
+       "cites": [
+        {
+         "source": "rbi-kcc-13522",
+         "quote": "Tenant farmers, oral lessees, and sharecroppers; and",
+         "where": "para 12 (2)"
+        },
+        {
+         "source": "rbi-kcc-13522",
+         "quote": "Farmers (individual / joint borrowers), who are owner cultivators",
+         "where": "para 12 (1)"
+        },
+        {
+         "source": "rbi-kcc-md-2026-rrb",
+         "quote": "Tenant farmers, oral lessees, and sharecroppers; and",
+         "where": "para 11 (2)"
+        },
+        {
+         "source": "rbi-kcc-md-2026-b",
+         "quote": "Tenant farmers, oral lessees, and sharecroppers; and",
+         "where": "para 11 (2)"
+        },
+        {
+         "source": "rbi-kcc-13522",
+         "quote": "Animal husbandry farmers, fishers, fish farmers and farmers (including tenant farmers and sharecroppers)",
+         "where": "para 15 (1)"
+        }
+       ],
+       "no": {
+        "en": "The card is for people who farm the land themselves, or raise animals or fish."
+       },
+       "reading": {
+        "en": "The rules list owner farmers, tenants, oral lessees and sharecroppers. Family land that is not in your name is not on that list, but nothing in it says no either. We leave it open."
+       }
+      }
+     ]
+    }
+   ],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "Tenants can get it. With a Crop Cultivator Rights Card, the AP law says the bank must not ask for other papers."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "without insisting any other documents from the holder of this Crop Cultivator Rights Card",
+       "where": "section 7 (1)",
+       "page": 5
+      }
+     ]
+    },
+    {
+     "who": "sharecropper",
+     "text": {
+      "en": "From 1 January 2027, a sharecropper or a tenant without a written lease can give a panchayat certificate, or a sworn statement for loans up to ₹50,000."
+     },
+     "cites": [
+      {
+       "source": "rbi-kcc-13522",
+       "quote": "banks shall accept an affidavit submitted by such borrowers giving their occupational status",
+       "where": "para 30"
+      }
+     ]
+    },
+    {
+     "who": "joint",
+     "text": {
+      "en": "Joint owners can borrow together."
+     },
+     "cites": [
+      {
+       "source": "rbi-kcc-mc-2018",
+       "quote": "individual/joint borrowers who are owner cultivators",
+       "where": "para 4 (i)"
+      }
+     ]
+    },
+    {
+     "who": "loan",
+     "text": {
+      "en": "If you already have the card on 1 January 2027, the old rules stay for you until it ends or is renewed."
+     },
+     "cites": [
+      {
+       "source": "rbi-kcc-13522",
+       "quote": "shall continue to be governed by the extant guidelines till maturity / next renewal",
+       "where": "para 2"
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "Land record, tenancy certificate or a similar certificate, once"
+     },
+     "cites": [
+      {
+       "source": "rbi-kcc-13522",
+       "quote": "one-time documentation including land record / tenancy certificate / equivalent certificate",
+       "where": "para 29"
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Aadhaar card at the bank, for the lower interest. KAIROS never asks for the number."
+     },
+     "cites": [
+      {
+       "source": "rbi-miss-2025-26",
+       "quote": "Aadhaar seeding and authentication are mandatory for availing benefits under the scheme",
+       "where": "para 3 (i)"
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "At your bank branch or cooperative society. The PM-KISAN website has the KCC form."
+     },
+     "cites": [
+      {
+       "source": "pmkisan-home",
+       "quote": "Download KCC Form"
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "PM-KISAN website, for the KCC form"
+     },
+     "url": "https://pmkisan.gov.in/"
+    },
+    {
+     "label": {
+      "en": "Reserve Bank rules from 1 January 2027"
+     },
+     "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13522&Mode=0"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "Whether any bank circular changed the 2017 rules in between. The Reserve Bank's 2026 list of replaced circulars names the 2017 one as the last."
+    }
+   ],
+   "caution": {
+    "en": "The bank decides. It looks at your papers and your old loans, and it can still say no."
+   },
+   "cautionCite": {
+    "source": "rbi-kcc-13522",
+    "quote": "including land record / tenancy certificate / equivalent certificate as per their credit policy",
+    "where": "para 29"
+   }
+  },
+  {
+   "id": "cultivator-card",
+   "mode": "checked",
+   "kind": "papers",
+   "name": "Crop Cultivator Rights Card (CCRC)",
+   "title": {
+    "en": "Tenant farmer card (CCRC)"
+   },
+   "summary": {
+    "en": "A paper that shows you farm rented land this season. With it you can ask for a crop loan, insurance and crop loss money. It gives no right over the land itself."
+   },
+   "runBy": {
+    "en": "Village secretariat, Government of Andhra Pradesh"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "The right to a crop loan on the rented land."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "Shall be entitled to obtain crop loan on the agreement land",
+       "where": "section 5 (b)",
+       "page": 4
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Crop insurance, crop damage money and other help the state notifies for cultivators."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "Shall be entitled to obtain crop insurance crop damages or any other benefits or facilities",
+       "where": "section 5 (c)",
+       "page": 4
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "It lasts eleven months. You need a new one for the next year."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "The duration of the Agreement period shall be eleven months",
+       "where": "section 3 (3)(c)",
+       "page": 3
+      }
+     ]
+    }
+   ],
+   "versions": [
+    {
+     "id": "2019-08-17",
+     "from": "2019-08-17",
+     "to": null,
+     "clauses": [
+      {
+       "id": "rents",
+       "kind": "must",
+       "text": {
+        "en": "You farm land you rent from an owner"
+       },
+       "rule": {
+        "op": "IN",
+        "fact": "land_tenure",
+        "values": [
+         "TENANT",
+         "MIXED"
+        ]
+       },
+       "cites": [
+        {
+         "source": "ccrc-act-faolex",
+         "quote": "by entering into an agreement with the land owner for agriculture",
+         "where": "section 2 (8)",
+         "page": 2
+        },
+        {
+         "source": "ccrc-act-faolex",
+         "quote": "whose name is not recorded in any of the revenue",
+         "where": "section 2 (8)",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "This card is only for land you rent."
+       },
+       "fix": {
+        "en": "If you farm a relative's land under an agreement with them, ask the village secretariat whether that counts."
+       },
+       "reading": {
+        "en": "The law also says your own name must not be in the land record for the rented land. We tell you here and do not ask it."
+       }
+      },
+      {
+       "id": "private-land",
+       "kind": "exclusion",
+       "text": {
+        "en": "The rented land is not government land or land assigned to a poor family"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "rented_land_is_government_or_assigned",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ccrc-act-faolex",
+         "quote": "Government Land or land assigned by the Government to the poor for agricultural purpose",
+         "where": "section 2 (3)",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "The law leaves out government land and assigned land."
+       }
+      },
+      {
+       "id": "owner-agrees",
+       "kind": "must",
+       "text": {
+        "en": "The land owner agrees to sign"
+       },
+       "rule": {
+        "op": "EQ",
+        "fact": "land_owner_agrees",
+        "value": true
+       },
+       "cites": [
+        {
+         "source": "ccrc-act-faolex",
+         "quote": "who consents the Cultivator for cultivation of his land",
+         "where": "section 2 (10)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Without the owner's agreement the card cannot be made."
+       },
+       "fix": {
+        "en": "Tell the owner that the law keeps the land records and the ownership unchanged (section 6). If the owner still says no, ask the Rythu Seva Kendra to book your crop in e-crop in your name."
+       }
+      },
+      {
+       "id": "agency",
+       "kind": "must",
+       "text": {
+        "en": "If the land is in a Scheduled (agency) area, you belong to a Scheduled Tribe"
+       },
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "NOT",
+          "arg": {
+           "op": "EQ",
+           "fact": "land_in_scheduled_area",
+           "value": true
+          }
+         },
+         {
+          "op": "EQ",
+          "fact": "is_scheduled_tribe",
+          "value": true
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "ccrc-act-faolex",
+         "quote": "This Act shall apply to Cultivators who belong to Scheduled",
+         "where": "section 9",
+         "page": 6
+        },
+        {
+         "source": "ccrc-act-faolex",
+         "quote": "notified within the Scheduled Areas of the State of Andhra Pradesh",
+         "where": "section 9",
+         "page": 6
+        }
+       ],
+       "no": {
+        "en": "In Scheduled Areas the card is only for Scheduled Tribe farmers."
+       }
+      }
+     ]
+    }
+   ],
+   "people": [
+    {
+     "who": "assigned",
+     "text": {
+      "en": "Tenants on assigned or government land cannot get this card under the 2019 law."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "other than Government Land or land assigned",
+       "where": "section 2 (3)",
+       "page": 2
+      }
+     ]
+    },
+    {
+     "who": "no-card",
+     "text": {
+      "en": "No card yet? The state's crop booking also takes farmers who have no written agreement. Ask the Rythu Seva Kendra to book the crop in your name."
+     },
+     "cites": [
+      {
+       "source": "ap-nic-ccrc",
+       "quote": "those cultivating under informal or undocumented arrangements",
+       "where": "e-Panta"
+      }
+     ]
+    },
+    {
+     "who": "sharecropper",
+     "text": {
+      "en": "Paying the owner with part of the crop also counts as renting."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "either on payment of rent or any other means of consideration",
+       "where": "section 2 (8)",
+       "page": 2
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "The agreement form, with both names, the survey number, the boundaries and the place"
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "Survey number, boundaries, location of agreement land",
+       "where": "section 3 (3)(b)",
+       "page": 3
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "At the village secretariat. The village revenue officer must sign and hand it over within three days."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "within three (3) days from the date of intimation",
+       "where": "section 8 (a)",
+       "page": 5
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "If they refuse, first ask the village secretariat to settle it, then appeal to the Tahsildar. Each has seven days."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "shall receive grievances, if any and redress them within seven (7) days",
+       "where": "section 8 (d)",
+       "page": 6
+      },
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "prefer 1* Appeal to the Tahsildar of the concerned Mandal",
+       "where": "section 10",
+       "page": 6
+      }
+     ]
+    }
+   ],
+   "links": [],
+   "days": [],
+   "unread": [
+    {
+     "en": "Any change to this law after 2019. We found talk of a new tenancy law in the newspapers but no official text of one."
+    }
+   ]
+  },
+  {
+   "id": "drip-sprinkler",
+   "mode": "checked",
+   "kind": "equipment",
+   "name": "Per Drop More Crop, run here as the AP Micro Irrigation Project (APMIP)",
+   "title": {
+    "en": "Drip and sprinkler help"
+   },
+   "summary": {
+    "en": "Part of the cost of drip or sprinkler pipes for your field."
+   },
+   "runBy": {
+    "en": "Central government and the AP Horticulture Department"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "Help for up to 5 hectares (about 12.35 acres) for one farmer."
+     },
+     "cites": [
+      {
+       "source": "pdmc-og-2025",
+       "quote": "Assistance for installation of micro irrigation system is limited to five hectares per beneficiary",
+       "where": "para 7.9",
+       "page": 11
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Andhra Pradesh adds its own money on top."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-3",
+       "quote": "To encourage farmers for adopting Micro Irrigation the State Government is giving top up subsidy",
+       "where": "section 2.4",
+       "page": 17
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "The Tirupati district page, from a state order of August 2022, lists for drip 90% up to 5 acres and 70% for 5 to 10 acres, and for sprinklers 55% up to 5 acres and 45% for 5 to 10 acres. It lists nothing above 10 acres. Ask for this year's rate before you order pipes."
+     },
+     "cites": [
+      {
+       "source": "apmip-tirupati",
+       "quote": "G.O.Ms.No.493 dated 02.08.2022",
+       "where": "subsidy table"
+      },
+      {
+       "source": "apmip-tirupati",
+       "quote": "SF/MF Farmers 90 0-5",
+       "where": "subsidy table"
+      },
+      {
+       "source": "apmip-tirupati",
+       "quote": "Farmer with land holding above 5 acre to 10 acres 70 5-10",
+       "where": "subsidy table"
+      },
+      {
+       "source": "apmip-tirupati",
+       "quote": "SF/MF Farmers 55 0-5",
+       "where": "subsidy table"
+      },
+      {
+       "source": "apmip-tirupati",
+       "quote": "Farmer with land holding above 5 acre to 10 acres 45 5-10",
+       "where": "subsidy table"
+      }
+     ]
+    }
+   ],
+   "rates": [
+    {
+     "when": {
+      "op": "LTE",
+      "fact": "cultivable_land_area",
+      "value": 2,
+      "unit": "ha"
+     },
+     "text": {
+      "en": "Central rule for up to 2 hectares: 55% of the standard cost."
+     },
+     "cites": [
+      {
+       "source": "pdmc-og-2025",
+       "quote": "55% for small and marginal farmers and 45% for other farmers",
+       "where": "Salient Features ix",
+       "page": 6
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "NOT",
+      "arg": {
+       "op": "LTE",
+       "fact": "cultivable_land_area",
+       "value": 2,
+       "unit": "ha"
+      }
+     },
+     "text": {
+      "en": "Central rule for more than 2 hectares: 45% of the standard cost."
+     },
+     "cites": [
+      {
+       "source": "pdmc-og-2025",
+       "quote": "55% for small and marginal farmers and 45% for other farmers",
+       "where": "Salient Features ix",
+       "page": 6
+      }
+     ]
+    }
+   ],
+   "versions": [
+    {
+     "id": "2025",
+     "from": "2025-04-01",
+     "to": null,
+     "clauses": [
+      {
+       "id": "land",
+       "kind": "must",
+       "text": {
+        "en": "The land is yours, or your lease is written for 7 years or more"
+       },
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "MIXED",
+           "OWN_LET"
+          ]
+         },
+         {
+          "op": "EQ",
+          "fact": "lease_7_years",
+          "value": true
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "pdmc-og-2025",
+         "quote": "agreement for a minimum period of 7 years from the date of approval",
+         "where": "para 7.14",
+         "page": 12
+        },
+        {
+         "source": "pdmc-og-2025",
+         "quote": "Beneficiaries/Institutions that have opted for contract farming or taken land on lease are also eligible",
+         "where": "para 7.14",
+         "page": 12
+        }
+       ],
+       "no": {
+        "en": "A yearly lease or an 11 month tenant card is too short: the rule asks for 7 years."
+       },
+       "fix": {
+        "en": "The land owner can apply in the owner's name."
+       },
+       "reading": {
+        "en": "The guideline does not spell out that an owner needs a land record. We read “your land” as land in your name."
+       }
+      },
+      {
+       "id": "seven-years",
+       "kind": "exclusion",
+       "text": {
+        "en": "You did not take drip or sprinkler help for this same land in the last 7 years"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "drip_help_same_land_7_years",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "pdmc-og-2025",
+         "quote": "can not avail the assistance for the next seven years",
+         "where": "para 7.10",
+         "page": 11
+        }
+       ],
+       "no": {
+        "en": "The same land can get help again only after 7 years."
+       },
+       "fix": {
+        "en": "If you have sprinklers for at least 3 years and now want drip, ask: the rule allows the difference in cost."
+       }
+      }
+     ]
+    }
+   ],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "A Crop Cultivator Rights Card lasts 11 months, so it is not enough here. The owner can apply."
+     },
+     "cites": [
+      {
+       "source": "pdmc-og-2025",
+       "quote": "agreement for a minimum period of 7 years from the date of approval",
+       "where": "para 7.14",
+       "page": 12
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "Aadhaar card. KAIROS never asks for the number."
+     },
+     "cites": [
+      {
+       "source": "pdmc-og-2025",
+       "quote": "Aadhaar details of the beneficiary are required to avail the benefit of the programme",
+       "page": 6
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Land record. The Kurnool district page asks for the land paper, Aadhaar card and bank account proof."
+     },
+     "cites": [
+      {
+       "source": "apmip-kurnool",
+       "quote": "along with Land Document, Aadhaar card and live bank account proof"
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "Ask at the Rythu Seva Kendra or the district Micro Irrigation Project office. Do not buy pipes before you have the approval."
+     },
+     "cites": []
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "AP Horticulture Department"
+     },
+     "url": "https://horticulturedept.ap.gov.in/"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "The state's order with this year's rates and limits. The district pages we read do not agree with each other on sprinklers (50% or 55%)."
+    }
+   ]
+  },
+  {
+   "id": "farm-machinery",
+   "mode": "info",
+   "kind": "equipment",
+   "name": "Sub-Mission on Agricultural Mechanization (SMAM)",
+   "title": {
+    "en": "Farm machine help"
+   },
+   "summary": {
+    "en": "Part of the price of a farm machine from the approved list."
+   },
+   "runBy": {
+    "en": "Central government and the AP Agriculture Department"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "In Andhra Pradesh the 2026-27 budget paper speaks of machines for individual farmers at 50% help."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-2",
+       "quote": "individual farmers which includes SF/MF on 50% subsidy",
+       "where": "section 1.7",
+       "page": 11
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Every machine has its own upper limit. Big machines such as tractors above 40 HP are kept mainly for hiring centres."
+     },
+     "cites": [
+      {
+       "source": "smam-og-2025",
+       "quote": "The machine-wise maximum permissible assistance is indicated in Annexure",
+       "where": "para 4.1 (a)(iii)",
+       "page": 6
+      },
+      {
+       "source": "smam-og-2025",
+       "quote": "promoted only through Custom Hiring Centers and Farm Machinery Banks",
+       "where": "para 4.1 (a)(iii)",
+       "page": 6
+      },
+      {
+       "source": "smam-og-2025",
+       "quote": "tractors above 40 HP, combine harvesters",
+       "where": "para 4.1 (a)(iii)",
+       "page": 6
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Not everyone who asks gets it. There is a target, and when too many apply the names are drawn by lot."
+     },
+     "cites": [
+      {
+       "source": "smam-og-2025",
+       "quote": "approve applications through an online lottery system in a fair and transparent manner",
+       "where": "para 4.1 (a)(iv)",
+       "page": 7
+      }
+     ]
+    }
+   ],
+   "rates": [
+    {
+     "when": {
+      "op": "LTE",
+      "fact": "cultivable_land_area",
+      "value": 2,
+      "unit": "ha"
+     },
+     "text": {
+      "en": "Up to 2 hectares: 50% of the price, up to the limit for that machine."
+     },
+     "cites": [
+      {
+       "source": "smam-og-2025",
+       "quote": "of the cost of machine for small and marginal farmers, farmers of the Scheduled Caste and Scheduled Tribe category, women farmers",
+       "where": "para 4.1 (a)(i)",
+       "page": 6
+      }
+     ]
+    },
+    {
+     "when": {
+      "op": "NOT",
+      "arg": {
+       "op": "LTE",
+       "fact": "cultivable_land_area",
+       "value": 2,
+       "unit": "ha"
+      }
+     },
+     "text": {
+      "en": "More than 2 hectares: 40% of the price. Women, SC and ST farmers still get 50%."
+     },
+     "cites": [
+      {
+       "source": "smam-og-2025",
+       "quote": "of the cost of machine for all other farmers",
+       "where": "para 4.1 (a)(ii)",
+       "page": 6
+      },
+      {
+       "source": "smam-og-2025",
+       "quote": "of the cost of machine for small and marginal farmers, farmers of the Scheduled Caste and Scheduled Tribe category, women farmers",
+       "where": "para 4.1 (a)(i)",
+       "page": 6
+      }
+     ]
+    }
+   ],
+   "versions": [],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "The text does not mention tenants. Ask which paper they accept from you before you choose a machine."
+     },
+     "cites": [
+      {
+       "source": "smam-og-2025",
+       "quote": "of the cost of machine for all other farmers",
+       "where": "para 4.1 (a)(ii)",
+       "page": 6
+      }
+     ]
+    },
+    {
+     "who": "forest",
+     "text": {
+      "en": "Farmers with forest rights land have their own part in this scheme. The Ministry of Tribal Affairs makes that list."
+     },
+     "cites": [
+      {
+       "source": "smam-og-2025",
+       "quote": "provided by the Ministry of",
+       "where": "para 4.1 (b)",
+       "page": 8
+      }
+     ]
+    }
+   ],
+   "papers": [],
+   "apply": [
+    {
+     "text": {
+      "en": "Ask at the Rythu Seva Kendra, or use the state's farm machinery website. Do not pay a dealer before you have the approval."
+     },
+     "cites": []
+    },
+    {
+     "text": {
+      "en": "Take your Soil Health Card if you have one. The rule says it may be needed."
+     },
+     "cites": [
+      {
+       "source": "smam-og-2025",
+       "quote": "The Soil Health Card may be necessary for getting",
+       "where": "para 6 (ix)",
+       "page": 19
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "AP farm machinery website"
+     },
+     "url": "https://eseed.ap.gov.in/FM/"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "Who the state picks, the papers Andhra Pradesh asks for, and this year's machine list."
+    }
+   ],
+   "why": {
+    "en": "The central text says only “farmers”, and leaves it to the state to pick them. We could not read the state's rules on who can apply, so we do not say yes or no."
+   }
+  },
+  {
+   "id": "natural-farming",
+   "mode": "checked",
+   "kind": "cash",
+   "name": "National Mission on Natural Farming (NMNF)",
+   "title": {
+    "en": "Natural farming: ₹4,000 an acre a year"
+   },
+   "summary": {
+    "en": "Money and training for two years to try natural farming on up to one acre."
+   },
+   "runBy": {
+    "en": "Central government and the state's natural farming teams"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "₹4,000 an acre each year for 2 years, for 1 acre at most."
+     },
+     "cites": [
+      {
+       "source": "nmnf-og",
+       "quote": "₹4000/- per acre per year for 2 years (maximum incentive for up to 1 acre per farmer)",
+       "where": "Annexure VII, 4.1",
+       "page": 48
+      },
+      {
+       "source": "pib-nmnf-2294268",
+       "quote": "₹4,000 per acre per year for 2 years, limited to one acre per farmer"
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "The money comes in parts, for work you have done."
+     },
+     "cites": [
+      {
+       "source": "nmnf-og",
+       "quote": "will be released in installments to the aadhar authenticated",
+       "where": "Annexure VII, 4.1",
+       "page": 48
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Training, and help from a trained person in the village (a Krishi Sakhi)."
+     },
+     "cites": [
+      {
+       "source": "pib-nmnf-2244625",
+       "quote": "Krishi Sakhis have been deployed to provide guidance and training support to farmers at the village level"
+      }
+     ]
+    }
+   ],
+   "versions": [
+    {
+     "id": "2024-12",
+     "from": "2024-12-26",
+     "to": null,
+     "clauses": [
+      {
+       "id": "farmer",
+       "kind": "must",
+       "text": {
+        "en": "You farm land"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "IN",
+         "fact": "land_tenure",
+         "values": [
+          "NONE",
+          "OWN_LET"
+         ]
+        }
+       },
+       "cites": [
+        {
+         "source": "nmnf-og",
+         "quote": "Initiate NF practices in a portion of their land",
+         "where": "Annexure VII, 2.2",
+         "page": 47
+        }
+       ],
+       "no": {
+        "en": "This is for people who farm."
+       },
+       "reading": {
+        "en": "The text says “their land”. It does not speak of rented land."
+       }
+      },
+      {
+       "id": "group",
+       "kind": "must",
+       "text": {
+        "en": "There is a natural farming group (cluster) in the village panchayat where you live, and it has a place for you"
+       },
+       "rule": {
+        "op": "EQ",
+        "fact": "natural_farming_group_in_village",
+        "value": true
+       },
+       "cites": [
+        {
+         "source": "nmnf-og",
+         "quote": "Must be a resident of the Gram Panchayat",
+         "where": "Annexure VII, 1.2",
+         "page": 47
+        },
+        {
+         "source": "nmnf-og",
+         "quote": "125 trained willing farmers will be enrolled in the scheme from each Cluster",
+         "where": "Annexure VII",
+         "page": 47
+        }
+       ],
+       "no": {
+        "en": "Farmers join only through a group in the village panchayat where they live."
+       },
+       "fix": {
+        "en": "Ask the Rythu Seva Kendra if a group is planned. The state wants to reach all village panchayats."
+       }
+      },
+      {
+       "id": "willing",
+       "kind": "must",
+       "text": {
+        "en": "You are ready to try natural farming on part of your land, go to the training, and teach 6 other farmers on your own field"
+       },
+       "rule": {
+        "op": "EQ",
+        "fact": "ready_for_natural_farming",
+        "value": true
+       },
+       "cites": [
+        {
+         "source": "nmnf-og",
+         "quote": "Willing to practice few or all NF packages of practices, to start within a portion of land",
+         "where": "Annexure VII, 1.1",
+         "page": 47
+        },
+        {
+         "source": "nmnf-og",
+         "quote": "Willing to create awareness, train and handhold 6 more farmers",
+         "where": "Annexure VII, 1.4",
+         "page": 47
+        },
+        {
+         "source": "nmnf-og",
+         "quote": "Must ensure that their farm becomes a NF model demonstration farm",
+         "where": "Annexure VII, 1.5",
+         "page": 47
+        }
+       ],
+       "no": {
+        "en": "The money is only for farmers who do this work."
+       }
+      }
+     ]
+    }
+   ],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "The text speaks of the farmer's own field and says nothing about rented land. The help runs for 2 years, so ask first if a yearly lease is enough."
+     },
+     "cites": [
+      {
+       "source": "nmnf-og",
+       "quote": "Initiate NF practices in a portion of their land",
+       "where": "Annexure VII, 2.2",
+       "page": 47
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "Bank account linked to Aadhaar. KAIROS never asks for the numbers."
+     },
+     "cites": [
+      {
+       "source": "nmnf-og",
+       "quote": "bank accounts of trained willing farmers",
+       "where": "Annexure VII, 4.1",
+       "page": 48
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "Ask at the Rythu Seva Kendra. The Krishi Sakhi puts farmers' names down at the start of each crop season."
+     },
+     "cites": [
+      {
+       "source": "nmnf-og",
+       "quote": "will mobilise and enroll the willing farmers to practice NF at the beginning of each crop season",
+       "where": "para 12.4 iv",
+       "page": 14
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "Natural farming mission"
+     },
+     "url": "https://naturalfarming.dac.gov.in/"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "A new central approval after March 2026, when the first money for the mission ended. In August 2026 the government told Parliament the mission is still running, and the AP budget for 2026-27 has money for it."
+    }
+   ],
+   "unreadCites": [
+    {
+     "source": "pib-nmnf-2294268",
+     "quote": "up to the 15th Finance Commission period (March 2026)"
+    },
+    {
+     "source": "apfin-vol7-2",
+     "quote": "To cover 10,000 clusters comprising all Gram Panchayats under Natural Farming",
+     "where": "section 1.17",
+     "page": 14
+    }
+   ],
+   "caution": {
+    "en": "A group takes about 125 farmers in its first 2 years. Ask if yours still has a place, and if money has come for this year."
+   },
+   "cautionCite": {
+    "source": "nmnf-og",
+    "quote": "125 trained willing farmers will be enrolled in the scheme from each Cluster in the first 2 years",
+    "where": "Annexure VII",
+    "page": 47
+   }
+  },
+  {
+   "id": "soil-health-card",
+   "mode": "info",
+   "kind": "papers",
+   "name": "Soil Health Card",
+   "title": {
+    "en": "Soil test and Soil Health Card"
+   },
+   "summary": {
+    "en": "A soil test for your field, and a card that says which fertiliser it needs and how much."
+   },
+   "runBy": {
+    "en": "Central government and the AP Agriculture Department"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "The food your soil has, and the right dose of fertiliser for it."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-2",
+       "quote": "The Soil Health Card provides farmers with valuable information about the nutrient status of their soil along with recommendation on appropriate dosage",
+       "where": "section 1.6",
+       "page": 10
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "The state plans 6 lakh soil tests in 2026-27."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-2",
+       "quote": "Collection, analysis, and generation of 6.0 lakh soil samples",
+       "where": "section 1.6",
+       "page": 11
+      }
+     ]
+    }
+   ],
+   "versions": [],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "The text does not leave tenants out."
+     },
+     "cites": [
+      {
+       "source": "pib-soil-2239789",
+       "quote": "Soil Health Cards (SHCs) to farmers across the country"
+      }
+     ]
+    }
+   ],
+   "papers": [],
+   "apply": [
+    {
+     "text": {
+      "en": "Ask at the Rythu Seva Kendra after harvest, before you put any fertiliser on the field."
+     },
+     "cites": []
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "Soil Health Card website"
+     },
+     "url": "https://soilhealth.dac.gov.in/"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "How often a field is tested. Government notes say both two years and three years."
+    }
+   ],
+   "why": {
+    "en": "The texts we read name no rule for who can get it. The state plans how many fields it tests each year, so asking does not mean your field will be tested. We do not say yes or no."
+   }
+  },
+  {
+   "id": "accident-insurance",
+   "mode": "checked",
+   "kind": "insurance",
+   "name": "Pradhan Mantri Suraksha Bima Yojana (PMSBY)",
+   "title": {
+    "en": "Accident insurance: ₹20 a year"
+   },
+   "summary": {
+    "en": "For an accident that kills or disables you, the insurance pays up to ₹2 lakh. Anyone with a bank or post office account can join, not only farmers."
+   },
+   "runBy": {
+    "en": "Central government, through banks and post offices"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "₹2 lakh for death, or for losing both eyes, both hands or both feet. ₹1 lakh for losing one eye, one hand or one foot."
+     },
+     "cites": [
+      {
+       "source": "pmsby",
+       "quote": "Total and irrecoverable loss of both eyes or loss of use of both hands or feet",
+       "page": 1
+      },
+      {
+       "source": "pmsby",
+       "quote": "Total and irrecoverable loss of sight of one eye or loss of use of one hand or foot",
+       "page": 1
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "It costs ₹20 a year, taken from your account. Each year runs from 1 June to 31 May."
+     },
+     "cites": [
+      {
+       "source": "pmsby",
+       "quote": "Premium: Rs. 20/- per annum per member",
+       "page": 2
+      },
+      {
+       "source": "pmsby",
+       "quote": "The cover shall be for the one-year period stretching from 1st June to 31st May",
+       "page": 1
+      }
+     ]
+    }
+   ],
+   "versions": [
+    {
+     "id": "2022-06-01",
+     "from": "2022-06-01",
+     "to": null,
+     "clauses": [
+      {
+       "id": "age",
+       "kind": "must",
+       "text": {
+        "en": "You are 18 to 70 years old"
+       },
+       "rule": {
+        "op": "AND",
+        "args": [
+         {
+          "op": "GTE",
+          "fact": "farmer_age_years",
+          "value": 18,
+          "unit": "years"
+         },
+         {
+          "op": "LTE",
+          "fact": "farmer_age_years",
+          "value": 70,
+          "unit": "years"
+         }
+        ]
+       },
+       "open": {
+        "when": {
+         "op": "AND",
+         "args": [
+          {
+           "op": "GTE",
+           "fact": "farmer_age_years",
+           "value": 69,
+           "unit": "years"
+          },
+          {
+           "op": "LTE",
+           "fact": "farmer_age_years",
+           "value": 70,
+           "unit": "years"
+          }
+         ]
+        },
+        "text": {
+         "en": "You are 69 or 70. The rule lets people join up to 70, but the cover stops at 70, counted to the nearest birthday. Ask the bank before you pay."
+        }
+       },
+       "cites": [
+        {
+         "source": "pmsby",
+         "quote": "aged between 18 years (completed) and 70 years (age nearer birthday)",
+         "where": "Eligibility Conditions",
+         "page": 2
+        },
+        {
+         "source": "pmsby",
+         "quote": "On attaining age 70 years (age nearest birthday)",
+         "where": "Termination of cover",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "Joining is only for ages 18 to 70."
+       },
+       "reading": {
+        "en": "“Nearest birthday” means that six months before you turn 70 you already count as 70. The cover stops then, so for ages 69 and 70 we give no yes."
+       }
+      },
+      {
+       "id": "account",
+       "kind": "must",
+       "text": {
+        "en": "You have a savings account in a bank or post office"
+       },
+       "rule": {
+        "op": "EQ",
+        "fact": "has_bank_or_post_account",
+        "value": true
+       },
+       "cites": [
+        {
+         "source": "pmsby",
+         "quote": "All individual bank/ Post office account holders in the age group of 18 to 70 years",
+         "where": "Scope of coverage",
+         "page": 1
+        }
+       ],
+       "no": {
+        "en": "The ₹20 is taken from a bank or post office account."
+       },
+       "fix": {
+        "en": "Open a savings account first. Ask at the bank, the post office or a CSC."
+       }
+      }
+     ]
+    }
+   ],
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "Land does not matter. Tenants, farm workers and people without land can join."
+     },
+     "cites": [
+      {
+       "source": "pmsby",
+       "quote": "All individual bank/ Post office account holders in the age group of 18 to 70 years",
+       "where": "Scope of coverage",
+       "page": 1
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "The joining form that lets the bank take ₹20 a year"
+     },
+     "cites": [
+      {
+       "source": "pmsby",
+       "quote": "Enrolment form / Auto-debit authorization in the prescribed proforma",
+       "page": 3
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "At your bank or post office. You can join in the middle of the year by paying the full ₹20."
+     },
+     "cites": [
+      {
+       "source": "pmsby",
+       "quote": "Joining subsequently on payment of full annual premium would be possible",
+       "page": 1
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Keep money in the account in May. If ₹20 cannot be taken, the cover stops."
+     },
+     "cites": [
+      {
+       "source": "pmsby",
+       "quote": "insufficiency of balance to keep the insurance in force",
+       "page": 2
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Join from one account only. A second ₹20 from another account gives no extra cover."
+     },
+     "cites": [
+      {
+       "source": "pmsby",
+       "quote": "insurance cover will be restricted",
+       "where": "Termination of cover",
+       "page": 2
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "Government insurance schemes website"
+     },
+     "url": "https://jansuraksha.gov.in/"
+    }
+   ],
+   "days": [],
+   "unread": []
+  },
+  {
+   "id": "annadata-sukhibhava",
+   "mode": "checked",
+   "kind": "cash",
+   "name": "Annadatha Sukhibhava - PM KISAN",
+   "title": {
+    "en": "Annadata Sukhibhava: ₹20,000 a year"
+   },
+   "summary": {
+    "en": "Money from the state for farmer families in Andhra Pradesh, tenants too. For owners it includes PM-KISAN."
+   },
+   "runBy": {
+    "en": "Government of Andhra Pradesh, Agriculture Department"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "Families who own farm land: ₹20,000 a year. Of this, ₹14,000 is from the state and ₹6,000 is PM-KISAN, which has its own rules."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "Rs. 14,000/- Under Annadatha Sukhibhava scheme and Rs.6000/-under PM-KISAN",
+       "where": "point 6 A",
+       "page": 3
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Owners are paid in three parts: ₹7,000 in Kharif, ₹7,000 in Rabi and ₹6,000 in summer."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "No of Installments and Installment wise split up",
+       "where": "point 10, table",
+       "page": 6
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Tenants without land: ₹20,000 a year from the state, in two parts of ₹10,000, in Rabi and in summer."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "eligible landless cultivators in the State @ Rs. 20,000/- per year",
+       "where": "para 2, point 3",
+       "page": 1
+      },
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "No of Installments and Installment wise split up",
+       "where": "point 10, table",
+       "page": 6
+      }
+     ]
+    }
+   ],
+   "versions": [
+    {
+     "id": "2025-08-02",
+     "from": "2025-08-02",
+     "to": null,
+     "clauses": [
+      {
+       "id": "land",
+       "kind": "must",
+       "text": {
+        "en": "Your family owns farm land, or you rent farm land and grow a crop on it"
+       },
+       "rule": {
+        "op": "IN",
+        "fact": "land_tenure",
+        "values": [
+         "OWNER",
+         "MIXED",
+         "OWN_LET",
+         "TENANT"
+        ]
+       },
+       "open": {
+        "when": {
+         "op": "EQ",
+         "fact": "land_tenure",
+         "value": "FAMILY"
+        },
+        "text": {
+         "en": "You farm family land that is not in your name. The money goes to the family member who has the most land in the record. A married son or daughter counts as a separate family. Only the office can tell you which family you count in."
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Land Owner Farmer Families, RoFR Land Cultivators, and Landless Tenant Farmer Families",
+         "where": "order, para 1",
+         "page": 1
+        }
+       ],
+       "no": {
+        "en": "The scheme is for families who own farm land or rent it to grow a crop."
+       },
+       "reading": {
+        "en": "A husband, wife and unmarried children are one family. The page cannot know whose name the land is in, so family land is left to the office."
+       },
+       "fix": {
+        "en": "If your husband, wife or unmarried child owns farm land, the family may still fit. That person can check."
+       }
+      },
+      {
+       "id": "ten-cents",
+       "kind": "must",
+       "text": {
+        "en": "The family has at least 10 cents of farm land in all"
+       },
+       "onlyFor": [
+        "OWNER",
+        "MIXED",
+        "OWN_LET"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "TENANT",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "GTE",
+          "fact": "cultivable_land_area",
+          "value": 0.040468564224,
+          "unit": "ha"
+         }
+        ]
+       },
+       "open": {
+        "when": {
+         "op": "AND",
+         "args": [
+          {
+           "op": "IN",
+           "fact": "land_tenure",
+           "values": [
+            "OWNER",
+            "MIXED",
+            "OWN_LET"
+           ]
+          },
+          {
+           "op": "LTE",
+           "fact": "cultivable_land_area",
+           "value": 0.0365,
+           "unit": "ha"
+          }
+         ]
+        },
+        "text": {
+         "en": "You have less than 10 cents in your own name. The order counts the land of the whole family together. If your husband, wife or unmarried child also has land, ask the office. If this is all your family has, the order has no part for you, not even as a tenant."
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "collectively own cultivable land with a minimum of 10 cents",
+         "where": "para 2, point 3",
+         "page": 1
+        }
+       ],
+       "no": {
+        "en": "The family needs at least 10 cents of farm land."
+       }
+      },
+      {
+       "id": "no-own-land",
+       "kind": "must",
+       "text": {
+        "en": "Nobody in your family owns farm land"
+       },
+       "onlyFor": [
+        "TENANT"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "MIXED",
+           "OWN_LET",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "NOT",
+          "arg": {
+           "op": "EQ",
+           "fact": "tenant_family_owns_land",
+           "value": true
+          }
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "The tenant farmer / family member shall not have any Agriculture/ Horticulture/Sericulture Land of his own",
+         "where": "point 6 B",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "The tenant part is only for families without farm land of their own."
+       },
+       "open": {
+        "when": {
+         "op": "AND",
+         "args": [
+          {
+           "op": "EQ",
+           "fact": "land_tenure",
+           "value": "TENANT"
+          },
+          {
+           "op": "EQ",
+           "fact": "tenant_family_owns_land",
+           "value": true
+          }
+         ]
+        },
+        "text": {
+         "en": "Your family owns farm land, so the tenant part is not for you. If the family has 10 cents or more in all, it may fit as an owner family, and the member with the most land gets the money. Ask the Rythu Seva Kendra."
+        }
+       }
+      },
+      {
+       "id": "not-from-family",
+       "kind": "must",
+       "text": {
+        "en": "The land is not rented from someone in your own family"
+       },
+       "onlyFor": [
+        "TENANT"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "MIXED",
+           "OWN_LET",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "NOT",
+          "arg": {
+           "op": "EQ",
+           "fact": "rented_from_family",
+           "value": true
+          }
+         },
+         {
+          "op": "EQ",
+          "fact": "tenant_family_owns_land",
+          "value": true
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Support will not be extended for Tenant farmers taken lease within the family",
+         "where": "point 6 B",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Land rented within the family does not count."
+       }
+      },
+      {
+       "id": "lease-size",
+       "kind": "must",
+       "text": {
+        "en": "You rent at least 1 acre (half an acre for vegetables, flowers or fodder; 10 cents for betel vine)"
+       },
+       "onlyFor": [
+        "TENANT"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "MIXED",
+           "OWN_LET",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "EQ",
+          "fact": "rents_enough_land",
+          "value": true
+         },
+         {
+          "op": "EQ",
+          "fact": "tenant_family_owns_land",
+          "value": true
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Minimum Area to be taken for lease by a single individual Land Less Tenant",
+         "where": "point 6 B, table",
+         "page": 4
+        },
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Vegetables, Flowers and",
+         "where": "point 6 B, table",
+         "page": 4
+        }
+       ],
+       "no": {
+        "en": "The rented land is smaller than the order asks for."
+       },
+       "fix": {
+        "en": "If you rent from more than one owner, count all of it together."
+       },
+       "reading": {
+        "en": "The order sets the size for one tenant and counts several leases as one. It does not say plainly that small leases are added up. We add them."
+       }
+      },
+      {
+       "id": "crop-booked",
+       "kind": "must",
+       "text": {
+        "en": "Your crop is booked in your name this season (e-Panta)"
+       },
+       "onlyFor": [
+        "TENANT"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "MIXED",
+           "OWN_LET",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "EQ",
+          "fact": "crop_booked_epanta",
+          "value": true
+         },
+         {
+          "op": "EQ",
+          "fact": "tenant_family_owns_land",
+          "value": true
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Those CCRC card holders who have crop booking in e-Panta will only be considered",
+         "where": "point 7 B",
+         "page": 5
+        },
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Validation should be done based on cultivators (Tenants) and CCRC card holders from e-Panta data of the current season",
+         "where": "point 7 B",
+         "page": 5
+        }
+       ],
+       "no": {
+        "en": "Tenants are taken only from this season's crop booking."
+       },
+       "fix": {
+        "en": "Ask the Rythu Seva Kendra to book the crop in your name, and ask for a tenant card (CCRC). For temple or Inam land, also ask that department if it has a record of you."
+       }
+      },
+      {
+       "id": "tenant-card",
+       "kind": "must",
+       "text": {
+        "en": "You have a tenant card (CCRC)"
+       },
+       "onlyFor": [
+        "TENANT"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "MIXED",
+           "OWN_LET",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "EQ",
+          "fact": "has_tenant_card",
+          "value": true
+         },
+         {
+          "op": "EQ",
+          "fact": "tenant_family_owns_land",
+          "value": true
+         }
+        ]
+       },
+       "open": {
+        "when": {
+         "op": "AND",
+         "args": [
+          {
+           "op": "EQ",
+           "fact": "land_tenure",
+           "value": "TENANT"
+          },
+          {
+           "op": "EQ",
+           "fact": "has_tenant_card",
+           "value": false
+          },
+          {
+           "op": "NOT",
+           "arg": {
+            "op": "EQ",
+            "fact": "tenant_family_owns_land",
+            "value": true
+           }
+          }
+         ]
+        },
+        "text": {
+         "en": "You have no tenant card (CCRC). The order says only card holders with a booked crop are considered, but it also speaks of tenants found from the crop booking. Only the office can settle this. Ask the Rythu Seva Kendra for a card."
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Those CCRC card holders who have crop booking in e-Panta will only be considered",
+         "where": "point 7 B",
+         "page": 5
+        },
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Validation should be done based on cultivators (Tenants) and CCRC card holders from e-Panta data of the current season",
+         "where": "point 7 B",
+         "page": 5
+        }
+       ],
+       "no": {
+        "en": "The order asks for a tenant card."
+       },
+       "reading": {
+        "en": "The order names “cultivators (Tenants) and CCRC card holders”, then says only card holders with a crop booking will be considered. So a tenant without a card gets neither a yes nor a no here."
+       }
+      },
+      {
+       "id": "agency-area",
+       "kind": "must",
+       "text": {
+        "en": "If the land is in a Scheduled (agency) area, you belong to a Scheduled Tribe"
+       },
+       "onlyFor": [
+        "TENANT"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "OWNER",
+           "MIXED",
+           "OWN_LET",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "EQ",
+          "fact": "land_in_scheduled_area",
+          "value": false
+         },
+         {
+          "op": "EQ",
+          "fact": "is_scheduled_tribe",
+          "value": true
+         },
+         {
+          "op": "EQ",
+          "fact": "tenant_family_owns_land",
+          "value": true
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "In Scheduled areas, as per the Statute, only Tribal Cultivators/ tenants are recognized",
+         "where": "point 6 B",
+         "page": 4
+        }
+       ],
+       "no": {
+        "en": "In agency areas only Scheduled Tribe tenants are taken."
+       }
+      },
+      {
+       "id": "annadata-once",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody else in your family already gets this money"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_already_gets_annadata",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Rs.20,000/- per farmer family per year",
+         "where": "para 2, point 2",
+         "page": 1
+        },
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Married children are considered as Separate Unit",
+         "where": "point 4",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "One family gets this once, and your family already gets it."
+       }
+      },
+      {
+       "id": "tax",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family paid income tax for the last assessment year"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_is_income_tax_payer",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "All Persons who paid Income Tax during last assessment year",
+         "where": "point 5 B (v)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Someone in the family paid income tax."
+       }
+      },
+      {
+       "id": "govjob",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family has a job in the government, a government company or a regular job in a panchayat or town office, or is retired from one (Group D, Class IV and multi-tasking staff have their own line below)"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_is_government_employee",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "All serving or retired officers and employees of Central /State Government",
+         "where": "point 5 B (iii)",
+         "page": 2
+        },
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "regular employees of the Local Bodies",
+         "where": "point 5 B (iii)",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "Government staff and retired staff are left out."
+       }
+      },
+      {
+       "id": "class-four",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family is Group D, Class IV or multi-tasking staff of the government with pay of ₹20,000 or more"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_group_d_20000",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Class IV/Group D employee's salary below 20,000/-",
+         "where": "point 5 B (iii)",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "Group D, Class IV and multi-tasking staff are allowed only below ₹20,000."
+       },
+       "reading": {
+        "en": "The order does not say “a month”. We read it as monthly pay."
+       }
+      },
+      {
+       "id": "pension",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family gets a retirement pension of ₹10,000 a month or more from a government job"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_pension_10000",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "whose monthly pension is Rs. 10,000/-or more",
+         "where": "point 5 B (iv)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "A government retirement pension of ₹10,000 a month or more is left out."
+       },
+       "fix": {
+        "en": "This order speaks of government pensions. If yours is from a private company, ask the Rythu Seva Kendra."
+       }
+      },
+      {
+       "id": "prof",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family works as a registered doctor, engineer, lawyer, chartered accountant or architect"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_is_registered_professional",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Professionals like Doctors, Engineers, Lawyers, Chartered Accountants and Architects registered with Professional bodies",
+         "where": "point 5 B (vi)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Registered professionals who practise are left out."
+       }
+      },
+      {
+       "id": "post",
+       "kind": "exclusion",
+       "text": {
+        "en": "Nobody in your family holds or held a high public post (minister, MP, MLA, MLC or a constitutional post), or is now a city mayor or district panchayat chairperson"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "family_holds_constitutional_post",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Former(ex)and present holders of constitutional posts",
+         "where": "point 5 B (i) and (ii)",
+         "page": 2
+        },
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Present Mayors of Municipal Corporations",
+         "where": "point 5 B (i) and (ii)",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "People in these posts are left out."
+       },
+       "fix": {
+        "en": "If it was only a past post as city mayor or district panchayat chairperson, this order does not leave you out for it. Ask the Rythu Seva Kendra."
+       }
+      },
+      {
+       "id": "adult-child",
+       "kind": "exclusion",
+       "text": {
+        "en": "No unmarried son or daughter over 18 pays income tax, has a government job or falls under another rule above. If you never married, the same goes for your father and mother"
+       },
+       "rule": {
+        "op": "NOT",
+        "arg": {
+         "op": "EQ",
+         "fact": "adult_child_left_out",
+         "value": true
+        }
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "a family comprising of husband, wife and children",
+         "where": "point 4",
+         "page": 2
+        },
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Farmer families in which one or more of its members belong to following categories",
+         "where": "point 5 B",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "An unmarried son or daughter counts as one family with the parents, whatever their age."
+       },
+       "reading": {
+        "en": "PM-KISAN counts only children under 18. This order says “children” and separates only the married ones, so we count an unmarried adult child with the parents, and the parents with the child."
+       }
+      },
+      {
+       "id": "inst",
+       "kind": "exclusion",
+       "text": {
+        "en": "The land belongs to a person, not to a trust, temple, company or other institution"
+       },
+       "onlyFor": [
+        "OWNER",
+        "MIXED",
+        "OWN_LET"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "TENANT",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "NOT",
+          "arg": {
+           "op": "EQ",
+           "fact": "is_institutional_landholder",
+           "value": true
+          }
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "All Institutional Land holders",
+         "where": "point 5 A",
+         "page": 2
+        }
+       ],
+       "no": {
+        "en": "Land held by an institution is left out."
+       }
+      },
+      {
+       "id": "still-farmed",
+       "kind": "exclusion",
+       "text": {
+        "en": "The land has not been turned into house plots, fish or prawn ponds or other use"
+       },
+       "onlyFor": [
+        "OWNER",
+        "MIXED",
+        "OWN_LET"
+       ],
+       "rule": {
+        "op": "OR",
+        "args": [
+         {
+          "op": "IN",
+          "fact": "land_tenure",
+          "values": [
+           "TENANT",
+           "FAMILY",
+           "NONE"
+          ]
+         },
+         {
+          "op": "NOT",
+          "arg": {
+           "op": "EQ",
+           "fact": "own_land_not_farmed",
+           "value": true
+          }
+         }
+        ]
+       },
+       "cites": [
+        {
+         "source": "ap-gorms33-2025",
+         "quote": "Persons owning farmlands converted into Housesits, Aquaculture or any other non-agriculture usage",
+         "where": "point 5 B (vii)",
+         "page": 3
+        }
+       ],
+       "no": {
+        "en": "Land turned into house plots, ponds or other use is left out."
+       },
+       "fix": {
+        "en": "If you still farm part of the land, ask the Rythu Seva Kendra. The order does not say what happens then."
+       }
+      }
+     ]
+    }
+   ],
+   "caution": {
+    "en": "Village staff still check your land and family record. Only one tenant of each land owner can get it: Scheduled Tribe tenants first, then SC, BC, minority and other tenants."
+   },
+   "cautionCite": {
+    "source": "ap-gorms33-2025",
+    "quote": "Only One Tenant /Cultivator will get benefit along with Land Owner",
+    "where": "point 6 B",
+    "page": 4
+   },
+   "people": [
+    {
+     "who": "tenant",
+     "text": {
+      "en": "Tenants can get this even if the land owner is left out, for example because the owner pays income tax. Tenants of temple (Endowment) or Inam land can get it if that department has a record of them."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "Cultivators/Tenants cultivating the lands of Owners of excluded categories are eligible",
+       "where": "point 6 B",
+       "page": 4
+      },
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "Tenants cultivating Inam lands/ Endowment lands will be extended benefit as per the recorded evidence",
+       "where": "point 6 B",
+       "page": 4
+      }
+     ]
+    },
+    {
+     "who": "no-card",
+     "text": {
+      "en": "The order speaks of card holders whose crop is booked. Ask the Rythu Seva Kendra for the card and the booking, and see if your name is on the tenant list."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "Those CCRC card holders who have crop booking in e-Panta will only be considered",
+       "where": "point 7 B",
+       "page": 5
+      }
+     ]
+    },
+    {
+     "who": "forest",
+     "text": {
+      "en": "Families who farm forest rights (ROFR) land get the same as owners."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "Farmer families Cultivating ROFR lands",
+       "where": "para 2, point 3",
+       "page": 1
+      }
+     ]
+    },
+    {
+     "who": "assigned",
+     "text": {
+      "en": "Land the government gave to a poor family counts as farm land if it is farmed."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "including the land assigned by the Government to the poor for agriculture purpose",
+       "where": "point 4",
+       "page": 2
+      }
+     ]
+    },
+    {
+     "who": "joint",
+     "text": {
+      "en": "If two families share one land record, both can get it. Inside one family the money goes to the person with the most land."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "In case of joint holding not belonging to the same family, then both are eligible",
+       "where": "point 6 A",
+       "page": 3
+      },
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "person with in the family with highest quantum of land holding",
+       "where": "point 6 A",
+       "page": 3
+      }
+     ]
+    }
+   ],
+   "papers": [
+    {
+     "text": {
+      "en": "Aadhaar card, for the e-KYC check. It must be done before any money comes. KAIROS never asks for the number."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "mandatory for extending benefit",
+       "where": "point 7 A and B",
+       "page": 5
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Bank passbook of an account linked to Aadhaar"
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "Aadhar based payment to the beneficiaries directly to their bank accounts",
+       "where": "point 9",
+       "page": 5
+      }
+     ]
+    }
+   ],
+   "apply": [
+    {
+     "text": {
+      "en": "The state makes the list from land records and crop booking. Ask at the Rythu Seva Kendra if your name is on it."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "Verification and confirmation will be done by the RSK in charge in co-ordination with village Revenue Officers",
+       "where": "point 7 A",
+       "page": 4
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "Tenant lists are put up at the Rythu Seva Kendra. If your name is missing, tell them then."
+     },
+     "cites": [
+      {
+       "source": "ap-gorms33-2025",
+       "quote": "Displaying the lists in the respective RSKs for inviting claims and objections",
+       "where": "point 7 B",
+       "page": 5
+      }
+     ]
+    }
+   ],
+   "helpline": {
+    "number": "155251",
+    "text": {
+     "en": "Free call to complain or ask why the money has not come"
+    },
+    "cites": [
+     {
+      "source": "ap-gorms33-2025",
+      "quote": "Toll Free No 155251 for raising a grievance",
+      "where": "point 9",
+      "page": 5
+     }
+    ]
+   },
+   "links": [
+    {
+     "label": {
+      "en": "AP government orders (search for G.O.Ms.No. 33 of 1 August 2025)"
+     },
+     "url": "https://goir.ap.gov.in/"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "What an owner family gets if it fits this order but not PM-KISAN. The order does not say if the state's ₹14,000 comes alone."
+    },
+    {
+     "en": "The exact payment days this season. The order names only the season."
+    },
+    {
+     "en": "Any change made without a new order. On 24 December 2026 the state's register showed no later order under this scheme's name."
+    }
+   ]
+  },
+  {
+   "id": "crop-loan-interest",
+   "mode": "info",
+   "kind": "loan",
+   "name": "Modified Interest Subvention Scheme, and the state's Vaddi Leni Runalu",
+   "title": {
+    "en": "Lower interest on crop loans"
+   },
+   "summary": {
+    "en": "The central government and the state pay part of the interest if you repay the crop loan on time."
+   },
+   "runBy": {
+    "en": "Reserve Bank and banks; Government of Andhra Pradesh"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "In 2025-26: 7% interest on crop loans up to ₹3 lakh, and 4% if you repaid within one year."
+     },
+     "cites": [
+      {
+       "source": "rbi-miss-2025-26",
+       "quote": "the farmers repaying promptly as above would get short term crop loans",
+       "where": "para 2 (ii)"
+      },
+      {
+       "source": "rbi-miss-2025-26",
+       "quote": "upto an overall limit of ₹3 lakh to farmers through KCC at concessional interest rate during the year 2025-26",
+       "where": "para 2 (i)"
+      }
+     ],
+     "ended": "2026-03-31"
+    },
+    {
+     "text": {
+      "en": "The state says it helps with interest on crop loans up to ₹3 lakh in 2026-27."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-1",
+       "quote": "interest subsidy has been extended to crop loans up to Rs. 3.00 lakhs",
+       "where": "Agriculture Department, strategies",
+       "page": 16
+      }
+     ]
+    }
+   ],
+   "why": {
+    "en": "The central rules we read were for loans in 2025-26. That year ended on 31 March 2026 and we found no official text for 2026-27. For the state's part we found only a budget line."
+   },
+   "versions": [],
+   "people": [],
+   "papers": [],
+   "apply": [
+    {
+     "text": {
+      "en": "Before you sign, ask the bank: what interest will I pay, and by which date must I repay to get the lower rate?"
+     },
+     "cites": []
+    },
+    {
+     "text": {
+      "en": "Book your crop in e-crop at the Rythu Seva Kendra. The state checks it for this help."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-1",
+       "quote": "made mandatory for usage in implementation of crop Insurance, procurement of agriculture produce, input subsidy, Vaddi Leni Runalu",
+       "where": "Agriculture Department, strategies",
+       "page": 17
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "Reserve Bank circular for 2025-26"
+     },
+     "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13270&Mode=0"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "The central interest rate for loans taken in 2026-27, and the state's rules on who gets interest help."
+    }
+   ]
+  },
+  {
+   "id": "paddy-msp",
+   "mode": "info",
+   "kind": "selling",
+   "name": "Paddy procurement at Minimum Support Price (MSP)",
+   "title": {
+    "en": "Selling paddy to the government at MSP"
+   },
+   "summary": {
+    "en": "The state buys paddy at a price fixed by the central government."
+   },
+   "runBy": {
+    "en": "AP State Civil Supplies Corporation"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "Price for Kharif 2026-27: ₹2,441 per quintal for common paddy and ₹2,461 per quintal for Grade A."
+     },
+     "cites": [
+      {
+       "source": "pib-msp-kharif26",
+       "quote": "Paddy Common 2441",
+       "where": "MSP table, row 1"
+      },
+      {
+       "source": "pib-msp-kharif26",
+       "quote": "Grade A^ 2461",
+       "where": "MSP table, row 1"
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "When we read the state's buying website on 24 December 2026, it counted 2,75,106 farmers for this season."
+     },
+     "cites": [
+      {
+       "source": "ap-paddy-portal",
+       "quote": "Procurement Details for the Season KMS-26 No. of Farmers Benefited 2,75,106"
+      }
+     ]
+    }
+   ],
+   "why": {
+    "en": "The price is official and buying is going on now. We could not read this season's state order on who must register and how, so we do not say yes or no."
+   },
+   "versions": [],
+   "people": [],
+   "papers": [],
+   "apply": [
+    {
+     "text": {
+      "en": "Ask at the Rythu Seva Kendra or the buying centre before you cut the crop. Ask which papers they need, and about the Farmer ID."
+     },
+     "cites": []
+    },
+    {
+     "text": {
+      "en": "Check that your crop is booked in e-crop. If it is missing, an older state note says the Tahsildar or village revenue officer could certify it."
+     },
+     "cites": [
+      {
+       "source": "ap-civilsup-proc",
+       "quote": "manual tagging of land records was allowed through the certification of Tahsildar or VRO",
+       "page": 3
+      }
+     ]
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "AP paddy buying website"
+     },
+     "url": "https://paddyprocurement.ap.gov.in/CSPPS/"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "This season's rules for registering, for tenants, and the last day of buying. Newspapers say a Farmer ID is now required; we could not read the order."
+    }
+   ]
+  },
+  {
+   "id": "crop-loss-relief",
+   "mode": "info",
+   "kind": "cash",
+   "name": "Input subsidy after a natural calamity",
+   "title": {
+    "en": "Money after flood, cyclone or drought"
+   },
+   "summary": {
+    "en": "After a calamity the state pays farmers whose crop was badly damaged. This is separate from crop insurance."
+   },
+   "runBy": {
+    "en": "Government of Andhra Pradesh, from the disaster relief fund"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "It is relief, not full payment for the loss."
+     },
+     "cites": [
+      {
+       "source": "sansad-au3825",
+       "quote": "is by way of relief and not for compensation of losses suffered",
+       "where": "reply (a) to (c)",
+       "page": 1
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "The state paid it for the floods, hail and cyclone of 2024-25."
+     },
+     "cites": [
+      {
+       "source": "sansad-au3825",
+       "quote": "Input Subsidy was released to farmers covering 14,460.86 Ha",
+       "where": "reply (a) to (c)",
+       "page": 1
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "AP law tells the village secretariat to see that tenants with a Crop Cultivator Rights Card get it too."
+     },
+     "cites": [
+      {
+       "source": "ccrc-act-faolex",
+       "quote": "shall ensure all the benefits viz.,Input subsidy, Insurance",
+       "where": "section 8 (c)",
+       "page": 5
+      }
+     ]
+    }
+   ],
+   "why": {
+    "en": "The amount for each crop is set by a state order that we could not read, so we show no amount and no yes or no."
+   },
+   "versions": [],
+   "people": [],
+   "papers": [],
+   "apply": [
+    {
+     "text": {
+      "en": "Book your crop in e-crop every season. The state checks it before paying."
+     },
+     "cites": [
+      {
+       "source": "apfin-vol7-1",
+       "quote": "made mandatory for usage in implementation of crop Insurance, procurement of agriculture produce, input subsidy",
+       "where": "Agriculture Department, strategies",
+       "page": 17
+      }
+     ]
+    },
+    {
+     "text": {
+      "en": "After damage, tell the Rythu Seva Kendra the same day and take photos before you clear the field. Ask to see your name on the damage list."
+     },
+     "cites": []
+    }
+   ],
+   "links": [],
+   "days": [],
+   "unread": [
+    {
+     "en": "The amount for each crop, how much of the crop must be lost, and the largest area paid. The last central list we found covered only up to March 2026. Newspapers write of a new one from June 2026, which we could not read."
+    }
+   ]
+  },
+  {
+   "id": "solar-pump",
+   "mode": "info",
+   "kind": "equipment",
+   "name": "PM-KUSUM",
+   "title": {
+    "en": "Solar pumps (PM-KUSUM)"
+   },
+   "summary": {
+    "en": "A central scheme for solar pumps. In Andhra Pradesh it does not give pumps to single farmers for now."
+   },
+   "runBy": {
+    "en": "Ministry of New and Renewable Energy"
+   },
+   "gives": [
+    {
+     "text": {
+      "en": "Up to 31 December 2025, Andhra Pradesh had 0 stand-alone solar pumps approved and 0 installed. The state's approval covers solar on whole farm power lines instead, for 2,00,000 pumps."
+     },
+     "cites": [
+      {
+       "source": "mnre-annual-2025-26",
+       "quote": "Andhra Pradesh 0.00 0.00 0 0 0 2,00,000 0",
+       "where": "Table 3.1, row 2",
+       "page": 35
+      }
+     ]
+    }
+   ],
+   "why": {
+    "en": "The central list shows no solar pumps for single farmers in Andhra Pradesh, so there is nothing to check."
+   },
+   "versions": [],
+   "people": [],
+   "papers": [],
+   "apply": [
+    {
+     "text": {
+      "en": "Be careful if someone asks for money to get you a solar pump under this scheme. Check with the Rythu Seva Kendra or the electricity office first."
+     },
+     "cites": []
+    }
+   ],
+   "links": [
+    {
+     "label": {
+      "en": "PM-KUSUM website"
+     },
+     "url": "https://pmkusum.mnre.gov.in/"
+    }
+   ],
+   "days": [],
+   "unread": [
+    {
+     "en": "Whether the state has asked for single pumps since January 2026."
+    }
+   ]
+  }
+ ]
+}

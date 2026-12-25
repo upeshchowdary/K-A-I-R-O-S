@@ -1,5 +1,36 @@
 # Codex checkpoint: CD-00 / CD-P02-01
 
+## Owner decisions and commits (2026-12-06, Claude Code)
+
+- **Commits:** CD-P03-01 committed as 020b210 and CD-P03-02 as a36eb37. Each tree was verified on its own in a clean worktree.
+- **CD-P03-03:** committed separately as WORK IN PROGRESS. The task is **not** complete.
+- **Mapping:** the owner approved the IN-AP mapping in principle (2026-12-06) and all targeted checks passed. FINAL approval is still pending for candidate `entries_sha256 55ab917a66ea42a8463556479a8801550b2f30b257166d02a4d5e58354bc93c1`. Approval is bound to that hash, so any edit voids it. Never set APPROVED on the owner's behalf.
+- **Data terms:** the owner accepted NASA POWER, SoilGrids (CC BY 4.0), CHIRPS and NOAA GFS for pilot development, subject to AVIO authorization. The record is `data/reference/licences.yaml`, verified quotes only; NOT_FOUND items are listed there.
+- **Weather locations:** coordinate-based and dynamic.
+  - Primary: farm coordinates or field polygons. Secondary: verified market locations. Fallback: regional proxies, labelled as proxies.
+  - Coordinates come from authoritative geospatial sources, with provenance, precision and verification status, under stable location IDs.
+  - Requests are deduplicated by provider grid cell, with caching and rate limits.
+  - The first scheduled ingestion prioritizes verified market coordinates. Next: build the location registry.
+- **Continue autonomously:** follow the blueprint, nationwide and crop-agnostic, with no fabricated data and no bypassed gates.
+
+## CD-P03-02 market adapter checkpoint (2026-12-06, Claude Code)
+
+CD-P03-02 VERIFIED_LOCAL (synthetic only). The new pieces are:
+- domain/sources/market.py: role-bound mandi normalization. Prices are converted exactly from INR/quintal to INR/kg in one canonical text form, so formatting changes are not revisions. Prices must be > 0 and satisfy min <= modal <= max.
+- Names resolve through scoped reviewed aliases (market within district, district within state, variety/grade within crop).
+- A documented closure (SOURCE_CLOSED) is kept distinct from a missing report (NOT_REPORTED). Rows outside the partition date are rejected as OUT_OF_PARTITION.
+- Market freshness counts non-closure Indian local days (stale after more than 2).
+- infrastructure/providers/ogd.py: OGD adapter. A response that fills the page is refused as possibly truncated, and the API key shape is checked and never echoed.
+- data/manifests/ogd_market_prices.yaml: BLOCKED_EXTERNAL; its field list is unverified.
+- Revision 008_market_projections: typed fm.market_prices_as_of and fm.market_arrivals_as_of.
+- The adapter protocol now binds the normalizer to the partition.
+
+Bug caught by the tests: the price-order check had min/modal/max unpacked in the wrong order. Full verify exit 0: 179 unit/property and 9 integration tests, plus lint, types, traceability and audit. The restore drill (002 to 008) passed. Evidence: artifacts/p03_02_*.log and .agent/tasks/CD-P03-02.md. Live OGD: key works. The variety-wise schema has been verified, and the opt-in live smoke passes (17,336 rows/day, no drift, 0 invalid or conflicting rows). GODL-India was accepted by the owner on 2026-12-06 for the pilot, subject to dataset conditions and company authorization, and attribution is required. Enablement now waits only on the reviewed pilot alias tables, which also need the pilot crop/region confirmed (BLK-005). IN-AP mapping table verified by AI (second pass with G.O.Ms.No.524, relabel evidence and record lineage): 729/729 mappings, 49 corrections, 0 unresolved, 100% of 50,062 rows resolved, 0 held days. See docs/reviews/IN-AP-mapping-verification.md. Approval PENDING (owner). CD-P03-03 IN_PROGRESS: weather domain + NASA POWER adapter done (manifest BLOCKED_EXTERNAL pending terms and point registry); next SoilGrids, DES/OGD statistics, GFS, IMD (access pending). See .agent/tasks/CD-P03-03.md. The OGD multi-year historical backfill is planned in .agent/tasks/CD-P03-05.md (owner request, 2026-12-06), after mapping approval. Committed a36eb37 (CD-P03-03 work: see the top section).
+
+## CD-P03-01 source framework checkpoint (2026-12-06, Claude Code)
+
+P03 started. CD-P03-01 VERIFIED_LOCAL: manifests, typed fetch errors, allowlisted bounded HTTPS fetch, immutable content-addressed raw store, strict CSV parsing, batch gates (schema drift, row quarantine, conflicts, future availability, reject threshold, missing-not-zero), leased runs and atomic point-in-time publication. Revision 007_source_ingestion adds public source tables, an append-only revision trigger, fm.source_records_as_of and the new restricted farmmargin_ingest role. Full verify exit 0: 143 unit/property and 8 integration/DB tests, plus lint, types, traceability and audit. The restore drill (002 to 007) and the identity drill passed. Evidence: artifacts/p03_01_*.log, .agent/tasks/CD-P03-01.md, docs/contracts/source-ingestion.md. No live provider is enabled (BLK-006). P03 and C04 remain IN_PROGRESS. Next: CD-P03-02 market adapters. Not committed.
+
 ## P02 accuracy review
 
 Exact unit conversions preserve representable results at the scale boundary. Authenticated responses request private, no-store caching. The restore drill asserts the actual Alembic head. Local verification passed with 113 unit/property and 7 integration tests. Evidence: artifacts/p02_harden_verify.log, artifacts/p02_harden_identity.log and artifacts/p02_harden_restore.log. Demo scope and next task P03-01 remain current.

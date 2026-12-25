@@ -22,8 +22,15 @@ def upgrade(connection: Connection) -> None:
           AND NOT app.rolcreaterole AND NOT app.rolcreatedb
           AND NOT pg_has_role(app.oid, owner.oid, 'MEMBER')
           AND NOT has_schema_privilege(app.oid, n.oid, 'CREATE')
-        FROM pg_namespace n, pg_roles owner, pg_roles app
+          AND NOT ing.rolsuper AND NOT ing.rolbypassrls
+          AND NOT ing.rolcreaterole AND NOT ing.rolcreatedb
+          AND NOT pg_has_role(ing.oid, owner.oid, 'MEMBER')
+          AND NOT pg_has_role(ing.oid, app.oid, 'MEMBER')
+          AND NOT pg_has_role(app.oid, ing.oid, 'MEMBER')
+          AND NOT has_schema_privilege(ing.oid, n.oid, 'CREATE')
+        FROM pg_namespace n, pg_roles owner, pg_roles app, pg_roles ing
         WHERE n.nspname='fm' AND owner.rolname=current_user AND app.rolname='farmmargin_app'
+          AND ing.rolname='farmmargin_ingest'
     """)
     ):
         raise ValueError("Migration owner, application role or schema privileges invalid")

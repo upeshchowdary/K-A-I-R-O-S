@@ -1,0 +1,98 @@
+/** Words on the maps page. */
+export const maps = {
+  page: "Maps",
+  frame: "Map of the land",
+  loading: "Opening the map",
+
+  find: "Find a village",
+  clear: "Clear",
+  here: "Where I am now",
+  district: "{name} district",
+  noMatch: "No place called {q}",
+  findFail: "Search did not answer. Try again.",
+
+  views: "What the lens shows",
+  view: { photo: "Photo", crops: "Crop health", water: "Water", roads: "Roads" },
+  whole: "Whole map",
+  back: "Back to lens",
+
+  /** left of the strip: when the picture was taken, then what it is */
+  taken: {
+    photo: "Photo from space",
+    crops: "Latest clear picture",
+    cropsLately: "The last 30 days",
+    water: "Where water has stood",
+    waterYears: "1984 to 2021",
+    roads: "Roads and names",
+    roadsFrom: "OpenStreetMap",
+    unknown: "Date not recorded",
+  },
+
+  lens: "Lens. Move it with the arrow keys. Press Enter to read about the ground under it.",
+  /** what lies under the middle of the lens */
+  under: {
+    photo: "Real colours",
+    wait: "Reading the ground",
+    failed: "This picture did not load",
+    strong: "Strong crop", growing: "Growing crop", thin: "Thin crop", bare: "Bare soil", water: "Water", houses: "Houses", cloud: "Hidden by cloud",
+    always: "Water all year", often: "Water part of the year", rare: "Water now and then", dry: "No standing water", canal: "Canal", river: "River",
+    highway: "Highway", main: "Main road", village: "Village road", noroad: "No road here",
+  },
+
+  inLens: "Under the lens",
+  acres: "acres",
+
+  me: "Show where I am",
+  tilt: "3D",
+  tiltLabel: "Tilt the land",
+  zoomIn: "Closer",
+  zoomOut: "Further",
+  you: "You are here",
+  orders: { not: "This map does not show: {what}.", noField: "{name} is not marked on this map. Press Mark my field and tap its corners.", noFields: "No field of yours is marked yet. Press Mark my field and tap its corners." },
+  place: {
+    denied: "Location is off for this page. Allow it in your browser.",
+    unavailable: "Your place could not be found just now.",
+    timeout: "Your place could not be found just now.",
+    unsupported: "This device cannot share its place.",
+    insecure: "Your place works only on a secure page.",
+    rough: "This is a rough place, within {km} km.",
+  },
+
+  spot: "This place",
+  close: "Close",
+  noName: "This spot",
+  weather: "Weather now",
+  dry: "Dry, wind {n} km/h",
+  rain: "Rain, wind {n} km/h",
+  soil: "Soil",
+  well: "Water",
+  wellDeep: "{n} m down",
+  wellFrom: "Well {km} km away, {month}",
+  height: "Height",
+  heightAt: "{n} m above the sea",
+  missing: "Not recorded",
+  save: "Mark a field here",
+  saved: "This is my field",
+  savedNote: "Saved on this device",
+  copy: "Copy location",
+  copied: "Copied",
+  copyFail: "Could not copy",
+  undo: "Undo",
+  mine: "My field",
+
+  eachAcre: "Each line is {n}",
+  field: {
+    mark: "Mark my field", mine: "My field", nth: "Field {n}", fields: "My fields", tap: "Tap each corner", first: "Tap the first corner on the photo, or stand on it.", more: "{n} more to go.", round: "{n} m around. Drag a corner to move it.",
+    stand: "Corner where I stand", undo: "Undo", again: "Start again", stop: "Stop marking", save: "Save", name: "Name of the field", close: "Close", saved: "{name} saved on this phone, {area}", rough: "Your place is only known within {n} m. Wait a moment, or tap the photo.",
+    acre: "{n} acre", acres: "{n} acres", cent: "{n} cent", cents: "{n} cents",
+    wrong: { few: "Three corners at least.", cross: "The edges cross each other. Drag a corner.", small: "That is too small to be a field.", big: "That is far too large for one field." },
+    seen: "How green this field has been", from: "Last clear satellite picture, {day}. Shown over the last 75 days.", is: { strong: "Strong crop", growing: "Growing crop", thin: "Thin crop", bare: "Bare or just sown" }, up: "Greener than last time", down: "Paler than last time", same: "The same as last time",
+    cloudy: "No clear picture of this field in the last 75 days.", failed: "The satellite service did not answer.", retry: "Try again", rename: "Rename", remove: "Remove", gone: "{name} removed",
+  },
+
+  noWebgl: "This device cannot draw the map",
+  noWebglNote: "Update the browser, or open this page on another phone.",
+  failed: "The map did not open",
+  failedNote: "The internet may be slow here.",
+  again: "Try again",
+};

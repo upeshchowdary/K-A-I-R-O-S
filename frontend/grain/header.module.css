@@ -1,0 +1,22 @@
+.head { position: fixed; z-index: 50; inset: 0 0 auto; height: var(--head); display: flex; justify-content: space-between; align-items: flex-start; padding-inline: var(--edge); transition: transform .5s var(--out); pointer-events: none; }
+.head > * { pointer-events: auto; }
+.head[data-away] { transform: translateY(-8rem); }
+.head:focus-within { transform: none; }
+.tag { display: block; background: #fff; padding: 1.35rem 1.05rem .85rem; border-radius: 0 0 var(--r) var(--r); }
+.tag img { width: 9.25rem; height: auto; }
+.nav { display: flex; align-items: stretch; background: #fff; color: var(--ink); border-radius: 0 0 var(--r) var(--r); height: 3.6rem; font-size: 1rem; letter-spacing: -.01em; }
+.nav a { display: flex; align-items: center; padding-inline: 1.05rem; white-space: nowrap; }
+.nav a > span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; padding-block: .15em; transition: background-size .4s var(--out); }
+.nav a[aria-current] > span { background-size: 100% 2px; }
+.nav .demo { background: var(--tarp); color: #fff; font-weight: 560; gap: .6em; padding-inline: 1.25rem; border-radius: 0 0 var(--r) 0; transition: background-color .2s; margin-left: .35rem; }
+.demo svg { transition: transform .35s var(--out); }
+@media (hover: hover) and (pointer: fine) { .nav a:hover > span { background-size: 100% 1px; } .nav .demo:hover { background: var(--tarp-deep); } .nav .demo:hover svg { transform: translateX(.28em); } }
+.toggle { display: none; }
+.menu { display: none; }
+@media (max-width: 900px) {
+  .nav { display: none; }
+  .tag { padding: 1rem .85rem .7rem; } .tag img { width: 7.75rem; }
+  .toggle { display: block; background: #fff; border: 0; border-radius: 0 0 var(--r) var(--r); height: 3.1rem; padding: 0 1.15rem; font-weight: 560; color: var(--ink); }
+  .menu:not([hidden]) { display: flex; flex-direction: column; gap: .1rem; position: fixed; inset: 0; z-index: -1; background: #fff; color: var(--ink); padding: 7rem var(--edge) 2rem; }
+  .menu a:not(:last-child) { font-size: 2rem; font-weight: 560; letter-spacing: -.035em; padding-block: .55rem; } .menu a:last-child { margin-top: auto; }
+}

@@ -1,0 +1,3315 @@
+{
+  "version": 1,
+  "generated": "2026-12-23T07:43:23.366Z",
+  "period": "1991-2020",
+  "source": {
+    "title": "NASA POWER Monthly & Annual point API (v2, community AG): MERRA-2 meteorology, CERES/GEWEX solar",
+    "url": "https://power.larc.nasa.gov/docs/services/api/temporal/monthly/",
+    "note": "gridded reanalysis/satellite estimates, ~0.5° grid (solar ~1°); not station observations. Values are for the grid cell around each district headquarters town, so hill towns and coastal towns can differ from their own station."
+  },
+  "method": "For each district headquarters point, NASA POWER monthly values for 1990-2020 were downloaded (T2M_MAX_AVG, T2M_MIN_AVG = monthly means of daily max/min; PRECTOTCORR_SUM = bias-corrected monthly precipitation total; ALLSKY_SFC_SW_DWN; WS2M; T2MDEW; elevation from the response). Normals are plain means over the 30 years 1991-2020 (1990 is used only for the January soil heat flux). rainP20Mm/rainP80Mm are the 20th/80th percentiles of each month's 30 totals (linear interpolation between order statistics, Hyndman-Fan type 7). hotYearsPct is the share of years in which that month's mean daily maximum was >= 38 °C. et0Mm is FAO-56 Penman-Monteith reference ET (Allen et al. 1998, eq. 6) computed for every year-month from monthly means — T = (Tmax+Tmin)/2, es from eq. 12, ea from dew point (eq. 14), Rn = 0.77·Rs − Rnl with Rso = (0.75 + 2e-5·z)·Ra at mid-month (eqs. 21, 37, 39), G = 0.14·(T_month − T_previous month) (eq. 44), u2 = WS2M — multiplied by the days in that month, then averaged over the 30 years.",
+  "districts": {
+    "Srikakulam": {
+      "lat": 18.298,
+      "lon": 83.897,
+      "elevationM": 121,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 28.7,
+          "tMin": 16.6,
+          "rainMm": 7.9,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 12.1,
+          "et0Mm": 111.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 32.6,
+          "tMin": 19.4,
+          "rainMm": 14,
+          "rainP20Mm": 0,
+          "rainP80Mm": 22.2,
+          "et0Mm": 135.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 36.9,
+          "tMin": 23.1,
+          "rainMm": 13,
+          "rainP20Mm": 0.6,
+          "rainP80Mm": 16.9,
+          "et0Mm": 200.4,
+          "hotYearsPct": 17
+        },
+        {
+          "m": 4,
+          "tMax": 39,
+          "tMin": 25.9,
+          "rainMm": 29,
+          "rainP20Mm": 5.6,
+          "rainP80Mm": 46.3,
+          "et0Mm": 235.3,
+          "hotYearsPct": 77
+        },
+        {
+          "m": 5,
+          "tMax": 38.4,
+          "tMin": 27.5,
+          "rainMm": 77.8,
+          "rainP20Mm": 29.4,
+          "rainP80Mm": 108.1,
+          "et0Mm": 231.5,
+          "hotYearsPct": 60
+        },
+        {
+          "m": 6,
+          "tMax": 33.9,
+          "tMin": 26.8,
+          "rainMm": 165,
+          "rainP20Mm": 99.1,
+          "rainP80Mm": 201.4,
+          "et0Mm": 156.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 31.3,
+          "tMin": 25.5,
+          "rainMm": 210.9,
+          "rainP20Mm": 132.6,
+          "rainP80Mm": 290.4,
+          "et0Mm": 122.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 30.5,
+          "tMin": 25.1,
+          "rainMm": 220.8,
+          "rainP20Mm": 165.7,
+          "rainP80Mm": 267.9,
+          "et0Mm": 111.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 30.1,
+          "tMin": 24.8,
+          "rainMm": 219.6,
+          "rainP20Mm": 143.8,
+          "rainP80Mm": 281.2,
+          "et0Mm": 108.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 29.4,
+          "tMin": 23.1,
+          "rainMm": 213.5,
+          "rainP20Mm": 91.8,
+          "rainP80Mm": 292.7,
+          "et0Mm": 112.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 27.8,
+          "tMin": 19.3,
+          "rainMm": 71,
+          "rainP20Mm": 5.5,
+          "rainP80Mm": 115.4,
+          "et0Mm": 102.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 26.8,
+          "tMin": 16.1,
+          "rainMm": 13.4,
+          "rainP20Mm": 0,
+          "rainP80Mm": 11,
+          "et0Mm": 100.4,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Vizianagaram": {
+      "lat": 18.106,
+      "lon": 83.395,
+      "elevationM": 292,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 28,
+          "tMin": 16.2,
+          "rainMm": 8.6,
+          "rainP20Mm": 0.2,
+          "rainP80Mm": 14.3,
+          "et0Mm": 109.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 31.7,
+          "tMin": 18.7,
+          "rainMm": 12.6,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 18.5,
+          "et0Mm": 132.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 36,
+          "tMin": 22.1,
+          "rainMm": 12,
+          "rainP20Mm": 0.7,
+          "rainP80Mm": 18.2,
+          "et0Mm": 193.5,
+          "hotYearsPct": 3
+        },
+        {
+          "m": 4,
+          "tMax": 37.8,
+          "tMin": 24.8,
+          "rainMm": 29.8,
+          "rainP20Mm": 5.7,
+          "rainP80Mm": 49.2,
+          "et0Mm": 221.8,
+          "hotYearsPct": 57
+        },
+        {
+          "m": 5,
+          "tMax": 37.2,
+          "tMin": 26.5,
+          "rainMm": 76,
+          "rainP20Mm": 28.2,
+          "rainP80Mm": 105.4,
+          "et0Mm": 219.2,
+          "hotYearsPct": 33
+        },
+        {
+          "m": 6,
+          "tMax": 32.6,
+          "tMin": 25.7,
+          "rainMm": 174.1,
+          "rainP20Mm": 92,
+          "rainP80Mm": 214.2,
+          "et0Mm": 151.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 30.2,
+          "tMin": 24.4,
+          "rainMm": 212.7,
+          "rainP20Mm": 121.3,
+          "rainP80Mm": 284.3,
+          "et0Mm": 121,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 29.5,
+          "tMin": 24.1,
+          "rainMm": 228.6,
+          "rainP20Mm": 154,
+          "rainP80Mm": 288.3,
+          "et0Mm": 109.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 29.1,
+          "tMin": 23.9,
+          "rainMm": 225.9,
+          "rainP20Mm": 146.2,
+          "rainP80Mm": 292,
+          "et0Mm": 106.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 28.3,
+          "tMin": 22.2,
+          "rainMm": 221.6,
+          "rainP20Mm": 97.2,
+          "rainP80Mm": 329.2,
+          "et0Mm": 109.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 26.8,
+          "tMin": 18.8,
+          "rainMm": 76.3,
+          "rainP20Mm": 4.7,
+          "rainP80Mm": 121.3,
+          "et0Mm": 100,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 26,
+          "tMin": 15.8,
+          "rainMm": 15.5,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 13.8,
+          "et0Mm": 98.8,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Visakhapatnam": {
+      "lat": 17.687,
+      "lon": 83.218,
+      "elevationM": 35,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 26.9,
+          "tMin": 20.9,
+          "rainMm": 7.9,
+          "rainP20Mm": 1,
+          "rainP80Mm": 11.6,
+          "et0Mm": 119.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 29.4,
+          "tMin": 22.6,
+          "rainMm": 11.3,
+          "rainP20Mm": 0.3,
+          "rainP80Mm": 15,
+          "et0Mm": 132.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 32.3,
+          "tMin": 24.9,
+          "rainMm": 11.7,
+          "rainP20Mm": 1.9,
+          "rainP80Mm": 16.3,
+          "et0Mm": 180.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 33.8,
+          "tMin": 26.9,
+          "rainMm": 27,
+          "rainP20Mm": 6.1,
+          "rainP80Mm": 50.3,
+          "et0Mm": 197.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 5,
+          "tMax": 34.1,
+          "tMin": 28.5,
+          "rainMm": 76.5,
+          "rainP20Mm": 38.3,
+          "rainP80Mm": 96.2,
+          "et0Mm": 196.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 6,
+          "tMax": 32,
+          "tMin": 27.9,
+          "rainMm": 164.6,
+          "rainP20Mm": 97.6,
+          "rainP80Mm": 208.7,
+          "et0Mm": 149.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 30.4,
+          "tMin": 26.9,
+          "rainMm": 192.6,
+          "rainP20Mm": 126,
+          "rainP80Mm": 267.3,
+          "et0Mm": 131.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 29.9,
+          "tMin": 26.6,
+          "rainMm": 205.3,
+          "rainP20Mm": 138.6,
+          "rainP80Mm": 256,
+          "et0Mm": 123,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 29.7,
+          "tMin": 26.7,
+          "rainMm": 213.2,
+          "rainP20Mm": 148.5,
+          "rainP80Mm": 272.1,
+          "et0Mm": 116.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 29.2,
+          "tMin": 25.8,
+          "rainMm": 224.2,
+          "rainP20Mm": 107.2,
+          "rainP80Mm": 347.6,
+          "et0Mm": 120.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 27.6,
+          "tMin": 23.4,
+          "rainMm": 88.5,
+          "rainP20Mm": 7.6,
+          "rainP80Mm": 146.1,
+          "et0Mm": 114.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 26.3,
+          "tMin": 21,
+          "rainMm": 17.8,
+          "rainP20Mm": 0.8,
+          "rainP80Mm": 21.5,
+          "et0Mm": 115,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Anakapalli": {
+      "lat": 17.691,
+      "lon": 83.004,
+      "elevationM": 35,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 26.9,
+          "tMin": 20.9,
+          "rainMm": 7.9,
+          "rainP20Mm": 1,
+          "rainP80Mm": 11.6,
+          "et0Mm": 119.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 29.4,
+          "tMin": 22.6,
+          "rainMm": 11.3,
+          "rainP20Mm": 0.3,
+          "rainP80Mm": 15,
+          "et0Mm": 132.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 32.3,
+          "tMin": 24.9,
+          "rainMm": 11.7,
+          "rainP20Mm": 1.9,
+          "rainP80Mm": 16.3,
+          "et0Mm": 180.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 33.8,
+          "tMin": 26.9,
+          "rainMm": 27,
+          "rainP20Mm": 6.1,
+          "rainP80Mm": 50.3,
+          "et0Mm": 197.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 5,
+          "tMax": 34.1,
+          "tMin": 28.5,
+          "rainMm": 76.5,
+          "rainP20Mm": 38.3,
+          "rainP80Mm": 96.2,
+          "et0Mm": 196.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 6,
+          "tMax": 32,
+          "tMin": 27.9,
+          "rainMm": 164.6,
+          "rainP20Mm": 97.6,
+          "rainP80Mm": 208.7,
+          "et0Mm": 149.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 30.4,
+          "tMin": 26.9,
+          "rainMm": 192.6,
+          "rainP20Mm": 126,
+          "rainP80Mm": 267.3,
+          "et0Mm": 131.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 29.9,
+          "tMin": 26.6,
+          "rainMm": 205.3,
+          "rainP20Mm": 138.6,
+          "rainP80Mm": 256,
+          "et0Mm": 123,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 29.7,
+          "tMin": 26.7,
+          "rainMm": 213.2,
+          "rainP20Mm": 148.5,
+          "rainP80Mm": 272.1,
+          "et0Mm": 116.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 29.2,
+          "tMin": 25.8,
+          "rainMm": 224.2,
+          "rainP20Mm": 107.2,
+          "rainP80Mm": 347.6,
+          "et0Mm": 120.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 27.6,
+          "tMin": 23.4,
+          "rainMm": 88.5,
+          "rainP20Mm": 7.6,
+          "rainP80Mm": 146.1,
+          "et0Mm": 114.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 26.3,
+          "tMin": 21,
+          "rainMm": 17.8,
+          "rainP20Mm": 0.8,
+          "rainP80Mm": 21.5,
+          "et0Mm": 115,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Parvathipuram Manyam": {
+      "lat": 18.783,
+      "lon": 83.426,
+      "elevationM": 662,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 26.4,
+          "tMin": 12.8,
+          "rainMm": 9.1,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 13.7,
+          "et0Mm": 101.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 30.9,
+          "tMin": 15.4,
+          "rainMm": 11.1,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 17.5,
+          "et0Mm": 125.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 35.6,
+          "tMin": 19.4,
+          "rainMm": 15.7,
+          "rainP20Mm": 0.9,
+          "rainP80Mm": 24.2,
+          "et0Mm": 179.9,
+          "hotYearsPct": 3
+        },
+        {
+          "m": 4,
+          "tMax": 38.2,
+          "tMin": 23,
+          "rainMm": 37.1,
+          "rainP20Mm": 11.2,
+          "rainP80Mm": 65.6,
+          "et0Mm": 207.9,
+          "hotYearsPct": 60
+        },
+        {
+          "m": 5,
+          "tMax": 37.8,
+          "tMin": 24.6,
+          "rainMm": 73.2,
+          "rainP20Mm": 33.9,
+          "rainP80Mm": 97.3,
+          "et0Mm": 221.5,
+          "hotYearsPct": 47
+        },
+        {
+          "m": 6,
+          "tMax": 31.4,
+          "tMin": 23.4,
+          "rainMm": 197.2,
+          "rainP20Mm": 133.7,
+          "rainP80Mm": 263.9,
+          "et0Mm": 150,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 27.8,
+          "tMin": 22,
+          "rainMm": 301,
+          "rainP20Mm": 188.2,
+          "rainP80Mm": 391.8,
+          "et0Mm": 108.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 27.2,
+          "tMin": 21.7,
+          "rainMm": 306.4,
+          "rainP20Mm": 223.6,
+          "rainP80Mm": 360.6,
+          "et0Mm": 98.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 27.2,
+          "tMin": 21.3,
+          "rainMm": 236.3,
+          "rainP20Mm": 170.3,
+          "rainP80Mm": 305.4,
+          "et0Mm": 98.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 26.4,
+          "tMin": 19.1,
+          "rainMm": 157.6,
+          "rainP20Mm": 56,
+          "rainP80Mm": 246.5,
+          "et0Mm": 101.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 24.8,
+          "tMin": 15.3,
+          "rainMm": 46,
+          "rainP20Mm": 4.6,
+          "rainP80Mm": 99.4,
+          "et0Mm": 89.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 24,
+          "tMin": 12.4,
+          "rainMm": 10.5,
+          "rainP20Mm": 0,
+          "rainP80Mm": 12,
+          "et0Mm": 87.2,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Alluri Sitharama Raju": {
+      "lat": 18.068,
+      "lon": 82.668,
+      "elevationM": 676,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 27.1,
+          "tMin": 13.5,
+          "rainMm": 9.4,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 15.2,
+          "et0Mm": 102.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 31.2,
+          "tMin": 16,
+          "rainMm": 10,
+          "rainP20Mm": 0,
+          "rainP80Mm": 16.3,
+          "et0Mm": 125.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 35.4,
+          "tMin": 19.4,
+          "rainMm": 12.6,
+          "rainP20Mm": 0.4,
+          "rainP80Mm": 18.9,
+          "et0Mm": 175.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 37,
+          "tMin": 22.1,
+          "rainMm": 34.3,
+          "rainP20Mm": 7.9,
+          "rainP80Mm": 59.2,
+          "et0Mm": 197.7,
+          "hotYearsPct": 20
+        },
+        {
+          "m": 5,
+          "tMax": 35.9,
+          "tMin": 23.7,
+          "rainMm": 73.7,
+          "rainP20Mm": 34.9,
+          "rainP80Mm": 99,
+          "et0Mm": 200.9,
+          "hotYearsPct": 13
+        },
+        {
+          "m": 6,
+          "tMax": 30,
+          "tMin": 22.8,
+          "rainMm": 191.5,
+          "rainP20Mm": 116.4,
+          "rainP80Mm": 235.5,
+          "et0Mm": 133.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 27.2,
+          "tMin": 21.7,
+          "rainMm": 265.8,
+          "rainP20Mm": 170.5,
+          "rainP80Mm": 341.5,
+          "et0Mm": 97.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 26.7,
+          "tMin": 21.5,
+          "rainMm": 269.1,
+          "rainP20Mm": 202.9,
+          "rainP80Mm": 345.4,
+          "et0Mm": 87.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 26.9,
+          "tMin": 21.2,
+          "rainMm": 233.9,
+          "rainP20Mm": 169.3,
+          "rainP80Mm": 310,
+          "et0Mm": 93.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 26.6,
+          "tMin": 19.3,
+          "rainMm": 198.2,
+          "rainP20Mm": 79.9,
+          "rainP80Mm": 295.6,
+          "et0Mm": 102.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 25.3,
+          "tMin": 15.7,
+          "rainMm": 64,
+          "rainP20Mm": 4.7,
+          "rainP80Mm": 139.8,
+          "et0Mm": 94.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 24.8,
+          "tMin": 12.8,
+          "rainMm": 14,
+          "rainP20Mm": 0,
+          "rainP80Mm": 12.5,
+          "et0Mm": 92.3,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Kakinada": {
+      "lat": 16.989,
+      "lon": 82.247,
+      "elevationM": 24,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 27,
+          "tMin": 22.2,
+          "rainMm": 8.6,
+          "rainP20Mm": 0.6,
+          "rainP80Mm": 10.2,
+          "et0Mm": 126.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 29.2,
+          "tMin": 23.5,
+          "rainMm": 9.2,
+          "rainP20Mm": 0.3,
+          "rainP80Mm": 12.4,
+          "et0Mm": 136,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 31.9,
+          "tMin": 25.4,
+          "rainMm": 9.3,
+          "rainP20Mm": 1.3,
+          "rainP80Mm": 12.2,
+          "et0Mm": 175.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 33.2,
+          "tMin": 27.1,
+          "rainMm": 22.5,
+          "rainP20Mm": 5,
+          "rainP80Mm": 34,
+          "et0Mm": 184.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 5,
+          "tMax": 33.8,
+          "tMin": 28.5,
+          "rainMm": 67.2,
+          "rainP20Mm": 23.1,
+          "rainP80Mm": 74.2,
+          "et0Mm": 183.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 6,
+          "tMax": 32,
+          "tMin": 27.9,
+          "rainMm": 156.8,
+          "rainP20Mm": 94.7,
+          "rainP80Mm": 207.8,
+          "et0Mm": 148.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 30.3,
+          "tMin": 26.8,
+          "rainMm": 198.2,
+          "rainP20Mm": 139.8,
+          "rainP80Mm": 254.7,
+          "et0Mm": 130.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 29.7,
+          "tMin": 26.5,
+          "rainMm": 200.8,
+          "rainP20Mm": 136,
+          "rainP80Mm": 255.6,
+          "et0Mm": 120.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 29.6,
+          "tMin": 26.7,
+          "rainMm": 202.8,
+          "rainP20Mm": 125.3,
+          "rainP80Mm": 260.8,
+          "et0Mm": 116.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 29.3,
+          "tMin": 26.5,
+          "rainMm": 229.9,
+          "rainP20Mm": 107.1,
+          "rainP80Mm": 370.4,
+          "et0Mm": 123.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 27.8,
+          "tMin": 24.5,
+          "rainMm": 91.6,
+          "rainP20Mm": 13.2,
+          "rainP80Mm": 190.6,
+          "et0Mm": 119.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 26.5,
+          "tMin": 22.5,
+          "rainMm": 20.1,
+          "rainP20Mm": 1.6,
+          "rainP80Mm": 15.6,
+          "et0Mm": 123,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "East Godavari": {
+      "lat": 17,
+      "lon": 81.804,
+      "elevationM": 63,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 30.6,
+          "tMin": 18.2,
+          "rainMm": 8.8,
+          "rainP20Mm": 0.2,
+          "rainP80Mm": 10.4,
+          "et0Mm": 123.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 34.2,
+          "tMin": 20.1,
+          "rainMm": 9.6,
+          "rainP20Mm": 0,
+          "rainP80Mm": 12.3,
+          "et0Mm": 143.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 38.2,
+          "tMin": 23,
+          "rainMm": 7.5,
+          "rainP20Mm": 0.2,
+          "rainP80Mm": 8.8,
+          "et0Mm": 198.5,
+          "hotYearsPct": 57
+        },
+        {
+          "m": 4,
+          "tMax": 39.6,
+          "tMin": 25.6,
+          "rainMm": 20.5,
+          "rainP20Mm": 1.5,
+          "rainP80Mm": 33.3,
+          "et0Mm": 220.8,
+          "hotYearsPct": 90
+        },
+        {
+          "m": 5,
+          "tMax": 38.8,
+          "tMin": 27.5,
+          "rainMm": 59.2,
+          "rainP20Mm": 14.7,
+          "rainP80Mm": 74.6,
+          "et0Mm": 221.5,
+          "hotYearsPct": 67
+        },
+        {
+          "m": 6,
+          "tMax": 34.2,
+          "tMin": 26.5,
+          "rainMm": 146,
+          "rainP20Mm": 73.6,
+          "rainP80Mm": 203.5,
+          "et0Mm": 161.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 31.5,
+          "tMin": 25.2,
+          "rainMm": 205.3,
+          "rainP20Mm": 144.6,
+          "rainP80Mm": 282.4,
+          "et0Mm": 126.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 30.3,
+          "tMin": 24.6,
+          "rainMm": 192.8,
+          "rainP20Mm": 134.3,
+          "rainP80Mm": 261.9,
+          "et0Mm": 109,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 30.2,
+          "tMin": 24.5,
+          "rainMm": 195.2,
+          "rainP20Mm": 111.5,
+          "rainP80Mm": 242.6,
+          "et0Mm": 107.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30,
+          "tMin": 23.4,
+          "rainMm": 233.7,
+          "rainP20Mm": 101.5,
+          "rainP80Mm": 375.1,
+          "et0Mm": 112.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.1,
+          "tMin": 20.6,
+          "rainMm": 87.6,
+          "rainP20Mm": 10.6,
+          "rainP80Mm": 181.2,
+          "et0Mm": 109.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 28.7,
+          "tMin": 18.1,
+          "rainMm": 18.2,
+          "rainP20Mm": 0.2,
+          "rainP80Mm": 13.4,
+          "et0Mm": 112.1,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Dr. B.R. Ambedkar Konaseema": {
+      "lat": 16.578,
+      "lon": 82.006,
+      "elevationM": 7,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 28.7,
+          "tMin": 20.9,
+          "rainMm": 8.4,
+          "rainP20Mm": 0.2,
+          "rainP80Mm": 10.1,
+          "et0Mm": 126.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 31.2,
+          "tMin": 22.3,
+          "rainMm": 10.3,
+          "rainP20Mm": 0,
+          "rainP80Mm": 12.4,
+          "et0Mm": 140.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 34.2,
+          "tMin": 24.6,
+          "rainMm": 7,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 7.9,
+          "et0Mm": 187.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 35.6,
+          "tMin": 26.8,
+          "rainMm": 18,
+          "rainP20Mm": 1,
+          "rainP80Mm": 26.3,
+          "et0Mm": 202.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 5,
+          "tMax": 35.7,
+          "tMin": 28.6,
+          "rainMm": 55.6,
+          "rainP20Mm": 12.1,
+          "rainP80Mm": 74.6,
+          "et0Mm": 204.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 6,
+          "tMax": 33,
+          "tMin": 27.9,
+          "rainMm": 142.8,
+          "rainP20Mm": 72.1,
+          "rainP80Mm": 199.2,
+          "et0Mm": 162.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 31,
+          "tMin": 26.6,
+          "rainMm": 199.4,
+          "rainP20Mm": 125.6,
+          "rainP80Mm": 289,
+          "et0Mm": 137.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 30,
+          "tMin": 26,
+          "rainMm": 189,
+          "rainP20Mm": 127,
+          "rainP80Mm": 254.7,
+          "et0Mm": 121.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 29.8,
+          "tMin": 26,
+          "rainMm": 197.3,
+          "rainP20Mm": 109,
+          "rainP80Mm": 290.7,
+          "et0Mm": 113,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 29.6,
+          "tMin": 25.3,
+          "rainMm": 248.3,
+          "rainP20Mm": 104.5,
+          "rainP80Mm": 415.8,
+          "et0Mm": 115.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 28.6,
+          "tMin": 23.2,
+          "rainMm": 99.4,
+          "rainP20Mm": 14.6,
+          "rainP80Mm": 178,
+          "et0Mm": 113.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 27.8,
+          "tMin": 21.1,
+          "rainMm": 20.7,
+          "rainP20Mm": 0.5,
+          "rainP80Mm": 15.7,
+          "et0Mm": 118.6,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "West Godavari": {
+      "lat": 16.544,
+      "lon": 81.521,
+      "elevationM": 18,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 30.7,
+          "tMin": 19.6,
+          "rainMm": 7.9,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 11.6,
+          "et0Mm": 131.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 33.6,
+          "tMin": 21.4,
+          "rainMm": 10.7,
+          "rainP20Mm": 0,
+          "rainP80Mm": 11,
+          "et0Mm": 150.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 36.7,
+          "tMin": 23.9,
+          "rainMm": 6.4,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 5.4,
+          "et0Mm": 201.6,
+          "hotYearsPct": 3
+        },
+        {
+          "m": 4,
+          "tMax": 38,
+          "tMin": 26.4,
+          "rainMm": 16.3,
+          "rainP20Mm": 0.7,
+          "rainP80Mm": 28.5,
+          "et0Mm": 219.8,
+          "hotYearsPct": 60
+        },
+        {
+          "m": 5,
+          "tMax": 38.2,
+          "tMin": 28.3,
+          "rainMm": 50.2,
+          "rainP20Mm": 9.3,
+          "rainP80Mm": 70.9,
+          "et0Mm": 226.6,
+          "hotYearsPct": 57
+        },
+        {
+          "m": 6,
+          "tMax": 34.3,
+          "tMin": 27.4,
+          "rainMm": 133.1,
+          "rainP20Mm": 64.2,
+          "rainP80Mm": 175.9,
+          "et0Mm": 175.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 32,
+          "tMin": 25.9,
+          "rainMm": 193.3,
+          "rainP20Mm": 123.3,
+          "rainP80Mm": 261.1,
+          "et0Mm": 144.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 30.8,
+          "tMin": 25.4,
+          "rainMm": 180.9,
+          "rainP20Mm": 133.5,
+          "rainP80Mm": 233.6,
+          "et0Mm": 126.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 30.4,
+          "tMin": 25.3,
+          "rainMm": 188.2,
+          "rainP20Mm": 111,
+          "rainP80Mm": 271.4,
+          "et0Mm": 115.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.2,
+          "tMin": 24.2,
+          "rainMm": 234.2,
+          "rainP20Mm": 100.7,
+          "rainP80Mm": 401.2,
+          "et0Mm": 114.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.5,
+          "tMin": 21.7,
+          "rainMm": 97.9,
+          "rainP20Mm": 14.7,
+          "rainP80Mm": 160.8,
+          "et0Mm": 112.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 29.2,
+          "tMin": 19.5,
+          "rainMm": 20.6,
+          "rainP20Mm": 0.5,
+          "rainP80Mm": 18.2,
+          "et0Mm": 119.1,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Eluru": {
+      "lat": 16.711,
+      "lon": 81.095,
+      "elevationM": 18,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 30.7,
+          "tMin": 19.6,
+          "rainMm": 7.9,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 11.6,
+          "et0Mm": 131.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 33.6,
+          "tMin": 21.4,
+          "rainMm": 10.7,
+          "rainP20Mm": 0,
+          "rainP80Mm": 11,
+          "et0Mm": 150.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 36.7,
+          "tMin": 23.9,
+          "rainMm": 6.4,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 5.4,
+          "et0Mm": 201.5,
+          "hotYearsPct": 3
+        },
+        {
+          "m": 4,
+          "tMax": 38,
+          "tMin": 26.4,
+          "rainMm": 16.3,
+          "rainP20Mm": 0.7,
+          "rainP80Mm": 28.5,
+          "et0Mm": 219.8,
+          "hotYearsPct": 60
+        },
+        {
+          "m": 5,
+          "tMax": 38.2,
+          "tMin": 28.3,
+          "rainMm": 50.2,
+          "rainP20Mm": 9.3,
+          "rainP80Mm": 70.9,
+          "et0Mm": 226.6,
+          "hotYearsPct": 57
+        },
+        {
+          "m": 6,
+          "tMax": 34.3,
+          "tMin": 27.4,
+          "rainMm": 133.1,
+          "rainP20Mm": 64.2,
+          "rainP80Mm": 175.9,
+          "et0Mm": 175.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 32,
+          "tMin": 25.9,
+          "rainMm": 193.3,
+          "rainP20Mm": 123.3,
+          "rainP80Mm": 261.1,
+          "et0Mm": 144.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 30.8,
+          "tMin": 25.4,
+          "rainMm": 180.9,
+          "rainP20Mm": 133.5,
+          "rainP80Mm": 233.6,
+          "et0Mm": 126.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 30.4,
+          "tMin": 25.3,
+          "rainMm": 188.2,
+          "rainP20Mm": 111,
+          "rainP80Mm": 271.4,
+          "et0Mm": 115.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.2,
+          "tMin": 24.2,
+          "rainMm": 234.2,
+          "rainP20Mm": 100.7,
+          "rainP80Mm": 401.2,
+          "et0Mm": 114.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.5,
+          "tMin": 21.7,
+          "rainMm": 97.9,
+          "rainP20Mm": 14.7,
+          "rainP80Mm": 160.8,
+          "et0Mm": 112.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 29.2,
+          "tMin": 19.5,
+          "rainMm": 20.6,
+          "rainP20Mm": 0.5,
+          "rainP80Mm": 18.2,
+          "et0Mm": 119,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Krishna": {
+      "lat": 16.187,
+      "lon": 81.138,
+      "elevationM": 2,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 26.9,
+          "tMin": 23.2,
+          "rainMm": 7.2,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 13.8,
+          "et0Mm": 127.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 28.4,
+          "tMin": 24.3,
+          "rainMm": 10,
+          "rainP20Mm": 0,
+          "rainP80Mm": 9.4,
+          "et0Mm": 134.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 30.6,
+          "tMin": 26.2,
+          "rainMm": 6.8,
+          "rainP20Mm": 0,
+          "rainP80Mm": 6,
+          "et0Mm": 170.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 31.9,
+          "tMin": 28,
+          "rainMm": 16.9,
+          "rainP20Mm": 0.8,
+          "rainP80Mm": 27.2,
+          "et0Mm": 180.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 5,
+          "tMax": 33.4,
+          "tMin": 29.4,
+          "rainMm": 52.4,
+          "rainP20Mm": 9.9,
+          "rainP80Mm": 67.2,
+          "et0Mm": 193.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 6,
+          "tMax": 32.2,
+          "tMin": 28.7,
+          "rainMm": 130.4,
+          "rainP20Mm": 61.2,
+          "rainP80Mm": 196.9,
+          "et0Mm": 165.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 30.8,
+          "tMin": 27.5,
+          "rainMm": 183.6,
+          "rainP20Mm": 122.7,
+          "rainP80Mm": 226.6,
+          "et0Mm": 146.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 30.1,
+          "tMin": 27,
+          "rainMm": 179.8,
+          "rainP20Mm": 130.9,
+          "rainP80Mm": 227,
+          "et0Mm": 132.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 29.7,
+          "tMin": 27.2,
+          "rainMm": 190.5,
+          "rainP20Mm": 122.4,
+          "rainP80Mm": 273.1,
+          "et0Mm": 123.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 29.3,
+          "tMin": 26.8,
+          "rainMm": 243.1,
+          "rainP20Mm": 98.2,
+          "rainP80Mm": 411.8,
+          "et0Mm": 125.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 28.1,
+          "tMin": 25.2,
+          "rainMm": 106.3,
+          "rainP20Mm": 17.8,
+          "rainP80Mm": 184.1,
+          "et0Mm": 123.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 26.9,
+          "tMin": 23.5,
+          "rainMm": 22.4,
+          "rainP20Mm": 1.3,
+          "rainP80Mm": 25.3,
+          "et0Mm": 126.1,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "NTR": {
+      "lat": 16.506,
+      "lon": 80.648,
+      "elevationM": 45,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 31.3,
+          "tMin": 18,
+          "rainMm": 8.3,
+          "rainP20Mm": 0,
+          "rainP80Mm": 16,
+          "et0Mm": 122.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 35.1,
+          "tMin": 20.1,
+          "rainMm": 10.5,
+          "rainP20Mm": 0,
+          "rainP80Mm": 8.4,
+          "et0Mm": 150.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 39.1,
+          "tMin": 23,
+          "rainMm": 6.8,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 5.4,
+          "et0Mm": 213.9,
+          "hotYearsPct": 93
+        },
+        {
+          "m": 4,
+          "tMax": 40.8,
+          "tMin": 25.9,
+          "rainMm": 15.5,
+          "rainP20Mm": 1.4,
+          "rainP80Mm": 25.3,
+          "et0Mm": 242.9,
+          "hotYearsPct": 97
+        },
+        {
+          "m": 5,
+          "tMax": 40.8,
+          "tMin": 28.3,
+          "rainMm": 43.8,
+          "rainP20Mm": 7.2,
+          "rainP80Mm": 64.5,
+          "et0Mm": 253.9,
+          "hotYearsPct": 90
+        },
+        {
+          "m": 6,
+          "tMax": 35.6,
+          "tMin": 27.1,
+          "rainMm": 120.9,
+          "rainP20Mm": 61.2,
+          "rainP80Mm": 189.2,
+          "et0Mm": 191.8,
+          "hotYearsPct": 7
+        },
+        {
+          "m": 7,
+          "tMax": 33.2,
+          "tMin": 25.4,
+          "rainMm": 179.1,
+          "rainP20Mm": 124.2,
+          "rainP80Mm": 248.9,
+          "et0Mm": 157.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 31.7,
+          "tMin": 24.8,
+          "rainMm": 177.5,
+          "rainP20Mm": 133.8,
+          "rainP80Mm": 214.5,
+          "et0Mm": 134.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 31.1,
+          "tMin": 24.4,
+          "rainMm": 171.3,
+          "rainP20Mm": 114.8,
+          "rainP80Mm": 236,
+          "et0Mm": 119.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.4,
+          "tMin": 23,
+          "rainMm": 197.7,
+          "rainP20Mm": 78,
+          "rainP80Mm": 298.6,
+          "et0Mm": 114.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.5,
+          "tMin": 20.1,
+          "rainMm": 87.2,
+          "rainP20Mm": 18.3,
+          "rainP80Mm": 151.4,
+          "et0Mm": 107.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 29.3,
+          "tMin": 17.6,
+          "rainMm": 19.6,
+          "rainP20Mm": 0.9,
+          "rainP80Mm": 24.6,
+          "et0Mm": 108.1,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Guntur": {
+      "lat": 16.306,
+      "lon": 80.436,
+      "elevationM": 45,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 31.3,
+          "tMin": 18,
+          "rainMm": 8.3,
+          "rainP20Mm": 0,
+          "rainP80Mm": 16,
+          "et0Mm": 122.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 35.1,
+          "tMin": 20.1,
+          "rainMm": 10.5,
+          "rainP20Mm": 0,
+          "rainP80Mm": 8.4,
+          "et0Mm": 150.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 39.1,
+          "tMin": 23,
+          "rainMm": 6.8,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 5.4,
+          "et0Mm": 214,
+          "hotYearsPct": 93
+        },
+        {
+          "m": 4,
+          "tMax": 40.8,
+          "tMin": 25.9,
+          "rainMm": 15.5,
+          "rainP20Mm": 1.4,
+          "rainP80Mm": 25.3,
+          "et0Mm": 242.9,
+          "hotYearsPct": 97
+        },
+        {
+          "m": 5,
+          "tMax": 40.8,
+          "tMin": 28.3,
+          "rainMm": 43.8,
+          "rainP20Mm": 7.2,
+          "rainP80Mm": 64.5,
+          "et0Mm": 253.8,
+          "hotYearsPct": 90
+        },
+        {
+          "m": 6,
+          "tMax": 35.6,
+          "tMin": 27.1,
+          "rainMm": 120.9,
+          "rainP20Mm": 61.2,
+          "rainP80Mm": 189.2,
+          "et0Mm": 191.7,
+          "hotYearsPct": 7
+        },
+        {
+          "m": 7,
+          "tMax": 33.2,
+          "tMin": 25.4,
+          "rainMm": 179.1,
+          "rainP20Mm": 124.2,
+          "rainP80Mm": 248.9,
+          "et0Mm": 157.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 31.7,
+          "tMin": 24.8,
+          "rainMm": 177.5,
+          "rainP20Mm": 133.8,
+          "rainP80Mm": 214.5,
+          "et0Mm": 134.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 31.1,
+          "tMin": 24.4,
+          "rainMm": 171.3,
+          "rainP20Mm": 114.8,
+          "rainP80Mm": 236,
+          "et0Mm": 119.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.4,
+          "tMin": 23,
+          "rainMm": 197.7,
+          "rainP20Mm": 78,
+          "rainP80Mm": 298.6,
+          "et0Mm": 114.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.5,
+          "tMin": 20.1,
+          "rainMm": 87.2,
+          "rainP20Mm": 18.3,
+          "rainP80Mm": 151.4,
+          "et0Mm": 107.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 29.3,
+          "tMin": 17.6,
+          "rainMm": 19.6,
+          "rainP20Mm": 0.9,
+          "rainP80Mm": 24.6,
+          "et0Mm": 108.2,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Bapatla": {
+      "lat": 15.904,
+      "lon": 80.467,
+      "elevationM": 14,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 30,
+          "tMin": 20.3,
+          "rainMm": 8.3,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 14,
+          "et0Mm": 129.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 32.8,
+          "tMin": 21.9,
+          "rainMm": 10.1,
+          "rainP20Mm": 0,
+          "rainP80Mm": 6.3,
+          "et0Mm": 152.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 36,
+          "tMin": 24.3,
+          "rainMm": 6.2,
+          "rainP20Mm": 0,
+          "rainP80Mm": 4.2,
+          "et0Mm": 208.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 37.5,
+          "tMin": 26.8,
+          "rainMm": 14.7,
+          "rainP20Mm": 0.7,
+          "rainP80Mm": 22.9,
+          "et0Mm": 228.8,
+          "hotYearsPct": 30
+        },
+        {
+          "m": 5,
+          "tMax": 38.5,
+          "tMin": 28.9,
+          "rainMm": 43.2,
+          "rainP20Mm": 7.2,
+          "rainP80Mm": 60.8,
+          "et0Mm": 243.4,
+          "hotYearsPct": 67
+        },
+        {
+          "m": 6,
+          "tMax": 35,
+          "tMin": 27.8,
+          "rainMm": 109.8,
+          "rainP20Mm": 53.3,
+          "rainP80Mm": 163,
+          "et0Mm": 195.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 33.1,
+          "tMin": 26.3,
+          "rainMm": 159.4,
+          "rainP20Mm": 111.2,
+          "rainP80Mm": 221,
+          "et0Mm": 169.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 31.9,
+          "tMin": 25.7,
+          "rainMm": 164.2,
+          "rainP20Mm": 114.3,
+          "rainP80Mm": 201.3,
+          "et0Mm": 146,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 31.1,
+          "tMin": 25.5,
+          "rainMm": 169.6,
+          "rainP20Mm": 112.3,
+          "rainP80Mm": 230.5,
+          "et0Mm": 126.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.3,
+          "tMin": 24.4,
+          "rainMm": 212.9,
+          "rainP20Mm": 92.4,
+          "rainP80Mm": 311.8,
+          "et0Mm": 117.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.2,
+          "tMin": 22.1,
+          "rainMm": 109.7,
+          "rainP20Mm": 28.7,
+          "rainP80Mm": 182.8,
+          "et0Mm": 110.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 28.6,
+          "tMin": 20.1,
+          "rainMm": 25.1,
+          "rainP20Mm": 2.2,
+          "rainP80Mm": 33.7,
+          "et0Mm": 115.2,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Palnadu": {
+      "lat": 16.234,
+      "lon": 80.049,
+      "elevationM": 76,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 30.9,
+          "tMin": 18.5,
+          "rainMm": 8.8,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 13.4,
+          "et0Mm": 126.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 34.5,
+          "tMin": 20.3,
+          "rainMm": 8.2,
+          "rainP20Mm": 0,
+          "rainP80Mm": 5.1,
+          "et0Mm": 156.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 38.2,
+          "tMin": 22.9,
+          "rainMm": 6.7,
+          "rainP20Mm": 0,
+          "rainP80Mm": 5.2,
+          "et0Mm": 223.8,
+          "hotYearsPct": 63
+        },
+        {
+          "m": 4,
+          "tMax": 40.1,
+          "tMin": 25.8,
+          "rainMm": 14.8,
+          "rainP20Mm": 1.3,
+          "rainP80Mm": 23.5,
+          "et0Mm": 249.4,
+          "hotYearsPct": 97
+        },
+        {
+          "m": 5,
+          "tMax": 40.8,
+          "tMin": 28.5,
+          "rainMm": 38.7,
+          "rainP20Mm": 9.1,
+          "rainP80Mm": 53,
+          "et0Mm": 267.3,
+          "hotYearsPct": 93
+        },
+        {
+          "m": 6,
+          "tMax": 35.9,
+          "tMin": 27.2,
+          "rainMm": 91.7,
+          "rainP20Mm": 46.6,
+          "rainP80Mm": 129.2,
+          "et0Mm": 207.9,
+          "hotYearsPct": 7
+        },
+        {
+          "m": 7,
+          "tMax": 34,
+          "tMin": 25.6,
+          "rainMm": 129.1,
+          "rainP20Mm": 96.8,
+          "rainP80Mm": 168.4,
+          "et0Mm": 180.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 32.8,
+          "tMin": 25,
+          "rainMm": 145.2,
+          "rainP20Mm": 110.4,
+          "rainP80Mm": 172,
+          "et0Mm": 155.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 31.9,
+          "tMin": 24.6,
+          "rainMm": 144,
+          "rainP20Mm": 97.6,
+          "rainP80Mm": 198.4,
+          "et0Mm": 131,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.8,
+          "tMin": 23.2,
+          "rainMm": 174.2,
+          "rainP20Mm": 82.9,
+          "rainP80Mm": 267,
+          "et0Mm": 121.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.5,
+          "tMin": 20.5,
+          "rainMm": 96.8,
+          "rainP20Mm": 28.4,
+          "rainP80Mm": 165.8,
+          "et0Mm": 111.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 29.1,
+          "tMin": 18.3,
+          "rainMm": 23.9,
+          "rainP20Mm": 2.6,
+          "rainP80Mm": 39.3,
+          "et0Mm": 111.3,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Prakasam": {
+      "lat": 15.503,
+      "lon": 80.044,
+      "elevationM": 42,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 29,
+          "tMin": 20.7,
+          "rainMm": 9.8,
+          "rainP20Mm": 0.2,
+          "rainP80Mm": 10.1,
+          "et0Mm": 128.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 31.8,
+          "tMin": 21.8,
+          "rainMm": 7.5,
+          "rainP20Mm": 0,
+          "rainP80Mm": 4.9,
+          "et0Mm": 151.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 35.2,
+          "tMin": 24,
+          "rainMm": 5.9,
+          "rainP20Mm": 0,
+          "rainP80Mm": 3.6,
+          "et0Mm": 213.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 37.2,
+          "tMin": 26.6,
+          "rainMm": 13.8,
+          "rainP20Mm": 0.8,
+          "rainP80Mm": 23.7,
+          "et0Mm": 236.1,
+          "hotYearsPct": 17
+        },
+        {
+          "m": 5,
+          "tMax": 38.5,
+          "tMin": 29,
+          "rainMm": 39,
+          "rainP20Mm": 10.8,
+          "rainP80Mm": 52.1,
+          "et0Mm": 256.1,
+          "hotYearsPct": 67
+        },
+        {
+          "m": 6,
+          "tMax": 35.1,
+          "tMin": 27.8,
+          "rainMm": 78.1,
+          "rainP20Mm": 33,
+          "rainP80Mm": 109.7,
+          "et0Mm": 209.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 33.7,
+          "tMin": 26.4,
+          "rainMm": 108.7,
+          "rainP20Mm": 67.6,
+          "rainP80Mm": 142.1,
+          "et0Mm": 190.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 32.8,
+          "tMin": 25.8,
+          "rainMm": 127.9,
+          "rainP20Mm": 85.6,
+          "rainP80Mm": 159.2,
+          "et0Mm": 168.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 31.9,
+          "tMin": 25.6,
+          "rainMm": 129.9,
+          "rainP20Mm": 87.2,
+          "rainP80Mm": 168.6,
+          "et0Mm": 141.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.7,
+          "tMin": 24.9,
+          "rainMm": 195.5,
+          "rainP20Mm": 100,
+          "rainP80Mm": 296.6,
+          "et0Mm": 128.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29,
+          "tMin": 22.9,
+          "rainMm": 141.5,
+          "rainP20Mm": 52.1,
+          "rainP80Mm": 228.5,
+          "et0Mm": 115.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 28,
+          "tMin": 20.9,
+          "rainMm": 38.2,
+          "rainP20Mm": 5.8,
+          "rainP80Mm": 68.7,
+          "et0Mm": 116.6,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Sri Potti Sriramulu Nellore": {
+      "lat": 14.443,
+      "lon": 79.987,
+      "elevationM": 28,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 27.7,
+          "tMin": 21.1,
+          "rainMm": 13.2,
+          "rainP20Mm": 0.2,
+          "rainP80Mm": 10.8,
+          "et0Mm": 121.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 30.5,
+          "tMin": 21.8,
+          "rainMm": 6.7,
+          "rainP20Mm": 0,
+          "rainP80Mm": 6.4,
+          "et0Mm": 143.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 34.2,
+          "tMin": 23.8,
+          "rainMm": 5.7,
+          "rainP20Mm": 0,
+          "rainP80Mm": 3.7,
+          "et0Mm": 206.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 4,
+          "tMax": 36.5,
+          "tMin": 26.6,
+          "rainMm": 12.5,
+          "rainP20Mm": 0.7,
+          "rainP80Mm": 21.7,
+          "et0Mm": 233.1,
+          "hotYearsPct": 3
+        },
+        {
+          "m": 5,
+          "tMax": 37.6,
+          "tMin": 28.9,
+          "rainMm": 39.7,
+          "rainP20Mm": 8.5,
+          "rainP80Mm": 27.6,
+          "et0Mm": 251.8,
+          "hotYearsPct": 43
+        },
+        {
+          "m": 6,
+          "tMax": 35.1,
+          "tMin": 28.1,
+          "rainMm": 62.8,
+          "rainP20Mm": 21.9,
+          "rainP80Mm": 90.1,
+          "et0Mm": 215.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 33.9,
+          "tMin": 27,
+          "rainMm": 88.7,
+          "rainP20Mm": 51.8,
+          "rainP80Mm": 119.2,
+          "et0Mm": 203.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 33.2,
+          "tMin": 26.4,
+          "rainMm": 116.8,
+          "rainP20Mm": 70.2,
+          "rainP80Mm": 156.2,
+          "et0Mm": 183.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 32.2,
+          "tMin": 26.1,
+          "rainMm": 104.6,
+          "rainP20Mm": 67.1,
+          "rainP80Mm": 151.6,
+          "et0Mm": 154.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.6,
+          "tMin": 25.5,
+          "rainMm": 242.1,
+          "rainP20Mm": 115.8,
+          "rainP80Mm": 333.2,
+          "et0Mm": 132.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 28.5,
+          "tMin": 23.9,
+          "rainMm": 254,
+          "rainP20Mm": 118.4,
+          "rainP80Mm": 412.3,
+          "et0Mm": 112.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 27.2,
+          "tMin": 22,
+          "rainMm": 87.3,
+          "rainP20Mm": 15.4,
+          "rainP80Mm": 147.2,
+          "et0Mm": 110.9,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Tirupati": {
+      "lat": 13.629,
+      "lon": 79.419,
+      "elevationM": 303,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 28.7,
+          "tMin": 16.9,
+          "rainMm": 10.6,
+          "rainP20Mm": 0.3,
+          "rainP80Mm": 16.4,
+          "et0Mm": 116.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 32.9,
+          "tMin": 18.1,
+          "rainMm": 6.9,
+          "rainP20Mm": 0,
+          "rainP80Mm": 11.6,
+          "et0Mm": 146.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 37.4,
+          "tMin": 20.6,
+          "rainMm": 10,
+          "rainP20Mm": 0,
+          "rainP80Mm": 15.4,
+          "et0Mm": 212.2,
+          "hotYearsPct": 33
+        },
+        {
+          "m": 4,
+          "tMax": 39.2,
+          "tMin": 23.9,
+          "rainMm": 24.9,
+          "rainP20Mm": 4.5,
+          "rainP80Mm": 41.4,
+          "et0Mm": 230,
+          "hotYearsPct": 77
+        },
+        {
+          "m": 5,
+          "tMax": 38.3,
+          "tMin": 26,
+          "rainMm": 54.4,
+          "rainP20Mm": 30.1,
+          "rainP80Mm": 66.8,
+          "et0Mm": 229.5,
+          "hotYearsPct": 60
+        },
+        {
+          "m": 6,
+          "tMax": 34.9,
+          "tMin": 24.7,
+          "rainMm": 74.5,
+          "rainP20Mm": 40.2,
+          "rainP80Mm": 94,
+          "et0Mm": 194,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 33.9,
+          "tMin": 23.7,
+          "rainMm": 96.2,
+          "rainP20Mm": 56.1,
+          "rainP80Mm": 124.8,
+          "et0Mm": 184.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 33.1,
+          "tMin": 23.2,
+          "rainMm": 118.7,
+          "rainP20Mm": 88.5,
+          "rainP80Mm": 155.5,
+          "et0Mm": 168,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 31.9,
+          "tMin": 22.8,
+          "rainMm": 125.5,
+          "rainP20Mm": 89.5,
+          "rainP80Mm": 169.3,
+          "et0Mm": 139.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.1,
+          "tMin": 21.9,
+          "rainMm": 188.9,
+          "rainP20Mm": 121,
+          "rainP80Mm": 239.8,
+          "et0Mm": 118.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 27.9,
+          "tMin": 19.9,
+          "rainMm": 194.3,
+          "rainP20Mm": 80.5,
+          "rainP80Mm": 261.3,
+          "et0Mm": 98,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 26.9,
+          "tMin": 17.6,
+          "rainMm": 79.1,
+          "rainP20Mm": 16.9,
+          "rainP80Mm": 124.1,
+          "et0Mm": 97.2,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Chittoor": {
+      "lat": 13.217,
+      "lon": 79.1,
+      "elevationM": 223,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 29.2,
+          "tMin": 17.3,
+          "rainMm": 11.5,
+          "rainP20Mm": 0.4,
+          "rainP80Mm": 19.8,
+          "et0Mm": 120,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 33.2,
+          "tMin": 18.6,
+          "rainMm": 8.4,
+          "rainP20Mm": 0,
+          "rainP80Mm": 15.1,
+          "et0Mm": 147.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 37.6,
+          "tMin": 21.2,
+          "rainMm": 11.1,
+          "rainP20Mm": 0,
+          "rainP80Mm": 14.6,
+          "et0Mm": 208.6,
+          "hotYearsPct": 40
+        },
+        {
+          "m": 4,
+          "tMax": 39.2,
+          "tMin": 24.4,
+          "rainMm": 29,
+          "rainP20Mm": 5.1,
+          "rainP80Mm": 48.9,
+          "et0Mm": 223.5,
+          "hotYearsPct": 77
+        },
+        {
+          "m": 5,
+          "tMax": 38.4,
+          "tMin": 26.2,
+          "rainMm": 61,
+          "rainP20Mm": 31.6,
+          "rainP80Mm": 70.8,
+          "et0Mm": 223.2,
+          "hotYearsPct": 63
+        },
+        {
+          "m": 6,
+          "tMax": 35.4,
+          "tMin": 25,
+          "rainMm": 77.6,
+          "rainP20Mm": 45.8,
+          "rainP80Mm": 91,
+          "et0Mm": 194.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 34.4,
+          "tMin": 24.1,
+          "rainMm": 98.6,
+          "rainP20Mm": 65.7,
+          "rainP80Mm": 123.9,
+          "et0Mm": 184,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 33.6,
+          "tMin": 23.6,
+          "rainMm": 125.1,
+          "rainP20Mm": 89.8,
+          "rainP80Mm": 156.5,
+          "et0Mm": 166,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 32.3,
+          "tMin": 23.2,
+          "rainMm": 136.1,
+          "rainP20Mm": 94.6,
+          "rainP80Mm": 179.9,
+          "et0Mm": 139,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.4,
+          "tMin": 22.4,
+          "rainMm": 193.7,
+          "rainP20Mm": 124.7,
+          "rainP80Mm": 246,
+          "et0Mm": 118.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 28.3,
+          "tMin": 20.4,
+          "rainMm": 204.5,
+          "rainP20Mm": 96.3,
+          "rainP80Mm": 270.2,
+          "et0Mm": 99.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 27.5,
+          "tMin": 18.1,
+          "rainMm": 90.9,
+          "rainP20Mm": 25.7,
+          "rainP80Mm": 147.3,
+          "et0Mm": 100.4,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Annamayya": {
+      "lat": 14.058,
+      "lon": 78.751,
+      "elevationM": 441,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 30.2,
+          "tMin": 16,
+          "rainMm": 5,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 6.2,
+          "et0Mm": 139.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 34.1,
+          "tMin": 17.6,
+          "rainMm": 4.3,
+          "rainP20Mm": 0,
+          "rainP80Mm": 5.8,
+          "et0Mm": 175.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 37.8,
+          "tMin": 21,
+          "rainMm": 10,
+          "rainP20Mm": 0,
+          "rainP80Mm": 12.3,
+          "et0Mm": 246.3,
+          "hotYearsPct": 47
+        },
+        {
+          "m": 4,
+          "tMax": 39.2,
+          "tMin": 24,
+          "rainMm": 27.3,
+          "rainP20Mm": 9.7,
+          "rainP80Mm": 40.5,
+          "et0Mm": 250,
+          "hotYearsPct": 80
+        },
+        {
+          "m": 5,
+          "tMax": 37.6,
+          "tMin": 25.4,
+          "rainMm": 63.2,
+          "rainP20Mm": 35.6,
+          "rainP80Mm": 90.8,
+          "et0Mm": 247,
+          "hotYearsPct": 40
+        },
+        {
+          "m": 6,
+          "tMax": 33.5,
+          "tMin": 23.7,
+          "rainMm": 72.6,
+          "rainP20Mm": 35,
+          "rainP80Mm": 86,
+          "et0Mm": 201.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 32.4,
+          "tMin": 22.9,
+          "rainMm": 84.9,
+          "rainP20Mm": 42.3,
+          "rainP80Mm": 131.3,
+          "et0Mm": 193,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 31.9,
+          "tMin": 22.4,
+          "rainMm": 103.9,
+          "rainP20Mm": 59.8,
+          "rainP80Mm": 141.7,
+          "et0Mm": 175,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 30.9,
+          "tMin": 22,
+          "rainMm": 131.1,
+          "rainP20Mm": 71.3,
+          "rainP80Mm": 183.5,
+          "et0Mm": 143.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 29.6,
+          "tMin": 21,
+          "rainMm": 135.7,
+          "rainP20Mm": 92,
+          "rainP80Mm": 184.7,
+          "et0Mm": 123.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 28.2,
+          "tMin": 19,
+          "rainMm": 80.6,
+          "rainP20Mm": 31.4,
+          "rainP80Mm": 111.2,
+          "et0Mm": 107.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 27.8,
+          "tMin": 16.5,
+          "rainMm": 26.2,
+          "rainP20Mm": 4.9,
+          "rainP80Mm": 34,
+          "et0Mm": 111.2,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Kurnool": {
+      "lat": 15.828,
+      "lon": 78.037,
+      "elevationM": 347,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 32.5,
+          "tMin": 16.4,
+          "rainMm": 5.1,
+          "rainP20Mm": 0,
+          "rainP80Mm": 8.3,
+          "et0Mm": 157.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 35.5,
+          "tMin": 18.3,
+          "rainMm": 3.2,
+          "rainP20Mm": 0,
+          "rainP80Mm": 2.5,
+          "et0Mm": 178.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 38.9,
+          "tMin": 21.7,
+          "rainMm": 11.6,
+          "rainP20Mm": 0,
+          "rainP80Mm": 13,
+          "et0Mm": 231.7,
+          "hotYearsPct": 87
+        },
+        {
+          "m": 4,
+          "tMax": 40.5,
+          "tMin": 25.1,
+          "rainMm": 25,
+          "rainP20Mm": 2.8,
+          "rainP80Mm": 49,
+          "et0Mm": 240.5,
+          "hotYearsPct": 93
+        },
+        {
+          "m": 5,
+          "tMax": 40.3,
+          "tMin": 27.1,
+          "rainMm": 47.7,
+          "rainP20Mm": 22.5,
+          "rainP80Mm": 66.7,
+          "et0Mm": 268.6,
+          "hotYearsPct": 90
+        },
+        {
+          "m": 6,
+          "tMax": 34.3,
+          "tMin": 24.5,
+          "rainMm": 101.1,
+          "rainP20Mm": 46.8,
+          "rainP80Mm": 130.1,
+          "et0Mm": 203.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 32.2,
+          "tMin": 23.2,
+          "rainMm": 122.7,
+          "rainP20Mm": 80.7,
+          "rainP80Mm": 147.7,
+          "et0Mm": 172.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 31.4,
+          "tMin": 22.7,
+          "rainMm": 145.9,
+          "rainP20Mm": 99.8,
+          "rainP80Mm": 188.5,
+          "et0Mm": 150.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 30.6,
+          "tMin": 22.3,
+          "rainMm": 149,
+          "rainP20Mm": 99.8,
+          "rainP80Mm": 196.4,
+          "et0Mm": 128.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.5,
+          "tMin": 21.1,
+          "rainMm": 101.9,
+          "rainP20Mm": 40.1,
+          "rainP80Mm": 155.6,
+          "et0Mm": 124.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 30.6,
+          "tMin": 18.5,
+          "rainMm": 21.6,
+          "rainP20Mm": 4.9,
+          "rainP80Mm": 40.1,
+          "et0Mm": 125.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 30.9,
+          "tMin": 16.2,
+          "rainMm": 5.4,
+          "rainP20Mm": 0.4,
+          "rainP80Mm": 5.4,
+          "et0Mm": 135.6,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Nandyal": {
+      "lat": 15.478,
+      "lon": 78.484,
+      "elevationM": 314,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 31.4,
+          "tMin": 16.4,
+          "rainMm": 5.9,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 10.5,
+          "et0Mm": 140.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 35.1,
+          "tMin": 18.2,
+          "rainMm": 3.6,
+          "rainP20Mm": 0,
+          "rainP80Mm": 3.3,
+          "et0Mm": 169.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 38.9,
+          "tMin": 21.3,
+          "rainMm": 9.2,
+          "rainP20Mm": 0,
+          "rainP80Mm": 11,
+          "et0Mm": 230.1,
+          "hotYearsPct": 87
+        },
+        {
+          "m": 4,
+          "tMax": 40.6,
+          "tMin": 24.6,
+          "rainMm": 22.1,
+          "rainP20Mm": 2,
+          "rainP80Mm": 40.6,
+          "et0Mm": 242.8,
+          "hotYearsPct": 97
+        },
+        {
+          "m": 5,
+          "tMax": 40.2,
+          "tMin": 27,
+          "rainMm": 49.3,
+          "rainP20Mm": 21.7,
+          "rainP80Mm": 92,
+          "et0Mm": 264,
+          "hotYearsPct": 90
+        },
+        {
+          "m": 6,
+          "tMax": 34.4,
+          "tMin": 24.7,
+          "rainMm": 95,
+          "rainP20Mm": 45.5,
+          "rainP80Mm": 115.9,
+          "et0Mm": 203.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 32.7,
+          "tMin": 23.5,
+          "rainMm": 112.4,
+          "rainP20Mm": 83.5,
+          "rainP80Mm": 132.5,
+          "et0Mm": 179.5,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 31.8,
+          "tMin": 23,
+          "rainMm": 133.2,
+          "rainP20Mm": 85.2,
+          "rainP80Mm": 168.7,
+          "et0Mm": 156.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 30.8,
+          "tMin": 22.6,
+          "rainMm": 143.2,
+          "rainP20Mm": 96.2,
+          "rainP80Mm": 196.9,
+          "et0Mm": 130.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.4,
+          "tMin": 21.5,
+          "rainMm": 121.8,
+          "rainP20Mm": 74,
+          "rainP80Mm": 165.1,
+          "et0Mm": 123.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.4,
+          "tMin": 19,
+          "rainMm": 52.7,
+          "rainP20Mm": 18,
+          "rainP80Mm": 100.4,
+          "et0Mm": 115.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 29.3,
+          "tMin": 16.5,
+          "rainMm": 15.4,
+          "rainP20Mm": 2.2,
+          "rainP80Mm": 22.8,
+          "et0Mm": 118.7,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Anantapur": {
+      "lat": 14.682,
+      "lon": 77.601,
+      "elevationM": 448,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 31.7,
+          "tMin": 16.2,
+          "rainMm": 3.1,
+          "rainP20Mm": 0,
+          "rainP80Mm": 5.3,
+          "et0Mm": 168,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 34.9,
+          "tMin": 18.1,
+          "rainMm": 2.7,
+          "rainP20Mm": 0,
+          "rainP80Mm": 3.8,
+          "et0Mm": 192.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 38.2,
+          "tMin": 21.8,
+          "rainMm": 8.8,
+          "rainP20Mm": 0,
+          "rainP80Mm": 12.3,
+          "et0Mm": 246.5,
+          "hotYearsPct": 63
+        },
+        {
+          "m": 4,
+          "tMax": 39.3,
+          "tMin": 24.9,
+          "rainMm": 25.2,
+          "rainP20Mm": 7.2,
+          "rainP80Mm": 45.4,
+          "et0Mm": 243.3,
+          "hotYearsPct": 77
+        },
+        {
+          "m": 5,
+          "tMax": 37.9,
+          "tMin": 25.2,
+          "rainMm": 61,
+          "rainP20Mm": 28.4,
+          "rainP80Mm": 98.2,
+          "et0Mm": 259.9,
+          "hotYearsPct": 47
+        },
+        {
+          "m": 6,
+          "tMax": 33.2,
+          "tMin": 23.3,
+          "rainMm": 65.8,
+          "rainP20Mm": 31.5,
+          "rainP80Mm": 89.3,
+          "et0Mm": 208.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 32,
+          "tMin": 22.6,
+          "rainMm": 71.3,
+          "rainP20Mm": 33.4,
+          "rainP80Mm": 107.4,
+          "et0Mm": 195.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 31.9,
+          "tMin": 22.1,
+          "rainMm": 88.6,
+          "rainP20Mm": 42.3,
+          "rainP80Mm": 131.4,
+          "et0Mm": 179.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 31.4,
+          "tMin": 21.8,
+          "rainMm": 124.8,
+          "rainP20Mm": 64.3,
+          "rainP80Mm": 188.9,
+          "et0Mm": 151.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 30.4,
+          "tMin": 20.8,
+          "rainMm": 105,
+          "rainP20Mm": 54.3,
+          "rainP80Mm": 155.9,
+          "et0Mm": 133.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.6,
+          "tMin": 18.7,
+          "rainMm": 35.4,
+          "rainP20Mm": 8.9,
+          "rainP80Mm": 60.2,
+          "et0Mm": 124.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 29.7,
+          "tMin": 16.3,
+          "rainMm": 9.2,
+          "rainP20Mm": 0.6,
+          "rainP80Mm": 12.9,
+          "et0Mm": 137.8,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "Sri Sathya Sai": {
+      "lat": 14.165,
+      "lon": 77.811,
+      "elevationM": 617,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 30.7,
+          "tMin": 15.3,
+          "rainMm": 3.4,
+          "rainP20Mm": 0,
+          "rainP80Mm": 5.5,
+          "et0Mm": 164.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 34,
+          "tMin": 17.2,
+          "rainMm": 3.8,
+          "rainP20Mm": 0,
+          "rainP80Mm": 5.8,
+          "et0Mm": 190.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 37.1,
+          "tMin": 20.8,
+          "rainMm": 10.5,
+          "rainP20Mm": 0,
+          "rainP80Mm": 14.7,
+          "et0Mm": 246.6,
+          "hotYearsPct": 23
+        },
+        {
+          "m": 4,
+          "tMax": 37.9,
+          "tMin": 23.6,
+          "rainMm": 31.8,
+          "rainP20Mm": 14,
+          "rainP80Mm": 47.8,
+          "et0Mm": 236.8,
+          "hotYearsPct": 53
+        },
+        {
+          "m": 5,
+          "tMax": 36,
+          "tMin": 23.6,
+          "rainMm": 70.4,
+          "rainP20Mm": 39.2,
+          "rainP80Mm": 97.8,
+          "et0Mm": 234.2,
+          "hotYearsPct": 7
+        },
+        {
+          "m": 6,
+          "tMax": 31.7,
+          "tMin": 22,
+          "rainMm": 73.7,
+          "rainP20Mm": 35.4,
+          "rainP80Mm": 91.7,
+          "et0Mm": 188.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 30.5,
+          "tMin": 21.3,
+          "rainMm": 82.7,
+          "rainP20Mm": 39,
+          "rainP80Mm": 136,
+          "et0Mm": 175.7,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 30.2,
+          "tMin": 20.9,
+          "rainMm": 100.9,
+          "rainP20Mm": 53.3,
+          "rainP80Mm": 145,
+          "et0Mm": 162.6,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 29.9,
+          "tMin": 20.6,
+          "rainMm": 136.3,
+          "rainP20Mm": 77.5,
+          "rainP80Mm": 201,
+          "et0Mm": 141,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 29,
+          "tMin": 19.8,
+          "rainMm": 124.3,
+          "rainP20Mm": 77.9,
+          "rainP80Mm": 164.3,
+          "et0Mm": 126.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 28.2,
+          "tMin": 17.7,
+          "rainMm": 49.6,
+          "rainP20Mm": 16,
+          "rainP80Mm": 74.7,
+          "et0Mm": 118.1,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 28.4,
+          "tMin": 15.4,
+          "rainMm": 14,
+          "rainP20Mm": 1.9,
+          "rainP80Mm": 17.8,
+          "et0Mm": 131.7,
+          "hotYearsPct": 0
+        }
+      ]
+    },
+    "YSR Kadapa": {
+      "lat": 14.467,
+      "lon": 78.824,
+      "elevationM": 246,
+      "months": [
+        {
+          "m": 1,
+          "tMax": 31.1,
+          "tMin": 16.7,
+          "rainMm": 6.8,
+          "rainP20Mm": 0.1,
+          "rainP80Mm": 10.3,
+          "et0Mm": 140.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 2,
+          "tMax": 35.2,
+          "tMin": 18.4,
+          "rainMm": 4,
+          "rainP20Mm": 0,
+          "rainP80Mm": 4.2,
+          "et0Mm": 177,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 3,
+          "tMax": 39.3,
+          "tMin": 21.9,
+          "rainMm": 8.1,
+          "rainP20Mm": 0,
+          "rainP80Mm": 10.5,
+          "et0Mm": 247.5,
+          "hotYearsPct": 87
+        },
+        {
+          "m": 4,
+          "tMax": 41.1,
+          "tMin": 25.4,
+          "rainMm": 18.6,
+          "rainP20Mm": 4.6,
+          "rainP80Mm": 36.4,
+          "et0Mm": 256.5,
+          "hotYearsPct": 100
+        },
+        {
+          "m": 5,
+          "tMax": 39.9,
+          "tMin": 27.2,
+          "rainMm": 49.5,
+          "rainP20Mm": 21.4,
+          "rainP80Mm": 82.5,
+          "et0Mm": 267.8,
+          "hotYearsPct": 87
+        },
+        {
+          "m": 6,
+          "tMax": 35.2,
+          "tMin": 25.2,
+          "rainMm": 70.3,
+          "rainP20Mm": 31.6,
+          "rainP80Mm": 94.7,
+          "et0Mm": 219.3,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 7,
+          "tMax": 34,
+          "tMin": 24.2,
+          "rainMm": 85.1,
+          "rainP20Mm": 46.2,
+          "rainP80Mm": 113.2,
+          "et0Mm": 208.2,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 8,
+          "tMax": 33.4,
+          "tMin": 23.7,
+          "rainMm": 104.2,
+          "rainP20Mm": 64.5,
+          "rainP80Mm": 145.6,
+          "et0Mm": 185.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 9,
+          "tMax": 32.3,
+          "tMin": 23.2,
+          "rainMm": 121.6,
+          "rainP20Mm": 66.4,
+          "rainP80Mm": 171.7,
+          "et0Mm": 149.4,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 10,
+          "tMax": 31.2,
+          "tMin": 22.1,
+          "rainMm": 145.3,
+          "rainP20Mm": 94.6,
+          "rainP80Mm": 205.4,
+          "et0Mm": 128.8,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 11,
+          "tMax": 29.4,
+          "tMin": 19.8,
+          "rainMm": 106.4,
+          "rainP20Mm": 48.2,
+          "rainP80Mm": 163.3,
+          "et0Mm": 110.9,
+          "hotYearsPct": 0
+        },
+        {
+          "m": 12,
+          "tMax": 28.8,
+          "tMin": 17.2,
+          "rainMm": 34.4,
+          "rainP20Mm": 5.7,
+          "rainP80Mm": 54.1,
+          "et0Mm": 112.4,
+          "hotYearsPct": 0
+        }
+      ]
+    }
+  }
+}

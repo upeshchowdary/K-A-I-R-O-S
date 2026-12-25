@@ -1,0 +1,35 @@
+.spot { --w2: #55635c; position: absolute; z-index: 5; right: 1rem; top: 5rem; width: 21.5rem; padding: 1.3rem 1.35rem 1.35rem; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px rgb(17 63 42 / .08), 0 24px 48px -20px rgb(10 30 20 / .55); }
+.spot :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.close { position: absolute; right: .75rem; top: .75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; background: #eef2ef; transition: scale .35s var(--spring), background-color .2s; }
+.close:active { scale: .92; }
+.spot h2 { padding-right: 3rem; font-weight: 640; font-size: 1.5rem; line-height: 1.1; letter-spacing: -.035em; }
+.spot header p { margin-top: .3rem; color: var(--w2); }
+.air { margin: 1.25rem 0 1.15rem; }
+.temp { font-size: 3.25rem; font-weight: 600; line-height: 1; letter-spacing: -.055em; min-height: 3.25rem; margin-left: -.03em; }
+.temp number-flow-react { --number-flow-mask-height: .06em; }
+.temp .none { font-size: 1.25rem; font-weight: 500; letter-spacing: -.02em; }
+.air p + p { margin-top: .35rem; color: var(--w2); }
+.spot dl { display: grid; gap: .6rem; margin: 0 0 1.35rem; }
+.spot dl > div { display: flex; justify-content: space-between; gap: 1rem; }
+.spot dt { color: var(--w2); white-space: nowrap; }
+.spot dd { margin: 0; font-weight: 550; text-align: right; }
+.spot dd small { display: block; font-size: .875rem; font-weight: 400; color: var(--w2); }
+.none, .spot dd.none { font-weight: 400; color: var(--w2); }
+.late { display: inline-block; height: .7em; border-radius: .35em; background: #e2e9e5; vertical-align: baseline; }
+.come { animation: come .45s var(--ease) both; }
+@keyframes come { from { opacity: 0; filter: blur(6px); } }
+.acts { display: grid; gap: .5rem; }
+.spot .acts button { justify-content: center; min-height: 2.9rem; border-radius: 14px; background: #eef2ef; color: var(--ink); font-weight: 620; }
+.spot .acts button:first-child { background: var(--deep); color: #fff; }
+.spot .acts button[data-on]:first-child { background: #ddf2e6; color: #0c5a33; }
+.spot .acts button[data-on] svg path { stroke-dasharray: 1; animation: draw .42s .08s var(--ease) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (hover: hover) { .close:hover, .spot .acts button:last-child:hover { background: #e2e9e5; } }
+@media (max-width: 900px) {
+  .spot { right: .75rem; left: .75rem; top: auto; bottom: 5.95rem; width: auto; padding: 1.25rem 1.1rem 1.1rem; border-radius: 1.5rem; }
+  .spot h2 { font-size: 1.5rem; }
+  .air { display: flex; align-items: center; gap: .9rem; margin: .9rem 0 .8rem; } .air p + p { margin: 0; }
+  .temp { font-size: 3rem; min-height: 3rem; }
+  .spot dl { gap: .45rem; margin-bottom: 1.1rem; }
+  .acts { grid-template-columns: 1.25fr 1fr; } .acts button { padding: 0 .6rem; white-space: nowrap; }
+}

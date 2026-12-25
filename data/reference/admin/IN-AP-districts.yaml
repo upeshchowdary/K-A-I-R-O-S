@@ -1,0 +1,38 @@
+# Official districts of Andhra Pradesh (28) in force from 31 Dec 2025.
+# Evidence (retrieved 2026-12-06):
+#  - List of districts of Andhra Pradesh, en.wikipedia.org (page edited 2026-11-25): 28 districts; Markapuram and Polavaram
+#    formed w.e.f. 31 Dec 2025 (cites Eenadu 30 Dec 2025); the 2022 districts notified 3 Apr 2022 (AP Districts (Formation) Act 1974 s.3(5)).
+#  - ThePrint / The News Minute / ETV Bharat (Dec 2025): cabinet approval of Polavaram and Markapuram, total 28; Annamayya HQ moved to Madanapalle.
+#  - G.O.Ms. No. 170 dated 26 May 2025 (kadapa.ap.gov.in): district name "YSR Kadapa".
+# LGD codes are not attached yet; abbreviations below are the page's codes, not LGD codes.
+state_id: IN-AP
+effective_from: "2025-12-31"
+districts:
+  - {id: IN-AP.alluri-sitharama-raju, name: Alluri Sitharama Raju, hq: Paderu, abbr: ALL}
+  - {id: IN-AP.anakapalli, name: Anakapalli, hq: Anakapalli, abbr: AKP}
+  - {id: IN-AP.ananthapuramu, name: Ananthapuramu, hq: Anantapuram, abbr: ANA}
+  - {id: IN-AP.annamayya, name: Annamayya, hq: Madanapalli, abbr: ANN}
+  - {id: IN-AP.bapatla, name: Bapatla, hq: Bapatla, abbr: BAP}
+  - {id: IN-AP.chittoor, name: Chittoor, hq: Chittoor, abbr: CHI}
+  - {id: IN-AP.dr-b-r-ambedkar-konaseema, name: Dr. B. R. Ambedkar Konaseema, hq: Amalapuram, abbr: KON}
+  - {id: IN-AP.east-godavari, name: East Godavari, hq: Rajamahendravaram, abbr: EAS}
+  - {id: IN-AP.eluru, name: Eluru, hq: Eluru, abbr: ELU}
+  - {id: IN-AP.guntur, name: Guntur, hq: Guntur, abbr: GUN}
+  - {id: IN-AP.kakinada, name: Kakinada, hq: Kakinada, abbr: KAK}
+  - {id: IN-AP.krishna, name: Krishna, hq: Machilipatnam, abbr: KRI}
+  - {id: IN-AP.kurnool, name: Kurnool, hq: Kurnool, abbr: KUR}
+  - {id: IN-AP.markapuram, name: Markapuram, hq: Markapuram, abbr: MAR}
+  - {id: IN-AP.nandyal, name: Nandyal, hq: Nandyal, abbr: NAN}
+  - {id: IN-AP.sri-potti-sriramulu-nellore, name: Sri Potti Sriramulu Nellore, hq: Nellore, abbr: NEL}
+  - {id: IN-AP.ntr, name: NTR, hq: Vijayawada, abbr: NTR}
+  - {id: IN-AP.palnadu, name: Palnadu, hq: Narasaraopeta, abbr: PAL}
+  - {id: IN-AP.parvathipuram-manyam, name: Parvathipuram Manyam, hq: Parvathipuram, abbr: PAR}
+  - {id: IN-AP.polavaram, name: Polavaram, hq: Rampachodavaram, abbr: POL}
+  - {id: IN-AP.prakasam, name: Prakasam, hq: Ongole, abbr: PRA}
+  - {id: IN-AP.srikakulam, name: Srikakulam, hq: Srikakulam, abbr: SRI}
+  - {id: IN-AP.sri-sathya-sai, name: Sri Sathya Sai, hq: Puttaparthi, abbr: SSS}
+  - {id: IN-AP.tirupati, name: Tirupati, hq: Tirupati, abbr: TIR}
+  - {id: IN-AP.visakhapatnam, name: Visakhapatnam, hq: Visakhapatnam, abbr: VSP}
+  - {id: IN-AP.vizianagaram, name: Vizianagaram, hq: Vizianagaram, abbr: VIZ}
+  - {id: IN-AP.west-godavari, name: West Godavari, hq: Bhimavaram, abbr: WES}
+  - {id: IN-AP.ysr-kadapa, name: YSR Kadapa, hq: Kadapa, abbr: CUD}

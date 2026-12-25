@@ -1,0 +1,16 @@
+{
+  "input": "synthetic-fake-microphone",
+  "command": "open markets",
+  "transcript": "Open markets",
+  "corrected": false,
+  "districtApplied": null,
+  "reply": "Opening the page.",
+  "destination": "/app/markets",
+  "stopToEditableTranscriptMs": 1890,
+  "approvalToRouteMs": 219,
+  "reportMs": null,
+  "firstAudioMs": 474,
+  "reportReply": null,
+  "localVoices": 3,
+  "writeDenied": true
+}

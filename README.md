@@ -1,3 +1,17 @@
+# KAIROS (FarmMargin)
+
+A farmer decision app for Andhra Pradesh: weather, fields, maps, mandi prices, money, inputs, schemes, and an assistant that can be typed to or called.
+
+| Part | Where | Run |
+|---|---|---|
+| Site | `frontend/` | `pnpm install`, `pnpm build`, `pnpm start`, then http://localhost:3500 |
+| Voice (optional) | `voice/` | `voice/.venv/Scripts/python.exe voice/start.py --workers-only` |
+| Backend (optional) | branch `feat/farmmargin-backend` | `frontend/scripts/backend/local.py up`, needs Docker; see `frontend/INTEGRATION.md` |
+
+The rest of this page is about the backend foundation in `src/`, which also reads the government price report for the site.
+
+---
+
 # AVIO FarmMargin AI — Backend Foundation
 
 **Status:** Stage 01 Foundation (`P00` inventory, `P01` engineering harness, and bounded `P02` bootstrap only when `P01` gate passes).  

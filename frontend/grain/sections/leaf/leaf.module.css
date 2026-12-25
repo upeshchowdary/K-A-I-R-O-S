@@ -1,0 +1,27 @@
+/* Opens inside the mist that ends the satellite scene: until it begins, its pin is clear. */
+.leaf { height: 360vh; height: 360svh; color: #fff; }
+.leaf:not(:first-child):not([data-still]) { margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
+.leaf:not([data-still]) .pin { opacity: 0; }
+.pin { background: #0b140a; touch-action: pan-y; }
+.plate, .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* evening falls on the left, where the words are; painted light, no panel */
+.shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(4 9 4 / .74), rgb(4 9 4 / .5) 30%, transparent 58%); }
+.words { position: absolute; left: var(--edge); top: calc(var(--head) + 12vh); max-width: min(33rem, 40vw); opacity: 0; }
+.words p { margin-top: 1.4rem; max-width: 25rem; } .words .hint { font-size: 1.0625rem; opacity: .86; }
+.phone { --w: clamp(15.5rem, min(21vw, 40vh), 21rem); position: absolute; left: 0; top: 0; width: var(--w); aspect-ratio: 816 / 1632; visibility: hidden; will-change: transform; cursor: grab; outline-offset: 8px; border-radius: calc(var(--w) * .17); }
+.body { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.screen { position: absolute; inset: 5% 9.1% 5% 9.1%; border-radius: calc(var(--w) * .095); overflow: clip; background: #0b140a; color: var(--ink); }
+.screen > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shadow { position: absolute; inset: 3% -4% -7% 4%; border-radius: calc(var(--w) * .2); background: rgb(2 6 2 / .62); filter: blur(26px); }
+.mark { position: absolute; left: 50%; top: 39%; width: 46%; aspect-ratio: 1; translate: -50% -50%; --c: #fff; --l: 1.15rem; --t: 2.5px; transition: width .45s var(--out), color .2s; color: #fff;
+  background: linear-gradient(currentColor, currentColor) 0 0 / var(--l) var(--t), linear-gradient(currentColor, currentColor) 0 0 / var(--t) var(--l), linear-gradient(currentColor, currentColor) 100% 0 / var(--l) var(--t), linear-gradient(currentColor, currentColor) 100% 0 / var(--t) var(--l), linear-gradient(currentColor, currentColor) 0 100% / var(--l) var(--t), linear-gradient(currentColor, currentColor) 0 100% / var(--t) var(--l), linear-gradient(currentColor, currentColor) 100% 100% / var(--l) var(--t), linear-gradient(currentColor, currentColor) 100% 100% / var(--t) var(--l); background-repeat: no-repeat; }
+.mark[data-says="blast"] { width: 36%; color: #ffd68a; } .mark[data-says="none"] { width: 62%; }
+.sheet { position: absolute; inset: auto 0 0; display: grid; gap: .3rem; padding: 1rem 1rem 1.15rem; background: #fff; font-size: .9375rem; line-height: 1.35; min-height: 37%; align-content: start; }
+.sheet strong { font-size: 1.375rem; font-weight: 620; font-stretch: 108%; letter-spacing: -.03em; line-height: 1.1; } .next { color: var(--ink-2); font-size: .875rem; } .sheet :global(.g-status) { margin-top: .25rem; font-size: .875rem; color: var(--ink-2); }
+.mist { position: absolute; inset: -12%; background: url(/grain/leaf/mist.webp) center / cover; will-change: transform, opacity; pointer-events: none; } .nearer { background-position: 20% 70%; scale: -1 1; }
+.veil { position: absolute; inset: 0; background: var(--haze); pointer-events: none; }
+.leaf[data-still] { height: auto; } .leaf[data-still] .words { opacity: 1; } .leaf[data-still] .hint { display: none; }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .leaf { height: 320vh; height: 320svh; } .words { right: var(--edge); max-width: none; top: calc(var(--head) + 1.2rem); } .words p { margin-top: .8rem; font-size: 1.0625rem; } .words .hint { display: none; }
+  .shade { background: linear-gradient(rgb(4 9 4 / .82), rgb(4 9 4 / .55) 26%, transparent 46%); } .phone { --w: min(58vw, 31vh); } .sheet { padding: .8rem .8rem .9rem; font-size: .875rem; min-height: 40%; } .sheet strong { font-size: 1.1875rem; } .next { font-size: .8125rem; line-height: 1.3; }
+}
