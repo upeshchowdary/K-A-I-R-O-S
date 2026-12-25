@@ -37,7 +37,7 @@ function Board({ place, crop, day: first }: { place: string; crop: string; day: 
   const { d } = useI18n();
   const t = d.inside.trade.prices;
   const [day, setDay] = useState(first);
-  const [f, setF] = useState<Filters>({ place: apDistrictNames.find((n) => n === canonicalDistrict(place)) ?? "near", crop: voiceCrop(crop) ?? (crop || "paddy"), variety: "", grade: "" });
+  const [f, setF] = useState<Filters>({ place: apDistrictNames.find((n) => n === canonicalDistrict(place)) ?? "all", crop: voiceCrop(crop) ?? (crop || "paddy"), variety: "", grade: "" });
   const [only, setOnly] = useState(false);
   const [find, setFind] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
@@ -80,7 +80,7 @@ function Board({ place, crop, day: first }: { place: string; crop: string; day: 
       <div className={s.top}><Nav of="markets" />{paddy && <span className={desk.wideOnly}><Units /></span>}</div>
       <div className={s.lead}><PageHead title={title} note={note}>{paddy && <ButtonLink look="main" icon={Scale} href={sell(one)}>{t.compare}</ButtonLink>}</PageHead></div>
       <div className={s.filters} data-more={more || !!(f.variety || f.grade || only || day !== "latest") || undefined}>
-        <Pick label={t.place} value={f.place} set={(x) => change({ place: x })}><option value="near">{t.places.near}</option><option value="all">{t.places.all}</option>{apDistrictNames.map((n) => <option key={n} value={n}>{n}</option>)}</Pick>
+        <Pick label={t.place} value={f.place} set={(x) => change({ place: x })}><option value="all">{t.places.all}</option><option value="near">{t.places.near}</option>{apDistrictNames.map((n) => <option key={n} value={n}>{n}</option>)}</Pick>
         <Pick label={t.crop} value={f.crop} set={(x) => change({ crop: x, variety: "", grade: "" })}><option value="paddy">{t.paddy}</option>{option(crops, f.crop === "paddy" ? "" : f.crop)}</Pick>
         <button type="button" className={s.moreOf} aria-expanded={more} aria-label={t.more} onClick={() => setMore(!more)}><SlidersHorizontal size={19} aria-hidden="true" /></button>
         <Pick label={t.variety} value={f.variety} set={(x) => change({ variety: x })}><option value="">{t.every}</option>{option(names("variety"), f.variety)}</Pick>
