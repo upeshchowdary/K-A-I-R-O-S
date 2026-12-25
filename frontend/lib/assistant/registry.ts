@@ -362,8 +362,8 @@ export const ACTION_REGISTRY: readonly PageActionSpec[] = [
   {
     target: "system",
     route: "/app/system",
-    title: "System & Vault",
-    description: "Live backend health, capabilities, consents, jobs, and evidence vault.",
+    title: "Where each number comes from",
+    description: "Sources of every figure: read live, copied from official papers, worked out, read by an AI, or sample.",
     controls: {
       probe: "boolean",
     },

@@ -1,4 +1,0 @@
-import type { LiveWeather } from "@/lib/weather";
-export interface Moment { at: Date; tempC: number | null; rainMm: number; rainProb: number | null; cloudPct: number; windKmh: number }
-/** Weather between two whole hours, so the light glides instead of stepping. */
-export function momentAt(hours: LiveWeather["hourly"], x: number): Moment { const i = Math.min(hours.length - 2, Math.max(0, Math.floor(x))), t = Math.min(1, Math.max(0, x - i)), a = hours[i]!, b = hours[i + 1]!; const m = (p: number | null | undefined, q: number | null | undefined, d: number) => (p ?? d) + ((q ?? p ?? d) - (p ?? d)) * t; return { at: new Date(Date.parse(a.time) + t * 36e5), tempC: a.tempC === null ? null : m(a.tempC, b.tempC, 0), rainMm: m(a.rainMm, b.rainMm, 0), rainProb: t < .5 ? a.rainProb : b.rainProb, cloudPct: m(a.cloudPct, b.cloudPct, 20), windKmh: m(a.windKmh, b.windKmh, 6) }; }

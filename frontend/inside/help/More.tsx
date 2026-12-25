@@ -1,6 +1,6 @@
 "use client";
 /** Where do I find it? Every page by what a farmer wants to do, and beside each name what that page says right now. */
-import { BookOpen, Bell, Calculator, Camera, ChartNoAxesColumn, ClipboardCheck, CloudSun, FileText, FlaskConical, House, IndianRupee, Landmark, LandPlot, Leaf, LifeBuoy, ListChecks, Lock, Map as MapIcon, MessageCircle, Package, PenLine, PiggyBank, Scale, SearchX, Settings, ShieldCheck, Sprout, Store, TrendingUp, Users, WalletCards, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BookOpen, Bell, Calculator, Camera, ChartNoAxesColumn, ClipboardCheck, CloudSun, FileText, FlaskConical, House, IndianRupee, Landmark, LandPlot, Leaf, LifeBuoy, ListChecks, Lock, Map as MapIcon, MessageCircle, Package, PenLine, PiggyBank, Scale, SearchX, Settings, ShieldCheck, Sprout, Store, TrendingUp, Users, WalletCards, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useFields } from "@/grain/app/data";
@@ -25,7 +25,7 @@ const PAGES: { group: Group; tint: Tint; items: [string, string, LucideIcon][] }
   { group: "buy", tint: "amber", items: [["inputs", "/app/inputs", Package], ["check", "/app/inputs/check", ShieldCheck], ["documents", "/app/inputs/documents", FileText], ["quotes", "/app/inputs/quotes", Scale], ["groups", "/app/inputs/groups", Users], ["actions", "/app/actions", ClipboardCheck]] },
   { group: "grow", tint: "green", items: [["grow", "/app/farm/grow", Leaf], ["plans", "/app/farm/scenarios", Calculator], ["knowledge", "/app/knowledge", FlaskConical]] },
   { group: "help", tint: "plain", items: [["ask", "/app/ask", MessageCircle], ["schemes", "/app/schemes", Landmark], ["help", "/app/more/help", LifeBuoy]] },
-  { group: "me", tint: "plain", items: [["notifications", "/app/more/notifications", Bell], ["settings", "/app/more/settings", Settings], ["data", "/app/more/data", Lock]] },
+  { group: "me", tint: "plain", items: [["notifications", "/app/more/notifications", Bell], ["settings", "/app/more/settings", Settings], ["data", "/app/more/data", Lock], ["sources", "/app/system", BadgeCheck]] },
 ];
 const COUNT = PAGES.reduce((a, g) => a + g.items.length, 0);
 
