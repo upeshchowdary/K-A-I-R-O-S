@@ -19,16 +19,18 @@ services:
         value: "false"
       - key: OTEL_ENABLED
         value: "false"
+      # Neon (free, does not expire): the address of the limited farmmargin_app role, made by scripts/provision_hosted_db.py.
       - key: DATABASE_URL
-        fromDatabase:
-          name: farmmargin-db
-          property: connectionString
+        sync: false
+      # data.gov.in key for GET /api/v1/market-report. Without it the app starts and that route answers 503.
+      - key: OGD_API_KEY
+        sync: false
       - key: VALKEY_URL
         fromService:
           type: keyvalue
           name: farmmargin-cache
           property: connectionString
-      # Ingestion (OGD_API_KEY, FARMMARGIN_INGEST_DATABASE_URL) is not needed to serve the API and is not set here.
+      # Ingestion (FARMMARGIN_INGEST_DATABASE_URL) is not needed to serve the API and is not set here.
       # Exact public origin of the frontend service, e.g. https://kairos-frontend.onrender.com (no path, no *).
       - key: CORS_ALLOWED_ORIGINS
         sync: false
@@ -38,7 +40,7 @@ services:
     plan: free
     branch: feat/kairos-frontend
     rootDir: frontend
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    buildCommand: bash scripts/render-build.sh
     startCommand: pnpm exec next start --port $PORT
     healthCheckPath: /
     envVars:
@@ -50,9 +52,6 @@ services:
         sync: false
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
-# Free limits: web services sleep after ~15 min idle (slow first request); the free Postgres expires 30 days after creation
-# and is limited to one per workspace; free Key Value is small and non-persistent. No paid resource is declared here.
-databases:
-  - name: farmmargin-db
-    plan: free
-    postgresMajorVersion: "16"
+# Free limits: web services sleep after ~15 min idle (slow first request); free Key Value is small and non-persistent.
+# No paid resource is declared here. The database is on Neon since 2026-12-25; Render's own free one (farmmargin-db)
+# expires on 2027-01-12 and is no longer used. The public site is on Vercel; kairos-frontend stays as a spare.
