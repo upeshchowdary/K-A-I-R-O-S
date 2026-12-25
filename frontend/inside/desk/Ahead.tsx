@@ -11,7 +11,7 @@ import s from "./ahead.module.css";
 import d2 from "./desk.module.css";
 
 const week = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" });
-export function Days({ ripe }: { ripe: boolean }) {
+export function Days({ ripe }: { ripe: string | null }) {
   const { d } = useI18n();
   const t = d.inside.stage.days, b = d.inside.stage.brief, w = d.inside.desk.weather;
   const { days, dry, rain, lastDry } = useDaysAhead();
@@ -20,7 +20,7 @@ export function Days({ ripe }: { ripe: boolean }) {
   const all = days.flatMap((x) => [x.max ?? NaN, x.min ?? NaN]).filter(Number.isFinite), hi = Math.max(...all), lo = Math.min(...all);
   const y = (v: number) => (1 - (v - lo) / (hi - lo || 1)) * 100;
   const wettest = Math.max(10, ...days.map((x) => x.mm));
-  const note = `${!rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? `${b.rains[rain.wet!]!.charAt(0).toUpperCase()}${b.rains[rain.wet!]!.slice(1)} ${t.today.toLowerCase()}` : dry === 1 ? fill(b.dryToday, { rain: b.rains[rain.wet!] }) : fill(b.dry, { day: shortDay(lastDry!), rain: b.rains[rain.wet!] })}. ${ripe ? (rain ? (dry > 2 ? t.harvest : "") : t.harvestAll) : ""}`;
+  const note = `${!rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? `${b.rains[rain.wet!]!.charAt(0).toUpperCase()}${b.rains[rain.wet!]!.slice(1)} ${t.today.toLowerCase()}` : dry === 1 ? fill(b.dryToday, { rain: b.rains[rain.wet!] }) : fill(b.dry, { day: shortDay(lastDry!), rain: b.rains[rain.wet!] })}. ${ripe ? fill(rain ? (dry > 2 ? t.harvest : "") : t.harvestAll, { name: / field$/.test(ripe) ? ripe.charAt(0).toLowerCase() + ripe.slice(1) : ripe }) : ""}`;
   return (
     <Panel id="days" title={t.title} note={note} className={d2.w8} table={{ head: [d.inside.desk.entries.date, t.high, t.low, t.rain], rows: days.map((x) => [shortDay(x.day), x.max == null ? "–" : `${Math.round(x.max)}°`, x.min == null ? "–" : `${Math.round(x.min)}°`, fill(t.mm, { n: x.mm })]) }}>
       <div className={s.days}><div className={s.sheet} style={{ "--n": days.length } as React.CSSProperties}>

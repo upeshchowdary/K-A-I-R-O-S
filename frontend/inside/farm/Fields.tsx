@@ -17,7 +17,7 @@ import { Thumb } from "./Land";
 import { useSay } from "./words";
 import s from "./field.module.css";
 
-const ORDER = { look: 0, ready: 1, fresh: 2, good: 3, rest: 4 };
+const ORDER = { look: 0, ready: 1, untold: 2, fresh: 2, good: 3, rest: 4 };
 export function Fields({ add }: { add?: boolean }) {
   const { t, land } = useSay();
   const f = t.fields;
@@ -66,8 +66,8 @@ function Line({ p, scale, land }: { p: Patch; scale: number; land: (n: number) =
   return (
     <li><Link href={`/app/farm/fields/${p.id}`}>
       <span className={s.pic}><Thumb bed={{ plot: p.plot, acres: p.acres }} scale={scale} w={140} h={74} /></span>
-      <span className={s.name}><strong>{p.name}</strong><small>{[land(p.acres), p.crop ? `${p.crop}${p.variety ? ` ${p.variety}` : ""}` : t.states.rest].join(", ")}</small></span>
-      <span className={s.growth}>{p.grown !== null && p.day !== null ? <><Lined size="s" n={p.long / 5} fills={[{ from: 0, to: (p.grown * p.long) / 5, tone: p.state === "ready" ? "#d99a28" : TONE.profit }]} /><small>{fill(t.home.day, { a: p.day, b: p.long })}, {t.stages[p.stage]!.toLowerCase()}</small></> : <small>{p.crop ? (p.day !== null ? fill(f.day, { n: p.day }) : f.noDay) : t.stages[p.stage]}</small>}</span>
+      <span className={s.name}><strong>{p.name}</strong><small>{[land(p.acres), p.crop ? `${p.crop}${p.variety ? ` ${p.variety}` : ""}` : p.untold ? "" : t.states.rest].filter(Boolean).join(", ")}</small></span>
+      <span className={s.growth}>{p.grown !== null && p.day !== null ? <><Lined size="s" n={p.long / 5} fills={[{ from: 0, to: (p.grown * p.long) / 5, tone: p.state === "ready" ? "#d99a28" : TONE.profit }]} /><small>{fill(t.home.day, { a: p.day, b: p.long })}, {t.stages[p.stage]!.toLowerCase()}</small></> : <small>{p.untold ? d.inside.land.sign.untold : p.crop ? (p.day !== null ? fill(f.day, { n: p.day }) : f.noDay) : t.stages[p.stage]}</small>}</span>
       <span className={s.job}><em>{f.col.next}</em>{p.next ? <>{d.inside.jobs[p.next.id]?.short ?? p.next.title}<small>{dayTag(p.next.when, now)}</small></> : <small>{f.noJob}</small>}</span>
       <span className={s.last}><em>{f.col.last}</em>{said ? <>{said.value ? `${said.name}: ${said.value}` : said.name}<small>{day(last!.date)}</small></> : <small>{f.noReading}</small>}</span>
       <span className={s.state}><Badge tone={TONES[p.state]}>{t.states[p.state]}</Badge></span>

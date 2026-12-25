@@ -49,6 +49,10 @@ export interface Field {
   crop: LText | null; variety: LText | null; stage: CropStage; sowDate?: string; transplantDate?: string;
   seasonId: string; irrigation: LText; soilType: LText; quality: "good" | "fair" | "poor";
   lastObservation?: string;
+  /** a field marked on the map: its real corners, longitude first */
+  ring?: [number, number][];
+  /** the farmer has not said yet what grows here; an empty `crop` then means "not known", not "nothing" */
+  untold?: boolean;
 }
 export interface Season { id: string; farmId: string; name: LText; start: string; end: string; status: "active" | "closed" | "planned"; crop: LText }
 export type IndexQuality = "valid" | "stale" | "cloudy" | "insufficient";

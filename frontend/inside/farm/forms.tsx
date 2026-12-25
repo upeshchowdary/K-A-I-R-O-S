@@ -1,10 +1,12 @@
 "use client";
 /** The three short forms of the farm: a note, a field, a job. Each opens as a drawer (a sheet on the phone), says what is wrong beside the field and saves on this device. */
 import { Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useDemo, useFields } from "@/grain/app/data";
 import { useToday } from "@/grain/app/now";
 import type { Field as Land } from "@/lib/demo/types";
+import { useI18n } from "@/lib/i18n";
 import { Area, Button, Choice, Drawer, Field, Input, kit, Note, say, Select } from "../kit";
 import { fill, shortDay } from "../words";
 import { READING, removeField, saveField, saveJob, saveNote, useOpenSeason, type ReadingId } from "./data";
@@ -63,28 +65,29 @@ export function NoteForm({ fieldId, kind: first, close }: { fieldId?: string; ki
 
 const WATERS = ["Canal irrigation", "Borewell irrigation", "Rainfed"] as const;
 export function FieldForm({ old, close, gone }: { old?: Land; close: () => void; gone?: () => void }) {
-  const { t } = useSay();
+  const { t, land } = useSay();
   const f = t.field;
   const today = useToday();
   const fields = useFields();
   const season = useOpenSeason();
   const [form, out] = useOut();
   const [name, setName] = useState(old?.name.en ?? "");
-  const cents = old ? Math.round(old.areaAcres * 100) : 0;
+  const cents = old && !old.ring ? Math.round(old.areaAcres * 100) : 0;
   const [acre, setAcre] = useState(old ? String(Math.floor(cents / 100)) : "");
   const [cent, setCent] = useState(old && cents % 100 ? String(cents % 100) : "");
-  const was = old ? (!old.crop ? "nothing" : old.crop.en === "Paddy" ? "paddy" : "other") : "paddy";
+  const marked = !!old?.ring, l = useI18n().d.inside.land;
+  const was = old && !old.untold ? (!old.crop ? "nothing" : old.crop.en === "Paddy" ? "paddy" : "other") : "paddy";
   const [crop, setCrop] = useState<"paddy" | "other" | "nothing">(was);
   const [other, setOther] = useState(was === "other" ? old!.crop!.en : "");
   const [variety, setVariety] = useState(old?.variety?.en ?? "");
   const [planted, setPlanted] = useState(old?.transplantDate ?? "");
-  const [water, setWater] = useState<string>(old?.irrigation.en ?? WATERS[0]);
+  const [water, setWater] = useState<string>(WATERS.find((x) => x === old?.irrigation.en) ?? WATERS[0]);
   const [bad, setBad] = useState<{ name?: string; size?: string; other?: string; planted?: string }>({});
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    const size = acresFrom(acre, cent), wrong: typeof bad = {}, called = name.trim();
+    const size = marked ? old!.areaAcres : acresFrom(acre, cent), wrong: typeof bad = {}, called = name.trim();
     if (!called) wrong.name = f.nameBad; else if (fields.some((x) => x.id !== old?.id && x.name.en.toLowerCase() === called.toLowerCase())) wrong.name = f.nameTaken;
-    if (!(size > 0 && size < 100)) wrong.size = f.sizeBad;
+    if (!marked && !(size > 0 && size < 100)) wrong.size = f.sizeBad;
     if (crop === "other" && !other.trim()) wrong.other = f.otherBad;
     if (crop !== "nothing" && planted > today) wrong.planted = f.plantedBad;
     setBad(wrong);
@@ -97,7 +100,7 @@ export function FieldForm({ old, close, gone }: { old?: Land; close: () => void;
     <Drawer title={old ? f.edit : f.title} note={t.onPhone} close={close}>
       <form ref={form} className={kit.form} onSubmit={save} noValidate>
         <Field label={f.name} hint={f.nameHint} error={bad.name}>{(a) => <Input {...a} autoComplete="off" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />}</Field>
-        <div className={s.group}><Field label={f.size} hint={f.sizeHint} error={bad.size}>{(a) => <span className={s.two}><Input {...a} inputMode="decimal" autoComplete="off" aria-label={`${f.size}, ${f.acres}`} value={acre} onChange={(e) => setAcre(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} after={f.acres} /><Input inputMode="numeric" autoComplete="off" aria-label={`${f.size}, ${f.cents}`} value={cent} onChange={(e) => setCent(e.target.value.replace(/\D/g, "").slice(0, 2))} after={f.cents} /></span>}</Field></div>
+        {marked ? <Note><strong>{fill(l.size, { size: land(old!.areaAcres) })}.</strong> {l.sizeNote} <Link className={s.reshape} href={`/app/maps?selected=${old!.id}&reshape=1`}>{l.reshape}</Link></Note> : <div className={s.group}><Field label={f.size} hint={f.sizeHint} error={bad.size}>{(a) => <span className={s.two}><Input {...a} inputMode="decimal" autoComplete="off" aria-label={`${f.size}, ${f.acres}`} value={acre} onChange={(e) => setAcre(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))} after={f.acres} /><Input inputMode="numeric" autoComplete="off" aria-label={`${f.size}, ${f.cents}`} value={cent} onChange={(e) => setCent(e.target.value.replace(/\D/g, "").slice(0, 2))} after={f.cents} /></span>}</Field></div>}
         <div className={s.group}><p>{f.crop}</p><Choice label={f.crop} on={crop} set={setCrop} items={(["paddy", "other", "nothing"] as const).map((id) => ({ id, label: f.crops[id] }))} /></div>
         {crop === "other" && <Field label={f.other} error={bad.other}>{(a) => <Input {...a} autoComplete="off" maxLength={40} value={other} onChange={(e) => setOther(e.target.value)} />}</Field>}
         {crop !== "nothing" && <>
@@ -150,4 +153,4 @@ export function JobForm({ fieldId, day: on, close, saved }: { fieldId?: string; 
   );
 }
 /** True while the store still holds a field the farmer added, so its page can offer to change it. */
-export const useOwn = (id: string) => useDemo((x) => x.customFields.find((f) => f.id === id));
+export const useOwn = (id: string) => { const marked = useFields().find((f) => f.id === id && f.ring), added = useDemo((x) => x.customFields.find((f) => f.id === id)); return marked ?? added; };

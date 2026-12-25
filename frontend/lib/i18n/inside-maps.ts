@@ -86,8 +86,8 @@ export const maps = {
     stand: "Corner where I stand", undo: "Undo", again: "Start again", stop: "Stop marking", save: "Save", name: "Name of the field", close: "Close", saved: "{name} saved on this phone, {area}", rough: "Your place is only known within {n} m. Wait a moment, or tap the photo.",
     acre: "{n} acre", acres: "{n} acres", cent: "{n} cent", cents: "{n} cents",
     wrong: { few: "Three corners at least.", cross: "The edges cross each other. Drag a corner.", small: "That is too small to be a field.", big: "That is far too large for one field." },
-    seen: "How green this field has been", from: "Last clear satellite picture, {day}. Shown over the last 75 days.", is: { strong: "Strong crop", growing: "Growing crop", thin: "Thin crop", bare: "Bare or just sown" }, up: "Greener than last time", down: "Paler than last time", same: "The same as last time",
-    cloudy: "No clear picture of this field in the last 75 days.", failed: "The satellite service did not answer.", retry: "Try again", rename: "Rename", remove: "Remove", gone: "{name} removed",
+    seen: "How green this field has been", from: "Last clear satellite picture, {day}. Shown over the last 90 days.", is: { strong: "Strong crop", growing: "Growing crop", thin: "Thin crop", bare: "Bare or just sown" }, up: "Greener than last time", down: "Paler than last time", same: "The same as last time",
+    cloudy: "No clear picture of this field in the last 90 days.", failed: "The satellite service did not answer.", retry: "Try again", rename: "Rename", remove: "Remove", gone: "{name} removed",
   },
 
   noWebgl: "This device cannot draw the map",

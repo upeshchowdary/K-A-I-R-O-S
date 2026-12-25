@@ -23,7 +23,8 @@ function worker() {
   w.onerror = () => { hand = null; waiting.forEach((x) => x.no(new Error("worker stopped"))); waiting.clear(); };
   return (hand = w);
 }
-function bring(ask: Omit<Ask, "id">) {
+/** One square, read and painted. Also used to cut single fields out of it (../land/photo.ts). */
+export function bring(ask: Omit<Ask, "id">) {
   const w = worker();
   if (!w) return make(ask);
   return new Promise<{ square: Square; picture: ImageBitmap }>((ok, no) => { const id = ++count; waiting.set(id, { ok, no }); w.postMessage({ id, ...ask } satisfies Ask); });

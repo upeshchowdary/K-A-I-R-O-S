@@ -1,9 +1,14 @@
-/** The farmer's own fields, drawn on the real map and kept on this phone. They are never mixed with the sample farm. */
+/** The farmer's own fields, drawn on the real map and kept on this phone. They make up the farmer's own farm (../land/own.ts) and are never mixed with the sample farm. */
 import { useSyncExternalStore } from "react";
 import { validateFieldPolygon } from "@/lib/maps/geometry";
 import type { Point } from "./data";
 
-export interface Land { id: string; name: string; ring: Point[]; acres: number; made: string }
+/** What the farmer said about a field. Missing until they say it. */
+export interface About { crop: string | null; variety: string; planted: string; water: string }
+/** Where it lies, by name, and what a wide soil map says of the ground there. Looked up once. */
+export interface Place { village: string | null; mandal: string | null; district: string | null }
+export interface Soil { texture: string | null; ph: number | null; clay: number | null; day: string }
+export interface Land { id: string; name: string; ring: Point[]; acres: number; made: string; about?: About; place?: Place; soil?: Soil }
 const KEY = "kairos.my-land";
 const ears = new Set<() => void>();
 const none: Land[] = [];
@@ -23,12 +28,19 @@ function keep(all: Land[]) {
   memo = { raw, all };
   ears.forEach((f) => f());
 }
-export const subscribeLand = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
+/** A field marked in one tab shows in the others too. */
+const elsewhere = (e: StorageEvent) => { if (e.key === KEY || e.key === null) ears.forEach((f) => f()); };
+export const subscribeLand = (f: () => void) => { if (!ears.size && typeof window !== "undefined") addEventListener("storage", elsewhere); ears.add(f); return () => { ears.delete(f); if (!ears.size) removeEventListener("storage", elsewhere); }; };
 export const useLand = () => useSyncExternalStore(subscribeLand, readLand, () => none);
 export const land = {
-  add: (l: Omit<Land, "id" | "made">) => { const one = { ...l, id: `land-${Date.now().toString(36)}`, made: new Date().toISOString() }; keep([...readLand(), one]); return one; },
+  /** With an `id`, a field that was only a name and a size gets its shape, and keeps its jobs and notes. */
+  add: ({ id, ...l }: Omit<Land, "id" | "made"> & { id?: string }) => { const one: Land = { ...l, id: id ?? `land-${Date.now().toString(36)}`, made: new Date().toISOString() }; keep([...readLand().filter((x) => x.id !== one.id), one]); return one; },
   remove: (id: string) => { const before = readLand(); keep(before.filter((l) => l.id !== id)); return () => keep(before); },
   rename: (id: string, name: string) => keep(readLand().map((l) => (l.id === id ? { ...l, name } : l))),
+  /** Hands back the way to how it was. */
+  change: (id: string, x: Partial<Omit<Land, "id">>) => { const old = readLand().find((l) => l.id === id); keep(readLand().map((l) => (l.id === id ? { ...l, ...x } : l))); return () => { if (old) keep(readLand().map((l) => (l.id === id ? old : l))); }; },
+  /** New corners: the names and the soil are looked up again for them. */
+  reshape: (id: string, ring: Point[], acres: number) => land.change(id, { ring, acres, place: undefined, soil: undefined }),
 };
 
 /** What the corners enclose: how much land, and what is wrong with the shape in plain words. */

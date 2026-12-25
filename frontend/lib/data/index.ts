@@ -9,6 +9,7 @@
  */
 import { useMemo } from "react";
 import { useDemo } from "@/lib/store";
+import { useOwnFields } from "@/inside/land/own";
 import type { Result, SourceRef } from "@/lib/demo/types";
 import * as farm from "@/lib/demo/farm";
 import * as money from "@/lib/demo/money";
@@ -19,6 +20,7 @@ import { NOTIFICATIONS } from "@/lib/demo/notifications";
 import { FIELD_GEOMETRY, CONTEXT_PLOTS, CANAL_POLYGON } from "@/lib/demo/geo.generated";
 
 const ok = <T,>(data: T, extra: Partial<Result<T>> = {}): Result<T> => ({ status: "ok", data, demoOnly: true, ...extra });
+const todayIN = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
 const DEMO_ASOF = "2026-12-06T03:30:00Z";
 
 // ------------------------------------------------------------------ farm (F01)
@@ -29,20 +31,20 @@ export function useFarm() {
 export const useFarms = () => ok(farm.FARMS);
 export function useFields() {
   const f = useFarm().data!;
-  const custom = useDemo((s) => s.customFields);
+  const custom = useOwnFields(f.id, todayIN());
   const data = useMemo(
-    () => [...farm.FIELDS.filter((x) => f.fieldIds.includes(x.id)), ...custom.filter((x) => x.farmId === f.id)],
+    () => [...farm.FIELDS.filter((x) => f.fieldIds.includes(x.id)), ...custom],
     [f, custom],
   );
   return ok(data, { status: data.length ? "ok" : "empty", asOf: DEMO_ASOF });
 }
 export function useField(id: string) {
-  const custom = useDemo((s) => s.customFields);
+  const custom = useOwnFields(useDemo((s) => s.farmId), todayIN());
   const x = farm.FIELDS.find((f) => f.id === id) ?? custom.find((f) => f.id === id);
   return x ? ok(x) : ({ status: "empty", data: null, demoOnly: true } as Result<typeof x>);
 }
 export function useAllFields() {
-  const custom = useDemo((s) => s.customFields);
+  const custom = useOwnFields(useDemo((s) => s.farmId), todayIN());
   return ok(useMemo(() => [...farm.FIELDS, ...custom], [custom]));
 }
 export function useScenariosList() {

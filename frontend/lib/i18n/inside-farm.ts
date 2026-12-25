@@ -2,7 +2,7 @@
 export const farm = {
   none: "Not recorded", sample: "Sample", onPhone: "Saved on this phone",
   units: { acre: "{n} acre", acres: "{n} acres", cent: "{n} cent", cents: "{n} cents" },
-  states: { good: "On track", look: "Needs a look", ready: "Nearly ready", rest: "Resting", fresh: "Not measured yet" },
+  states: { good: "On track", look: "Needs a look", ready: "Nearly ready", rest: "Resting", fresh: "Not measured yet", untold: "Crop not told" },
   readings: {
     water: { name: "Water in the field", ask: "How deep is the water?", unit: "cm", hint: "Stand a stick in the field and measure in centimetres. Write 0 if it is dry.", bad: "Write the depth in centimetres, from 0 to 60" },
     grain: { name: "Water in the grain", ask: "What does the meter show?", unit: "%", hint: "A grain meter shows this. 20% or less is ready to cut.", bad: "Write the percent, from 5 to 45" },
@@ -45,7 +45,7 @@ export const farm = {
     ask: { grow: "What should I plant next?", growNote: "Crops that fit your soil, water and season", plans: "Which way earns more?", plansNote: "Compare plans before you spend" },
     empty: "Your farm starts with one field", emptyNote: "Give it a name and a size. The day you planted tells us its age.",
   },
-  stages: { fallow: "Resting", nursery: "In the nursery", transplanting: "Just planted", tillering: "Making shoots", panicle: "Forming ears", flowering: "Flowering", "grain-fill": "Filling grain", mature: "Ripe", harvested: "Cut", sown: "Just sown", growing: "Growing" } as Record<string, string>,
+  stages: { untold: "Crop not told", fallow: "Resting", nursery: "In the nursery", transplanting: "Just planted", tillering: "Making shoots", panicle: "Forming ears", flowering: "Flowering", "grain-fill": "Filling grain", mature: "Ripe", harvested: "Cut", sown: "Just sown", growing: "Growing" } as Record<string, string>,
   life: { gone: "Days gone", ahead: "Days ahead", line: "Each line is one day", flower: "Flowers {a} to {b}", thirst: "Must not dry out, {a} to {b}", cut: "Cut {day}", cutNow: "Ready to cut", today: "Day {n}", source: "Growth times from the FAO crop tables, fitted to this variety." },
   fields: {
     title: "Fields", back: "My farm", note: "{look} {ready}", look: "{n} need a look.", lookOne: "1 needs a look.", lookNone: "None needs a look.", ready: "{n} are nearly ready to cut.", readyOne: "1 is nearly ready to cut.", readyNone: "", search: "Search your fields", stage: "Stage", all: "All", count: "{a} of {b} fields", none: "No field like this", noneNote: "Try another name or stage.", clear: "Show all fields",

@@ -6,6 +6,7 @@ import { trade } from "./inside-trade";
 import { supply } from "./inside-supply";
 import { help } from "./inside-help";
 import { maps } from "./inside-maps";
+import { land } from "./inside-land";
 
 /** Words on the inside pages. Short, plain, the way a neighbour would say it. */
 export const inside = {
@@ -17,6 +18,7 @@ export const inside = {
   supply,
   help,
   maps,
+  land,
   nav: {
     label: "Main pages",
     skip: "Skip to the page",

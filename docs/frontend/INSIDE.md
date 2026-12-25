@@ -19,6 +19,15 @@ Bookkeeping (the full list of entries) belongs on the Money page. Before adding 
 - Colours carry meaning: blue brings money in, amber takes it out, green is the crop or what is kept, dark gold is ripe.
 - Phone: own layout, not a squeezed computer page. Bottom bar, sheets that slide up and can be pulled down, lists instead of tables, one large opening card for Money.
 
+## The farmer's own fields (25 December 2026)
+A field marked on Maps is a field everywhere: Today, My farm, the field list and the field page show it instead of the sample farm. Code: `frontend/inside/land/`.
+- **One record.** `inside/maps/land.ts` keeps the outline, the size, the place name, the map's soil guess and what the farmer said grows there. `land/own.ts` turns it into a `Field`; `useFields()` hands it to every page. The first mark moves the site to "Your own farm" (`farm-empty`); Settings can bring the sample back.
+- **How it is cut** (`cut.ts`). Neighbours stay together as they lie: the ground between them is narrower than the fields, at most 250 m. Everything else is a piece of its own. Pieces are packed in rows, north up, each with its scale bar. One scale while sizes are alike; a very small field is drawn larger than true beside a very large one. Names never cover each other: one without room becomes a dot.
+- **What it is cut from** (`photo.ts`). Esri's photograph, or the Sentinel-2 greenness of the field's last clear day. The closest zoom is often an older photograph, so it is used only where its day is known and not older.
+- **How it acts** (`LandView.tsx`, `engine.ts`). Pointing lifts a field; pressing opens it (Today, phone) or enlarges it with the length of each side (My farm). It draws only while something moves. Today shows three pieces, My farm all of them, with a filter by place.
+- **Real figures.** Greenness for 90 days per field, weather for each place (land within 3 km shares one), village name, soil from a wide map (always said as a guess).
+- **Never claimed.** A crop is "not told" until the farmer says it, not "resting". Money, stock and the sale plan are still samples, and Today says so.
+
 ## Facts that must stay true
 - Government price for paddy 2026-27: ₹2,441 common, ₹2,461 Grade A (PIB release 2260617). No official list was found that puts BPT 5204 in Grade A, so the common price is used. The 17% water limit comes from reports on the 2025-26 season; check it again each season.
 - The farm, its money and the yard prices are samples and say so. The weather is live.

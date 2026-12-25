@@ -58,15 +58,15 @@ export function orderOf(c: Command): MapOrder {
 export function orderOfPage(p: Record<string, unknown>, fieldName: (id: string) => string | undefined): MapOrder {
   const word = (k: string) => (typeof p[k] === "string" && p[k] ? (p[k] as string).toLowerCase() : undefined), layer = word("layer"), selected = word("selected"), style = word("baseStyle");
   const o = orderOf({ ...(layer ? { enableLayers: [layer] } : {}), ...(style ? { baseStyle: style as MapCommandRequest["baseStyle"] } : {}), ...(p.threeD === true || word("view") === "3d" ? { threeD: true } : p.threeD === false || word("view") === "map" ? { threeD: false } : {}) });
-  if (selected?.startsWith("fld-")) o.field = fieldName(selected) ?? selected;
+  if (selected && /^(?:fld|land)-/.test(selected)) o.field = fieldName(selected) ?? selected;
   else if (selected) { const name = selected.split(".").at(-1)!.replace(/^(?:mkt|reg)-/, "").replaceAll("-", " "); if (name) o.place = name; }
   if (p.fitAll === true) o.field ??= "default";
   return o;
 }
 
 /** Which of the farmer's own fields is meant. */
-export function fieldMeant<T extends { name: string }>(own: T[], words: string): T | undefined {
-  const w = words.trim().toLowerCase(), named = own.find((f) => f.name.toLowerCase() === w) ?? own.find((f) => { const n = f.name.toLowerCase(); return w.includes(n) || (w.length > 2 && n.includes(w)); });
+export function fieldMeant<T extends { name: string; id?: string }>(own: T[], words: string): T | undefined {
+  const w = words.trim().toLowerCase(), named = own.find((f) => f.id?.toLowerCase() === w) ?? own.find((f) => f.name.toLowerCase() === w) ?? own.find((f) => { const n = f.name.toLowerCase(); return w.includes(n) || (w.length > 2 && n.includes(w)); });
   if (named) return named;
   if (/\bsecond\b|\b2(?:nd)?\b/.test(w)) return own[1];
   if (/\blast\b/.test(w)) return own.at(-1);

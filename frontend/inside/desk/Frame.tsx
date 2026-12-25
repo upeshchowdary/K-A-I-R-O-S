@@ -4,11 +4,12 @@ import { BookOpen, Bell, Ellipsis, Calculator, Camera, ClipboardCheck, Home, Ind
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useFarm, useFields } from "@/grain/app/data";
+import { useDemo, useFarm, useFields } from "@/grain/app/data";
 import { daysTo, useNow, useToday } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
 import { AskButton, usePanel } from "../help/AskPanel";
 import { CallBar, CallButton } from "../help/CallBar";
+import { OWN, useMarked } from "../land/own";
 import { fill, fullDay, shortDay } from "../words";
 import { useBooks, useHours, useWaiting } from "./data";
 import { Tile } from "./icons";
@@ -38,6 +39,7 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
   const [find, setFind] = useState(false);
   const { now } = useHours();
   const waiting = useWaiting().length;
+  const marked = useMarked().length, own = useDemo((x) => x.farmId === OWN.farmId);
   const farm = useFarm().data?.name.en.replace(/\s*\(.*$/, "") ?? t.farm;
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setFind(true); } };
@@ -52,7 +54,7 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
           {/* eslint-disable-next-line @next/next/no-img-element -- the emblem as supplied */}
           <Link href="/" aria-label={t.menu.home}><img src="/day/emblem.webp" alt="" width={30} height={30} />KAIROS</Link>
         </div>
-        <Link href="/app/farm" className={s.farm}><span className={s.mark}>{farm.charAt(0)}</span><span><strong>{farm}</strong><small>{t.sample}</small></span></Link>
+        <Link href="/app/farm" className={s.farm}><span className={s.mark}>{farm.charAt(0)}</span><span><strong>{farm}</strong><small>{marked ? (marked === 1 ? d.inside.land.mineOne : fill(d.inside.land.mine, { n: marked })) : own ? d.inside.land.invite.none : t.sample}</small></span></Link>
         <nav aria-label={t.menu.main}>
           {GROUPS.map((g) => (
             <div key={g.name} className={s.group}>
@@ -61,7 +63,7 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
             </div>
           ))}
         </nav>
-        <SeasonCard />
+        {!own && <SeasonCard />}
       </aside>
       <div className={s.body}>
         <header className={s.top}>

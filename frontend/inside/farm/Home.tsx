@@ -1,9 +1,9 @@
 "use client";
 /** My farm: how the fields are doing, in one sentence and in rows of plants; then the seasons on one calendar, the jobs and the weather. */
-import { ArrowRight, Calculator, Check, CloudDrizzle, CloudRain, Leaf, List as ListIcon, NotebookPen, Plus, Sprout, Sun, X } from "lucide-react";
+import { ArrowRight, Calculator, Check, CloudDrizzle, CloudRain, Leaf, List as ListIcon, Map as MapIcon, MapPinned, NotebookPen, Plus, Sprout, SquarePen, Sun, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useDemo, useHydrated } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
@@ -14,6 +14,11 @@ import { Badge, Button, ButtonLink, desk, Drawer, Empty, Ghost, Lined, Panel, sa
 import { clock, dayTag, fill } from "../words";
 import { TONES, usePatches, useWork, type Patch } from "./data";
 import { FieldForm, NoteForm } from "./forms";
+import { LandView, type Sign } from "../land/LandView";
+import { useMarked, usePlaces } from "../land/own";
+import { apart, piecesOf } from "../land/cut";
+import { factOf } from "../desk/Stage";
+import lv from "../land/land.module.css";
 import { Land, Thumb } from "./Land";
 import { perPlant, shaped } from "./rows";
 import { Seasons } from "./Seasons";
@@ -30,6 +35,10 @@ export function Home() {
   const [picked, setPicked] = useState<string | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const [form, setForm] = useState<{ what: "note" | "field"; field?: string } | null>(null);
+  const lands = useMarked(), places = usePlaces(), l = d.inside.land;
+  const [placeId, setPlace] = useState<string | null>(null);
+  const place = places.find((p) => p.id === placeId && places.length > 1) ?? null;
+  const change = (id: string) => setForm({ what: "field", field: id });
   usePageControl("farm", (p) => {
     if (typeof p.selectFieldId === "string") setPicked(p.selectFieldId);
     if (p.openObs === true) setForm({ what: "note" });
@@ -37,33 +46,43 @@ export function Home() {
   });
   const pick = (id: string | null) => { if (id && innerWidth <= 700) setSheet(id); else setPicked((o) => (id === o ? null : id)); };
   const one = patches.find((p) => p.id === picked) ?? null;
-  const known = patches.filter((p) => shaped(p.id)), rest = known.length ? patches.filter((p) => !shaped(p.id)) : [];
-  const beds = useMemo(() => (known.length ? known : patches).map((p) => ({ plot: p.plot, acres: p.acres })), [known, patches]);
+  const isMarked = (id: string) => lands.some((x) => x.id === id), drawn = (id: string) => (lands.length ? isMarked(id) : shaped(id));
+  const known = patches.filter((p) => drawn(p.id)), rest = known.length ? patches.filter((p) => !drawn(p.id)) : [];
+  const beds = (known.length ? known : patches).map((p) => ({ plot: p.plot, acres: p.acres }));
   const jobs = d.inside.jobs, now = useNow().getTime();
   const signs = (known.length ? known : patches).map((p) => ({ id: p.id, name: p.name, tone: TONES[p.state], fact: p.next && p.next.when - now < 72 * 3_600_000 ? `${jobs[p.next.id]?.short ?? p.next.title}, ${dayTag(p.next.when, now).replace(/^To/, "to")}` : t.states[p.state] }));
+  const real: Sign[] = signs.map((n) => ({ ...n, fact: factOf(patches.find((p) => p.id === n.id)!, n.fact, l) }));
+  // picking a name in the list below shows its place too
+  const inView = (place ? place.lands : lands), far = places.length > 1 ? Math.max(...places.flatMap((a) => places.map((b) => apart(a.at, b.at)))) / 1000 : 0;
+  const cuts = piecesOf(inView).length;
   const acres = patches.reduce((a, p) => a + p.acres, 0);
   const sheeted = patches.find((p) => p.id === sheet);
   const bar = (
-    <div className={`${desk.bar} ${s.bar}`}><div><h1>{h.title}</h1><p>{fill(h.note, { fields: patches.length === 1 ? h.oneField : fill(h.fields, { n: patches.length }), land: land(acres) })}</p></div>
+    <div className={`${desk.bar} ${s.bar}`}><div><h1>{h.title}</h1><p>{fill(h.note, { fields: patches.length === 1 ? h.oneField : fill(h.fields, { n: patches.length }), land: land(acres) })}{places.length > 1 && `, ${fill(l.places, { n: places.length })}. ${fill(l.apart, { n: far < 10 ? Math.round(far * 10) / 10 : Math.round(far) })}`}</p></div>
       {patches.length > 0 && <div className={s.acts}><Button icon={Plus} onClick={() => setForm({ what: "field" })}>{h.addField}</Button><Button look="main" icon={NotebookPen} onClick={() => setForm({ what: "note", field: picked ?? undefined })}>{h.addNote}</Button></div>}</div>);
-  const forms = <>{form?.what === "note" && <NoteForm fieldId={form.field} close={() => setForm(null)} />}{form?.what === "field" && <FieldForm close={() => setForm(null)} />}</>;
-  if (!patches.length) return <>{bar}{ready ? <section className={s.stage}><Empty icon={Sprout} title={h.empty} note={h.emptyNote}><Button look="main" big icon={Plus} onClick={() => setForm({ what: "field" })}>{h.addField}</Button></Empty></section> : <Ghost h="30rem" />}{forms}</>;
+  const forms = <>{form?.what === "note" && <NoteForm fieldId={form.field} close={() => setForm(null)} />}{form?.what === "field" && <FieldForm key={form.field ?? "new"} old={patches.find((p) => p.id === form.field)?.field} close={() => setForm(null)} />}</>;
+  if (!patches.length) return <>{bar}{ready ? <section className={s.stage}><Empty icon={Sprout} title={h.empty} note={h.emptyNote}><ButtonLink look="main" big icon={MapPinned} href="/app/maps?mark=new">{l.invite.mark}</ButtonLink> <Button big icon={Plus} onClick={() => setForm({ what: "field" })}>{h.addField}</Button></Empty></section> : <Ghost h="30rem" />}{forms}</>;
   return (
     <>
       {bar}
       <section className={s.stage} aria-labelledby="fields-now">
-        <div className={s.scene}>
+        <div className={s.scene} style={{ "--tall": `${8 + Math.ceil(cuts / 3) * 13}rem` } as CSSProperties}>
           <div className={s.say}>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={one?.id ?? "all"} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
-                {one ? <One p={one} close={() => setPicked(null)} note={() => setForm({ what: "note", field: one.id })} /> : <Lead patches={patches} />}
+                {one ? <One p={one} close={() => setPicked(null)} note={() => setForm({ what: "note", field: one.id })} tell={() => change(one.id)} /> : <Lead patches={patches} tell={change} />}
               </motion.div>
             </AnimatePresence>
           </div>
+          {lands.length ? (
+            <LandView lands={inView} signs={real} picked={picked} focus={one && inView.some((x) => x.id === one.id) ? one.id : null} pick={pick} note={one?.field.ring ? l.shape : undefined} room={(w, hh, tall) => (tall ? { x: 8, y: 6, w: w - 16, h: hh - 12 } : { x: Math.max(w * 0.33, 420), y: 18, w: w - Math.max(w * 0.33, 420) - 24, h: hh - 106 })}>
+              {places.length > 1 && !one && <div className={lv.chips} role="group" aria-label={l.which}><button type="button" aria-pressed={!place} onClick={() => setPlace(null)}>{l.all}</button>{places.map((p) => <button key={p.id} type="button" aria-pressed={place?.id === p.id} onClick={() => setPlace(p.id)}>{p.name ?? p.lands[0]!.name}</button>)}</div>}
+            </LandView>
+          ) : <><p className={lv.sample}>{known.length ? l.invite.sample : ""}<Link className={lv.go} href="/app/maps?mark=new"><MapPinned size={16} aria-hidden="true" />{l.invite.mark}</Link></p>
           <div className={s.view}><Land beds={beds} signs={signs} wind={air?.windKmh ?? 6} picked={picked} pick={pick} room={(w, hh, tall) => (tall ? { x: 12, y: 44, w: w - 24, h: hh - 62 } : { x: w * 0.1, y: 92, w: w * 0.885, h: hh - 168 })} /></div>
-          <p className={s.legend}>{fill(known.length ? h.plant : h.plantPlain, { n: known.length ? 10 : perPlant(beds) })}</p>
+          <p className={s.legend}>{fill(known.length ? h.plant : h.plantPlain, { n: known.length ? 10 : perPlant(beds) })}</p></>}
         </div>
-        {rest.length > 0 && <div className={s.apart}><div><strong>{h.unshaped}</strong><small>{h.unshapedNote}</small><Link href="/app/maps">{h.mark}<ArrowRight size={15} aria-hidden="true" /></Link></div><ul>{rest.map((p) => <li key={p.id}><button type="button" aria-pressed={picked === p.id} onClick={() => pick(p.id)}><Thumb bed={{ plot: p.plot, acres: p.acres }} scale={1.1} w={116} h={66} /><span><strong>{p.name}</strong><small>{land(p.acres)}</small></span></button></li>)}</ul></div>}
+        {rest.length > 0 && <div className={s.apart}><div><strong>{h.unshaped}</strong><small>{h.unshapedNote}</small><Link href={`/app/maps?mark=${rest.find((p) => p.own)?.id ?? "new"}`}>{h.mark}<ArrowRight size={15} aria-hidden="true" /></Link></div><ul>{rest.map((p) => <li key={p.id}><button type="button" aria-pressed={picked === p.id} onClick={() => pick(p.id)}><Thumb bed={{ plot: p.plot, acres: p.acres }} scale={1.1} w={116} h={66} /><span><strong>{p.name}</strong><small>{land(p.acres)}</small></span></button></li>)}</ul></div>}
       </section>
       <div className={desk.grid}>
         <Seasons className={desk.w8} />
@@ -72,25 +91,36 @@ export function Home() {
       <nav className={s.ask} aria-label={d.inside.desk.menu.plan}>
         {([["grow", "/app/farm/grow", Leaf], ["plans", "/app/farm/scenarios", Calculator]] as const).map(([id, href, icon]) => <Link key={id} href={href}><Tile big icon={icon} tint="green" /><span><strong>{h.ask[id]}</strong><small>{h.ask[`${id}Note`]}</small></span><ArrowRight size={18} aria-hidden="true" /></Link>)}
       </nav>
-      {sheeted && <Drawer low title={sheeted.name} note={line(sheeted, t, land)} close={() => setSheet(null)}><OneFacts p={sheeted} /><div className={s.oneActs}><ButtonLink look="main" big href={`/app/farm/fields/${sheeted.id}`}>{h.open}<ArrowRight size={17} aria-hidden="true" /></ButtonLink><Button big icon={NotebookPen} onClick={() => { setSheet(null); setForm({ what: "note", field: sheeted.id }); }}>{h.addNote}</Button></div></Drawer>}
+      {sheeted && <Drawer low title={sheeted.name} note={line(sheeted, t, land)} close={() => setSheet(null)}><OneFacts p={sheeted} /><div className={s.oneActs}>{sheeted.state === "untold" && <Button look="main" big icon={SquarePen} onClick={() => { setSheet(null); change(sheeted.id); }}>{l.tell}</Button>}<ButtonLink look="main" big href={`/app/farm/fields/${sheeted.id}`}>{h.open}<ArrowRight size={17} aria-hidden="true" /></ButtonLink><Button big icon={NotebookPen} onClick={() => { setSheet(null); setForm({ what: "note", field: sheeted.id }); }}>{h.addNote}</Button></div></Drawer>}
       {forms}
     </>
   );
 }
 
 type T = ReturnType<typeof useSay>["t"];
-const line = (p: Patch, t: T, land: (n: number) => string) => [p.crop ? `${p.crop}${p.variety ? ` ${p.variety}` : ""}` : t.states.rest, land(p.acres)].join(", ");
+const line = (p: Patch, t: T, land: (n: number) => string) => [p.crop ? `${p.crop}${p.variety ? ` ${p.variety}` : ""}` : p.state === "untold" ? "" : t.states.rest, land(p.acres)].filter(Boolean).join(", ");
 
 /** The answer to the page's question. */
-function Lead({ patches }: { patches: Patch[] }) {
+function Lead({ patches, tell }: { patches: Patch[]; tell: (id: string) => void }) {
   const { t, low, day } = useSay();
+  const l = useI18n().d.inside.land;
   const h = t.home;
   const crops = patches.filter((p) => p.crop), look = crops.filter((p) => p.state === "look"), ripe = crops.filter((p) => p.state === "ready"), fresh = crops.filter((p) => p.state === "fresh"), fine = crops.length - look.length - fresh.length;
+  const mute = patches.filter((p) => p.state === "untold");
+  if (mute.length && !crops.length) return (
+    <>
+      <h2 id="fields-now">{mute.length === 1 ? fill(l.lead.one, { name: low(mute[0]!.name) }) : fill(l.lead.many, { n: mute.length })}</h2>
+      <p className={s.why}>{l.lead.note}</p>
+      <div className={s.oneActs} style={{ marginTop: "1.1rem" }}>{mute.slice(0, 3).map((p, i) => <Button key={p.id} look={i ? "soft" : "main"} className={i ? s.quiet : undefined} icon={SquarePen} onClick={() => tell(p.id)}>{mute.length === 1 ? l.tell : p.name}</Button>)}</div>
+      <p className={s.hint}><Link href="/app/farm/fields"><ListIcon size={16} aria-hidden="true" />{h.list}</Link></p>
+    </>
+  );
   const title = !crops.length ? h.noCrop : crops.length === 1 && fine ? h.oneFine : !fine ? (look.length ? h.noneFine : h.unmeasured) : fine < crops.length ? fill(h.fine, { a: fine, b: crops.length }) : fill(h.allFine, { n: crops.length });
   const lines = [
-    ...ripe.map((p) => (!p.grain ? fill(h.ready, { name: low(p.name) }) : fill(p.grain.value <= p.aim ? h.dryNow : h.readyGrain, { name: low(p.name), n: p.grain.value, day: day(p.grain.day), aim: p.aim }))),
-    ...look.map((p) => fill(h.look, { name: low(p.name), day: day(p.last?.date ?? null) })),
+    ...ripe.map((p) => (p.mown ? fill(l.mown, { name: low(p.name), n: Math.round(p.last!.value! * 100), day: day(p.last!.date) }) : !p.grain ? fill(h.ready, { name: low(p.name) }) : fill(p.grain.value <= p.aim ? h.dryNow : h.readyGrain, { name: low(p.name), n: p.grain.value, day: day(p.grain.day), aim: p.aim }))),
+    ...look.map((p) => p.thin ? fill(l.thin, { name: low(p.name), n: Math.round(p.last!.value! * 100), day: day(p.last!.date) }) : fill(h.look, { name: low(p.name), day: day(p.last?.date ?? null) })),
     ...(fresh.length ? [fill(fresh.length === 1 ? h.measure : h.measureMany, { name: low(fresh[0]!.name), n: fresh.length })] : []),
+    ...(mute[0] ? [fill(l.lead.also, { name: low(mute[0].name) })] : []),
   ];
   return (
     <>
@@ -101,8 +131,9 @@ function Lead({ patches }: { patches: Patch[] }) {
   );
 }
 
-function One({ p, close, note }: { p: Patch; close: () => void; note: () => void }) {
+function One({ p, close, note, tell }: { p: Patch; close: () => void; note: () => void; tell: () => void }) {
   const { t, land } = useSay();
+  const l = useI18n().d.inside.land;
   const h = t.home;
   return (
     <div className={s.one}>
@@ -110,14 +141,14 @@ function One({ p, close, note }: { p: Patch; close: () => void; note: () => void
       <h2 id="fields-now">{p.name}</h2>
       <p className={s.why}>{line(p, t, land)}</p>
       <OneFacts p={p} />
-      <div className={s.oneActs}><ButtonLink look="main" href={`/app/farm/fields/${p.id}`}>{h.open}<ArrowRight size={16} aria-hidden="true" /></ButtonLink><Button className={s.quiet} icon={NotebookPen} onClick={note}>{h.addNote}</Button></div>
+      <div className={s.oneActs}>{p.state === "untold" && <Button look="main" icon={SquarePen} onClick={tell}>{l.tell}</Button>}<ButtonLink look={p.state === "untold" ? "soft" : "main"} className={p.state === "untold" ? s.quiet : undefined} href={`/app/farm/fields/${p.id}`}>{h.open}<ArrowRight size={16} aria-hidden="true" /></ButtonLink><Button className={s.quiet} icon={NotebookPen} onClick={note}>{h.addNote}</Button>{p.field.ring && <ButtonLink className={s.quiet} icon={MapIcon} href={`/app/maps?selected=${p.id}`}>{l.onMap}</ButtonLink>}</div>
     </div>
   );
 }
 function OneFacts({ p }: { p: Patch }) {
   const { d } = useI18n();
   const { t, reading, day } = useSay();
-  const h = t.home;
+  const h = t.home, l = d.inside.land;
   const now = useNow().getTime();
   const last = p.notes[0], said = last ? reading(last) : null;
   return (
@@ -125,6 +156,7 @@ function OneFacts({ p }: { p: Patch }) {
       {p.grown !== null && p.day !== null && p.crop && <div className={s.age}><p><span>{fill(h.day, { a: p.day, b: p.long })}</span><Badge tone={TONES[p.state]}>{t.states[p.state]}</Badge></p><Lined n={p.long / 5} fills={[{ from: 0, to: (p.grown * p.long) / 5, tone: p.state === "ready" ? "#d99a28" : TONE.profit }]} /></div>}
       <dl>
         <div><dt>{h.nextJob}</dt><dd>{p.next ? <>{d.inside.jobs[p.next.id]?.short ?? p.next.title}<small>{dayTag(p.next.when, now)}</small></> : h.noJob}</dd></div>
+        {p.marked && <div><dt>{l.seen}</dt><dd>{p.last?.value != null ? <>{fill(l.seenIs, { n: Math.round(p.last.value * 100) })}<small>{day(p.last.date)}</small></> : l.health[p.sky === "seen" ? "cloudy" : p.sky ?? "wait"]}</dd></div>}
         <div><dt>{h.last}</dt><dd>{said ? <>{said.value ? `${said.name}: ${said.value}` : said.name}<small>{day(last!.date)}</small></> : h.noReading}</dd></div>
       </dl>
     </div>

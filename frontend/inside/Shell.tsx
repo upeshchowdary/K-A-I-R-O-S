@@ -7,8 +7,9 @@ import { Frame } from "./desk/Frame";
 import { AskPanel } from "./help/AskPanel";
 import { BookKeeper } from "./help/Book";
 import { Toast } from "./kit";
+import { LandKeeper } from "./land/Keeper";
 
 export function Shell({ children }: { children: ReactNode }) {
   const full = usePathname() === "/app/maps";
-  return <MotionConfig reducedMotion="user"><Frame full={full}>{children}</Frame><AskPanel /><Toast /><BookKeeper /></MotionConfig>;
+  return <MotionConfig reducedMotion="user"><Frame full={full}>{children}</Frame><AskPanel /><Toast /><BookKeeper /><LandKeeper /></MotionConfig>;
 }

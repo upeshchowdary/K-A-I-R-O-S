@@ -10,6 +10,8 @@ import { CROPS } from "@/lib/grow/crops";
 import type { CropId } from "@/lib/grow/types";
 import { useFieldStates } from "../desk/FieldTable";
 import type { Plot } from "../desk/farm";
+import { land, OWN } from "../land/own";
+import { readLand } from "../maps/land";
 import { useDayJobs, useMoved } from "../today/data";
 import { hourIst, istMs } from "../words";
 import { shaped } from "./rows";
@@ -22,8 +24,8 @@ export const readingOf = (type: string): ReadingId | null => (/water/i.test(type
 /** The government centre and most mills want grain at or under this before it is cut and dried (the sample farm's own rule for booking a harvester). */
 export const CUT_AT = 20;
 
-export type State = "good" | "look" | "ready" | "rest" | "fresh";
-export const TONES = { good: "good", look: "warn", ready: "info", rest: "plain", fresh: "plain" } as const;
+export type State = "good" | "look" | "ready" | "rest" | "fresh" | "untold";
+export const TONES = { good: "good", look: "warn", ready: "info", rest: "plain", fresh: "plain", untold: "plain" } as const;
 export type Patch = ReturnType<typeof usePatches>[number];
 
 /** One line a field: its crop, how far it has grown, what was measured last and what it is waiting for. */
@@ -43,7 +45,7 @@ export function usePatches() {
     const planted = field.transplantDate ?? field.sowDate ?? null, plantId = cropId(r.crop), sure = plantId === "paddy" || plantId === "groundnut"; // the only crops whose length these pages know
     const grown = r.grown === null || !sure ? null : Math.max(0, r.grown);
     const plot: Plot = { id: r.id, crop: r.state === "ready" ? "ready" : r.crop ? "growing" : "rest", grown: grown ?? 0.3, wet: (water?.value ?? 0) > 0 && !!r.crop && r.state !== "ready" };
-    return { ...r, stage: (r.crop && !sure ? "growing" : r.stage) as string, field, state, own, planted, grown, plot, water, grain, wrote, notes: mine, harvest: r.crop && planted && sure ? addDays(planted, r.long) : null, life: r.crop && planted && sure ? calendar(agroOf(plantId!), planted, r.long) : null, seasonId: field.seasonId, aim: Number(aims[field.seasonId]?.targetMoisture) || CUT_AT };
+    return { ...r, stage: (r.untold ? "untold" : r.crop && !sure ? "growing" : r.stage) as string, field, state, own, planted, grown, plot, water, grain, wrote, notes: mine, harvest: r.crop && planted && sure ? addDays(planted, r.long) : null, life: r.crop && planted && sure ? calendar(agroOf(plantId!), planted, r.long) : null, seasonId: field.seasonId, aim: Number(aims[field.seasonId]?.targetMoisture) || CUT_AT };
   }), [rows, fields, notes, aims]);
 }
 /** Paddy, Black gram: the crop the growing rules know, by the first word of its name. */
@@ -120,6 +122,8 @@ export function removeJob(id: string) {
 export interface NewField { name: string; acres: number; crop: string | null; variety: string; planted: string; water: string; seasonId: string }
 export function saveField(f: NewField, today: string, old?: Field) {
   const s = useDemo.getState();
+  // a marked field keeps its size from the map; only what grows on it is told here
+  if (old && readLand().some((l) => l.id === old.id)) return { id: old.id, undo: land.change(old.id, { name: f.name, about: { crop: f.crop, variety: f.crop ? f.variety : "", planted: f.crop ? f.planted : "", water: f.water } }) };
   const field: Field = {
     ...(old ?? { id: uid("fld-local"), farmId: s.farmId, recordedAreaUnit: "acre" as const, geometryVersion: 1, geometryUpdated: today, soilType: { en: "Not recorded" }, quality: "fair" as const }),
     name: { en: f.name }, areaAcres: f.acres, crop: f.crop ? { en: f.crop } : null, variety: f.crop && f.variety ? { en: f.variety } : null, transplantDate: f.crop && f.planted ? f.planted : undefined,
@@ -130,6 +134,7 @@ export function saveField(f: NewField, today: string, old?: Field) {
   return { id: field.id, undo: () => useDemo.getState().set("customFields", before) };
 }
 export function removeField(id: string) {
+  if (readLand().some((l) => l.id === id)) return land.remove(id);
   const before = useDemo.getState().customFields;
   useDemo.getState().set("customFields", before.filter((f) => f.id !== id));
   return () => useDemo.getState().set("customFields", before);
@@ -141,4 +146,4 @@ export function saveSeason(id: string, note: { sowDate?: string; targetMoisture?
   return () => useDemo.getState().set("seasonNotes", before);
 }
 /** The season a new field belongs to: the newest one that is still open. */
-export const useOpenSeason = () => { const s = useFarmSeasons(); return (s.filter((x) => x.status === "active").sort((a, b) => b.start.localeCompare(a.start))[0] ?? s[0])?.id ?? "ssn-rabi-2026"; };
+export const useOpenSeason = () => { const s = useFarmSeasons(); return (s.filter((x) => x.status === "active").sort((a, b) => b.start.localeCompare(a.start))[0] ?? s[0])?.id ?? OWN.seasonId; };

@@ -2,6 +2,8 @@
 /** Fields in living rows, large: press a field, or its name, to pick it. Also a still picture of one field for lists, where every field is on the same scale. */
 import { useEffect, useRef, useState } from "react";
 import { cutStamps, drawGround, drawPlants, type Farm, type Stamps } from "../desk/farm";
+import { Cut } from "../land/Small";
+import { useLand } from "../maps/land";
 import { lay, under, type Bed, type Box } from "./rows";
 import s from "./land.module.css";
 
@@ -52,8 +54,12 @@ export function Land({ beds, signs = [], wind, picked = null, pick, room, classN
   );
 }
 
-/** One field, standing still. `scale` is how many pixels a metre is, the same for every field in a list, so a bigger field looks bigger. */
-export function Thumb({ bed, scale, w, h }: { bed: Bed; scale: number; w: number; h: number }) {
+/** One field, standing still. `scale` is how many pixels a metre is, the same for every field in a list, so a bigger field looks bigger. A field marked on the map shows its own ground. */
+export function Thumb(p: { bed: Bed; scale: number; w: number; h: number }) {
+  const marked = useLand().find((l) => l.id === p.bed.plot.id);
+  return marked ? <Cut land={marked} scale={p.scale} w={p.w} h={p.h} className={s.thumb} /> : <Drawn {...p} />;
+}
+function Drawn({ bed, scale, w, h }: { bed: Bed; scale: number; w: number; h: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const key = `${bed.plot.id}${bed.plot.crop}${bed.plot.grown.toFixed(2)}${bed.plot.wet}${bed.acres}${scale}${w}${h}`;
   useEffect(() => {

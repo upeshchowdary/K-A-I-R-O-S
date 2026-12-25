@@ -6,6 +6,8 @@ import { lt, type CropStage } from "@/lib/demo/types";
 import { formatMoney, formatShort, parseRupees } from "@/lib/format";
 import { help } from "@/lib/i18n/inside-help";
 import { useDemo } from "@/lib/store";
+import { fieldOf, OWN } from "@/inside/land/own";
+import { readLand } from "@/inside/maps/land";
 import { cleanAnswers, isPrivate, parseAnswer, shareable } from "@/lib/schemes/facts";
 import { useMapControl, type MapCommandRequest } from "@/lib/maps/mapControlStore";
 import { postAssistantTurn } from "@/lib/api/client";
@@ -55,7 +57,8 @@ export function buildClientSnapshot(): ClientSnapshot {
   const st = useDemo.getState();
   return {
     ledgerCount: st.ledger.length,
-    customFields: st.customFields.map((f) => ({
+    // on the farmer's own farm the fields marked on the map count too: their names, sizes and crops, never where they lie
+    customFields: [...(st.farmId === OWN.farmId ? readLand().map((l) => fieldOf(l, todayIn())) : []), ...st.customFields].slice(0, 50).map((f) => ({
       id: f.id,
       name: lt(f.name, "en"),
       areaAcres: f.areaAcres,

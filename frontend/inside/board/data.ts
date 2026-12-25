@@ -65,7 +65,7 @@ export function useFieldRows() {
   return useMemo(() => fields.map((f) => {
     const seen = health.filter((h) => h.fieldId === f.id && h.index === "NDVI").sort((a, b) => a.date.localeCompare(b.date));
     const note = notes.find((n) => n.fieldId === f.id && !notes.some((x) => x.correctionOf === n.id));
-    return { id: f.id, name: f.name.en, acres: f.areaAcres, crop: f.crop?.en ?? null, stage: f.stage, day: f.transplantDate ? daysTo(f.transplantDate, today) : null, seen: seen.map((h) => ({ day: h.date, value: h.value ?? null })), last: note ? { kind: note.type.en, value: `${note.value}${note.unit === "%" ? "%" : note.unit ? ` ${note.unit}` : ""}` } : null, next: (() => { const j = jobs.find((x) => x.fieldId === f.id && x.status !== "done"); return j ? { id: j.id, title: j.title.en, when: moved[j.id] ?? Date.parse(j.due.slice(0, 10) + "T06:00:00+05:30") } : null; })() };
+    return { id: f.id, name: f.name.en, acres: f.areaAcres, marked: !!f.ring, untold: !!f.untold, crop: f.crop?.en ?? null, stage: f.stage, day: f.transplantDate ? daysTo(f.transplantDate, today) : null, seen: seen.map((h) => ({ day: h.date, value: h.value ?? null })), last: note ? { kind: note.type.en, value: `${note.value}${note.unit === "%" ? "%" : note.unit ? ` ${note.unit}` : ""}` } : null, next: (() => { const j = jobs.find((x) => x.fieldId === f.id && x.status !== "done"); return j ? { id: j.id, title: j.title.en, when: moved[j.id] ?? Date.parse(j.due.slice(0, 10) + "T06:00:00+05:30") } : null; })() };
   }), [fields, health, notes, jobs, moved, today]);
 }
 

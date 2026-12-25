@@ -15,6 +15,8 @@ import { districtPoint } from "@/lib/grow/agro-data";
 import type { Outlook } from "@/lib/grow/climate";
 import type { Field, Result, SourceRef } from "@/lib/demo/types";
 import { useFields } from "@/lib/data";
+import { useMarked } from "@/inside/land/own";
+import type { Land } from "@/inside/maps/land";
 import { FIELD_EXTRA, NEW_FIELD, soilTestFor, type FieldExtra } from "@/lib/demo/grow";
 import { advise, ADAPTED, pairFit } from "@/lib/grow/engine";
 import { yearPlansFor, type YearPlan } from "@/lib/grow/sequence";
@@ -70,17 +72,23 @@ function factsFor(field: Field, extra: FieldExtra, today: string): GrowFacts {
   };
 }
 
+/** Starting facts for a marked field: its real district, its soil from the wide map, its water as the farmer said. All still to be checked. */
+export function groundOf(l: Land): FieldExtra {
+  const said = l.place?.district ?? "", district = DISTRICTS.find((d) => d.toLowerCase() === said.toLowerCase()), soil = l.soil?.texture?.toLowerCase() ?? "", water = l.about?.water ?? "";
+  return { ...NEW_FIELD, ...(district ? { district, zone: DISTRICT_ZONE[district]! } : {}), ...(soil ? { soil: /clay$/.test(soil) ? "clay" as const : /^(sand|loamy sand)$/.test(soil) ? "sandy" as const : "loam" as const } : {}), ...(/canal/i.test(water) ? { water: "canal" as const } : /rain/i.test(water) ? { water: "rainfed" as const } : {}) };
+}
+
 /** the farm's fields as Grow sees them, plus a blank field the farmer can describe */
 export function useGrowFields(): Result<GrowField[]> {
-  const fields = useFields();
+  const fields = useFields(), lands = useMarked();
   const data = useMemo(() => {
     const today = todayIST();
     const out: GrowField[] = (fields.data ?? []).map((f) => {
-      const extra = FIELD_EXTRA[f.id] ?? NEW_FIELD;
-      return { id: f.id, name: f.name, facts: factsFor(f, extra, today), assumed: ["zone", "waterSure", "drainage", "budget", "labour", "animalsOk"] as FactKey[] };
+      const land = lands.find((l) => l.id === f.id), extra = FIELD_EXTRA[f.id] ?? (land ? groundOf(land) : NEW_FIELD);
+      return { id: f.id, name: f.name, facts: factsFor(f, extra, today), assumed: [...(land ? (["soil", ...(land.about ? [] : ["water", "state"])] as FactKey[]) : []), "zone", "waterSure", "drainage", "budget", "labour", "animalsOk"] as FactKey[] };
     });
     return out;
-  }, [fields.data]);
+  }, [fields.data, lands]);
   return { status: data.length ? "ok" : "empty", data, source: GROW_SOURCE, demoOnly: true };
 }
 

@@ -27,7 +27,7 @@ export function Seasons({ className }: { className?: string }) {
   for (let m = from.slice(0, 7); m < to.slice(0, 7); m = next(m)) months.push(m);
   // the harvest that comes first and has not been cut yet
   const cut = shown.flatMap((x) => (x.cut && !x.over ? x.fields.filter((f) => f.harvest && f.harvest >= x.cut! && f.crop).map((f) => ({ name: low(f.name), day: f.harvest! })) : [])).filter((x) => x.day >= today).sort((a, b) => a.day.localeCompare(b.day));
-  const first = cut.filter((x) => x.day === cut[0]!.day), now = shown.flatMap((x) => (x.over ? [] : x.fields.filter((f) => f.state === "ready")));
+  const first = cut.filter((x) => x.day === cut[0]!.day), now = shown.flatMap((x) => (x.over ? [] : x.fields.filter((f) => f.state === "ready" && !f.mown)));
   const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} ${h.and} ${names.at(-1)!}` : names[0]!);
   const note = [now.length ? fill(h.cutNow, { names: cap(list(now.map((f) => fill(h.the, { name: low(f.name) })))) }) : "", first.length ? fill(now.length ? h.cutThen : h.seasonsNote, { names: list(first.map((x) => fill(h.the, { name: x.name }))), day: shortDay(first[0]!.day) }) : ""].filter(Boolean).join(" ");
   return (

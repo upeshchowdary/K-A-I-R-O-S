@@ -3,7 +3,7 @@
 import { ArrowRight, ChevronDown, CircleCheck, CloudDrizzle, CloudOff, CloudRain, Droplets, ExternalLink, RefreshCw, Siren, Sun, TriangleAlert, Umbrella, Wheat, Wind } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { DEFAULT_POINT, useWeather } from "@/grain/app/data";
+import { near, useHere, useWeather } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
 import { districtPoint } from "@/lib/grow/agro-data";
@@ -17,6 +17,7 @@ import { Badge, Button, desk, Empty, Ghost, Lined, Note, PageHead, Panel, Select
 import { clock, dayIst, dayTag, dayWord, fill, hourIst, shortDay } from "../words";
 import { usePatches, useWork } from "./data";
 import { agree, drySpell, hourFor, needsDry, runs, type Hour, type Why, type Work } from "./sums";
+import { usePlaces } from "../land/own";
 import { cap, useSay } from "./words";
 import f from "./farm.module.css";
 import s from "./weather.module.css";
@@ -31,19 +32,22 @@ export function Weather({ lat, lon }: { lat?: number; lon?: number }) {
   const b = useI18n().d.inside.stage.brief;
   const o = t.weather;
   const now = useNow().getTime();
-  const [at, setAt] = useState({ lat: lat ?? DEFAULT_POINT.lat, lon: lon ?? DEFAULT_POINT.lon });
+  const here = useHere(), mine = usePlaces().slice(1), land = useI18n().d.inside.land;
+  /** null: wherever the farm is, also when a field is marked while the page is open */
+  const [chosen, setAt] = useState<{ lat: number; lon: number } | null>(lat !== undefined && lon !== undefined ? { lat, lon } : null);
+  const at = chosen ?? here;
   const [day, setDay] = useState<string | null>(null);
   const w = useWeather(at.lat, at.lon);
-  const place = same(at, DEFAULT_POINT) ? "" : DISTRICTS.find((x) => same(at, districtPoint(x))) ?? "other";
+  const own = mine.find((p) => same(at, near(p.at))), place = same(at, here) ? "" : own ? `at:${own.id}` : DISTRICTS.find((x) => same(at, districtPoint(x))) ?? "other";
   usePageControl("weather", (p) => { if (typeof p.pickedDate === "string") setDay(p.pickedDate); if (p.refresh === true) w.reload(); });
-  const go = (name: string) => { const p = name ? districtPoint(name) : DEFAULT_POINT; if (!p) return; setAt({ lat: p.lat, lon: p.lon }); setDay(null); history.replaceState(history.state, "", name ? `${location.pathname}?lat=${p.lat}&lon=${p.lon}` : location.pathname); };
+  const go = (name: string) => { const field = mine.find((x) => `at:${x.id}` === name), p = field ? near(field.at) : name ? districtPoint(name) : here; if (!p) return; setAt(name ? { lat: p.lat, lon: p.lon } : null); setDay(null); history.replaceState(history.state, "", name ? `${location.pathname}?lat=${p.lat}&lon=${p.lon}` : location.pathname); };
   const d = w.data;
   const ahead = useMemo(() => (d ? d.days.filter((x) => x.date >= dayIst(now)) : []), [d, now]);
   const wetAt = ahead.findIndex((x) => wetness(x.rainMm ?? 0)), first = ahead[wetAt];
   const lead = !ahead.length ? "" : `${wetAt < 0 ? fill(b.dryAll, { n: ahead.length }) : wetAt === 0 ? cap(fill(b.wetNow, { rain: b.rains[wetness(first!.rainMm ?? 0)!] })) : wetAt === 1 ? fill(o.soon, { rain: b.rains[wetness(first!.rainMm ?? 0)!] }) : fill(b.dry, { day: shortDay(ahead[wetAt - 1]!.date), rain: b.rains[wetness(first!.rainMm ?? 0)!] })}. `;
   const head = (
     <PageHead title={o.title} back={{ href: "/app/farm", label: o.back }} note={d ? `${lead}${fill(o.fresh, { time: clock(Date.parse(d.fetchedAt)) })}.` : undefined}>
-      <span className={s.place}><Select aria-label={o.place} value={place} onChange={(e) => go(e.target.value)}><option value="">{o.home}</option>{place === "other" && <option value="other">{o.other}</option>}{DISTRICTS.map((x) => <option key={x} value={x}>{x}</option>)}</Select></span>
+      <span className={s.place}><Select aria-label={o.place} value={place} onChange={(e) => go(e.target.value)}><option value="">{here.own ? (here.name ? fill(land.home, { place: here.name }) : land.homeMine) : o.home}</option>{mine.map((p) => <option key={p.id} value={`at:${p.id}`}>{p.name ? fill(land.home, { place: p.name }) : `${land.homeMine}, ${p.lands.map((l) => l.name).join(", ")}`}</option>)}{place === "other" && <option value="other">{o.other}</option>}{DISTRICTS.map((x) => <option key={x} value={x}>{x}</option>)}</Select></span>
       <Button className={s.again} icon={RefreshCw} aria-label={o.refresh} onClick={w.reload} disabled={w.status === "loading"}><span>{o.refresh}</span></Button>
     </PageHead>);
   if (!d) return <>{head}{w.status === "error" ? <Panel id="wx-fail" title={o.title}><Empty icon={CloudOff} title={o.fail} note={o.failNote}><Button look="main" icon={RefreshCw} onClick={w.reload}>{o.again}</Button></Empty></Panel> : <><Ghost h="25rem" /><span className="sr" role="status">{o.reading}</span></>}</>;

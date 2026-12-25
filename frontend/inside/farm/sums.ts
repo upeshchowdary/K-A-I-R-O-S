@@ -60,6 +60,8 @@ export const agree = (m: { ecmwfMax: number | null; gfsMax: number | null; ecmwf
 };
 
 // ---- a field's growth
+/** Days in the main field, as these varieties are usually grown. */
+export const LONG: Record<string, number> = { "MTU 1010": 95, "BPT 5204": 125 };
 /** How far along a paddy crop is from its age in the field. */
 export const stageAt = (day: number | null, long: number) => { if (day === null) return "tillering" as const; const x = day / long; return x < 0.45 ? ("tillering" as const) : x < 0.62 ? ("panicle" as const) : x < 0.75 ? ("flowering" as const) : x < 0.93 ? ("grain-fill" as const) : ("mature" as const); };
 /** Acres and cents as typed, to acres with two decimals. */

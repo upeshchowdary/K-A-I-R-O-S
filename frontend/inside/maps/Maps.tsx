@@ -11,7 +11,7 @@ import { useAtlasMap } from "@/features/atlas/engine/useAtlasMap";
 import { LocationPuck } from "@/features/atlas/location/puck";
 import { useLiveLocation } from "@/features/atlas/location/useLiveLocation";
 import { useNow } from "@/grain/app/now";
-import { catalog } from "@/grain/app/data";
+import { catalog, useDemo } from "@/grain/app/data";
 import { localJson } from "@/lib/api/client";
 import { usePageControl } from "@/lib/assistant/store";
 import { useMapControl } from "@/lib/maps/mapControlStore";
@@ -21,7 +21,7 @@ import { useI18n } from "@/lib/i18n";
 import { hasWebGL } from "@/lib/maps/webgl";
 import { MapPinned, SquarePen } from "lucide-react";
 import { Button, Lined, say } from "../kit";
-import { FieldCard, Marking, useArea, useCorners, useOutlines } from "./Mark";
+import { FieldCard, Marking, useArea, useCorners, useOutlines, type Drawing } from "./Mark";
 import { boxOf, readLand, useLand, within } from "./land";
 import { Glass, Pill } from "../ui";
 import { fill } from "../words";
@@ -52,7 +52,7 @@ export function Maps() {
 }
 
 function Land({ onAgain }: { onAgain: () => void }) {
-  const t = useI18n().d.inside.maps;
+  const { maps: t, land: own } = useI18n().d.inside;
   const now = useNow().getTime();
   const phone = useSyncExternalStore(PHONE.on, PHONE.is, () => false);
   const still = useSyncExternalStore(STILL.on, STILL.is, () => false);
@@ -79,6 +79,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
   const [spot, setSpot] = useState<Point | null>(null);
   /** the corners of the field being marked; null when nobody is marking */
   const [ring, setRing] = useState<Point[] | null>(null);
+  const [drawing, setDrawing] = useState<Drawing | null>(null);
   const [field, setField] = useState<string | null>(null);
   const fields = useLand();
   const area = useArea();
@@ -286,7 +287,14 @@ function Land({ onAgain }: { onAgain: () => void }) {
   useOutlines(map, glass, load.crops, ring ?? NONE);
   const corner = useCallback((r: Point[]) => setRing(r), []);
   useCorners(map, ml, ring ?? NONE, corner);
-  const mark = (at?: Point) => { setSpot(null); setField(null); setRing([]); if (whole) spread(false); const m = mapRef.current; if (m && (at || m.getZoom() < 15.4)) m.easeTo({ ...(at ? { center: at } : {}), zoom: Math.max(16.6, m.getZoom()), duration: still ? 0 : 1200, essential: true }); };
+  /** The address asked for this once; it is not asked for again after a reload. */
+  const settle = () => { setRing(null); setDrawing(null); if (location.search) history.replaceState(history.state, "", location.pathname); };
+  /** The corners of a marked field, ready to be dragged. */
+  const reshape = (id: string) => { const f = fields.find((x) => x.id === id); if (!f) return; setSpot(null); setField(null); if (whole) spread(false); setDrawing({ id: f.id, name: f.name, again: true }); setRing(f.ring); const cam = mapRef.current?.cameraForBounds(boxOf(f.ring), { padding: { top: 110, left: 60, right: 60, bottom: phone ? 300 : 230 }, maxZoom: 18.2 }); if (cam) mapRef.current?.easeTo({ ...cam, duration: still ? 0 : 1000, essential: true }); };
+  const mark = (at?: Point, first?: string) => {
+    const f = first ? useDemo.getState().customFields.find((x) => x.id === first) : undefined;
+    setDrawing(f ? { id: f.id, name: f.name.en, again: false, about: { crop: f.crop?.en ?? null, variety: f.variety?.en ?? "", planted: f.transplantDate ?? "", water: f.irrigation.en } } : null);
+    setSpot(null); setField(null); setRing([]); if (whole) spread(false); const m = mapRef.current; if (m && (at || m.getZoom() < 15.4)) m.easeTo({ ...(at ? { center: at } : {}), zoom: Math.max(16.6, m.getZoom()), duration: still ? 0 : 1200, essential: true }); };
   // a corner where the farmer stands: only from a good reading, never from a guess of half a kilometre
   const [asked, setAsked] = useState(false);
   const stand = () => { setAsked(true); if (me.mode === "off") void me.locate(); };
@@ -313,16 +321,18 @@ function Land({ onAgain }: { onAgain: () => void }) {
     const r = await localJson<{ results: SearchPlaceResult[] }>(`/api/maps/search?q=${encodeURIComponent(o.place)}&suggest=1&lat=${move.center[1].toFixed(3)}&lon=${move.center[0].toFixed(3)}`).catch(() => null), hit = r?.data?.results?.[0];
     if (hit) travel({ at: hit.center, box: hit.bbox }); else setToast({ text: r?.ok ? fill(t.noMatch, { q: o.place }) : t.findFail });
   };
+  const nameOfField = (id: string) => (fields.some((f) => f.id === id) ? id : catalog.FIELDS.find((f) => f.id === id)?.name.en);
+  const begins = useRef({ mark, reshape, nameOfField });
+  useEffect(() => { begins.current = { mark, reshape, nameOfField }; });
   const does = useRef(obey);
   useEffect(() => { does.current = obey; });
   const orders = useMapControl((x) => x.pendingCommands), took = useMapControl((x) => x.shiftCommand);
   useEffect(() => { const next = orders[0]; if (!map || !next) return; const x = setTimeout(() => { took(next.id); void does.current(orderOf(next)); }, 0); return () => clearTimeout(x); }, [map, orders, took]);
-  const nameOfField = (id: string) => catalog.FIELDS.find((f) => f.id === id)?.name.en;
   const [wish, setWish] = useState<Record<string, unknown> | null>(null);
   usePageControl("maps", (p) => setWish(p));
-  useEffect(() => { if (!map || !wish) return; const x = setTimeout(() => { setWish(null); void does.current(orderOfPage(wish, nameOfField)); }, 0); return () => clearTimeout(x); }, [map, wish]);
+  useEffect(() => { if (!map || !wish) return; const x = setTimeout(() => { setWish(null); void does.current(orderOfPage(wish, begins.current.nameOfField)); }, 0); return () => clearTimeout(x); }, [map, wish]);
   const address = useSearchParams().toString();
-  useEffect(() => { if (!map || !address) return; const x = setTimeout(() => void does.current(orderOfPage(Object.fromEntries(new URLSearchParams(address)), nameOfField)), 0); return () => clearTimeout(x); }, [map, address]);
+  useEffect(() => { if (!map || !address) return; const q = new URLSearchParams(address), again = q.get("reshape") && q.get("selected"), first = q.get("mark"), x = setTimeout(() => { if (again) begins.current.reshape(again); else if (first) begins.current.mark(undefined, first); else void does.current(orderOfPage(Object.fromEntries(q), begins.current.nameOfField)); }, 0); return () => clearTimeout(x); }, [map, address]);
   // "is there groundwater here" needs a here: the place to about a kilometre, and nothing of the farmer's own fields
   const tellPlace = useMapControl((x) => x.setTelemetry);
   useEffect(() => { tellPlace({ center: [Math.round(move.center[0] * 100) / 100, Math.round(move.center[1] * 100) / 100], zoom: Math.round(move.zoom), baseStyle: view === "roads" ? "standard" : "satellite", activeLayers: view === "crops" ? ["sat_ndvi"] : view === "water" ? ["surface_water"] : [], selectedField: null }); }, [move, view, tellPlace]);
@@ -446,7 +456,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
           </motion.aside>
         )}</AnimatePresence>
         <AnimatePresence>{spot && !broken && <Spot key="spot" box={card} at={spot} facts={facts} phone={phone} onMark={() => mark(spot)} onClose={() => { setSpot(null); rim.current?.focus({ preventScroll: true }); }} />}</AnimatePresence>
-        <AnimatePresence>{ring && !broken && <Marking key="mark" ring={ring} set={setRing} stand={stand} close={() => setRing(null)} done={(l) => { setRing(null); setField(l.id); const cam = mapRef.current?.cameraForBounds(boxOf(l.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.easeTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1100 }); lens.current?.aim((frame.current?.clientWidth ?? 0) * (phone ? 0.5 : 0.46), (frame.current?.clientHeight ?? 0) * (phone ? 0.24 : 0.45)); say(fill(t.field.saved, { name: l.name, area: area(l.acres) })); }} />}{shown && !ring && !broken && <FieldCard key={shown.id} field={shown} close={() => setField(null)} />}</AnimatePresence>
+        <AnimatePresence>{ring && !broken && <Marking key={drawing?.id ?? "mark"} old={drawing} ring={ring} set={setRing} stand={stand} close={settle} done={(l, undo) => { settle(); setField(l.id); const cam = mapRef.current?.cameraForBounds(boxOf(l.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.easeTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1100 }); lens.current?.aim((frame.current?.clientWidth ?? 0) * (phone ? 0.5 : 0.46), (frame.current?.clientHeight ?? 0) * (phone ? 0.24 : 0.45)); say(undo ? fill(own.shapeSaved, { area: area(l.acres) }) : fill(t.field.saved, { name: l.name, area: area(l.acres) }), undo); }} />}{shown && !ring && !broken && <FieldCard key={shown.id} field={shown} shape={() => reshape(shown.id)} close={() => setField(null)} />}</AnimatePresence>
         <AnimatePresence>{toast && <motion.div key={toast.text} className={s.toast} role="status" initial={{ opacity: 0, y: -14, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} exit={{ opacity: 0, y: -10, x: "-50%" }}>{toast.text}{toast.undo && <button type="button" onClick={toast.undo}>{t.undo}</button>}</motion.div>}</AnimatePresence>
         {broken && <div className={s.sorry} role="alert"><h2>{canDraw ? t.failed : t.noWebgl}</h2><p>{canDraw ? t.failedNote : t.noWebglNote}</p><Pill quiet onClick={onAgain}>{t.again}</Pill></div>}
         {!map && !broken && <p className="sr" role="status">{t.loading}</p>}

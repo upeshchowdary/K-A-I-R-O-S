@@ -9,6 +9,7 @@ import { BAG_KG, SUPPORT, SUPPORT_SALE } from "@/lib/demo/support";
 import type { LedgerEntry } from "@/lib/demo/types";
 import { cheapest, useShed, useShops } from "../supply/data";
 import { tabOf, useSlips } from "../supply/slipdata";
+import { wetness, type Wet } from "./wet";
 
 export type SeasonId = "ssn-kharif-2026" | "ssn-rabi-2026";
 export const SEASONS: { id: SeasonId; name: string }[] = [{ id: "ssn-kharif-2026", name: "Kharif 2026" }, { id: "ssn-rabi-2026", name: "Rabi 2026–27" }];
@@ -123,9 +124,8 @@ export function useHours() {
   return useMemo(() => ({ status: w.status, reload: w.reload, now: w.data?.current ?? null, window: w.spray, hours: (w.data?.hourly ?? []).slice(0, 48).map((h, i) => ({ t: Date.parse(h.time), temp: h.tempC, rain: h.rainProb, cloud: h.cloudPct ?? null, wind: h.windKmh ?? null, ok: !!w.ok[i] })) }), [w]);
 }
 
-export type Wet = "drops" | "light" | "rain" | "heavy";
-/** Rain in words, by the day's total in millimetres (the weather department's own steps, with everything under 2.5 mm as a little). */
-export const wetness = (mm: number): Wet | null => (mm < 0.5 ? null : mm < 2.5 ? "drops" : mm < 15.6 ? "light" : mm < 64.5 ? "rain" : "heavy");
+export { wetness };
+export type { Wet };
 /** The next ten days, and how long it stays dry. */
 export function useDaysAhead() {
   const w = useWeather();
