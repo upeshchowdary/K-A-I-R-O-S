@@ -66,7 +66,7 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
           <button type="button" className={s.search} aria-label={t.search.open} onClick={() => setFind(true)}><Search size={17} aria-hidden="true" /><span>{t.search.open}</span><kbd>Ctrl K</kbd></button>
           <div className={s.right}>
             {now?.tempC != null && <span className={s.air}><strong>{Math.round(now.tempC)}°</strong> {t.weather.wind.toLowerCase()} {Math.round(now.windKmh ?? 0)} km/h</span>}
-            <CallButton round />
+            <CallButton round named />
             <Link href="/app/more/notifications" className={s.bell} aria-label={d.inside.desk.todo.title}><Bell size={19} strokeWidth={1.9} /><i /></Link>
             <Link href="/app/money/entries/new" className={s.add}><Plus size={17} strokeWidth={2.4} aria-hidden="true" /><span>{t.add}</span></Link>
           </div>

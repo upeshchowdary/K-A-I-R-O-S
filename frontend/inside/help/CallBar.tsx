@@ -19,13 +19,13 @@ export function useVoice() {
 }
 
 /** Starts a call, and ends it while one is on. Shows nothing where calls do not work. */
-export function CallButton({ round }: { round?: boolean }) {
+export function CallButton({ round, named }: { round?: boolean; named?: boolean }) {
   const { d } = useI18n();
   const t = d.inside.help.call;
   const call = useCall(), voice = useVoice(), on = call.status !== "off";
   if (!voice) return null;
   const press = () => (on ? endCall() : void startCall());
-  if (round) return <button type="button" className={s.round} data-on={on || undefined} aria-label={on ? t.end : t.callLabel} title={on ? t.end : t.callLabel} onClick={press}>{on ? <PhoneOff size={20} aria-hidden="true" /> : <Phone size={20} aria-hidden="true" />}</button>;
+  if (round) return <button type="button" className={s.round} data-on={on || undefined} data-named={named || undefined} aria-label={on ? t.end : t.callLabel} title={on ? t.end : t.callLabel} onClick={press}>{on ? <PhoneOff size={20} aria-hidden="true" /> : <Phone size={20} aria-hidden="true" />}{named && <span>{on ? t.end : t.call}</span>}</button>;
   return <Button icon={on ? PhoneOff : Phone} look={on ? "danger" : "soft"} title={on ? t.end : t.callLabel} onClick={press}>{on ? t.end : t.call}</Button>;
 }
 

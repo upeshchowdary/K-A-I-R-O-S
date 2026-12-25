@@ -103,6 +103,14 @@ describe("Assistant deterministic tools", () => {
     expect(ctx.contextPatch.lastVariety).toBe("MTU 1010");
   });
 
+  it.each([undefined, 0, "", "₹0", "ten bags"])("never shows a money slip without an amount (%s)", async (amountRupees) => {
+    const ctx = makeCtx();
+    const res = JSON.parse(await executeTool("propose_consequential_action", JSON.stringify({ operation: "add_ledger_entry", payload: { kind: "sale", category: "sale", description: "10 bags of paddy", ...(amountRupees === undefined ? {} : { amountRupees }) } }), ctx));
+    expect(res.proposed).toBe(false);
+    expect(res.error).toMatch(/missing price/);
+    expect(ctx.confirmations ?? []).toHaveLength(0);
+  });
+
   it("proposes consequential operations for confirmation rather than executing immediately", async () => {
     const ctx = makeCtx();
     const beforeLen = useDemo.getState().ledger.length;

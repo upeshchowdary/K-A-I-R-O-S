@@ -1686,6 +1686,13 @@ function queueSingleProposal(item: z.infer<typeof confirmItemSchema>, ctx: ToolR
       return { proposed: false, error: `Only posted actual ledger entries can be reversed (entry is ${found.basis}/${found.status}).` };
     }
   }
+  // "I sold ten bags" names no money. A slip for ₹0 looks like a record of a gift: ask for the price instead.
+  if (item.operation === "add_ledger_entry") {
+    const rupees = Number(String(normalizedPayload.amountRupees ?? "").replace(/[₹,\s]/g, ""));
+    if (!Number.isFinite(rupees) || rupees <= 0) {
+      return { proposed: false, error: "The farmer has not said the amount. Nothing is on the screen. Ask only for the missing price or total in rupees; never guess it and never use 0." };
+    }
+  }
   if (item.operation === "create_field_draft") {
     const name = String(normalizedPayload.name ?? "").trim();
     const acres = Number(normalizedPayload.areaAcres);
