@@ -32,6 +32,11 @@ const VOICE_TOOLS = voiceTools(ASSISTANT_TOOLS);
 
 const MAX_TOOL_STEPS = 10;
 const GROW_ASKED = /\b(?:what|which)\b.{0,40}\b(?:grow|plant|sow|cultivate)\b|\bintercrop|\b(?:grow|plant|sow)\b.{0,30}\b(?:beside|between|along|with|together)\b/i;
+/** Names may stand in the other script; most of an answer may not. */
+function wrongScript(reply: string, locale: "en" | "te" | "hi"): boolean {
+  const te = (reply.match(/[\u0C00-\u0C7F]/g) ?? []).length, en = (reply.match(/[A-Za-z]/g) ?? []).length;
+  return locale === "en" ? te > en : locale === "te" ? en > 40 && te === 0 : false;
+}
 const PRICE_ASKED = "Quick price lookup";
 
 /** "Open markets" and "maize price in Guntur" need no model: the same strict reader that serves calls answers them at once. */
@@ -382,6 +387,7 @@ export async function POST(request: Request): Promise<Response> {
   let fallbackUsed = false;
   let finalReply = "";
   const toolNames: string[] = [];
+  let asked = false; // for the right language, once
   let unsaid = false; // a tool refused, or has something that must be told in words
   let lastPriceArgs: string | undefined;
   let lastSupplyArgs: string | undefined;
@@ -476,6 +482,12 @@ export async function POST(request: Request): Promise<Response> {
 
     if (toolCalls.length === 0 || !useTools) {
       finalReply = sanitizeReply(msg.content ?? "");
+      // now and then the model answers an English question in Telugu, or the other way round: ask once more
+      if (!asked && useTools && wrongScript(finalReply, replyLocale)) {
+        asked = true;
+        messages.push({ role: "assistant", content: finalReply }, { role: "user", content: `Say exactly that again in ${replyLocale === "te" ? "Telugu" : "English"}, only in that language.` });
+        continue;
+      }
       break;
     }
 

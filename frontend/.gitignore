@@ -13,3 +13,4 @@ public/overview/scenes/test-*/
 public/regional/
 scripts/.*.tmp.mjs
 asset-pipeline/grain/_*.py
+debug.log

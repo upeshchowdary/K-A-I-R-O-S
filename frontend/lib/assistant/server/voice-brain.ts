@@ -156,7 +156,7 @@ ${facts}${done}`;
 const CONFIRM_MENTION = /\bconfirm\b|కన్ఫర్మ్|ధృవీకరించ/iu;
 const CLAIMS_TE = /(?:రాశా|రాసా|రాసుకున్నా|రాసి పెట్టా|జోడించా|జోడించేశా|సేవ్ చేశా|నమోదు చేశా|సృష్టించా|రికార్డు చేశా|యాడ్ చేశా|పూర్తి చేశా|జోడించబడ|సృష్టించబడ|నమోదు చేయబడ|సేవ్ చేయబడ)/u;
 const CLAIMS_EN = /\b(?:i(?:'ve| have)? (?:saved|added|recorded|logged|created|completed)|(?:has|have) been (?:saved|added|recorded|logged|created)|done,? (?:saved|added|recorded))\b|(?:^|[\n.!;:]\s*|- |• )(?:added|saved|recorded|logged|created) (?:a|an|the|your|both|₹)/iu;
-const OTHER_PAGES = "/ front page; /features what KAIROS can do; /about who made it; /app/eye photo of a leaf or a pesticide pack; /app/farm/grow what to grow; /app/farm/scenarios/new new plan; /app/more all pages; /app/more/help help; /app/more/data what is kept on this phone";
+const OTHER_PAGES = "/ front page; /features what KAIROS can do; /about who made it; /app/eye photo of a leaf or a pesticide pack; /app/farm/grow what to grow; /app/farm/scenarios/new new plan; /app/more/home all pages; /app/more/help help; /app/more/data what is kept on this phone";
 
 /**
  * A write is only a proposal until the farmer taps Confirm. Whatever the model says, a

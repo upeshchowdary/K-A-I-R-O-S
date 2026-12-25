@@ -42,6 +42,10 @@ describe("a chat of more than one question", () => {
   it("speaks of the map in plain words", async () => { groq.call.mockResolvedValue({ ok: true, fallbackUsed: false, message: { role: "assistant", content: "It shows sat_true_colour and surface_water. [Steps: looked]" } }); expect((await ask("what can the map show?")).reply).toBe("It shows photo and water."); });
   it("what to grow is looked up even when the model did not", async () => { groq.call.mockResolvedValue({ ok: true, fallbackUsed: false, message: { role: "assistant", content: "Mustard." } }); const r = await ask("What should I grow beside maize?"); expect(r.meta.tools).toEqual(["grow_suggestions"]); expect(r.reply).toContain("Our records have these beside maize"); expect(r.reply).not.toContain("Mustard"); });
   it("a list that begins with Added is a claim too", () => { expect(guardSpokenClaims("Added a ₹500 labour expense.\nCreated a task.", "en", 2)).not.toContain("Added"); expect(guardSpokenClaims("You added ₹500 last week.", "en", 0)).toBe("You added ₹500 last week."); });
+  it("asks once more when the answer came in the wrong language", async () => {
+    groq.call.mockResolvedValueOnce({ ok: true, fallbackUsed: false, message: { role: "assistant", content: "ఈరోజు వర్షం లేదు" } }).mockResolvedValue({ ok: true, fallbackUsed: false, message: { role: "assistant", content: "No rain." } });
+    expect((await ask("Is it dry?")).reply).toBe("No rain."); expect(groq.call).toHaveBeenCalledTimes(2);
+  });
   it("but nothing done stays a failure", async () => { groq.call.mockResolvedValue(busy); expect(await ask("which scheme helps a tenant?")).toMatchObject({ ok: false, errorCode: "GROQ_RATE_LIMITED" }); });
   it("the fixed part of a question stays under 3,800 tokens", () => {
     const text = buildTypedSystemPrompt({ currentRoute: "/app/ask", locale: "en", farmId: "farm-kothapalli", seasonId: "ssn-rabi-2026" } as never, undefined, "2026-12-25");
