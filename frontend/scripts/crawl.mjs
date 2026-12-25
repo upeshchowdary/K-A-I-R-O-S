@@ -22,7 +22,7 @@ page.on("console", (m) => { if (m.type() === "error") errs.push(`${cur} console 
 let bad = 0;
 for (const p of list) {
   cur = p;
-  const r = await page.goto("http://127.0.0.1:3100" + p, { waitUntil: "networkidle" });
+  const r = await page.goto("http://127.0.0.1:3500" + p, { waitUntil: "networkidle" });
   const h1 = await page.locator("h1").first().textContent().catch(() => "");
   if (!r || r.status() >= 400 || /could not be found|does not exist/i.test(h1 ?? "")) { bad++; console.log("BAD", r?.status(), p, h1); }
 }

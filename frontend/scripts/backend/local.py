@@ -14,7 +14,8 @@ import sys
 import time
 from pathlib import Path
 
-BACKEND = Path(os.environ.get("KAIROS_BACKEND_DIR", Path(__file__).resolve().parents[4] / "backend"))
+# the backend branch is checked out beside the site: <project>/.worktrees/backend
+BACKEND = Path(os.environ.get("KAIROS_BACKEND_DIR", Path(__file__).resolve().parents[3] / ".worktrees" / "backend"))
 HOME = Path.home() / ".kairos-local"
 DB, CACHE, VOLUME = "kairos-local-db", "kairos-local-cache", "kairos-local-db"
 DB_PORT, CACHE_PORT, API_PORT = 15440, 16440, 8000

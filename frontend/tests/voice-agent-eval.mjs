@@ -5,14 +5,14 @@
  * (quick path first, then the full assistant in voice mode) and scores every turn on
  * what was done (pages, filters, tools, proposals) and on the reply language.
  *
- *   node tests/voice-agent-eval.mjs --base http://127.0.0.1:3400 [--only S3] [--json out.json]
+ *   node tests/voice-agent-eval.mjs --base http://127.0.0.1:3500 [--only S3] [--json out.json]
  *
  * Texts are written the way the Telugu speech model really outputs them, including
  * typical slips (dropped letters, aspirate swaps, split words) so we see whether a
  * small spelling mistake misleads the agent.
  */
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, all) => a.startsWith("--") ? [a.slice(2), all[i + 1]?.startsWith("--") ? true : all[i + 1] ?? true] : null).filter(Boolean));
-const BASE = args.base ?? "http://127.0.0.1:3400";
+const BASE = args.base ?? "http://127.0.0.1:3500";
 /** "ephemeral" mimics the call before the history fix: quick-path turns never reach the assistant. */
 const HISTORY = args.history ?? "full";
 /** Milliseconds between turns: a person listens to the reply before speaking again. */

@@ -1,7 +1,7 @@
 /**
  * End-to-end voice call check with a fake microphone (Chromium plays a WAV as the mic).
  * Needs the app plus the local speech workers running, e.g. `voice/start.py`.
- *   node tests/voice-e2e.mjs            (BASE defaults to http://127.0.0.1:3400)
+ *   node tests/voice-e2e.mjs            (BASE defaults to http://127.0.0.1:3500)
  * One tap on Call, then no more taps: the call hears the clip, acts, and answers out loud.
  * Fixtures are synthetic Piper clips in voice/artifacts/test/ (git-ignored; voice/eval/make_fixtures.py)
  * with ~2 s of quiet before the speech; they prove the wiring and timing, not accuracy on
@@ -12,7 +12,7 @@ import { chromium } from "@playwright/test";
 import { resolve } from "node:path";
 import { strict as assert } from "node:assert";
 
-const BASE = process.env.BASE ?? "http://127.0.0.1:3400";
+const BASE = process.env.BASE ?? "http://127.0.0.1:3500";
 const clip = (name) => resolve(`../voice/artifacts/test/${name}.wav`);
 const results = [];
 

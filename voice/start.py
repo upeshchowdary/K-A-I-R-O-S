@@ -1,6 +1,6 @@
 """Run the local voice workers, and optionally a KAIROS frontend; Ctrl+C stops only these.
 
-  python voice/start.py                       workers + `next dev` of this checkout on :3400
+  python voice/start.py                       workers + `next dev` of this checkout on :3500
   python voice/start.py --workers-only        workers only (8791 speech-to-text, 8792 reply voice)
 
 To give another checkout's frontend voice, run the workers here and start that app with
@@ -32,7 +32,7 @@ def available(port):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--workers-only", action="store_true")
-    parser.add_argument("--port", type=int, default=3400, help="frontend port (dev server)")
+    parser.add_argument("--port", type=int, default=3500, help="frontend port (dev server)")
     args = parser.parse_args()
     asr_port = int(os.environ.get("KAIROS_ASR_PORT", "8791"))
     tts_port = int(os.environ.get("KAIROS_TTS_PORT", "8792"))

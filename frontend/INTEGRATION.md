@@ -28,7 +28,7 @@ Backend contract: `docs/contracts/openapi.json` on `feat/farmmargin-backend`. On
 * `NEXT_PUBLIC_API_BASE_URL` is validated by `lib/api/origin.ts` at build time (`next.config.ts` fails the build on a
   bad value) and again at run time. Production CSP `connect-src` = `'self' data: blob:` plus that one origin. Not set
   = same-origin only, the client reports `not_configured`, no network call, no guessed host. Development falls back to
-  `http://127.0.0.1:8000` (backend needs `CORS_ALLOWED_ORIGINS=http://localhost:3100`).
+  `http://127.0.0.1:8000` (backend needs `CORS_ALLOWED_ORIGINS=http://localhost:3500`).
 * Client: typed results with explicit `state` (ok / not_configured / unavailable / unauthorized / error), 10 s timeout,
   caller cancellation, `X-Request-ID`, GET retries (2) and POST retries only with an `Idempotency-Key`, no cookies,
   bearer from an in-memory provider (`setAccessTokenProvider`; nothing stored, nothing in `NEXT_PUBLIC`).

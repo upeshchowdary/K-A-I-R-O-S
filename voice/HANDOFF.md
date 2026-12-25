@@ -156,8 +156,8 @@ Setup once (voice venv): `uv venv --python 3.12 voice/.venv`,
 `voice/.venv/Scripts/python.exe voice/fetch_models.py` (Telugu, ~482 MB full precision; `--int8` for 138 MB), Whisper "base" into
 voice/artifacts/hf and Piper voices into voice/artifacts/tts (see docs/NEURAL_REPLY.md).
 
-- This checkout: `voice/.venv/Scripts/python.exe voice/start.py` → http://127.0.0.1:3400/app/ask
+- This checkout: `voice/.venv/Scripts/python.exe voice/start.py` → http://127.0.0.1:3500/app/ask
 - Any built checkout (e.g. Daylight on 3300): `voice/start.py --workers-only` here, then in that
   checkout's frontend: `KAIROS_LOCAL_VOICE=1 KAIROS_LOCAL_TTS=1 node node_modules/next/dist/bin/next start --port 3300`.
 - Browser test: `voice/eval/make_fixtures.py` (TTS worker up), then
-  `BASE=http://127.0.0.1:3400 node tests/voice-e2e.mjs` from frontend/.
+  `BASE=http://127.0.0.1:3500 node tests/voice-e2e.mjs` from frontend/.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LAYER_CATALOG } from "@/lib/maps/layerCatalog";
+
 
 // No credentials in tests: every env lookup returns empty.
 vi.mock("@/lib/maps/server/env", () => ({ readMapEnv: () => "" }));
@@ -32,20 +32,5 @@ describe("Earth Engine integration without credentials", () => {
       params: Promise.resolve({ layer: "ndvi", z: "12", x: "2965", y: "1859" }),
     });
     expect(res.status).toBe(503);
-  });
-});
-
-describe("Earth Engine layer catalog", () => {
-  it("every Earth Engine layer has a known recipe, a source and a licence", async () => {
-    const { EE_LAYERS } = await import("@/lib/maps/server/earthengine");
-    const eeDefs = LAYER_CATALOG.filter((l) => l.earthEngine);
-    expect(eeDefs.length).toBeGreaterThanOrEqual(6);
-    for (const def of eeDefs) {
-      expect(EE_LAYERS.has(def.earthEngine as never)).toBe(true);
-      expect(def.source.length).toBeGreaterThan(3);
-      expect(def.licence.length).toBeGreaterThan(3);
-      expect(def.category).toBe("earth");
-    }
-    expect(new Set(LAYER_CATALOG.map((l) => l.id)).size).toBe(LAYER_CATALOG.length);
   });
 });

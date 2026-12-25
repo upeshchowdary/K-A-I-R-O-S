@@ -100,4 +100,4 @@ The owner asked for this state to be kept before further changes. To return to i
 
 axe: no violations in any scene, with and without motion. Not done: the whole page end to end, e2e tests that expect the old home page, production build.
 
-Gotchas: `python` is a broken stub that hangs, use the bpy Python with `</dev/null`; dev server `node node_modules/next/dist/bin/next dev --port 3400`; batches in `yard.py` share fixed grain identities, keep it that way.
+Gotchas: `python` is a broken stub that hangs, use the bpy Python with `</dev/null`; dev server `node node_modules/next/dist/bin/next dev --port 3500`; batches in `yard.py` share fixed grain identities, keep it that way.

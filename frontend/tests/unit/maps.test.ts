@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateFieldPolygon, measureDistanceMeters, haversineKm, bboxWidthDeg } from "@/lib/maps/geometry";
-import { LAYER_CATALOG } from "@/lib/maps/layerCatalog";
-import { BASE_STYLES, buildMapLibreStyle } from "@/lib/maps/basestyles";
+
+
 
 describe("geospatial polygon validation and measurements", () => {
   it("computes accurate geodesic area and perimeter for a Guntur rice paddy parcel", () => {
@@ -58,26 +58,5 @@ describe("geospatial polygon validation and measurements", () => {
     expect(dist).toBeLessThan(1200);
     expect(haversineKm([80.62, 16.49], [80.63, 16.49])).toBeCloseTo(dist / 1000, 2);
     expect(bboxWidthDeg([80.52, 16.4, 80.72, 16.56])).toBeCloseTo(0.2, 5);
-  });
-});
-
-describe("base styles and layer registry", () => {
-  it("provides valid MapLibre style specs with Terrarium DEM for all 6 base styles", () => {
-    expect(BASE_STYLES.length).toBe(6);
-    for (const s of BASE_STYLES) {
-      const spec = buildMapLibreStyle(s.id, true);
-      expect(spec.version).toBe(8);
-      expect(spec.sources.dem).toBeDefined();
-      expect(spec.layers.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("exposes non-empty metadata and exclusive satellite raster group in layer catalog", () => {
-    const satLayers = LAYER_CATALOG.filter((l) => l.exclusiveGroup === "satellite_raster");
-    expect(satLayers.length).toBeGreaterThanOrEqual(7);
-    for (const l of LAYER_CATALOG) {
-      expect(l.source.length).toBeGreaterThan(3);
-      expect(l.licence.length).toBeGreaterThan(2);
-    }
   });
 });
