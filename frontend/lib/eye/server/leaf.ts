@@ -72,8 +72,46 @@ export function riceLeaf(m: M04Result, v: Vision | null): LeafReading | null {
 }
 
 /** One vision opinion only (the second check was unavailable): "possible", never confirmed or "healthy". */
+/**
+ * Problems a photo cannot tell apart, even when two checks agree. Field test 2026-12-25 (Digital Green
+ * farmer photos, Andhra Pradesh): on chilli, leaf curl virus, thrips and mites were swapped both ways, by
+ * the models and in the experts' own labels ("Leaf Curl Virus; Thrips"). Their treatments differ
+ * (insecticide, acaricide, or pulling out sick plants), so Eye names all three and says how to tell.
+ */
+const LOOK_ALIKE: { crop: string; match: RegExp; guesses: LeafGuess[]; steps: { en: string }[] }[] = [{
+  crop: "chilli",
+  match: /\b(leaf ?curl|murda|thrips?|mites?|whitefl(y|ies))\b/i,
+  guesses: [
+    { label: "chilli:thrips", name: { en: "Thrips" }, kind: "pest_damage", p: 0 },
+    { label: "chilli:mites", name: { en: "Yellow mite" }, kind: "pest_damage", p: 0 },
+    { label: "chilli:leaf_curl_virus", name: { en: "Leaf curl virus" }, kind: "disease", p: 0 },
+  ],
+  steps: [
+    { en: "These three look alike in a photo and need different treatment. Look at the young curled leaves with a hand lens or your phone's zoom." },
+    { en: "Leaves curled upward, with silvery streaks and thin, fast-moving insects inside the curl: thrips." },
+    { en: "Leaves curled downward, narrow and leathery, with tiny pale mites under the leaf: yellow mite. Insect sprays do not kill mites." },
+    { en: "New leaves small, puckered and bunched, the plant stunted, whiteflies on it: leaf curl virus. No spray cures it; pull out sick plants early." },
+    ASK_AA,
+  ],
+}];
+
+function lookAlike(vs: Vision[]): LeafReading | null {
+  const k = cropKey(vs[0]!.crop);
+  if (!k || vs.some((v) => cropKey(v.crop) !== k)) return null;
+  const g = LOOK_ALIKE.find((x) => x.crop === k && vs.every((v) => x.match.test(v.condition_name)));
+  if (!g) return null;
+  const ids = vs.map(who).join(" and ");
+  return {
+    kind: "leaf", crop: { en: cropName(vs[0]!) }, decision: "UNCERTAIN", guesses: g.guesses, singleOpinion: vs.length === 1,
+    seen: vs[0]!.visible_signs ? { en: vs[0]!.visible_signs } : undefined, steps: g.steps, registered: [],
+    model: { id: ids, version: "1", trainedOn: { en: "Eye does not confirm these from a photo: they look alike and need different treatment." } },
+  };
+}
+
 export function singleLeaf(v: Vision): LeafReading {
   const label = labelOf(v);
+  const alike = lookAlike([v]);
+  if (alike) return alike;
   if (healthyOf(v) || isUnknown(label) || isUnknown(v.crop)) {
     return {
       kind: "leaf", crop: { en: cropName(v) }, decision: "UNSUPPORTED", guesses: [], steps: [RETAKE, ASK_AA], registered: [], singleOpinion: true,
@@ -98,6 +136,8 @@ export function twoLeaf(a: Vision, b: Vision): LeafReading {
   const agree = sameCrop && (rice && isRiceLabel(a.rice_condition) && a.rice_condition === b.rice_condition
     ? true : sameCondition(a.condition_name, b.condition_name));
   const both = `${who(a)} and ${who(b)}`;
+  const alike = lookAlike([a, b]);
+  if (alike) return alike;
   // Field test 2026-12-23 (45 farmer photos): pairs without Gemini (Gemma + Groq Qwen) were wrong 5 of 9
   // times when they agreed. Only a pair that includes the strongest model may confirm.
   const strong = [a, b].some((v) => STRONG.includes(v.family));

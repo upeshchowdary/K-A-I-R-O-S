@@ -63,6 +63,23 @@ describe("Eye: do two opinions agree?", () => {
   });
 });
 
+describe("Eye: chilli leaf curl look-alikes", () => {
+  it("never confirms thrips, mites or leaf curl virus on chilli, even when both checks agree", () => {
+    const r = twoLeaf(v({ crop: "Chilli", condition_name: "Thrips" }), v({ crop: "chilli", condition_name: "thrips damage" }, "gemma-4"));
+    expect(r.decision).toBe("UNCERTAIN");
+    expect(r.guesses.map((g) => g.name.en)).toEqual(["Thrips", "Yellow mite", "Leaf curl virus"]);
+    expect(r.registered).toEqual([]);
+  });
+  it("names all three when the checks pick different ones", () => {
+    const r = twoLeaf(v({ crop: "Chilli", condition_name: "Leaf Curl Virus" }), v({ crop: "Chilli", condition_name: "Yellow mite" }, "gemma-4"));
+    expect(r.guesses).toHaveLength(3);
+  });
+  it("still confirms other chilli problems both checks agree on", () => {
+    const r = twoLeaf(v({ crop: "Chilli", condition_name: "Anthracnose" }), v({ crop: "Chilli", condition_name: "anthracnose" }, "gemma-4"));
+    expect(r.decision).toBe("ACCEPTED_TRIAGE");
+  });
+});
+
 describe("Eye: two readings of a pack label", () => {
   const p = (o: Partial<Vision>, model = "gemini-x") => v({ subject: "pesticide_pack", ...o } as Partial<Vision>, model);
   it("confirms when both readings name the same chemical and strength", () => {
