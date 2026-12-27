@@ -75,7 +75,7 @@ export function Home() {
             </AnimatePresence>
           </div>
           {lands.length ? (
-            <LandView lands={inView} signs={real} picked={picked} focus={one && inView.some((x) => x.id === one.id) ? one.id : null} pick={pick} note={one?.field.ring ? l.shape : undefined} room={(w, hh, tall) => (tall ? { x: 8, y: 6, w: w - 16, h: hh - 12 } : { x: Math.max(w * 0.33, 420), y: 18, w: w - Math.max(w * 0.33, 420) - 24, h: hh - 106 })}>
+            <LandView lands={inView} signs={real} picked={picked} focus={one && inView.some((x) => x.id === one.id) ? one.id : null} pick={pick} note={one?.field.ring ? l.shape : undefined} room={(w, hh, tall) => (tall ? { x: 8, y: 6, w: w - 16, h: hh - 12 } : { x: Math.max(w * 0.33, 420), y: 18, w: w - Math.max(w * 0.33, 420) - 24, h: hh - 132 })}>
               {places.length > 1 && !one && <div className={lv.chips} role="group" aria-label={l.which}><button type="button" aria-pressed={!place} onClick={() => setPlace(null)}>{l.all}</button>{places.map((p) => <button key={p.id} type="button" aria-pressed={place?.id === p.id} onClick={() => setPlace(p.id)}>{p.name ?? p.lands[0]!.name}</button>)}</div>}
             </LandView>
           ) : <><p className={lv.sample}>{known.length ? l.invite.sample : ""}<Link className={lv.go} href="/app/maps?mark=new"><MapPinned size={16} aria-hidden="true" />{l.invite.mark}</Link></p>

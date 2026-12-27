@@ -1,6 +1,8 @@
 /**
  * The farm drawn in living rows. The four fields have their recorded shapes; every plant stands for ten square metres,
  * its height is how far the crop has grown, its colour is its state, and it leans with the wind that is blowing now.
+ * Plants, palms and ground are pictures of the overview's own 3D crop (asset-pipeline/grain/stamps.py), all lit by one low
+ * sun from the upper left: every shadow here falls to the lower right.
  */
 import { CONTEXT_PLOTS, FIELD_GEOMETRY } from "@/lib/demo/geo.generated";
 
@@ -8,9 +10,6 @@ export type Crop = "growing" | "ready" | "rest";
 export interface Plot { id: string; crop: Crop; grown: number; wet: boolean }
 type P = [number, number];
 const RING = (id: string) => (FIELD_GEOMETRY as Record<string, { localRing: readonly (readonly [number, number])[] }>)[id]?.localRing as P[] | undefined;
-const INK: Record<Crop, string[]> = { growing: ["#1c7045", "#2f9560", "#55b57f"], ready: ["#b67a17", "#d99a28", "#efbd55"], rest: ["#c7b48c", "#d8c8a4", "#bda77b"] };
-const SHINE: Record<Crop, string> = { growing: "#c9f2cf", ready: "#fff0bd", rest: "#f3ead4" }; // the light a gust turns up
-const FLOOR: Record<Crop, string> = { growing: "#e3f1e6", ready: "#f8ecd0", rest: "#f1eadb" };
 
 /** Wide screens look along the canal, phones look across it, so the farm always fills its frame. */
 export const view = (tall: boolean) => (x: number, y: number): P => (tall ? [y - x * 0.2, -x * 0.56] : [x + y * 0.3, -y * 0.58]);
@@ -50,77 +49,108 @@ export function layFarm(plots: Plot[], box: { x: number; y: number; w: number; h
 }
 export type Farm = ReturnType<typeof layFarm>;
 
-const LEANS = 27, KINDS = 4, LIGHTS = 3, WIDE = 2.6, HIGH = 1.45; // a stamp is this many plant-heights wide and high
-export type Stamps = Record<Crop, { img: HTMLCanvasElement; unit: number }>;
-/** Every way a plant can stand, drawn once: a few different plants, each bent from hard left to hard right. The field is then planted with these stamps, which costs almost nothing a frame. */
-export function cutStamps(farm: Farm, dense: number): Stamps {
-  const out = {} as Stamps;
+const LEANS = 27, KINDS = 4, LIGHTS = 3;
+/** How the rendered pictures relate to a plant: a cell is `wide` by `high` plant-heights, and the plant stands `foot` plant-heights above its lower edge. */
+const CELL: Record<Crop, { wide: number; high: number; foot: number }> = { growing: { wide: 2.7, high: 1.836, foot: 0.432 }, ready: { wide: 2.15, high: 1.462, foot: 0.344 }, rest: { wide: 5.2, high: 5.2, foot: 1.77 } };
+const ROOM = 1.3; // a stamp is this much wider than the picture, so a plant can lean without being cut
+const PALM = { high: 1.24, foot: 0.06, kinds: 3 };
+const GROUNDS = ["dry", "mud", "water"] as const;
+export type Pictures = Record<Crop | "palm" | (typeof GROUNDS)[number], HTMLImageElement>;
+let asked: Promise<Pictures> | null = null;
+/** The rendered plants and ground, fetched once for every drawing on the site. A failed fetch is tried again by the next drawing. */
+export function pictures(): Promise<Pictures> {
+  asked ??= Promise.all([...(["growing", "ready", "rest", "palm"] as const), ...GROUNDS].map(async (k) => { const i = new Image(); i.src = `/grain/farm/${k}.webp`; await i.decode(); return [k, i] as const; }))
+    .then((all) => Object.fromEntries(all) as Pictures).catch((e: unknown) => { asked = null; throw e; });
+  return asked;
+}
+
+const sheet = (w: number, h: number) => { const v = document.createElement("canvas"); v.width = Math.max(1, Math.ceil(w)); v.height = Math.max(1, Math.ceil(h)); const c = v.getContext("2d")!; c.imageSmoothingQuality = "high"; return [v, c] as const; };
+export type Stamps = Record<Crop, { img: HTMLCanvasElement; w: number; h: number }> & { palms: { img: HTMLCanvasElement; shade: HTMLCanvasElement }[]; pics: Pictures };
+/** Every way a plant can stand, drawn once: four plants, each bent from hard left to hard right, in three lights. The field is then planted with these stamps, which costs almost nothing a frame. */
+export function cutStamps(farm: Farm, dense: number, pics: Pictures): Stamps {
+  const out = { pics } as Stamps;
   for (const crop of ["growing", "ready", "rest"] as const) {
-    const tallest = Math.max(1, ...farm.fields.filter((f) => f.crop === crop).flatMap((f) => f.plants.map((q) => q.h)));
-    const unit = Math.ceil(tallest * dense), w = Math.ceil(unit * WIDE), h = Math.ceil(unit * HIGH);
-    const img = document.createElement("canvas"); img.width = w * LEANS; img.height = h * KINDS * LIGHTS;
-    const c = img.getContext("2d")!; c.lineCap = "round";
-    const ripe = crop === "ready", blades = crop === "rest" ? 2 : ripe ? 5 : 6, line = Math.max(0.9, Math.min(1.7, farm.k * 0.36)) * dense;
-    for (let row = 0; row < KINDS * LIGHTS; row += 1) {
-      const kind = row % KINDS, light = Math.floor(row / KINDS) / (LIGHTS - 1);
-      const rnd = seeded(kind * 911 + 17);
-      const blade = Array.from({ length: blades }, (_, i) => ({ spread: (i / (blades - 1) - 0.5) * (ripe ? 0.85 : 1.05) + (rnd() - 0.5) * 0.12, tall: 0.86 + rnd() * 0.14, ink: INK[crop][Math.floor(rnd() * 3)]!, give: 0.85 + rnd() * 0.3 }));
-      for (let l = 0; l < LEANS; l += 1) {
-        const lean = (l / (LEANS - 1)) * 2 - 1, x0 = w * l + w / 2, y0 = h * (row + 1) - line;
-        for (const b of blade) {
-          const bh = unit * b.tall * (1 - Math.abs(b.spread) * 0.42) * (1 - Math.min(0.55, Math.abs(lean) * 0.42)), dx = b.spread * unit * 0.75 + lean * unit * 0.95 * b.give, bx = x0 + b.spread * 2 * dense, tx = x0 + dx, ty = y0 - bh;
-          c.strokeStyle = light ? `color-mix(in srgb, ${b.ink}, ${SHINE[crop]} ${Math.round(light * 46)}%)` : b.ink; c.lineWidth = line; c.beginPath(); c.moveTo(bx, y0); c.quadraticCurveTo(x0 + b.spread * unit * 0.2 + lean * unit * 0.12, y0 - bh * 0.62, tx, ty); c.stroke();
-          if (ripe) { const d = b.spread + lean >= 0 ? 1 : -1; c.lineWidth = Math.max(1.5, Math.min(3, farm.k * 0.66)) * dense; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + d * unit * 0.16, ty - unit * 0.03, tx + d * unit * 0.24, ty + unit * 0.17); c.stroke(); }
-        }
+    const cell = CELL[crop], pic = pics[crop], pw = pic.naturalWidth / KINDS, leans = crop === "rest" ? 1 : LEANS;
+    const tallest = Math.max(1, ...farm.fields.filter((f) => f.crop === crop).flatMap((f) => f.plants.map((q) => q.h))), unit = tallest * dense;
+    const w = Math.ceil(unit * cell.wide * ROOM), h = Math.ceil(unit * cell.high), iw = unit * cell.wide, foot = h - unit * cell.foot;
+    const [img, c] = sheet(w * leans, h * KINDS * LIGHTS);
+    for (let kind = 0; kind < KINDS; kind += 1) {
+      const [flat, f] = sheet(iw, h); f.drawImage(pic, pw * kind, 0, pw, pic.naturalHeight, 0, 0, iw, h);
+      for (let l = 0; l < leans; l += 1) {
+        const lean = leans === 1 ? 0 : (l / (LEANS - 1)) * 2 - 1, x0 = w * l + (w - iw) / 2, bow = 1 - Math.abs(lean) * 0.16;
+        const [one, o] = sheet(w, h);
+        // the plant is bent like a bow: its foot stays, its tip goes furthest and a little lower
+        for (let y = 0; y < h; y += 1) { const from = y < foot ? foot - (foot - y) / bow : y; if (from < 0) continue; const up = Math.max(0, (foot - from) / unit); o.drawImage(flat, 0, from, flat.width, Math.min(1 / bow, h - from), x0 - w * l + lean * unit * 0.62 * up ** 1.7, y, iw, 1); }
+        for (let light = 0; light < LIGHTS; light += 1) { const y = h * (light * KINDS + kind); c.drawImage(one, w * l, y); if (light) { c.globalCompositeOperation = "lighter"; c.globalAlpha = light * 0.17; c.drawImage(one, w * l, y); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; } }
       }
     }
-    out[crop] = { img, unit };
+    out[crop] = { img, w: w / unit, h: h / unit };
   }
+  const tall = Math.max(1, ...farm.palms.map((p) => p.h)) * dense * PALM.high, pw = pics.palm.naturalWidth / PALM.kinds, ph = pics.palm.naturalHeight;
+  out.palms = farm.palms.length ? Array.from({ length: PALM.kinds }, (_, i) => {
+    const [img, c] = sheet((tall * pw) / ph, tall); c.drawImage(pics.palm, pw * i, 0, pw, ph, 0, 0, img.width, img.height);
+    const [shade, s] = sheet(img.width / 2, img.height / 2); s.drawImage(img, 0, 0, shade.width, shade.height); s.globalCompositeOperation = "source-in"; s.fillStyle = "#1a1a10"; s.fillRect(0, 0, shade.width, shade.height);
+    return { img, shade };
+  }) : [];
   return out;
 }
 
-/** The ground: neighbours, canal bed and the four floors. It never moves, so it is painted only when something about it changes. */
-export function drawGround(c: CanvasRenderingContext2D, farm: Farm, o: { w: number; h: number; hot: string | null }) {
+/** One step across the canal, whichever way it runs: towards the side the low sun does not reach. */
+const across = (farm: Farm): P => { const [[ax, ay], [bx, by]] = farm.canal, d = Math.hypot(bx - ax, by - ay) || 1, n: P = [(by - ay) / d, (ax - bx) / d]; return n[0] + n[1] < 0 ? [-n[0], -n[1]] : n; };
+/** The ground: neighbours, the canal and the four fields as cut pieces of land. It never moves, so it is painted only when something about it changes. */
+export function drawGround(c: CanvasRenderingContext2D, farm: Farm, o: { w: number; h: number; hot: string | null }, pics: Pictures) {
   c.clearRect(0, 0, o.w, o.h);
   c.lineCap = "round"; c.lineJoin = "round";
-  const trace = (r: readonly P[], dy = 0) => { c.beginPath(); r.forEach(([x, y], i) => (i ? c.lineTo(x, y + dy) : c.moveTo(x, y + dy))); c.closePath(); };
+  const trace = (r: readonly P[], dy = 0, dx = 0) => { c.beginPath(); r.forEach(([x, y], i) => (i ? c.lineTo(x + dx, y + dy) : c.moveTo(x + dx, y + dy))); c.closePath(); };
+  // one picture of ground, turned over at its edges so that no seam shows, at about the plants' own enlargement
+  const lay = (k: (typeof GROUNDS)[number]) => { const i = pics[k], W = i.naturalWidth, H = i.naturalHeight, [t, x] = sheet(W * 2, H * 2); for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) { x.setTransform(sx, 0, 0, sy, sx < 0 ? W * 2 : 0, sy < 0 ? H * 2 : 0); x.drawImage(i, 0, 0); } const p = c.createPattern(t, "repeat")!; p.setTransform(new DOMMatrix().scale((farm.k * 62) / W)); return p; };
+  const floor = { dry: lay("dry"), mud: lay("mud"), water: lay("water") };
   c.strokeStyle = "#dfe7e2"; c.lineWidth = 1; c.fillStyle = "#f4f7f4";
   for (const r of farm.others) { trace(r); c.fill(); c.stroke(); }
-  c.beginPath(); c.moveTo(...farm.canal[0]); c.lineTo(...farm.canal[1]); c.strokeStyle = "#bfe0ee"; c.lineWidth = Math.max(4, 2.4 * farm.k); c.stroke();
+  const wide = Math.max(4, 2.4 * farm.k), run = () => { c.beginPath(); c.moveTo(...farm.canal[0]); c.lineTo(...farm.canal[1]); };
+  // two earth banks, deep water between them, and the sky lying on the side away from the sun
+  run(); c.strokeStyle = "#8f8658"; c.lineWidth = wide + Math.max(4, farm.k * 1.5); c.stroke(); run(); c.strokeStyle = "#b9ae7c"; c.lineWidth = wide + Math.max(2, farm.k * 0.7); c.stroke(); run(); c.strokeStyle = "#35555a"; c.lineWidth = wide; c.stroke();
+  const side = across(farm); c.save(); c.translate(side[0] * wide * 0.16, side[1] * wide * 0.16); run(); c.strokeStyle = "#5d8488"; c.lineWidth = wide * 0.5; c.stroke(); c.restore();
+  const deep = Math.max(5, Math.min(13, farm.k * 1.9)), bund = Math.max(2, farm.k * 0.85);
   for (const f of farm.fields) {
-    c.save(); c.shadowColor = "rgb(17 63 42 / .28)"; c.shadowBlur = 22; c.shadowOffsetY = 12; trace(f.ring, 5); c.fillStyle = "#cfc3a8"; c.fill(); c.restore();
-    trace(f.ring); c.fillStyle = f.wet ? "#d3e9ee" : FLOOR[f.crop]; c.fill(); c.strokeStyle = o.hot === f.id ? "#113f2a" : "rgb(17 63 42 / .22)"; c.lineWidth = o.hot === f.id ? 2 : 1; c.stroke();
+    // the shadow of the piece and of the crop on it, thrown to the lower right by the low sun
+    c.save(); c.shadowColor = "rgb(24 34 22 / .34)"; c.shadowBlur = 26; c.shadowOffsetX = 12 * (c.getTransform().a || 1); c.shadowOffsetY = 14 * (c.getTransform().a || 1); trace(f.ring, deep); c.fillStyle = "#5b4631"; c.fill(); c.restore();
+    for (let y = deep; y > 0; y -= 1) { trace(f.ring, y); c.fillStyle = `color-mix(in srgb, #8b6f4e, #3d2d1e ${Math.round((1 - y / deep) * 70)}%)`; c.fill(); }
+    trace(f.ring); c.fillStyle = f.wet ? floor.water : f.crop === "rest" ? floor.dry : floor.mud; c.fill();
+    const xs = f.ring.map((q) => q[0]), ys = f.ring.map((q) => q[1]), sun = c.createLinearGradient(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+    sun.addColorStop(0, f.wet ? "rgb(255 246 224 / .42)" : "rgb(255 236 196 / .22)"); sun.addColorStop(0.5, "rgb(255 236 196 / 0)"); sun.addColorStop(1, "rgb(20 26 14 / .22)"); c.fillStyle = sun; c.fill();
+    c.save(); trace(f.ring); c.clip(); c.strokeStyle = "#7d7a48"; c.lineWidth = bund * 2; c.stroke(); c.strokeStyle = "rgb(214 206 142 / .7)"; c.lineWidth = Math.max(1, bund * 0.5); c.stroke(); c.restore();
+    if (o.hot === f.id) { trace(f.ring); c.strokeStyle = "#113f2a"; c.lineWidth = 2; c.stroke(); }
   }
 }
 
-/** The part that lives: water moving along the canal, and every plant leaning with the wind and away from the hand. */
+/** The part that lives: light moving along the canal, and every plant leaning with the wind and away from the hand. */
 export function drawPlants(c: CanvasRenderingContext2D, farm: Farm, stamps: Stamps, o: { w: number; h: number; t: number; grow: number; wind: number; hot: string | null; touch: P | null }) {
   c.clearRect(0, 0, o.w, o.h);
-  c.beginPath(); c.moveTo(...farm.canal[0]); c.lineTo(...farm.canal[1]); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.lineCap = "round"; c.setLineDash([10, 22]); c.lineDashOffset = -o.t * 16; c.stroke(); c.setLineDash([]);
+  // ripples: short glints of light at their own pace, never in step, so the water does not read as a marked road
+  const side = across(farm); c.lineCap = "round"; for (const [off, speed, dash, a] of [[-0.22, 9, [3, 41, 7, 67], 0.5], [0.05, 13, [5, 83, 2, 37], 0.38], [0.27, 11, [8, 59, 3, 101], 0.55]] as const) { c.save(); c.translate(side[0] * off * 2.4 * farm.k, side[1] * off * 2.4 * farm.k); c.beginPath(); c.moveTo(...farm.canal[0]); c.lineTo(...farm.canal[1]); c.strokeStyle = `rgb(255 250 232 / ${a})`; c.lineWidth = Math.max(0.7, farm.k * 0.13); c.setLineDash([...dash]); c.lineDashOffset = -o.t * speed; c.stroke(); c.restore(); }
   const amp = Math.min(1, 0.25 + o.wind / 26) * 0.36;
   for (const f of farm.fields) {
-    const { img, unit } = stamps[f.crop], cw = Math.ceil(unit * WIDE), ch = Math.ceil(unit * HIGH);
-    c.globalAlpha = o.hot !== null && o.hot !== f.id ? 0.3 : 1;
+    const st = stamps[f.crop], leans = f.crop === "rest" ? 1 : LEANS, cw = st.img.width / leans, ch = st.img.height / (KINDS * LIGHTS), foot = CELL[f.crop].foot;
+    c.globalAlpha = o.hot !== null && o.hot !== f.id ? 0.34 : 1;
     for (const p of f.plants) {
       const up = Math.min(1, Math.max(0, o.grow * 1.9 - p.far));
       if (!up) continue;
       const h = p.h * (1 - (1 - up) ** 3);
-      let lean = f.crop === "rest" ? 0 : (Math.sin(o.t * 1.25 + p.x * 0.017 + p.y * 0.03) * 0.62 + Math.sin(o.t * 2.3 + p.x * 0.05 + p.s * 5) * 0.38) * amp;
+      let lean = (Math.sin(o.t * 1.25 + p.x * 0.017 + p.y * 0.03) * 0.62 + Math.sin(o.t * 2.3 + p.x * 0.05 + p.s * 5) * 0.38) * amp;
       if (o.touch) { const dx = p.x - o.touch[0], d = Math.hypot(dx, (p.y - o.touch[1]) * 1.7); if (d < 78) lean += (dx >= 0 ? 1 : -1) * (1 - d / 78) ** 1.4 * 1.05; }
-      const l = Math.round(((Math.max(-1, Math.min(1, lean)) + 1) / 2) * (LEANS - 1));
+      const l = Math.round(((Math.max(-1, Math.min(1, lean)) + 1) / 2) * (leans - 1));
       // gusts run over the crop as bands of light, a little ragged at their edges
-      const gust = Math.sin(o.t * 0.95 - p.x * 0.013 - p.y * 0.021) * 0.5 + 0.5, light = Math.min(LIGHTS - 1, Math.floor((gust ** 2.2 + (p.s - 0.5) * 0.22) * LIGHTS));
-      const kind = (Math.floor(p.s * 97) % KINDS) + Math.max(0, light) * KINDS;
-      c.drawImage(img, l * cw, kind * ch, cw, ch, p.x - (h * WIDE) / 2, p.y - h * HIGH, h * WIDE, h * HIGH);
+      const gust = Math.sin(o.t * 0.95 - p.x * 0.013 - p.y * 0.021) * 0.5 + 0.5, light = f.crop === "rest" ? 0 : Math.max(0, Math.min(LIGHTS - 1, Math.floor((gust ** 2.2 + (p.s - 0.5) * 0.22) * LIGHTS)));
+      c.drawImage(st.img, l * cw, ((Math.floor(p.s * 97) % KINDS) + light * KINDS) * ch, cw, ch, p.x - (h * st.w) / 2, p.y - h * (st.h - foot), h * st.w, h * st.h);
     }
   }
-  c.globalAlpha = o.hot !== null && o.hot !== "fld-palm" ? 0.3 : 1;
-  for (const p of farm.palms) {
-    const up = Math.min(1, Math.max(0, o.grow * 1.3 - 0.25 - p.s * 0.2)), H = p.h * (1 - (1 - up) ** 3); if (!up) continue;
-    const sway = Math.sin(o.t * 0.8 + p.s * 9) * amp * H * 0.12, tx = p.x + (p.s - 0.5) * H * 0.16 + sway, ty = p.y - H;
-    c.strokeStyle = "rgb(17 63 42 / .1)"; c.lineWidth = farm.k * 1.1; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + H * 0.5, p.y + H * 0.05); c.stroke();
-    c.strokeStyle = "#8f7a5b"; c.lineWidth = Math.max(1.6, farm.k * 0.62); c.beginPath(); c.moveTo(p.x, p.y); c.quadraticCurveTo(p.x + (tx - p.x) * 0.2, p.y - H * 0.5, tx, ty); c.stroke();
-    for (let i = 0; i < 11; i += 1) { const a = Math.PI * (0.93 + (i / 10) * 1.14), L = H * (0.36 + ((i * 7) % 5) * 0.022), ex = tx + Math.cos(a) * L + sway * 1.6, ey = ty + Math.sin(a) * L * 0.62 + L * 0.34; c.strokeStyle = i % 3 === 0 ? "#1c7045" : i % 3 === 1 ? "#2f9560" : "#57b27d"; c.lineWidth = Math.max(1.2, farm.k * 0.5); c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + Math.cos(a) * L * 0.55, ty + Math.sin(a) * L * 0.75, ex, ey); c.stroke(); }
-  }
+  const dim = o.hot !== null && o.hot !== "fld-palm" ? 0.34 : 1;
+  for (const pass of ["shade", "img"] as const) farm.palms.forEach((p, i) => {
+    const up = Math.min(1, Math.max(0, o.grow * 1.3 - 0.25 - p.s * 0.2)), pic = stamps.palms[i % stamps.palms.length]?.[pass]; if (!up || !pic) return;
+    const h = p.h * PALM.high * (1 - (1 - up) ** 3), w = (h * pic.width) / pic.height, sway = Math.sin(o.t * 0.8 + p.s * 9) * amp * 0.07;
+    c.save(); c.translate(p.x, p.y); if (pass === "shade") { c.globalAlpha = 0.3 * dim; c.transform(1, 0, -0.95 - sway, -0.3, 0, 0); } else { c.globalAlpha = dim; c.transform(1, 0, -sway, 1, 0, 0); }
+    c.drawImage(pic, -w / 2, -h * (1 - PALM.foot), w, h); c.restore();
+  });
   c.globalAlpha = 1;
 }

@@ -1,7 +1,7 @@
 "use client";
 /** Fields in living rows, large: press a field, or its name, to pick it. Also a still picture of one field for lists, where every field is on the same scale. */
 import { useEffect, useRef, useState } from "react";
-import { cutStamps, drawGround, drawPlants, type Farm, type Stamps } from "../desk/farm";
+import { cutStamps, drawGround, drawPlants, pictures, type Farm, type Pictures, type Stamps } from "../desk/farm";
 import { Cut } from "../land/Small";
 import { useLand } from "../maps/land";
 import { lay, under, type Bed, type Box } from "./rows";
@@ -22,21 +22,22 @@ export function Land({ beds, signs = [], wind, picked = null, pick, room, classN
   useEffect(() => {
     const el = box.current!, cv = canvas.current!, gd = ground.current!, c = cv.getContext("2d")!, g = gd.getContext("2d")!;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, slow = matchMedia("(pointer: coarse)").matches;
-    let now: Farm | null = null, stamps: Stamps | null = null, laid: string | null | undefined, w = 0, h = 0, raf = 0, last = 0, start = 0, seen = false;
-    const paint = (t: number) => { if (!now) return; if (laid !== live.current.hot) { laid = live.current.hot; drawGround(g, now, { w, h, hot: laid }); } drawPlants(c, now, stamps!, { w, h, t: calm ? 0 : t / 1000, grow: calm ? 1.6 : Math.min(1.6, (t - start) / 1100), ...live.current }); };
-    const tick = (t: number) => { raf = requestAnimationFrame(tick); if (!now || (slow && t - last < 30)) return; last = t; start ||= t; paint(t); };
+    let now: Farm | null = null, stamps: Stamps | null = null, pics: Pictures | null = null, dead = false, laid: string | null | undefined, w = 0, h = 0, raf = 0, last = 0, start = 0, seen = false;
+    const paint = (t: number) => { if (!now || !stamps) return; if (laid !== live.current.hot) { laid = live.current.hot; drawGround(g, now, { w, h, hot: laid }, stamps.pics); } drawPlants(c, now, stamps, { w, h, t: calm ? 0 : t / 1000, grow: calm ? 1.6 : Math.min(1.6, (t - start) / 1100), ...live.current }); };
+    const tick = (t: number) => { raf = requestAnimationFrame(tick); if (!stamps || (slow && t - last < 30)) return; last = t; start ||= t; paint(t); };
     const run = () => { cancelAnimationFrame(raf); if (!seen || document.hidden) return; if (calm) paint(5000); else raf = requestAnimationFrame(tick); };
     again.current = () => { if (calm && seen) paint(5000); };
     const size = new ResizeObserver(([e]) => {
       w = e!.contentRect.width; h = e!.contentRect.height; if (!w || !beds.length) return;
       const d = Math.min(2, devicePixelRatio), tall = w < 620;
       for (const [k, x] of [[cv, c], [gd, g]] as const) { k.width = w * d; k.height = h * d; x.setTransform(d, 0, 0, d, 0, 0); }
-      now = lay(beds, room(w, h, tall), tall); stamps = cutStamps(now, d); laid = undefined;
+      now = lay(beds, room(w, h, tall), tall); stamps = pics && cutStamps(now, d, pics); laid = undefined;
       setFarm(now); if (calm) paint(5000);
     });
+    pictures().then((p) => { if (dead) return; pics = p; if (now) { stamps = cutStamps(now, Math.min(2, devicePixelRatio), p); laid = undefined; if (calm) paint(5000); } }, () => {});
     const eye = new IntersectionObserver(([e]) => { seen = e!.isIntersecting; run(); });
     size.observe(el); eye.observe(el); document.addEventListener("visibilitychange", run);
-    return () => { cancelAnimationFrame(raf); size.disconnect(); eye.disconnect(); document.removeEventListener("visibilitychange", run); };
+    return () => { dead = true; cancelAnimationFrame(raf); size.disconnect(); eye.disconnect(); document.removeEventListener("visibilitychange", run); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` says everything about `beds` that the drawing uses
   }, [key]);
   const place = (e: React.PointerEvent | React.MouseEvent): [number, number] => { const r = box.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -49,7 +50,7 @@ export function Land({ beds, signs = [], wind, picked = null, pick, room, classN
       onClick={(e) => { if (!pick || !farm || (e.target as HTMLElement).closest("button")) return; const id = under(farm, ...place(e)); if (id || picked) pick(id); }}>
       <canvas ref={ground} aria-hidden="true" />
       <canvas ref={canvas} aria-hidden="true" />
-      {farm && signs.map((n) => { const f = farm.fields.find((x) => x.id === n.id); return f && <button key={n.id} type="button" className={s.sign} data-tone={n.tone} aria-pressed={picked === n.id} style={{ left: f.centre[0], top: f.centre[1] - f.top * 0.8 }} onPointerEnter={() => setNear(n.id)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(n.id)} onBlur={() => setNear(null)} onClick={() => pick?.(n.id)}><span><strong>{n.name}</strong><small>{n.fact}</small></span></button>; })}
+      {farm && signs.map((n) => { const f = farm.fields.find((x) => x.id === n.id); return f && <button key={n.id} type="button" className={s.sign} data-tone={n.tone} aria-pressed={picked === n.id} data-under={f.id === "fld-palm" && farm.palms.length ? "" : undefined} style={{ left: f.centre[0], top: f.id === "fld-palm" && farm.palms.length ? f.centre[1] : f.centre[1] - f.top * 0.8 }} onPointerEnter={() => setNear(n.id)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(n.id)} onBlur={() => setNear(null)} onClick={() => pick?.(n.id)}><span><strong>{n.name}</strong><small>{n.fact}</small></span></button>; })}
     </div>
   );
 }
@@ -68,9 +69,12 @@ function Drawn({ bed, scale, w, h }: { bed: Bed; scale: number; w: number; h: nu
     const free = lay([bed], { x: 0, y: 0, w: 900, h: 900 }, false), ring = free.fields[0]!.ring, side = (i: 0 | 1) => (Math.max(...ring.map((q) => q[i])) - Math.min(...ring.map((q) => q[i]))) / free.k;
     const k = Math.min(scale, (w - 8) / side(0), (h - 20) / side(1)), bw = side(0) * k, bh = side(1) * k;
     const farm = lay([bed], { x: (w - bw) / 2, y: h - 8 - bh, w: bw, h: bh }, false);
-    drawGround(c, { ...farm, others: [], canal: [[-999, -999], [-999, -998]] }, { w, h, hot: null });
-    drawPlants(t, { ...farm, canal: [[-999, -999], [-999, -998]] }, cutStamps(farm, d), { w, h, t: 2, grow: 1.6, wind: 2, hot: null, touch: null });
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(top, 0, 0);
+    let dead = false;
+    pictures().then((pics) => { if (dead) return;
+    drawGround(c, { ...farm, others: [], canal: [[-999, -999], [-999, -998]] }, { w, h, hot: null }, pics);
+    drawPlants(t, { ...farm, canal: [[-999, -999], [-999, -998]] }, cutStamps(farm, d, pics), { w, h, t: 2, grow: 1.6, wind: 2, hot: null, touch: null });
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(top, 0, 0); }, () => {});
+    return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` says everything about the field that the drawing uses
   }, [key]);
   return <canvas ref={canvas} aria-hidden="true" style={{ width: w, height: h }} className={s.thumb} />;
