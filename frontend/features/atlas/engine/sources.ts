@@ -11,18 +11,22 @@
  * instead of a grey "Map data not yet available" picture, and the map enlarges zoom 18. The capture date and resolution for the view come from /api/maps/imagery.
  */
 export const IMAGERY = {
-  tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false"],
+  // the same photographs on two addresses: a browser fetches six at a time from each
+  tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false", "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false"],
   maxzoom: 19,
   attribution: "Imagery © Esri, Vantor (Maxar), Earthstar Geographics",
 } as const;
 
+/** Every layer that shows the photograph, from the coarse one that is there at once to the closest one. */
+export const PHOTO_LAYERS = ["sat-far", "sat-imagery", "sat-near"] as const;
+
 /**
- * MapLibre picks a raster's zoom from CSS pixels, so on a 1.5× or 2× screen every picture is stretched. Telling it
- * the tiles are half size makes it fetch one zoom deeper: one image pixel per screen pixel again.
+ * MapLibre picks a raster's zoom from CSS pixels, so on a 1.5× or 2× screen every picture is stretched. Telling it the
+ * tiles are smaller by the same measure gives one image pixel per screen pixel, and not a piece more than that needs.
  */
 export function imageryTileSize(): number {
   const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
-  return dpr >= 1.3 ? 128 : 256;
+  return Math.round(256 / Math.min(2, Math.max(1, dpr)));
 }
 
 /** OpenFreeMap: OpenMapTiles-schema vector tiles of OpenStreetMap, free, no key, weekly builds. */

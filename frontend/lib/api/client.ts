@@ -293,3 +293,10 @@ export function voiceCommand(body: unknown, signal?: AbortSignal): Promise<Respo
 export function voiceSpeak(text: string, locale: "en" | "te", signal?: AbortSignal): Promise<Response> {
   return fetch("/api/voice/tts", { method: "POST", body: JSON.stringify({ text, locale }), signal, cache: "no-store", headers: { "content-type": "application/json" } });
 }
+
+/** Which map pictures Esri has: 1 for each one that exists in a block of `size` by `size`. */
+export async function pictureBlock(tiles: string, z: number, row: number, col: number, size: number): Promise<number[]> {
+  const r = await fetch(tiles.replace(/tile\/.*$/, `tilemap/${z}/${row}/${col}/${size}/${size}`), { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`pictures: ${r.status}`);
+  return ((await r.json()) as { data?: number[] }).data ?? [];
+}

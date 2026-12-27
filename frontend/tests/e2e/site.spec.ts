@@ -179,3 +179,18 @@ test.describe("a farmer's day", () => {
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("kairos.my-land")!).length)).toBe(1);
   });
 });
+
+test.describe("a browser that says it is on the Arctic sea", () => {
+  test.use({ permissions: ["geolocation"], geolocation: { latitude: 72.88, longitude: 19.08, accuracy: 20 } });
+  test("the map stays on Andhra Pradesh and says why", async ({ page }) => {
+    const refused: string[] = [];
+    page.on("requestfailed", (r) => { if (r.url().includes("World_Imagery") && r.failure()?.errorText !== "net::ERR_ABORTED") refused.push(r.url()); });
+    await page.goto("/app/maps");
+    await expect(page.getByText(/outside India/).first()).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText(/Your location · accuracy/)).toHaveCount(0);
+    await page.waitForTimeout(4000);
+    expect(refused).toEqual([]);
+    await page.getByRole("combobox", { name: /Search villages/ }).click();
+    await expect(page.getByRole("option").nth(1)).toContainText(/district/); // the nearest districts, not the nearest to Norway
+  });
+});

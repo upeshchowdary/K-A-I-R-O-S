@@ -1,6 +1,8 @@
 /** The second map, the one seen through the lens. It copies every move of the first in the same frame. */
 import type { Map as MLMap, RasterTileSource, StyleSpecification } from "maplibre-gl";
 import { applyDetail, applyTerrain, swapToFallbackDem } from "@/features/atlas/engine/overlays";
+import { closest } from "@/features/atlas/engine/near";
+import { PHOTO_LAYERS } from "@/features/atlas/engine/sources";
 import { ANCHOR, applyView, buildAtlasStyle, setLabelsVisible } from "@/features/atlas/engine/style";
 import { DEEPEST, teach } from "./ground";
 import { POWER } from "./lens";
@@ -59,6 +61,8 @@ export class GlassMap {
     this.m.getCanvas().tabIndex = -1;
     this.m.setCenterClampedToGround(false);
     ground.on("move", this.follow);
+    ground.on("render", this.risen);
+    closest(this.m);
     this.m.on("error", (e) => {
       const id = (e as unknown as { sourceId?: string }).sourceId;
       if ((id === "dem" || id === "dem-terrain") && !e.error?.message?.includes("AbortError")) swapToFallbackDem(this.m, this.tilted, RELIEF);
@@ -100,10 +104,15 @@ export class GlassMap {
     (this.m.getSource("crops") as RasterTileSource | undefined)?.setTiles([cropTiles(date)]);
   }
 
+  /** When its heights arrive, the ground lifts itself without saying that it moved. */
+  private risen = () => { if (this.tilted && Math.abs(this.ground.getCenterElevation() - this.height) > 0.5) this.follow(); };
+  private height = 0;
+
   private follow = () => {
     const g = this.ground;
+    this.height = g.getCenterElevation();
     this.settle();
-    this.m.jumpTo({ center: g.getCenter(), zoom: g.getZoom(), bearing: g.getBearing(), pitch: g.getPitch(), roll: g.getRoll(), elevation: g.getCenterElevation() });
+    this.m.jumpTo({ center: g.getCenter(), zoom: g.getZoom(), bearing: g.getBearing(), pitch: g.getPitch(), roll: g.getRoll(), elevation: this.height });
     // draw now, not one frame later, or the ground inside the lens would swim
     if (this.roads.length) this.m.redraw();
   };
@@ -115,7 +124,7 @@ export class GlassMap {
     const drawn = view === "roads";
     applyView(m, drawn ? "map" : "satellite", { buildings3d: drawn && this.tilted, threeD: this.tilted });
     setLabelsVisible(m, drawn);
-    if (!drawn) (["raster-saturation", "raster-brightness-min", "raster-brightness-max", "raster-contrast"] as const).forEach((k, i) => m.setPaintProperty("sat-imagery", k, PHOTO[view][i]));
+    if (!drawn) (["raster-saturation", "raster-brightness-min", "raster-brightness-max", "raster-contrast"] as const).forEach((k, i) => PHOTO_LAYERS.forEach((id) => m.setPaintProperty(id, k, PHOTO[view][i])));
     if (!m.getLayer("crops")) return;
     m.setPaintProperty("crops", "raster-opacity", view === "crops" ? 0.64 : 0);
     m.setPaintProperty("water", "raster-opacity", view === "water" ? 1 : 0);
@@ -171,5 +180,5 @@ export class GlassMap {
     return this.m.queryRenderedFeatures([[x - near, y - near], [x + near, y + near]], { layers: kind === "canal" ? ["canals"] : this.roads })[0]?.properties.class as string | undefined;
   }
 
-  remove() { this.turn++; this.ground.off("move", this.follow); this.m.remove(); }
+  remove() { this.turn++; this.ground.off("move", this.follow); this.ground.off("render", this.risen); this.m.remove(); }
 }

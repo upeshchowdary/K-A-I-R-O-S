@@ -6,10 +6,12 @@ import { useSearchParams } from "next/navigation";
 import NumberFlow from "@number-flow/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { closest } from "@/features/atlas/engine/near";
+import { PHOTO_LAYERS } from "@/features/atlas/engine/sources";
 import { applyDetail, applyTerrain } from "@/features/atlas/engine/overlays";
 import { useAtlasMap } from "@/features/atlas/engine/useAtlasMap";
 import { LocationPuck } from "@/features/atlas/location/puck";
-import { useLiveLocation } from "@/features/atlas/location/useLiveLocation";
+import { useLiveLocation, type LocateError } from "@/features/atlas/location/useLiveLocation";
 import turfArea from "@turf/area";
 import { dayIN, useNow } from "@/grain/app/now";
 import { catalog, useDemo } from "@/grain/app/data";
@@ -81,6 +83,8 @@ function Land({ onAgain }: { onAgain: () => void }) {
   const [view, setView] = useState<View>("photo");
   const [whole, setWhole] = useState(false);
   const [lensReady, setLensReady] = useState(false);
+  /** how much of the frame the strip takes; it grows with its words */
+  const [over, setOver] = useState(0);
   const [tilted, setTilted] = useState(false);
   const [spot, setSpot] = useState<Point | null>(null);
   /** the corners of the field being marked; null when nobody is marking */
@@ -123,6 +127,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
       const own = readLand()[0];
       m.fitBounds(own ? boxOf(own.ring) : STATE, { padding: own ? 90 : 24, maxZoom: 16.4, duration: 0 });
       m.once("style.load", () => quiet(m));
+      closest(m);
       m.on("sourcedata", (e) => { if (e.sourceId === "imagery" && e.tile?.state === "loaded") { seen.current = true; setBlind(false); } });
     };
     first();
@@ -211,7 +216,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
     const eye = new ResizeObserver(fit);
     eye.observe(f);
     // the strip grows with its words; the buttons and the credit always stand clear of it
-    const clear = new ResizeObserver(() => { const x = strip.current; if (x) f.style.setProperty("--over", `${f.clientHeight - x.offsetTop}px`); });
+    const clear = new ResizeObserver(() => { const x = strip.current; if (!x) return; const px = f.clientHeight - x.offsetTop; f.style.setProperty("--over", `${px}px`); setOver(px); });
     clear.observe(f);
     if (strip.current) clear.observe(strip.current);
     return () => { eye.disconnect(); clear.disconnect(); l.stop(); lens.current = null; };
@@ -228,7 +233,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
     const hit = beside && !!c && c.offsetTop + c.offsetHeight + 12 > (rail.current?.offsetTop ?? Infinity);
     setClash(hit);
     l.setRoom({ top: above, left: phone ? 12 : 318, right: beside ? (hit ? 452 : 392) : phone ? 12 : 84, bottom: phone && field ? 500 : spot && phone ? (c?.offsetHeight ?? 320) + 58 : below });
-  }, [spot, field, phone, map, facts]);
+  }, [spot, field, phone, map, facts, over]);
 
   /* Views. Inside the lens the new one opens from the middle; over the whole map it opens from the strip. */
   // until its picture is here, or when it never came, the lens simply shows the photograph
@@ -472,9 +477,11 @@ function Land({ onAgain }: { onAgain: () => void }) {
 /** The ground is the background here: no names, no roads, colours held back so that white reads on it. */
 function quiet(m: MLMap) {
   for (const l of m.getStyle().layers) if (l.id.startsWith("sat-road") || l.id.startsWith("label-")) m.removeLayer(l.id);
-  m.setPaintProperty("sat-imagery", "raster-saturation", -0.12);
-  m.setPaintProperty("sat-imagery", "raster-brightness-max", 0.94);
-  m.setPaintProperty("sat-imagery", "raster-brightness-min", 0.05);
+  for (const id of PHOTO_LAYERS) {
+    m.setPaintProperty(id, "raster-saturation", -0.12);
+    m.setPaintProperty(id, "raster-brightness-max", 0.94);
+    m.setPaintProperty(id, "raster-brightness-min", 0.05);
+  }
 }
 
 type Glassy = React.RefObject<GlassMap | null>;
@@ -495,7 +502,7 @@ function useMark(map: MLMap | null, glass: Glassy, ready: unknown, at: Point | n
 }
 
 /** The blue dot on both maps, following on request, and a plain sentence when the device will not tell. */
-function useWhereIAm({ map, ml, glass, me, label, still, ready, say, words, onGo }: { map: MLMap | null; ml: typeof import("maplibre-gl") | null; glass: Glassy; me: ReturnType<typeof useLiveLocation>; label: string; still: boolean; ready: unknown; say: (text: string) => void; words: Record<"denied" | "unavailable" | "timeout" | "unsupported" | "insecure" | "rough", string>; onGo: () => void }) {
+function useWhereIAm({ map, ml, glass, me, label, still, ready, say, words, onGo }: { map: MLMap | null; ml: typeof import("maplibre-gl") | null; glass: Glassy; me: ReturnType<typeof useLiveLocation>; label: string; still: boolean; ready: unknown; say: (text: string) => void; words: Record<LocateError | "rough", string>; onGo: () => void }) {
   const dots = useRef<LocationPuck[]>([]);
   const gone = useRef(false);
   const heading = me.compass ?? me.fix?.heading ?? null;

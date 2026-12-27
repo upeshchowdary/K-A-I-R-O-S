@@ -57,6 +57,7 @@ export const maps = {
     timeout: "Your place could not be found just now.",
     unsupported: "This device cannot share its place.",
     insecure: "Your place works only on a secure page.",
+    elsewhere: "Your browser says you are outside India, so your place is not shown. A VPN or a location extension can cause this.",
     rough: "This is a rough place, within {km} km.",
   },
 

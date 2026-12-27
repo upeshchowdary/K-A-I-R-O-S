@@ -51,6 +51,9 @@ export function useAtlasMap(container: RefObject<HTMLDivElement | null>, enabled
         if (cancelled || !container.current) return;
         mlRef.current = ml;
         ml.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
+        // every picture of every map waits in one line, 16 at a time: a dozen satellite pictures that take seconds each
+        // would keep the photograph from even being asked for
+        ml.setMaxParallelImageRequests(96);
         const coarse = window.matchMedia("(pointer: coarse)").matches;
         m = new ml.Map({
           container: container.current,

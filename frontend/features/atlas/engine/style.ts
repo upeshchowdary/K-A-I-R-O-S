@@ -5,7 +5,7 @@ import type {
   SkySpecification,
   StyleSpecification,
 } from "maplibre-gl";
-import { DEM_PRIMARY, FONT, IMAGERY, NAME, VECTOR, imageryTileSize } from "./sources";
+import { DEM_PRIMARY, FONT, IMAGERY, NAME, PHOTO_LAYERS, VECTOR, imageryTileSize } from "./sources";
 
 /**
  * The Atlas keeps ONE style for its whole life. The satellite and the road map are both in it and a view change
@@ -324,12 +324,14 @@ export function skyFor(view: AtlasView): SkySpecification {
 export function buildAtlasStyle(view: AtlasView): StyleSpecification {
   const layers: LayerSpecification[] = [
     { id: "background", type: "background", paint: { "background-color": view === "satellite" ? "#1b231d" : LAND } },
-    g("sat", {
-      id: "sat-imagery",
+    ...PHOTO_LAYERS.map((id) => g("sat", {
+      id,
       type: "raster",
-      source: "imagery",
+      source: { "sat-far": "imagery-far", "sat-imagery": "imagery", "sat-near": "imagery-near" }[id],
+      // the closest photographs wait until it is known that they exist here (near.ts)
+      ...(id === "sat-near" ? { minzoom: 24 } : {}),
       paint: { "raster-fade-duration": 180, "raster-contrast": 0.04, "raster-saturation": 0.04, "raster-resampling": "linear" },
-    }),
+    })),
     // in 3D the photograph gets a light relief shade (sun from the north-west, shadows only): slopes read as slopes
     g("sat", {
       id: "sat-relief",
@@ -368,7 +370,10 @@ export function buildAtlasStyle(view: AtlasView): StyleSpecification {
     projection: { type: "globe" },
     sky: skyFor(view),
     sources: {
-      imagery: { type: "raster", tiles: [...IMAGERY.tiles], tileSize: imageryTileSize(), maxzoom: IMAGERY.maxzoom, attribution: IMAGERY.attribution },
+      // a dozen large, coarse pieces cover the whole view while the many sharp ones are still coming
+      "imagery-far": { type: "raster", tiles: [...IMAGERY.tiles], tileSize: 512, maxzoom: IMAGERY.maxzoom - 2 },
+      imagery: { type: "raster", tiles: [...IMAGERY.tiles], tileSize: imageryTileSize(), maxzoom: IMAGERY.maxzoom - 1, attribution: IMAGERY.attribution },
+      "imagery-near": { type: "raster", tiles: [...IMAGERY.tiles], tileSize: imageryTileSize(), minzoom: IMAGERY.maxzoom, maxzoom: IMAGERY.maxzoom },
       omt: { type: "vector", url: VECTOR.url, attribution: VECTOR.attribution },
       dem: { ...DEM_PRIMARY },
       "dem-terrain": { ...DEM_PRIMARY },

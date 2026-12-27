@@ -27,7 +27,10 @@ export interface Fix {
   quality: "precise" | "approximate";
 }
 
-export type LocateError = "denied" | "unavailable" | "timeout" | "unsupported" | "insecure";
+export type LocateError = "denied" | "unavailable" | "timeout" | "unsupported" | "insecure" | "elsewhere";
+
+/** India, with a little sea around it. A VPN or a location extension can put the phone anywhere, even on the open sea, where there is nothing to show. */
+export const inIndia = (lon: number, lat: number) => lon >= 68 && lon <= 97.5 && lat >= 6.5 && lat <= 37.2;
 
 const WORSE_FACTOR = 3;
 const KEEP_GOOD_MS = 30_000;
@@ -54,6 +57,15 @@ export function useLiveLocation() {
       const c = pos.coords;
       if (![c.longitude, c.latitude, c.accuracy].every(Number.isFinite) || Math.abs(c.latitude) > 90 || Math.abs(c.longitude) > 180 || c.accuracy < 0) return;
       if (bestRef.current && pos.timestamp < bestRef.current.at) return;
+      if (!inIndia(c.longitude, c.latitude)) {
+        // after a good place this is a slip of the device; before one, there is no place to go to
+        if (bestRef.current) return;
+        setError("elsewhere");
+        if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+        watchRef.current = null;
+        setMode("off");
+        return;
+      }
       const next: Fix = {
         lon: c.longitude,
         lat: c.latitude,
