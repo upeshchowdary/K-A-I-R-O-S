@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
  * The live assistant on the real pages. Needs the assistant's key and, for the panel, <AskPanel /> mounted in the frame (inside/Shell.tsx).
  * What does not need the live service is in tests/unit/ask-page.test.tsx.
  */
-const ask = async (page: import("@playwright/test").Page, words: string, box = "#ask-input") => { await page.locator(box).fill(words); await page.locator(box).press("Enter"); };
+const ask = async (page: import("@playwright/test").Page, words: string, box = "#ask-input") => { const line = page.locator(box).filter({ visible: true }); await line.fill(words); await line.press("Enter"); }; // while the page streams in, a hidden copy stands beside it
 const answered = (page: import("@playwright/test").Page) => expect(page.locator("[data-state='pending']")).toHaveCount(0, { timeout: 60_000 });
 
 test.describe("Ask KAIROS (live)", () => {

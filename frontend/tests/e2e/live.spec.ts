@@ -10,6 +10,8 @@ test("the live map does not depend on the downloaded regional extract", async ({
 
 test("a failed weather source says so and shows no numbers", async ({ page }) => {
   await page.route("**/api/weather**", (r) => r.fulfill({ status: 502 }));
+  // refused by our server, the browser asks the weather service itself
+  await page.route("https://*.open-meteo.com/**", (r) => r.abort());
   await page.goto("/app/farm/weather");
   await expect(page.getByText("The weather did not load")).toBeVisible();
   await expect(page.locator("#wx-hours")).toHaveCount(0);

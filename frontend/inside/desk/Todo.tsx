@@ -11,6 +11,7 @@ import { useDayJobs, useMoved } from "../today/data";
 import { clock, dayTag, fill, rupee, shortDay } from "../words";
 import { useStock, type Books } from "./data";
 import { HOUR } from "./look";
+import { useMarked } from "../land/own";
 import { Badge, Panel } from "./parts";
 import s from "./desk.module.css";
 
@@ -22,6 +23,7 @@ export function Todo({ b }: { b: Books }) {
   const [moved] = useMoved();
   const stock = useStock();
   const [last, setLast] = useState<string | null>(null);
+  const own = useMarked().length > 0; // then the shed, the bill and the loan are not this farmer's
   const jobs = useDayJobs(moved).slice(1); // the first one stands on the stage above
   const others = [
     ...stock.filter((x) => x.short > 0).map((x) => ({ id: `stock-${x.id}`, icon: PackageOpen, tone: "bad", title: fill(t.stock, { name: x.name, n: x.short < 1 ? `${Math.round(x.short * 1000)} g` : `${x.short} kg` }), note: t.stockNote, href: "/app/inputs", when: "" })),
@@ -34,7 +36,7 @@ export function Todo({ b }: { b: Books }) {
       <ul className={s.todo}>
         <AnimatePresence initial={false} mode="popLayout">
           {jobs.map((j) => <motion.li key={j.id} layout exit={{ opacity: 0, x: 24 }} transition={{ type: "spring", stiffness: 480, damping: 40 }}><button type="button" className={s.tick} aria-label={`${t.done}: ${name(j.id, j.job.title.en)}`} onClick={() => { setTask(j.id, "done"); setLast(j.id); }}><Check size={13} strokeWidth={3} /></button><span><strong>{name(j.id, j.job.title.en)}</strong><small>{j.job.field?.name.en}</small></span><span className={s.due} data-soon={j.when - now < 36 * HOUR || undefined}>{j.when < now - 12 * HOUR ? t.late : dayTag(j.when, now)}<small>{clock(j.when)}</small></span></motion.li>)}
-          {others.map((x) => <motion.li key={x.id} layout><span className={s.sign} data-tone={x.tone}><x.icon size={15} /></span><span><strong>{x.title}</strong><small>{x.note}</small></span>{x.when ? <span className={s.due}>{x.when}</span> : <Link href={x.href} className={s.open} aria-label={`${t.check}: ${x.title}`}>{t.check}</Link>}</motion.li>)}
+          {others.map((x) => <motion.li key={x.id} layout><span className={s.sign} data-tone={x.tone}><x.icon size={15} /></span><span><strong>{x.title}</strong><small>{own ? fill(t.sample, { note: x.note }) : x.note}</small></span>{x.when ? <span className={s.due}>{x.when}</span> : <Link href={x.href} className={s.open} aria-label={`${t.check}: ${x.title}`}>{t.check}</Link>}</motion.li>)}
         </AnimatePresence>
         {!jobs.length && !others.length && <li className={s.none}>{t.empty}</li>}
       </ul>
