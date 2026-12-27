@@ -91,7 +91,7 @@ test.describe("a farmer's day", () => {
     await box.getByRole("textbox", { name: /Planted on/ }).fill(daysAgo(30));
     await box.getByText("Borewell").click();
     await box.getByRole("button", { name: "Save field" }).click();
-    await expect(box).toBeHidden();
+    await expect(box).toBeHidden({ timeout: 20_000 }); // 0.3 s with a graphics card; without one, drawing can stall for seconds
     await expect(page.locator("main").getByText(/MTU 1010/).first()).toBeVisible();
     await expect(page.locator("main").getByText(/Borewell/i).first()).toBeVisible();
     await page.goto("/app/farm");
