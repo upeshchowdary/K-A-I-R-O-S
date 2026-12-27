@@ -109,7 +109,7 @@ def pull(commodity: int, year: int, month: int, fresh: bool) -> bool:
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     today = now()
     last = (today.year, today.month)
     plan = requests_for(FIRST_YEAR, last)

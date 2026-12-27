@@ -15,6 +15,7 @@ Metrics: WER, CER (corpus level, punctuation stripped), keyword accuracy for the
 district/crop names in frontend/lib/voice/lexicon.json, mean confidence, decode ms per
 audio second. Writes voice/eval/results/compare_te_asr.json.
 """
+
 import argparse
 import ast
 import json
@@ -28,7 +29,9 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_FLEURS = Path(os.environ.get("LOCALAPPDATA", "")) / "Temp/claude/s/563720088584/scratchpad/fleurs-te"
+DEFAULT_FLEURS = (
+    Path(os.environ.get("LOCALAPPDATA", "")) / "Temp/claude/s/563720088584/scratchpad/fleurs-te"
+)
 RESULTS = ROOT / "voice/eval/results/compare_te_asr.json"
 TELUGU_SCRIPT = re.compile(r"[\u0C00-\u0C7F]")
 SEED = 20261221
@@ -36,12 +39,19 @@ SEED = 20261221
 
 # ---------- data ----------
 
+
 def fixture_texts():
     """CLIPS from make_fixtures.py, read without running it (it calls the TTS worker)."""
     tree = ast.parse((ROOT / "voice/eval/make_fixtures.py").read_text(encoding="utf-8"))
     for node in tree.body:
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "CLIPS" for t in node.targets):
-            return {name: text for name, (text, locale) in ast.literal_eval(node.value).items() if locale == "te"}
+        if isinstance(node, ast.Assign) and any(
+            getattr(t, "id", None) == "CLIPS" for t in node.targets
+        ):
+            return {
+                name: text
+                for name, (text, locale) in ast.literal_eval(node.value).items()
+                if locale == "te"
+            }
     raise SystemExit("CLIPS not found in make_fixtures.py")
 
 
@@ -59,8 +69,11 @@ def test_sets(fleurs_dir):
     else:
         print(f"FLEURS not found at {fleurs_dir}; skipping it.", file=sys.stderr)
     texts = fixture_texts()
-    fixtures = [{"id": p.stem, "path": str(p), "ref": texts[p.stem]}
-                for p in sorted((ROOT / "voice/artifacts/test").glob("te-*.wav")) if p.stem in texts]
+    fixtures = [
+        {"id": p.stem, "path": str(p), "ref": texts[p.stem]}
+        for p in sorted((ROOT / "voice/artifacts/test").glob("te-*.wav"))
+        if p.stem in texts
+    ]
     if fixtures:
         sets["fixtures"] = fixtures
     return sets
@@ -70,6 +83,7 @@ def load_audio(path):
     """Any WAV (int or float, any rate/channels) -> 16 kHz mono float32."""
     import av
     import numpy as np
+
     out = []
     with av.open(path) as container:
         resampler = av.AudioResampler(format="flt", layout="mono", rate=16000)
@@ -81,17 +95,22 @@ def load_audio(path):
 
 # ---------- worker: one model, run in a subprocess ----------
 
+
 def worker(sets_file, out_file):
     import numpy as np
+
     sys.path.insert(0, str(ROOT / "voice/workers"))
     import asr  # loads Whisper (tiny, via env) and the model in KAIROS_TELUGU_ASR_DIR
+
     if asr.TELUGU is None:
         raise SystemExit(f"Telugu model did not load from {asr.TELUGU_DIR}")
     sets = json.loads(Path(sets_file).read_text(encoding="utf-8"))
 
     def prepared_greedy(audio):
         asr.RNG = np.random.default_rng(SEED)
-        return " ".join(str(asr.TELUGU.recognize(asr.prepare_for_conformer(audio), sample_rate=16000)).split())
+        return " ".join(
+            str(asr.TELUGU.recognize(asr.prepare_for_conformer(audio), sample_rate=16000)).split()
+        )
 
     def beam(audio):
         asr.RNG = np.random.default_rng(SEED)
@@ -107,30 +126,59 @@ def worker(sets_file, out_file):
         for clip in clips:
             audio = asr.normalise(load_audio(clip["path"]))  # as do_POST does before recognise()
             seconds = audio.size / 16000
-            t = time.perf_counter(); hyp = beam(audio); beam_ms = (time.perf_counter() - t) * 1000
+            t = time.perf_counter()
+            hyp = beam(audio)
+            beam_ms = (time.perf_counter() - t) * 1000
             confidence = getattr(asr.LAST_CONFIDENCE, "value", None)
-            t = time.perf_counter(); greedy = prepared_greedy(audio); greedy_ms = (time.perf_counter() - t) * 1000
-            rows.append({"id": clip["id"], "seconds": seconds, "beam": hyp, "beam_ms": beam_ms,
-                         "greedy": greedy, "greedy_ms": greedy_ms, "confidence": confidence})
+            t = time.perf_counter()
+            greedy = prepared_greedy(audio)
+            greedy_ms = (time.perf_counter() - t) * 1000
+            rows.append(
+                {
+                    "id": clip["id"],
+                    "seconds": seconds,
+                    "beam": hyp,
+                    "beam_ms": beam_ms,
+                    "greedy": greedy,
+                    "greedy_ms": greedy_ms,
+                    "confidence": confidence,
+                }
+            )
         results[name] = rows
-    Path(out_file).write_text(json.dumps({"model": str(asr.TELUGU_DIR), "engine": asr.TELUGU_NAME, "results": results},
-                                         ensure_ascii=False), encoding="utf-8")
+    Path(out_file).write_text(
+        json.dumps(
+            {"model": str(asr.TELUGU_DIR), "engine": asr.TELUGU_NAME, "results": results},
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
 
 
 def run_model(model_dir, sets_file):
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
         out = tmp.name
-    env = dict(os.environ, KAIROS_TELUGU_ASR_DIR=str(model_dir), KAIROS_WHISPER_MODEL="tiny",
-               HF_HOME=str(ROOT / "voice/artifacts/hf"), HF_HUB_OFFLINE="1", KAIROS_ASR_PORT="8799",
-               PYTHONIOENCODING="utf-8")
+    env = dict(
+        os.environ,
+        KAIROS_TELUGU_ASR_DIR=str(model_dir),
+        KAIROS_WHISPER_MODEL="tiny",
+        HF_HOME=str(ROOT / "voice/artifacts/hf"),
+        HF_HUB_OFFLINE="1",
+        KAIROS_ASR_PORT="8799",
+        PYTHONIOENCODING="utf-8",
+    )
     try:
-        subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker", sets_file, out], env=env, check=True)
+        subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "--worker", sets_file, out],
+            env=env,
+            check=True,
+        )
         return json.loads(Path(out).read_text(encoding="utf-8"))
     finally:
         Path(out).unlink(missing_ok=True)
 
 
 # ---------- metrics ----------
+
 
 def clean(text):
     text = unicodedata.normalize("NFC", text).lower()
@@ -150,29 +198,42 @@ def edits(a, b):
 
 def keyword_groups():
     lexicon = json.loads((ROOT / "frontend/lib/voice/lexicon.json").read_text(encoding="utf-8"))
-    return {f"{group}:{key}": [w.replace(" ", "") for w in names if TELUGU_SCRIPT.search(w)]
-            for group in ("districts", "crops") for key, names in lexicon[group].items()}
+    return {
+        f"{group}:{key}": [w.replace(" ", "") for w in names if TELUGU_SCRIPT.search(w)]
+        for group in ("districts", "crops")
+        for key, names in lexicon[group].items()
+    }
 
 
 def concepts(words, groups):
     """Concepts named in a word list; a name counts with any case ending after it (గుంటూరులో)."""
-    return {key for key, names in groups.items() if any(w.startswith(n) for w in words for n in names)}
+    return {
+        key for key, names in groups.items() if any(w.startswith(n) for w in words for n in names)
+    }
 
 
 def score(refs, hyps, confidences, ms, seconds, groups):
     word_err = word_n = char_err = char_n = kw_hit = kw_n = 0
-    for ref, hyp in zip(refs, hyps):
+    for ref, hyp in zip(refs, hyps, strict=True):
         r, h = clean(ref), clean(hyp)
-        word_err += edits(r, h); word_n += len(r)
+        word_err += edits(r, h)
+        word_n += len(r)
         rc, hc = " ".join(r), " ".join(h)
-        char_err += edits(rc, hc); char_n += len(rc)
+        char_err += edits(rc, hc)
+        char_n += len(rc)
         wanted = concepts(r, groups)
-        kw_n += len(wanted); kw_hit += len(wanted & concepts(h, groups))
+        kw_n += len(wanted)
+        kw_hit += len(wanted & concepts(h, groups))
     conf = [c for c in confidences if c is not None]
-    return {"clips": len(refs), "wer": word_err / max(word_n, 1), "cer": char_err / max(char_n, 1),
-            "keywords_hit": kw_hit, "keywords_total": kw_n,
-            "mean_confidence": sum(conf) / len(conf) if conf else None,
-            "ms_per_audio_second": sum(ms) / max(sum(seconds), 1e-9)}
+    return {
+        "clips": len(refs),
+        "wer": word_err / max(word_n, 1),
+        "cer": char_err / max(char_n, 1),
+        "keywords_hit": kw_hit,
+        "keywords_total": kw_n,
+        "mean_confidence": sum(conf) / len(conf) if conf else None,
+        "ms_per_audio_second": sum(ms) / max(sum(seconds), 1e-9),
+    }
 
 
 def summarise(run, sets, groups):
@@ -181,15 +242,28 @@ def summarise(run, sets, groups):
         refs = [c["ref"] for c in sets[name]]
         secs = [r["seconds"] for r in rows]
         out[name] = {
-            "beam+lexicon": score(refs, [r["beam"] for r in rows], [r["confidence"] for r in rows],
-                                  [r["beam_ms"] for r in rows], secs, groups),
-            "greedy": score(refs, [r["greedy"] for r in rows], [None] * len(rows),
-                            [r["greedy_ms"] for r in rows], secs, groups),
+            "beam+lexicon": score(
+                refs,
+                [r["beam"] for r in rows],
+                [r["confidence"] for r in rows],
+                [r["beam_ms"] for r in rows],
+                secs,
+                groups,
+            ),
+            "greedy": score(
+                refs,
+                [r["greedy"] for r in rows],
+                [None] * len(rows),
+                [r["greedy_ms"] for r in rows],
+                secs,
+                groups,
+            ),
         }
     return out
 
 
 # ---------- report ----------
+
 
 def fmt(metric, value, summary=None):
     if value is None:
@@ -215,16 +289,26 @@ def delta(metric, old, new):
 
 
 def table(old_sum, new_sum):
-    labels = {"wer": "WER", "cer": "CER", "keywords": "keywords", "mean_confidence": "confidence",
-              "ms_per_audio_second": "ms / audio s"}
-    lines = [f"{'set':<9} {'decode':<13} {'metric':<13} {'old':>10} {'new':>10} {'delta':>11}", "-" * 70]
+    labels = {
+        "wer": "WER",
+        "cer": "CER",
+        "keywords": "keywords",
+        "mean_confidence": "confidence",
+        "ms_per_audio_second": "ms / audio s",
+    }
+    lines = [
+        f"{'set':<9} {'decode':<13} {'metric':<13} {'old':>10} {'new':>10} {'delta':>11}",
+        "-" * 70,
+    ]
     for name in old_sum:
         for mode in old_sum[name]:
             o, n = old_sum[name][mode], new_sum[name][mode]
             for metric, label in labels.items():
                 key = "keywords_hit" if metric == "keywords" else metric
-                lines.append(f"{name:<9} {mode:<13} {label:<13} {fmt(metric, o[key], o):>10} {fmt(metric, n[key], n):>10} "
-                             f"{delta(metric, o, n):>11}")
+                lines.append(
+                    f"{name:<9} {mode:<13} {label:<13} {fmt(metric, o[key], o):>10} {fmt(metric, n[key], n):>10} "
+                    f"{delta(metric, o, n):>11}"
+                )
             lines.append("")
     return "\n".join(lines)
 
@@ -247,7 +331,9 @@ def main():
     for role in ("old", "new"):
         path = Path(getattr(args, role))
         path = path if path.is_absolute() else (Path.cwd() / path)
-        if not (path / "vocab.txt").is_file() or not any((path / f).is_file() for f in ("model.onnx", "model.int8.onnx")):
+        if not (path / "vocab.txt").is_file() or not any(
+            (path / f).is_file() for f in ("model.onnx", "model.int8.onnx")
+        ):
             print(f"--{role} model folder not found or incomplete: {path}", file=sys.stderr)
             return 2
         dirs[role] = path.resolve()
@@ -272,21 +358,47 @@ def main():
     print()
     print("  ".join(f"{name}: {len(clips)} clips" for name, clips in sets.items()))
     print(table(summary["old"], summary["new"]))
-    same = all(a["beam"] == b["beam"] and a["greedy"] == b["greedy"]
-               for name in sets for a, b in zip(runs["old"]["results"][name], runs["new"]["results"][name]))
+    same = all(
+        a["beam"] == b["beam"] and a["greedy"] == b["greedy"]
+        for name in sets
+        for a, b in zip(runs["old"]["results"][name], runs["new"]["results"][name], strict=True)
+    )
     print(f"Transcripts identical between old and new: {'yes' if same else 'no'}")
 
-    clips = {name: [{"id": c["id"], "ref": c["ref"], "seconds": round(o["seconds"], 3),
-                     "old": {"beam": o["beam"], "greedy": o["greedy"], "confidence": o["confidence"]},
-                     "new": {"beam": n["beam"], "greedy": n["greedy"], "confidence": n["confidence"]}}
-                    for c, o, n in zip(sets[name], runs["old"]["results"][name], runs["new"]["results"][name])]
-             for name in sets}
+    clips = {
+        name: [
+            {
+                "id": c["id"],
+                "ref": c["ref"],
+                "seconds": round(o["seconds"], 3),
+                "old": {"beam": o["beam"], "greedy": o["greedy"], "confidence": o["confidence"]},
+                "new": {"beam": n["beam"], "greedy": n["greedy"], "confidence": n["confidence"]},
+            }
+            for c, o, n in zip(
+                sets[name],
+                runs["old"]["results"][name],
+                runs["new"]["results"][name],
+                strict=True,
+            )
+        ]
+        for name in sets
+    }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"old": {"model": runs["old"]["model"], "engine": runs["old"]["engine"]},
-                               "new": {"model": runs["new"]["model"], "engine": runs["new"]["engine"]},
-                               "identical_transcripts": same, "summary": summary, "clips": clips},
-                              ensure_ascii=False, indent=1), encoding="utf-8")
+    out.write_text(
+        json.dumps(
+            {
+                "old": {"model": runs["old"]["model"], "engine": runs["old"]["engine"]},
+                "new": {"model": runs["new"]["model"], "engine": runs["new"]["engine"]},
+                "identical_transcripts": same,
+                "summary": summary,
+                "clips": clips,
+            },
+            ensure_ascii=False,
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
     print(f"Wrote {out}")
     return 0
 

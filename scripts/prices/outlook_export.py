@@ -37,7 +37,9 @@ def flatten(model: lgb.Booster) -> list[dict]:
                 tree["m"].append(CATEGORY)
             else:
                 tree["t"].append(cut(node["threshold"]))
-                tree["m"].append((2 if node["default_left"] else 1) if node["missing_type"] == "NaN" else 0)
+                tree["m"].append(
+                    (2 if node["default_left"] else 1) if node["missing_type"] == "NaN" else 0
+                )
             tree["l"].append(0)
             tree["r"].append(0)
             tree["l"][at] = walk(node["left_child"])

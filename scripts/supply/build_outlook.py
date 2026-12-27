@@ -144,7 +144,7 @@ def month_profile(prices, last_full: int) -> list[dict | None]:
     return out
 
 
-def build_crop(crop: str, last_full: int, districts: dict[str, str], gaps: set[int]) -> dict:
+def build_crop(crop: str, last_full: int, districts: dict[str, str | None], gaps: set[int]) -> dict:
     commodity, price_key, start, official = CROPS[crop]
     arrivals, fetched = read_arrivals(commodity)
     prices = read_prices(price_key)
@@ -157,7 +157,7 @@ def build_crop(crop: str, last_full: int, districts: dict[str, str], gaps: set[i
     later = None  # the check without repeated prices, decided after the first results
     if window:
 
-        def learnt(price_year: int) -> list[int]:
+        def learnt(price_year: int) -> list[int] | None:
             if not a["pass"]:
                 return official
             # leave out every crop year that touches this price year
@@ -200,7 +200,7 @@ def build_crop(crop: str, last_full: int, districts: dict[str, str], gaps: set[i
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     today = datetime.now(IST).date()
     last_full = today.year * 12 + today.month - 2
     lists = json.loads((ARRIVALS / "filters.json").read_text(encoding="utf-8"))

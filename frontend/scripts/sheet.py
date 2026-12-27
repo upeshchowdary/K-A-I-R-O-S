@@ -1,12 +1,15 @@
 """Contact sheet: python -I scripts/sheet.py out.jpg <maxW> <cols> img1 img2 ...  (downscaled for cheap review)"""
+
 import sys
+
 from PIL import Image
+
 out, maxw, cols, *files = sys.argv[1:]
 maxw, cols = int(maxw), int(cols)
 ims = [Image.open(f).convert("RGB") for f in files]
 cw = maxw // cols
 th = [int(im.height * cw / im.width) for im in ims]
-rows = [max(th[i:i + cols]) for i in range(0, len(ims), cols)]
+rows = [max(th[i : i + cols]) for i in range(0, len(ims), cols)]
 sheet = Image.new("RGB", (maxw, sum(rows) + 4 * len(rows)), "white")
 y = 0
 for r, h in enumerate(rows):

@@ -64,7 +64,9 @@ def out_of_line(days: Sequence[int], modal: Sequence[float], issue: int, ctx: Co
     end, start = bisect_left(days, issue), bisect_left(days, issue - 89)
     last, before = modal[end - 1], modal[max(start, end - 4) : end - 1]
     off = lambda ref, factor: last > ref * factor or last < ref / factor  # noqa: E731
-    return (bool(before) and off(median(before), OWN_FACTOR)) or (ctx.level == ctx.level and off(math.exp(ctx.level), CROP_FACTOR))
+    return (bool(before) and off(median(before), OWN_FACTOR)) or (
+        ctx.level == ctx.level and off(math.exp(ctx.level), CROP_FACTOR)
+    )
 
 
 def row(

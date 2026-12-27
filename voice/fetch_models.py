@@ -7,12 +7,16 @@ Run once with the voice venv:  voice/.venv/Scripts/python.exe voice/fetch_models
 Files go to voice/artifacts/asr/indicconformer-te (git-ignored). The Whisper (English)
 and Piper (reply voice) models are set up as voice/HANDOFF.md describes.
 """
-from pathlib import Path
+
+import sys
 import urllib.request
+from pathlib import Path
 
 REPO = "https://huggingface.co/OpenVoiceOS-Model-Exports/ai4bharat-indicconformer-te-onnx/resolve/main/"
-import sys
-FILES = ("config.json", "vocab.txt", "README.md") + (("model.int8.onnx",) if "--int8" in sys.argv else ("model.onnx", "model.onnx_data"))
+
+FILES = ("config.json", "vocab.txt", "README.md") + (
+    ("model.int8.onnx",) if "--int8" in sys.argv else ("model.onnx", "model.onnx_data")
+)
 TARGET = Path(__file__).resolve().parent / "artifacts/asr/indicconformer-te"
 
 

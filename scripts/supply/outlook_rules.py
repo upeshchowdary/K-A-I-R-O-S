@@ -6,6 +6,7 @@ Arrivals: {mandi: {month: quantity}}. Prices: {series: {month: rupees per quinta
 
 import math
 from collections import Counter
+from collections.abc import Set as AbstractSet
 from statistics import fmean, median
 
 FILLER = 10  # cells this small are typed-in filler, not trade (see the unit check)
@@ -41,7 +42,7 @@ def site_gaps(crops: list[dict[str, dict[int, float]]]) -> set[int]:
 
 
 def counted_years(
-    cells: dict[int, float], start: int, last_full: int, gaps: set[int] = frozenset()
+    cells: dict[int, float], start: int, last_full: int, gaps: AbstractSet[int] = frozenset()
 ) -> dict[int, list[float]]:
     """{crop year: 12 calendar-month quantities} for the years of one mandi that can be trusted."""
     years: dict[int, list[float]] = {}
@@ -74,7 +75,10 @@ def counted_years(
 
 
 def shares_by_year(
-    arrivals: dict[str, dict[int, float]], start: int, last_full: int, gaps: set[int] = frozenset()
+    arrivals: dict[str, dict[int, float]],
+    start: int,
+    last_full: int,
+    gaps: AbstractSet[int] = frozenset(),
 ):
     """({year: 12 shares}, {mandi: {year: 12 shares}}) from mandis with enough counted years."""
     mandis = {}
@@ -148,7 +152,7 @@ def dips_by_year(
 ) -> dict[int, dict]:
     """{calendar year the rush begins in: median dip over 3 or more series}."""
     seen = [m for p in prices.values() for m in p]
-    out = {}
+    out: dict[int, dict] = {}
     if not seen:
         return out
     n = len(months)

@@ -12,6 +12,7 @@ import sys
 import time
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import polars as pl
@@ -79,10 +80,14 @@ def eligible_days(days: list[int], first: int, last: int) -> np.ndarray:
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     span, rng, t0 = windows(), random.Random(SEED), time.time()
     lo, mid, hi = (d.toordinal() for d in (FIRST, span["eval_start"], span["last_issue"]))
-    X, Y, B, meta, names = [], [], [], [], []
+    X: list[Any] = []
+    Y: list[Any] = []
+    B: list[Any] = []
+    meta: list[tuple[int, int]] = []
+    names: list[list[Any]] = []
     for crop in crops():
         series = load_series(crop)
         x: list[list[float]] = []
@@ -101,7 +106,11 @@ def main() -> None:
         while at < len(chosen):  # crop-wide figures a year at a time, from the series alive then
             a = chosen[at][0]
             z = min(a + 365, chosen[-1][0])
-            alive = [(s["days"], s["modal"]) for s in series if s["days"][0] <= z and s["days"][-1] >= a - 40]
+            alive = [
+                (s["days"], s["modal"])
+                for s in series
+                if s["days"][0] <= z and s["days"][-1] >= a - 40
+            ]
             ctx = of.contexts(alive, a, z)
             while at < len(chosen) and chosen[at][0] <= z:
                 d, i = chosen[at]
@@ -113,15 +122,29 @@ def main() -> None:
                 x.append(of.row(s["days"], s["modal"], s["low"], s["high"], d, ctx[d]))
                 y.append([of.outcome(s["days"], s["modal"], d, h) for h in of.HORIZONS])
                 base = [of.baselines(s["days"], s["modal"], d, h) for h in of.HORIZONS]
-                b.append([base[0]["LAST_OBSERVED"], base[0]["ROLLING_MEDIAN_28"], *[q["SEASONAL_NAIVE_7"] for q in base]])
+                b.append(
+                    [
+                        base[0]["LAST_OBSERVED"],
+                        base[0]["ROLLING_MEDIAN_28"],
+                        *[q["SEASONAL_NAIVE_7"] for q in base],
+                    ]
+                )
                 meta.append((len(names) + i, d))
         names += [[crop, *s["key"]] for s in series]
         if x:
-            X.append(np.asarray(x)), Y.append(np.asarray(y)), B.append(np.asarray(b))
+            X.append(np.asarray(x))
+            Y.append(np.asarray(y))
+            B.append(np.asarray(b))
         print(f"{crop}: {len(series)} series, {total} older days ({len(picks)} kept), {len(test)} test days, {slips} refused as slips, "
               f"{time.time() - t0:.0f}s", flush=True)  # fmt: skip
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez(OUT / "rows.npz", X=np.concatenate(X), Y=np.concatenate(Y), B=np.concatenate(B), meta=np.asarray(meta))
+    np.savez(
+        OUT / "rows.npz",
+        X=np.concatenate(X),
+        Y=np.concatenate(Y),
+        B=np.concatenate(B),
+        meta=np.asarray(meta),
+    )
     (OUT / "series.json").write_text(json.dumps(
         {"series": names, **{k: str(v) for k, v in span.items()}, "first": str(FIRST), "seed": SEED,
          "per_crop": PER_CROP, "features": of.FEATURES, "version": of.VERSION}, ensure_ascii=False), encoding="utf-8")  # fmt: skip

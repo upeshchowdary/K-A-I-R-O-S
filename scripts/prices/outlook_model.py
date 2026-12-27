@@ -70,7 +70,9 @@ def rolling(rows: Rows, origins: Sequence[int], end: int, **kw) -> np.ndarray:
     return np.sort(out, axis=2)
 
 
-def widen(pred: np.ndarray, y: np.ndarray, crop: np.ndarray, crops: int, least: int = 300) -> np.ndarray:
+def widen(
+    pred: np.ndarray, y: np.ndarray, crop: np.ndarray, crops: int, least: int = 300
+) -> np.ndarray:
     """Calibration constants (crop, horizon, [low, high]): how far each end of the range must move so
     that a tenth of past outcomes lie beyond it. Crops with few outcomes use the figure for all crops."""
     out = np.zeros((crops, 4, 2))
@@ -91,7 +93,9 @@ def upper(misses: np.ndarray, level: float = 0.9) -> float:
     return float(np.partition(misses, rank - 1)[rank - 1])
 
 
-def prices(pred: np.ndarray, last: np.ndarray, widening: np.ndarray | None, crop: np.ndarray) -> np.ndarray:
+def prices(
+    pred: np.ndarray, last: np.ndarray, widening: np.ndarray | None, crop: np.ndarray
+) -> np.ndarray:
     """Quantiles as shown: rupees per quintal; the low end rounded down, the high end up."""
     lo, mid, hi = (pred[:, :, k].copy() for k in range(3))
     if widening is not None:

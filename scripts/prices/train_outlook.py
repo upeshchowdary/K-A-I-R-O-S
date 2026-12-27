@@ -12,6 +12,7 @@ import json
 import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -61,7 +62,9 @@ def year_before(rows: om.Rows, origin: int) -> tuple[np.ndarray, np.ndarray]:
     return pick, y
 
 
-def baseline_prices(rows: om.Rows, method: str, pick: np.ndarray, constants: np.ndarray) -> np.ndarray:
+def baseline_prices(
+    rows: om.Rows, method: str, pick: np.ndarray, constants: np.ndarray
+) -> np.ndarray:
     point = np.log(rows.base[method][pick] / rows.last[pick, None])
     return om.prices(np.stack([point] * 3, axis=2), rows.last[pick], constants, rows.crop[pick])
 
@@ -111,7 +114,9 @@ def report(rows, info, pred, origins, first, last) -> None:
     simple_rolled = {m: np.full_like(model, np.nan) for m in om.METHODS[:2]}
     for a, b in zip(origins, [*origins[1:], last + 1], strict=True):
         at = np.flatnonzero((day >= a) & (day < b))
-        rolled[at] = om.prices(pred[T[at]], rows.last[T[at]], constants_known(rows, pred, a), crop[at])
+        rolled[at] = om.prices(
+            pred[T[at]], rows.last[T[at]], constants_known(rows, pred, a), crop[at]
+        )
         for m, table in simple_rolled.items():
             table[at] = baseline_prices(rows, m, T[at], residual_range(rows, m, a))
     raw = om.prices(pred[T], rows.last[T], None, crop)
@@ -129,7 +134,7 @@ def report(rows, info, pred, origins, first, last) -> None:
                {"fixed": model, "rolling": rolled, "uncalibrated": raw}.items()}  # fmt: skip
         coverage = {k: float(v.mean()) for k, v in hit.items()}
         gates = {"beats_simple": ci[1] < 0, "range_70_90": 0.7 <= coverage["fixed"] <= 0.9}
-        crops = {}
+        crops: dict[str, dict[str, Any]] = {}
         for c, name in enumerate(rows.crops):
             mine = ok & (crop == c)
             n, n_days = int(mine.sum()), len(np.unique(day[mine]))
@@ -138,22 +143,36 @@ def report(rows, info, pred, origins, first, last) -> None:
             of_crop = {m: float(np.nanmean(err[m][mine, h])) for m in om.METHODS}
             # The site refreshes its range constants, so a range must hold up both ways: with the constants
             # fixed before the test year (the gate) and with refreshed ones. The lower figure is shown.
-            sure = {m: min(float(covered(v[m], out)[mine, h].mean()) for v in (simple, simple_rolled)) for m in om.METHODS[:2]}
+            sure = {
+                m: min(float(covered(v[m], out)[mine, h].mean()) for v in (simple, simple_rolled))
+                for m in om.METHODS[:2]
+            }
             mc = float(covered(model, out)[mine, h].mean())
             mr = float(covered(rolled, out)[mine, h].mean())
             e = float(err_model[mine, h].mean())
             tested = n >= LEAST_ROWS and n_days >= LEAST_DAYS
             # each simple method is compared on the days it had an answer for
-            ratio = max(float(err_model[mine & np.isfinite(err[m][:, h]), h].mean() / of_crop[m]) for m in om.METHODS if of_crop[m] > 0)
+            ratio = max(
+                float(err_model[mine & np.isfinite(err[m][:, h]), h].mean() / of_crop[m])
+                for m in om.METHODS
+                if of_crop[m] > 0
+            )
             passes = tested and all(gates.values()) and ratio <= WORSE and min(mc, mr) >= 0.7
-            usable = [m for m in sorted(om.METHODS[:2], key=of_crop.get) if sure[m] >= 0.7]
+            usable = [m for m in sorted(om.METHODS[:2], key=lambda m: of_crop[m]) if sure[m] >= 0.7]
             served = "MODEL" if passes else usable[0] if tested and usable else None
+            rng: float | None
+            lo_hi: Any
             if served == "MODEL":
                 rng, lo_hi = min(mc, mr), rolled[mine, h]
             else:
-                rng, lo_hi = (sure[served], simple_rolled[served][mine, h]) if served else (None, None)
+                rng, lo_hi = (
+                    (sure[served], simple_rolled[served][mine, h]) if served else (None, None)
+                )
             moved = mine & (out[:, h] != rows.last[T])
-            ways = {"MODEL": (model, rolled), **{m: (simple[m], simple_rolled[m]) for m in om.METHODS[:2]}}.get(served, ())
+            ways = {
+                "MODEL": (model, rolled),
+                **{m: (simple[m], simple_rolled[m]) for m in om.METHODS[:2]},
+            }.get(served, ())
             crops[name] = {
                 "served_coverage_when_price_changed": min(float(covered(v, out)[moved, h].mean()) for v in ways) if ways and moved.any() else None,
                 "n": n, "days": n_days, "mandi_series": len(np.unique(rows.series[T][mine])),
@@ -165,7 +184,11 @@ def report(rows, info, pred, origins, first, last) -> None:
                 "served_width": float(np.mean((lo_hi[:, 2] - lo_hi[:, 0]) / rows.last[T][mine])) if served else None,
                 "unchanged": float(np.mean(out[mine, h] == rows.last[T][mine])),
             }  # fmt: skip
-        failing = [k for k, v in crops.items() if v["tested"] and (v["error_against_best_simple"] > WORSE or v["model_coverage"] < 0.7)]
+        failing = [
+            k
+            for k, v in crops.items()
+            if v["tested"] and (v["error_against_best_simple"] > WORSE or v["model_coverage"] < 0.7)
+        ]
         lines.append({
             "horizon": days, "n": int(ok.sum()), "no_outcome": int((~ok).sum()), "best_simple": best,
             "model_error": float(err_model[ok, h].mean()), "model_error_paired": float(err_model[pair, h].mean()),
@@ -187,15 +210,24 @@ def export() -> None:
     pred = np.load(OUT / "test.npz")["pred"]
     result = json.loads((OUT / "report.json").read_text(encoding="utf-8"))
     end = date.fromisoformat(info["data_end"]).toordinal() + 1
-    passing = [line["passes"] and any(c["served"] == "MODEL" for c in line["crops"].values()) for line in result["horizons"]]
+    passing = [
+        line["passes"] and any(c["served"] == "MODEL" for c in line["crops"].values())
+        for line in result["horizons"]
+    ]
     trees, check = [], np.flatnonzero(rows.day >= end - 40)[::40]
     for h in range(4):
-        fits = [om.fit(rows, om.published_before(rows, end, h), h, q) for q in om.QUANTILES] if passing[h] else []
+        fits = (
+            [om.fit(rows, om.published_before(rows, end, h), h, q) for q in om.QUANTILES]
+            if passing[h]
+            else []
+        )
         flat = [ox.flatten(m) for m in fits]
         for m, q in zip(fits, om.QUANTILES, strict=False):  # kept for the parity fixture
             m.save_model(OUT / f"served_h{of.HORIZONS[h]}_q{int(q * 100)}.txt")
         for m, f in zip(fits, flat, strict=True):
-            gap = np.abs(m.predict(rows.X[check]) - [ox.score(f, x) for x in rows.X[check].tolist()]).max()
+            gap = np.abs(
+                m.predict(rows.X[check]) - [ox.score(f, x) for x in rows.X[check].tolist()]
+            ).max()
             if gap > 1e-4:
                 raise SystemExit(f"flat copy differs from LightGBM by {gap}")
         trees.append(flat)
@@ -204,9 +236,9 @@ def export() -> None:
         constants[m] = residual_range(rows, m, end)
     seen = {c: [float(np.exp(rows.X[rows.crop == i, 0].min())), float(np.exp(rows.X[rows.crop == i, 0].max()))]
             for i, c in enumerate(rows.crops)}  # fmt: skip
-    crops = {}
+    crops: dict[str, dict[str, Any]] = {}
     for i, name in enumerate(rows.crops):
-        cells = []
+        cells: list[dict[str, Any] | None] = []
         for h, line in enumerate(result["horizons"]):
             c = line["crops"].get(name)
             if not c or not c["served"]:
@@ -223,9 +255,12 @@ def export() -> None:
     SITE.mkdir(parents=True, exist_ok=True)
     text = json.dumps(body, separators=(",", ":"))
     (SITE / "model.json").write_text(text, encoding="utf-8")
-    print(f"model.json {len(text) / 1e6:.2f} MB;", {k: [c and c["method"][:5] for c in v["cells"]] for k, v in crops.items()})
+    print(
+        f"model.json {len(text) / 1e6:.2f} MB;",
+        {k: [c and c["method"][:5] for c in v["cells"]] for k, v in crops.items()},
+    )
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     {"test": test, "export": export, "report": again}[sys.argv[1]]()

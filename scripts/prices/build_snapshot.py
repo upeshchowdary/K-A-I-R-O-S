@@ -18,6 +18,7 @@ import time
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(ROOT / "scripts" / "prices")]
@@ -58,9 +59,13 @@ def from_table() -> tuple[Table, date, dict[str, str]]:
 
     aliases = load_alias_table(ROOT / "data/reference/market_aliases/IN-AP.yaml")
     crops = crop_keys(aliases)
-    rows = pl.scan_parquet(ROOT / "artifacts/prices_clean/ap_prices.parquet").filter(pl.col("quality") == "ok")
+    rows = pl.scan_parquet(ROOT / "artifacts/prices_clean/ap_prices.parquet").filter(
+        pl.col("quality") == "ok"
+    )
     end: date = rows.select(pl.col("date").max()).collect().item()
-    rows = rows.filter((pl.col("date") > end - timedelta(days=KEEP)) & pl.col("crop").is_not_null()).collect()
+    rows = rows.filter(
+        (pl.col("date") > end - timedelta(days=KEEP)) & pl.col("crop").is_not_null()
+    ).collect()
     table: Table = defaultdict(dict)
     unknown = 0
     for r in rows.iter_rows(named=True):
@@ -74,17 +79,26 @@ def from_table() -> tuple[Table, date, dict[str, str]]:
             unknown += 1
             continue
         if crop in crops:
-            put(table, (market, crop, variety, grade), r["date"].toordinal(), (r["modal"], r["min"], r["max"]))
-    print(f"{rows.height} rows in the last {KEEP} days, {unknown} with a name the approved table does not know")
+            put(
+                table,
+                (market, crop, variety, grade),
+                r["date"].toordinal(),
+                (r["modal"], r["min"], r["max"]),
+            )
+    print(
+        f"{rows.height} rows in the last {KEEP} days, {unknown} with a name the approved table does not know"
+    )
     return table, end, crops
 
 
 def write(table: Table, end: date, crops: dict[str, str]) -> None:
     end = min(end, datetime.now(IST).date() - timedelta(days=1))  # today is not complete yet
     base = end.toordinal() - KEEP + 1
-    series = []
+    series: list[list[Any]] = []
     for key in sorted(table, key=str):
-        got = sorted((d, p) for d, p in table[key].items() if p is not None and base <= d <= end.toordinal())
+        got = sorted(
+            (d, p) for d, p in table[key].items() if p is not None and base <= d <= end.toordinal()
+        )
         if got:
             _, low, high = got[-1][1]
             series.append([*key, [d - base for d, _ in got], [short(p[0]) for _, p in got],
@@ -97,7 +111,9 @@ def write(table: Table, end: date, crops: dict[str, str]) -> None:
     }  # fmt: skip
     text = json.dumps(body, separators=(",", ":"))
     (SITE / "history.json").write_text(text, encoding="utf-8")
-    print(f"history.json: {len(series)} series, {sum(len(s[4]) for s in series)} prices, {len(text) / 1e3:.0f} KB, to {end}")
+    print(
+        f"history.json: {len(series)} series, {sum(len(s[4]) for s in series)} prices, {len(text) / 1e3:.0f} KB, to {end}"
+    )
 
 
 def short(v: float | None) -> float | int | None:
@@ -121,9 +137,10 @@ def newer() -> tuple[Table, date, dict[str, str]]:
         day += timedelta(days=1)
         for attempt in range(3):
             try:
-                got = asyncio.run(report(day))
+                got: dict[str, Any] = asyncio.run(report(day))
                 break
-            except Exception as err:  # the message can hold the request URL, so only its type is shown
+            except Exception as err:
+                # the message can hold the request URL, so only its type is shown
                 print(f"{day}: {type(err).__name__}, try {attempt + 1}")
                 time.sleep(20)
         else:
@@ -132,7 +149,12 @@ def newer() -> tuple[Table, date, dict[str, str]]:
         for r in got["rows"]:
             if r["crop"] in old["crops"]:
                 num = [None if r[k] is None else float(r[k]) for k in ("modal", "min", "max")]
-                put(table, (r["id"], r["crop"], r["variety"], r["grade"]), day.toordinal(), tuple(num))
+                put(
+                    table,
+                    (r["id"], r["crop"], r["variety"], r["grade"]),
+                    day.toordinal(),
+                    (num[0], num[1], num[2]),  # type: ignore[arg-type]
+                )
         end = day
         print(f"{day}: {len(got['rows'])} prices")
         time.sleep(6)
@@ -140,5 +162,5 @@ def newer() -> tuple[Table, date, dict[str, str]]:
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     write(*(newer() if "--newer" in sys.argv else from_table()))

@@ -67,7 +67,9 @@ def load() -> pl.DataFrame:
     for path in sorted(PULL.glob("*/d*.json.gz")):
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             body = json.load(fh)
-        columns = {c: [None if r.get(c) is None else str(r[c]) for r in body["records"]] for c in RAW}
+        columns = {
+            c: [None if r.get(c) is None else str(r[c]) for r in body["records"]] for c in RAW
+        }
         frames.append(pl.DataFrame(columns, schema=dict.fromkeys(RAW, pl.String))
                       .with_columns(pl.lit(1, pl.Int8).alias("src")))  # fmt: skip
     for path in [EXPORT, *sorted(DAYS.glob("**/*.raw"))]:
@@ -136,10 +138,14 @@ def completeness(rows: pl.DataFrame) -> list[dict[str, object]]:
 def clean() -> tuple[pl.DataFrame, dict[str, object]]:
     raw = load()
     counts: dict[str, object] = {"distinct_rows_per_read": raw.height}
-    rows = tidy(raw).with_columns(pl.col("commodity_label").replace_strict(CROP_OF, default=None).alias("crop"))
+    rows = tidy(raw).with_columns(
+        pl.col("commodity_label").replace_strict(CROP_OF, default=None).alias("crop")
+    )
     del raw
     today = datetime.now(UTC).date()
-    bad_day = pl.col("date").is_null() | (pl.col("date") > today) | (pl.col("date") < date(2000, 1, 1))
+    bad_day = (
+        pl.col("date").is_null() | (pl.col("date") > today) | (pl.col("date") < date(2000, 1, 1))
+    )
     counts["bad_or_future_date_dropped"] = rows.filter(bad_day).height
     rows = rows.filter(~bad_day)
     counts["completeness_2015_07_to_2022_06"] = completeness(rows)
@@ -155,7 +161,9 @@ def clean() -> tuple[pl.DataFrame, dict[str, object]]:
     )  # fmt: skip
     summary = PULL / "summary.json"
     pull = json.loads(summary.read_text(encoding="utf-8")) if summary.exists() else {}
-    counts["pull"] = {k: {**v, "complete": v.get("unique", -1) == v.get("total")} for k, v in pull.items()}
+    counts["pull"] = {
+        k: {**v, "complete": v.get("unique", -1) == v.get("total")} for k, v in pull.items()
+    }
     rows = rows.select("date", "district", "market_label", "commodity_label", "crop", "variety", "grade",
                        "min", "max", "modal", "quality").sort("crop", "commodity_label", "market_label",
                                                               "variety", "grade", "date")  # fmt: skip
@@ -199,7 +207,7 @@ Pull complete: {complete}. Rows: {rows}; ok: {ok}; dates {first} to {last}. Deta
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     rows, counts = clean()
     OUT.mkdir(parents=True, exist_ok=True)
     tmp = OUT / "ap_prices.tmp.parquet"
@@ -210,11 +218,17 @@ def main() -> None:
     when = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     report = {"written_at": when, "pull_complete": done, "rows": rows.height, "ok": ok.height,
               **counts, "by_crop": by_crop(rows)}  # fmt: skip
-    (OUT / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    (OUT / "report.json").write_text(
+        json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8"
+    )
     (OUT / "README.md").write_text(README.format(
         when=when, complete="yes" if done else "NO, the download is still running", rows=rows.height,
         ok=ok.height, first=ok["date"].min(), last=ok["date"].max()), encoding="utf-8")  # fmt: skip
-    print(json.dumps({k: v for k, v in report.items() if k != "by_crop"}, indent=1, ensure_ascii=False)[:4000])
+    print(
+        json.dumps(
+            {k: v for k, v in report.items() if k != "by_crop"}, indent=1, ensure_ascii=False
+        )[:4000]
+    )
 
 
 if __name__ == "__main__":

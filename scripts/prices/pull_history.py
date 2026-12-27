@@ -108,7 +108,7 @@ def page(key: str, label: str, offset: int, known: int) -> dict:
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     key, summary = api_key(), {}
     done = OUT / "summary.json"
     if done.exists():
