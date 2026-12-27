@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Map as MLMap, MapMouseEvent } from "maplibre-gl";
 import { buildAtlasStyle, type AtlasView } from "./style";
-import { DEFAULT_CENTER, DEFAULT_ZOOM } from "./sources";
+const WORLD_CENTER: [number, number] = [0, 0];
 import { swapToFallbackDem } from "./overlays";
 
 export interface MoveState {
@@ -33,7 +33,7 @@ export function useAtlasMap(container: RefObject<HTMLDivElement | null>, enabled
   const [map, setMap] = useState<MLMap | null>(null);
   const [ml, setMl] = useState<typeof import("maplibre-gl") | null>(null);
   const [failed, setFailed] = useState(false);
-  const [move, setMove] = useState<MoveState>({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, bounds: [80.5, 16.38, 80.74, 16.54] });
+  const [move, setMove] = useState<MoveState>({ center: WORLD_CENTER, zoom: 1.6, bounds: [-180, -85, 180, 85] });
 
   useEffect(() => {
     h.current = handlers;
@@ -55,8 +55,8 @@ export function useAtlasMap(container: RefObject<HTMLDivElement | null>, enabled
         m = new ml.Map({
           container: container.current,
           style: buildAtlasStyle(initialView),
-          center: DEFAULT_CENTER,
-          zoom: DEFAULT_ZOOM,
+          center: WORLD_CENTER,
+          zoom: 1.6,
           minZoom: 1.6,
           maxZoom: 20,
           maxPitch: 80,

@@ -1,6 +1,6 @@
 "use client";
 /** The frame of a business tool: a side menu, a search that reaches everything, and the one button used every day. */
-import { BookOpen, Bell, Ellipsis, Calculator, Camera, ClipboardCheck, Home, IndianRupee, Landmark, Leaf, Map as MapIcon, MessageCircle, Package, Plus, Search, Settings, Sprout, TrendingUp, type LucideIcon } from "lucide-react";
+import { BookOpen, Bell, Ellipsis, Calculator, Camera, ClipboardCheck, Home, IndianRupee, Landmark, Leaf, Map as MapIcon, MessageCircle, Package, Plus, Search, X, Settings, Sprout, TrendingUp, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -69,7 +69,7 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
         <header className={s.top}>
           <div className={s.where}>{/* eslint-disable-next-line @next/next/no-img-element -- the emblem as supplied */}
             <Link href="/" aria-label={t.menu.home}><img src="/day/emblem.webp" alt="" width={34} height={34} /></Link><p aria-hidden="true"><strong>{here ? t.nav[here] : ""}</strong><small>{fullDay(clock)}</small></p></div>
-          <button type="button" className={s.search} aria-label={t.search.open} onClick={() => setFind(true)}><Search size={17} aria-hidden="true" /><span>{t.search.open}</span><kbd>Ctrl K</kbd></button>
+          <button type="button" className={s.search} aria-label={t.search.app} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={() => setFind(true)}><Search size={17} aria-hidden="true" /><span>{t.search.app}</span><kbd aria-hidden="true">Ctrl K</kbd></button>
           <div className={s.right}>
             {now?.tempC != null && <span className={s.air}><strong>{Math.round(now.tempC)}°</strong> {t.weather.wind.toLowerCase()} {Math.round(now.windKmh ?? 0)} km/h</span>}
             <AskButton />
@@ -120,7 +120,7 @@ function Finder({ close }: { close: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => { const el = box.current!; if (!el.open) el.showModal(); }, []);
   const rows = useMemo(() => {
-    const all = [...ALL.map((p) => ({ id: p.id as string, name: t.nav[p.id], kind: t.search.page, href: p.href })), ...fields.map((f) => ({ id: f.id, name: f.name.en, kind: t.search.field, href: `/app/farm/fields/${f.id}` })), ...["Guntur", "Tenali", "Ponnur", "Bapatla"].map((y) => ({ id: y, name: y, kind: t.search.yard, href: `/app/markets/mkt-${y.toLowerCase()}` }))];
+    const all = [...ALL.map((p) => ({ id: p.id as string, name: t.nav[p.id], kind: t.search.page, icon: p.icon, href: p.href })), ...fields.map((f) => ({ id: f.id, name: f.name.en, kind: t.search.field, icon: Sprout, href: `/app/farm/fields/${f.id}` })), ...["Guntur", "Tenali", "Ponnur", "Bapatla"].map((y) => ({ id: y, name: y, kind: t.search.yard, icon: Landmark, href: `/app/markets/mkt-${y.toLowerCase()}` }))];
     const w = q.trim().toLowerCase();
     return (w ? all.filter((r) => r.name.toLowerCase().includes(w)) : all.slice(0, 8)).slice(0, 9);
   }, [q, fields, t]);
@@ -128,9 +128,9 @@ function Finder({ close }: { close: () => void }) {
   return (
     <dialog ref={box} className={s.finder} aria-label={t.search.open} onClose={close} onClick={(e) => e.target === e.currentTarget && box.current?.close()}>
       <div>
-        <label><Search size={18} aria-hidden="true" /><input autoFocus value={q} placeholder={t.search.hint} role="combobox" aria-expanded aria-controls="found" aria-activedescendant={rows[on] ? `found-${on}` : undefined} onChange={(e) => { setQ(e.target.value); setOn(0); }} onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOn((k) => (k + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % Math.max(1, rows.length)); } if (e.key === "Enter") { e.preventDefault(); go(on); } }} /></label>
-        <ul id="found" role="listbox">{rows.map((r, i) => <li key={r.kind + r.id} id={`found-${i}`} role="option" aria-selected={i === on} onPointerEnter={() => setOn(i)} onClick={() => go(i)}><span>{r.name}</span><small>{r.kind}</small></li>)}</ul>
-        {!rows.length && <p>{fill(t.search.none, { q })}</p>}
+        <div className={s.query}><Search size={20} aria-hidden="true" /><input autoFocus aria-label={t.search.hint} value={q} placeholder={t.search.hint} role="combobox" aria-expanded aria-controls="found" aria-activedescendant={rows[on] ? `found-${on}` : undefined} onChange={(e) => { setQ(e.target.value); setOn(0); }} onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const next = (on + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % Math.max(1, rows.length); setOn(next); box.current?.querySelector(`#found-${next}`)?.scrollIntoView({ block: "nearest" }); } if (e.key === "Enter") { e.preventDefault(); go(on); } }} /><button type="button" aria-label={t.search.close} onClick={() => box.current?.close()}><X size={18} aria-hidden="true" /></button></div>
+        <ul id="found" role="listbox" aria-label={t.search.app}>{rows.map((r, i) => <li key={r.kind + r.id} id={`found-${i}`} role="option" aria-selected={i === on} onPointerMove={() => setOn(i)} onClick={() => go(i)}><r.icon size={18} aria-hidden="true" /><span>{r.name}</span><small>{r.kind}</small></li>)}</ul>
+        {!rows.length && <p role="status">{fill(t.search.none, { q })}</p>}
       </div>
     </dialog>
   );

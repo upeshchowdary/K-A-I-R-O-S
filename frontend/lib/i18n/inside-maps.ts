@@ -2,9 +2,10 @@
 export const maps = {
   page: "Maps",
   frame: "Map of the land",
+  locating: "Finding your location…", positionAccuracy: "Your location · accuracy ≈ {n} m",
   loading: "Opening the map",
 
-  find: "Find a village",
+  find: "Search villages and places", searching: "Searching places…",
   clear: "Clear",
   here: "Where I am now",
   district: "{name} district",
@@ -12,16 +13,17 @@ export const maps = {
   findFail: "Search did not answer. Try again.",
 
   views: "What the lens shows",
-  view: { photo: "Photo", crops: "Crop health", water: "Water", roads: "Roads" },
+  view: { photo: "Photo", crops: "Greenness", water: "Water", roads: "Roads" },
   whole: "Whole map",
   back: "Back to lens",
+  lowGreen: "Sparse", highGreen: "Dense", rareWater: "Rare", frequentWater: "Frequent",
 
   /** left of the strip: when the picture was taken, then what it is */
   taken: {
     photo: "Photo from space",
-    crops: "Latest clear picture",
+    crops: "Sentinel-2 greenness mosaic",
     cropsLately: "The last 30 days",
-    water: "Where water has stood",
+    water: "Surface water history",
     waterYears: "1984 to 2021",
     roads: "Roads and names",
     roadsFrom: "OpenStreetMap",
@@ -34,8 +36,8 @@ export const maps = {
     photo: "Real colours",
     wait: "Reading the ground",
     failed: "This picture did not load",
-    strong: "Strong crop", growing: "Growing crop", thin: "Thin crop", bare: "Bare soil", water: "Water", houses: "Houses", cloud: "Hidden by cloud",
-    always: "Water all year", often: "Water part of the year", rare: "Water now and then", dry: "No standing water", canal: "Canal", river: "River",
+    strong: "Dense vegetation", growing: "Moderate greenness", thin: "Sparse vegetation", bare: "Low greenness", water: "Water", houses: "Houses", cloud: "No clear reading",
+    always: "Water in 75% or more of observations", often: "Water in 25% to under 75%", rare: "Water in under 25%", dry: "No water reading", canal: "Canal", river: "River", waterway: "Mapped waterway",
     highway: "Highway", main: "Main road", village: "Village road", noroad: "No road here",
   },
 
@@ -44,7 +46,7 @@ export const maps = {
 
   me: "Show where I am",
   tilt: "3D",
-  tiltLabel: "Tilt the land",
+  tiltLabel: "Show 3D terrain", flatLabel: "Return to overhead view",
   zoomIn: "Closer",
   zoomOut: "Further",
   you: "You are here",

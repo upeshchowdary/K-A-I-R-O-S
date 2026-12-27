@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  *   ignored for 30 s instead of making the dot jump across the village.
  * - Heading comes from the GPS course while moving, and from the compass when the user turns compass mode on
  *   (iOS asks permission for the compass inside the tap, as Safari requires).
- * - Nothing starts without a tap, except when the browser already has the user's permission from an earlier visit.
+ * - Opening Maps requests location through the browser's permission flow.
  */
 
 export type LocateMode = "off" | "locating" | "shown" | "follow" | "compass";
@@ -23,7 +23,7 @@ export interface Fix {
   speedMs: number | null;
   altitudeM: number | null;
   at: number;
-  /** precise: a satellite fix (≤ 100 m). approximate: Wi-Fi, cell or IP position. */
+  /** Quality groups use the accuracy radius reported by the device. */
   quality: "precise" | "approximate";
 }
 
@@ -52,15 +52,17 @@ export function useLiveLocation() {
   const onPosition = useCallback(
     (pos: GeolocationPosition) => {
       const c = pos.coords;
+      if (![c.longitude, c.latitude, c.accuracy].every(Number.isFinite) || Math.abs(c.latitude) > 90 || Math.abs(c.longitude) > 180 || c.accuracy < 0) return;
+      if (bestRef.current && pos.timestamp < bestRef.current.at) return;
       const next: Fix = {
         lon: c.longitude,
         lat: c.latitude,
-        accuracyM: Math.max(1, Math.round(c.accuracy || 999)),
+        accuracyM: Math.max(1, Math.ceil(c.accuracy)),
         heading: c.heading !== null && Number.isFinite(c.heading) && (c.speed ?? 0) > 0.6 ? c.heading : null,
         speedMs: c.speed !== null && Number.isFinite(c.speed) ? c.speed : null,
         altitudeM: c.altitude !== null && Number.isFinite(c.altitude) ? c.altitude : null,
         at: pos.timestamp || Date.now(),
-        quality: (c.accuracy || 999) <= 100 ? "precise" : "approximate",
+        quality: c.accuracy <= 100 ? "precise" : "approximate",
       };
       const best = bestRef.current;
       if (best && next.at - best.at < KEEP_GOOD_MS && next.accuracyM > best.accuracyM * WORSE_FACTOR && next.accuracyM > 25) return;
@@ -77,11 +79,11 @@ export function useLiveLocation() {
       // a timeout after a good fix is not an error worth showing: keep the last dot and keep watching
       if (err.code === err.TIMEOUT && bestRef.current) return;
       setError(err.code === err.PERMISSION_DENIED ? "denied" : err.code === err.POSITION_UNAVAILABLE ? "unavailable" : "timeout");
-      if (err.code === err.PERMISSION_DENIED) {
+      if (err.code === err.PERMISSION_DENIED || !bestRef.current) {
+        bestRef.current = null;
+        setFix(null);
         if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
         watchRef.current = null;
-        setMode("off");
-      } else if (!bestRef.current) {
         setMode("off");
       }
     },
@@ -134,6 +136,7 @@ export function useLiveLocation() {
   const cycle = useCallback(async () => {
     const m = modeRef.current;
     if (m === "off" || m === "shown") {
+      setError(null);
       if (!ensureWatch()) return;
       setMode(bestRef.current ? "follow" : "locating");
       return;
@@ -156,13 +159,14 @@ export function useLiveLocation() {
 
   /** Locate once and follow; used by the assistant's "show my location" and the first visit. */
   const locate = useCallback(() => {
+    setError(null);
     if (!ensureWatch()) return;
     setMode(bestRef.current ? "follow" : "locating");
   }, [ensureWatch, setMode]);
 
   /** The user moved the map by hand: keep the dot, stop chasing it. */
   const release = useCallback(() => {
-    if (modeRef.current === "follow" || modeRef.current === "compass") {
+    if (modeRef.current === "follow" || modeRef.current === "compass" || modeRef.current === "locating") {
       setCompass(null);
       setMode("shown");
     }
@@ -190,28 +194,14 @@ export function useLiveLocation() {
     return () => window.removeEventListener(evName, handler, true);
   }, [mode]);
 
-  // returning visitors who already allowed location get their dot without a tap (the camera does not move)
   useEffect(() => {
-    let live = true;
-    const perms = (navigator as Navigator & { permissions?: Permissions }).permissions;
-    if (!perms?.query) return;
-    perms
-      .query({ name: "geolocation" as PermissionName })
-      .then((st) => {
-        if (live && st.state === "granted" && modeRef.current === "off" && ensureWatch()) setMode("shown");
-      })
-      .catch(() => {});
+    const start = setTimeout(locate, 0);
     return () => {
-      live = false;
-    };
-  }, [ensureWatch, setMode]);
-
-  useEffect(
-    () => () => {
+      clearTimeout(start);
       if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
-    },
-    [],
-  );
+      watchRef.current = null;
+    };
+  }, [locate]);
 
   return { mode, fix, error, compass, cycle, locate, release, stop, clearError: () => setError(null) };
 }

@@ -113,6 +113,8 @@ function paint(kind: Kind, s: Square) {
   const much = soften(part, wet);
   const mean = wet ? soften(sum, true) : null;
   for (let i = 0; i < n; i++) {
+    // Smoothing may soften a valid edge, but must never colour masked ground.
+    if (s.value[i] === NONE || s.cover?.[i] === WATER || s.cover?.[i] === HOUSES) continue;
     const a = much[i]!;
     if (a < 0.05) continue;
     const c = INK[kind][Math.min(STEPS, Math.round(mean ? mean[i]! / a : sum[i]!))]!;

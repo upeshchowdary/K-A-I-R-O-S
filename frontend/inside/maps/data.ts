@@ -1,65 +1,42 @@
 "use client";
 /** What Maps shows. The page reads only from here and from ground.ts, so connecting the backend later changes these files and nothing else. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSpotData } from "@/features/atlas/data/useSpotData";
 import { localJson } from "@/lib/api/client";
 import type { ImageryInfo } from "@/app/api/maps/imagery/route";
 import type { PlaceAt } from "@/app/api/maps/reverse/route";
-import type { SatelliteSceneSummary } from "@/lib/maps/types";
 import { dayIst } from "../words";
 import type { View } from "./glass";
 
 export type Point = [lng: number, lat: number];
 
-/** Where the page opens before the farmer has saved a field: the canal's bend and the small fields north-east of Vijayawada. */
-export const OPENING = { wide: { center: [80.8622, 16.5982] as Point, zoom: 14.6 }, tall: { center: [80.8552, 16.5968] as Point, zoom: 14.15 } };
-
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 const shortMonth = new Intl.DateTimeFormat("en-IN", { month: "long", timeZone: "Asia/Kolkata" });
 const month = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
-/** The newest day the satellite passed with a mostly clear sky. Asked again only when the map has gone far. */
-export function useCropDay([lng, lat]: Point, now: number) {
-  const today = dayIst(now);
-  const [found, setFound] = useState<{ day: string; seen: boolean } | null>(null);
-  const cell = `${(Math.round(lng * 5) / 5).toFixed(1)},${(Math.round(lat * 5) / 5).toFixed(1)}`;
-  useEffect(() => {
-    let live = true;
-    const [x, y] = cell.split(",").map(Number) as [number, number];
-    void localJson<{ scenes: SatelliteSceneSummary[] }>(`/api/maps/satellite/search?bbox=${[x - 0.06, y - 0.06, x + 0.06, y + 0.06].map((n) => n.toFixed(2)).join(",")}&provider=auto`)
-      .catch(() => null)
-      .then((r) => {
-        if (!live) return;
-        const passes = r?.data?.scenes.filter((s) => s.provider === "sentinel2") ?? [];
-        const clear = passes.find((s) => (s.cloudPct ?? 100) <= 25) ?? passes[0];
-        setFound(clear ? { day: clear.date, seen: true } : { day: today, seen: false });
-      });
-    return () => { live = false; };
-  }, [cell, today]);
-  return found;
-}
-
 /** Which day the photograph under the middle of the map was taken. */
 function usePhotoDay([lng, lat]: Point, zoom: number, on: boolean) {
-  const [info, setInfo] = useState<string | null | undefined>(undefined);
-  const where = on ? `lat=${lat.toFixed(2)}&lon=${lng.toFixed(2)}&z=${Math.round(zoom)}` : null;
+  const [info, setInfo] = useState<{ where: string; date: string | null } | null>(null);
+  const where = on ? `lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&z=${Math.round(zoom)}` : null;
   useEffect(() => {
     if (!where) return;
     let live = true;
-    void localJson<ImageryInfo>(`/api/maps/imagery?${where}`).catch(() => null).then((r) => live && setInfo(r?.data?.date ?? null));
-    return () => { live = false; };
+    const timer = setTimeout(() => {
+      void localJson<ImageryInfo>(`/api/maps/imagery?${where}`).catch(() => null).then((r) => live && setInfo({ where, date: r?.data?.date ?? null }));
+    }, 300);
+    return () => { live = false; clearTimeout(timer); };
   }, [where]);
-  return info;
+  return info && info.where === where ? info.date : undefined;
 }
 
 /** The two lines at the left of the strip: when, and what. */
-export function useTaken(view: View, center: Point, zoom: number, crop: { day: string; seen: boolean } | null, t: Record<"photo" | "crops" | "cropsLately" | "water" | "waterYears" | "roads" | "roadsFrom" | "unknown", string>): [when: string, what: string] {
+export function useTaken(view: View, center: Point, zoom: number, endDay: string, t: Record<"photo" | "crops" | "cropsLately" | "water" | "waterYears" | "roads" | "roadsFrom" | "unknown", string>): [when: string, what: string] {
   const photo = usePhotoDay(center, zoom, view === "photo");
   return useMemo(() => {
     if (view === "photo") return [photo ? month.format(Date.parse(photo)) : photo === null ? t.unknown : "", t.photo];
-    if (view === "crops") return [crop ? (crop.seen ? day.format(Date.parse(crop.day)) : t.cropsLately) : "", t.crops];
+    if (view === "crops") return [`${day.format(Date.parse(endDay) - 30 * 864e5)} – ${day.format(Date.parse(endDay))}`, t.crops];
     return view === "water" ? [t.waterYears, t.water] : [t.roadsFrom, t.roads];
-  }, [view, photo, crop, t]);
+  }, [view, photo, endDay, t]);
 }
 
 export interface Facts {
@@ -83,11 +60,13 @@ export function useFacts(now: number): { load: (at: Point) => void; facts: Facts
   const [place, setPlace] = useState<{ key: string; is: PlaceAt | null } | null>(null);
   const [asked, setAsked] = useState("");
   const { load: loadSpot } = s;
+  const latest = useRef(0);
   const load = useCallback((at: Point) => {
+    const request = ++latest.current;
     const key = at.join();
     setAsked(key);
     loadSpot(at[0], at[1]);
-    void localJson<PlaceAt>(`/api/maps/reverse?lat=${at[1]}&lon=${at[0]}`).catch(() => null).then((r) => setPlace({ key, is: r?.data ?? null }));
+    void localJson<PlaceAt>(`/api/maps/reverse?lat=${at[1]}&lon=${at[0]}`).catch(() => null).then((r) => { if (request === latest.current) setPlace({ key, is: r?.data ?? null }); });
   }, [loadSpot]);
   const facts = useMemo((): Facts => {
     const here = place?.key === asked ? place.is : null;

@@ -1,3 +1,5 @@
+import type { Point } from "./data";
+import { boxOf, within } from "./land";
 /** What the satellites measured under the map: brought in square by square, and read out in words. */
 import { HOUSES, INK, make, NONE, SIZE, STEPS, WATER, type Answer, type Ask, type Kind, type RGB, type Square } from "./squares";
 
@@ -57,6 +59,8 @@ function valueAt(kind: Kind, lng: number, lat: number, date: string) {
     if (!s) continue;
     const px = Math.floor((x % 1) * SIZE);
     const py = Math.floor((y % 1) * SIZE);
+    const center = py * SIZE + px;
+    if (s.value[center] === NONE) return { value: null, cover: s.cover?.[center] };
     let sum = 0;
     let seen = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -92,16 +96,17 @@ export function waterAt(lng: number, lat: number): Found<Wet> | undefined {
 
 /** How the ground inside a circle divides up, counted on an even grid of points. Undefined until most of it has arrived. */
 export type Share = { is: Crop | Wet; part: number; ink?: string };
-export function sharesIn(view: "crops" | "water", at: { lng: number; lat: number }, reach: { lng: number; lat: number }, date: string): Share[] | undefined {
-  const N = 11;
+export function sharesIn(view: "crops" | "water", ring: Point[], date: string): Share[] | undefined {
+  const N = 24;
+  const [west, south, east, north] = boxOf(ring);
   const count = new Map<Crop | Wet, { n: number; ink?: string }>();
   let asked = 0;
   let known = 0;
-  for (let j = -N; j <= N; j += 1) for (let i = -N; i <= N; i += 1) {
-    if (i * i + j * j > N * N) continue;
-    asked += 1;
-    const lng = at.lng + (i / N) * reach.lng;
-    const lat = at.lat + (j / N) * reach.lat;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const lng = west + (east - west) * (i + 0.5) / N;
+    const lat = south + (north - south) * (j + 0.5) / N;
+    if (!within(ring, [lng, lat])) continue;
+    asked++;
     const f = view === "crops" ? cropAt(lng, lat, date) : waterAt(lng, lat);
     if (!f) continue;
     known += 1;
@@ -109,7 +114,7 @@ export function sharesIn(view: "crops" | "water", at: { lng: number; lat: number
     c.n += 1;
     count.set(f.is, c);
   }
-  if (known < asked * 0.8) return undefined;
+  if (!asked || known < asked * 0.8) return undefined;
   const order: (Crop | Wet)[] = view === "crops" ? ["strong", "growing", "thin", "bare", "water", "houses", "cloud"] : ["always", "often", "rare", "dry"];
-  return order.flatMap((is) => { const c = count.get(is); return c ? [{ is, part: c.n / known }] : []; });
+  return order.flatMap((is) => { const c = count.get(is); return c ? [{ is, part: c.n / asked }] : []; });
 }

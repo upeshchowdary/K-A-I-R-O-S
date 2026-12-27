@@ -1,23 +1,65 @@
-/* A pill of glass that opens downward into its own answers. */
-.find { --pill: 17.5rem; position: absolute; z-index: 6; left: 1rem; top: 1rem; width: min(24rem, calc(100% - 2rem)); height: 3rem; pointer-events: none; }
-.pill { position: absolute; inset: 0 auto 0 0; width: var(--pill); border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgb(17 63 42 / .08), 0 12px 24px -12px rgb(10 30 20 / .5); transition: opacity .2s .16s; }
-.find[data-open] .pill { opacity: 0; transition: opacity .1s; }
-.sheet { position: absolute; inset: 0 0 auto; padding: 3.5rem .5rem .5rem; background: #fff; opacity: 0; visibility: hidden; transition: opacity .18s .1s, visibility 0s .28s; }
-.find[data-open] .sheet { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .08s, visibility 0s; }
-.find[data-open] { filter: drop-shadow(0 20px 36px rgb(6 14 22 / .3)); }
-.find form { position: absolute; inset: 0; width: var(--pill); display: flex; align-items: center; gap: .7rem; padding-left: 1.15rem; pointer-events: auto; transition: color .15s; }
-.find[data-open] form { width: 100%; }
-.find form svg { flex: none; }
-.find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; letter-spacing: inherit; outline: none; text-overflow: ellipsis; }
-.find input::placeholder { color: inherit; opacity: 1; }
-.find[data-open] input::placeholder { color: #55635c; }
-.find form:has(input:focus-visible) { border-radius: 14px; }
-.find form button { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; margin-right: .25rem; border-radius: 50%; }
-.sheet ul { list-style: none; margin: 0; padding: 0; }
-.sheet li { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .3rem .75rem; border-radius: 1.125rem; cursor: pointer; font-weight: 500; }
-.sheet li[aria-selected="true"] { background: #eef2ef; }
-.sheet li svg { flex: none; color: #157a4c; }
-.sheet li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sheet li small { flex: 1; min-width: 4rem; margin-left: auto; text-align: right; font-size: .9375rem; font-weight: 400; color: #55635c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sheet p { padding: .8rem .75rem; color: #55635c; }
-@media (max-width: 900px) { .find { --pill: calc(100% - 3.6rem); left: .75rem; top: .75rem; width: calc(100% - 1.5rem); } }
+.find {
+  position: absolute;
+  z-index: 6;
+  inset: 1rem auto auto 1rem;
+  width: min(21rem, calc(100% - 2rem));
+  color: var(--ink);
+}
+.find form, .sheet {
+  background: #fff;
+  border: 1px solid #c6d2ca;
+  box-shadow: 0 3px 12px rgb(14 40 25 / .15);
+}
+.find form {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  height: 3rem;
+  padding-inline: .95rem .2rem;
+  border-radius: 14px;
+}
+.find form > svg, .sheet li > svg { flex: none; color: var(--brand); }
+.find form:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px rgb(21 122 76 / .2); }
+.find input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  text-overflow: ellipsis;
+}
+.find input::placeholder { opacity: 1; color: #506257; }
+.find form input:focus-visible { outline: none; }
+.find form button, .sheet li { border-radius: 10px; }
+.find form button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.find form button:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
+.sheet {
+  position: absolute;
+  inset: calc(100% + .375rem) 0 auto;
+  border-radius: 14px;
+  padding: .35rem;
+  max-height: min(19rem, 44dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet ul { margin: 0; padding: 0; list-style: none; }
+.sheet li {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 2.875rem;
+  padding: .45rem .65rem;
+  cursor: pointer;
+}
+.sheet li[aria-selected="true"], .find form button:hover { background: #eaf3ed; }
+.place { display: grid; min-width: 0; text-align: start; }
+.place strong, .place small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.place strong { font-weight: 600; }
+.place small, .sheet p { color: #55655b; font-size: .8125rem; }
+.sheet p { margin: 0; padding: .8rem .65rem; }
+@media (max-width: 900px) {
+  .find { top: .75rem; left: .75rem; width: min(21rem, calc(100% - 5.25rem)); }
+}

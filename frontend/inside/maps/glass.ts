@@ -1,6 +1,6 @@
 /** The second map, the one seen through the lens. It copies every move of the first in the same frame. */
 import type { Map as MLMap, RasterTileSource, StyleSpecification } from "maplibre-gl";
-import { applyDetail, applyTerrain } from "@/features/atlas/engine/overlays";
+import { applyDetail, applyTerrain, swapToFallbackDem } from "@/features/atlas/engine/overlays";
 import { ANCHOR, applyView, buildAtlasStyle, setLabelsVisible } from "@/features/atlas/engine/style";
 import { DEEPEST, teach } from "./ground";
 import { POWER } from "./lens";
@@ -8,7 +8,7 @@ import { POWER } from "./lens";
 export type View = "photo" | "crops" | "water" | "roads";
 export const VIEWS: View[] = ["photo", "crops", "water", "roads"];
 export type Load = "wait" | "ready" | "failed";
-export const RELIEF = 1.6;
+export const RELIEF = 1;
 
 /** Under a painted view the photograph steps back, so that the paint is what the eye reads. */
 const PHOTO: Record<Exclude<View, "roads">, [saturation: number, darkest: number, lightest: number, contrast: number]> = { photo: [0.14, 0, 1, 0.06], crops: [-0.8, 0.1, 1, 0.38], water: [-1, 0, 0.9, 0.12] };
@@ -61,6 +61,7 @@ export class GlassMap {
     ground.on("move", this.follow);
     this.m.on("error", (e) => {
       const id = (e as unknown as { sourceId?: string }).sourceId;
+      if ((id === "dem" || id === "dem-terrain") && !e.error?.message?.includes("AbortError")) swapToFallbackDem(this.m, this.tilted, RELIEF);
       if (id === "crops" || id === "water") { this.bad[id]++; if (this.bad[id] > 2 && this.load[id] === "wait") this.tell(id, "failed"); }
     });
     this.m.on("sourcedata", (e) => {
@@ -73,7 +74,7 @@ export class GlassMap {
       this.follow();
     });
     // the lens may appear as soon as the photograph is in it; the slower pictures follow
-    this.m.once("load", () => { applyDetail(this.m); this.addPictures(); this.o.onReady(); });
+    this.m.once("load", () => { this.tilt(!!ground.getTerrain()); applyDetail(this.m); this.addPictures(); this.o.onReady(); });
   }
   private tell(id: "crops" | "water", is: Load) { this.load[id] = is; this.o.onLoad(id, is); }
   /** The square under the lens is here: no need to wait for the ones outside it. */
@@ -162,7 +163,7 @@ export class GlassMap {
     });
   }
 
-  tilt(on: boolean) { this.tilted = on; applyTerrain(this.m, on, RELIEF); this.dress(this.on); }
+  tilt(on: boolean) { this.tilted = on; if (!this.m.getLayer("background")) return; applyTerrain(this.m, on, RELIEF); this.dress(this.on); }
 
   /** What the drawn map has within a few pixels of a point of the frame: the class of the first road or canal. */
   lineAt(x: number, y: number, kind: "road" | "canal"): string | undefined {

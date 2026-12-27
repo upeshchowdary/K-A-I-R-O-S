@@ -20,7 +20,7 @@ const CITATIONS = "https://services.arcgisonline.com/arcgis/rest/services/World_
 
 /**
  * Which photograph Esri World Imagery shows at a point and zoom: its capture date, pixel size and position accuracy,
- * from Esri's own citation layer. Cached per ~1 km cell and zoom band, so panning does not hit Esri every time.
+ * from Esri's own citation layer. Cached per ~10 m cell and zoom band, so panning does not hit Esri every time.
  */
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) {
     return NextResponse.json({ error: "Valid lat and lon required" }, { status: 400 });
   }
-  const key = `imagery:${lat.toFixed(2)},${lon.toFixed(2)}:${z}`;
+  const key = `imagery:${lat.toFixed(4)},${lon.toFixed(4)}:${z}`;
   const info = await cached<ImageryInfo | null>(key, 6 * 3600_000, async () => {
     const q = new URLSearchParams({
       geometry: `${lon},${lat}`,

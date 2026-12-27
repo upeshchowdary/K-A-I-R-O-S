@@ -2,7 +2,7 @@
 export const desk = {
   menu: { main: "Farm", plan: "Plan", work: "Work", open: "Open the menu", close: "Close the menu", home: "KAIROS, home", skip: "Skip to the page" },
   nav: { today: "Today", farm: "My farm", maps: "Maps", markets: "Markets", money: "Money", inputs: "Inputs", eye: "Eye", plans: "Compare plans", grow: "Grow more", schemes: "Schemes", knowledge: "Knowledge", actions: "Actions", ask: "Ask KAIROS", settings: "Settings" },
-  search: { open: "Search", hint: "Search pages, fields and yards", none: "Nothing called {q}", page: "Page", field: "Field", yard: "Yard" },
+  search: { open: "Search", app: "Search KAIROS", close: "Close search", hint: "Search pages, fields and yards", none: "Nothing called {q}", page: "Page", field: "Field", yard: "Yard" },
   bar: { name: "Main pages", more: "More", add: "Add", what: "What do you want to add?", all: "All pages", sale: "A sale", saleNote: "What you sold and for how much", cost: "A cost", costNote: "Seed, labour, diesel, transport", photo: "A leaf photo", photoNote: "See if the crop is sick", ask: "A question", askNote: "Ask about your farm" },
   season: { name: "Kharif 2026", day: "Day {a} of {b}", last: "Last sale planned for {day}", over: "The season is over" },
   add: "Add entry",

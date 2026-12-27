@@ -186,8 +186,7 @@ function buildings3d(): LayerSpecification {
     layout: { visibility: "none" },
     paint: {
       "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6], 0, "#ebe8e1", 40, "#dcd8cf"],
-      // OSM in AP rarely tags heights; untagged buildings stand at one storey and a half, not zero
-      "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, ["coalesce", ["get", "render_height"], 5]],
+      "fill-extrusion-height": ["max", 0, ["to-number", ["get", "render_height"], 0]],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
       "fill-extrusion-opacity": 0.92,
       "fill-extrusion-vertical-gradient": true,
@@ -388,8 +387,8 @@ export function applyView(m: MLMap, view: AtlasView, opts: { buildings3d: boolea
     m.setLayoutProperty(l.id, "visibility", on ? "visible" : "none");
   }
   if (m.getLayer("map-building-3d")) m.setLayoutProperty("map-building-3d", "visibility", opts.buildings3d && view === "map" ? "visible" : "none");
-  // 2D building footprints hide under the extrusions
-  if (m.getLayer("map-building")) m.setLayoutProperty("map-building", "visibility", view === "map" && !opts.buildings3d ? "visible" : "none");
+  // Keep the footprint visible even when the tile lacks a height.
+  if (m.getLayer("map-building")) m.setLayoutProperty("map-building", "visibility", view === "map" ? "visible" : "none");
   m.setPaintProperty("background", "background-color", view === "satellite" ? "#1b231d" : LAND);
   for (const [id, paint] of Object.entries(LABEL_PAINT[view])) {
     if (!m.getLayer(id)) continue;
