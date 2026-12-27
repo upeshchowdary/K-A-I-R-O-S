@@ -7,10 +7,11 @@
 /**
  * Esri World Imagery: the sharpest free global imagery. Over the Krishna delta it is Vantor (Maxar) "Vivid Mosaic
  * Metro", 0.34 m per pixel, captured 18 Apr 2026, real detail to zoom 19 (checked 2026-12-21; beyond 19 Esri
- * serves a "no data" placeholder). The capture date and resolution for the view come from /api/maps/imagery.
+ * serves a "no data" placeholder). Most villages have no zoom 19 at all: `blankTile=false` makes Esri answer 404 there
+ * instead of a grey "Map data not yet available" picture, and the map enlarges zoom 18. The capture date and resolution for the view come from /api/maps/imagery.
  */
 export const IMAGERY = {
-  tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+  tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false"],
   maxzoom: 19,
   attribution: "Imagery © Esri, Vantor (Maxar), Earthstar Geographics",
 } as const;
