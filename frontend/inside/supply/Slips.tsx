@@ -1,7 +1,7 @@
 "use client";
 /** What is waiting for my yes? The slips on the left, the chosen one on the table; its yes or no is said right under it. */
 import { Banknote, ClipboardCheck, HelpCircle, Share2, ShieldCheck, Tractor, Trash2, Undo2, Users, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useToday } from "@/grain/app/now";

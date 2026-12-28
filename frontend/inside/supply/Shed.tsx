@@ -1,7 +1,7 @@
 "use client";
 /** What must I buy, and what do I have? The shed's sacks, each filled to the stock against the season's need, then what to buy and where. */
 import { ArrowRight, Camera, CircleAlert, ClipboardCheck, PackageSearch, Plus, ReceiptText, ShieldCheck, Store, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useToday } from "@/grain/app/now";

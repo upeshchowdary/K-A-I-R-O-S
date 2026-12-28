@@ -39,6 +39,7 @@
 .ask { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .75rem; } .ask a { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-radius: 18px; background: #fff; box-shadow: var(--lift); transition: box-shadow .2s, scale .15s; } .ask a:active { scale: .99; } .ask a > span:nth-child(2) { flex: 1; } .ask strong { display: block; font-size: 1.0625rem; font-weight: 640; } .ask small { font-size: .875rem; color: var(--ink-2); } .ask a > svg { color: var(--brand); transition: translate .2s var(--ease); } @media (hover: hover) { .ask a:hover { box-shadow: 0 0 0 1px rgb(17 63 42 / .18), 0 14px 28px -18px rgb(17 63 42 / .5); } .ask a:hover > svg { translate: 3px 0; } }
 
 @media (max-width: 1279px) { .scene { min-height: max(34rem, var(--tall, 0rem)); } }
+@media (max-width: 1279px) and (min-width: 701px) { .say { width: 19.5rem; } .say h2 { font-size: 1.875rem; } .why { max-width: 17rem; } }
 @media (max-width: 1023px) { .bar { margin-bottom: .75rem; } .acts { flex: 1; } .acts > * { flex: 1; } }
 @media (max-width: 700px) {
   .acts > * { min-height: 2.9rem; } .bar { margin-bottom: .75rem; }
@@ -49,3 +50,4 @@
   .who small { order: 5; flex: 1 0 100%; } .who strong { flex: 1; } .months span { padding-left: .25rem; font-size: .75rem; } .months span:nth-child(even), .months span[data-near] { color: transparent; } .marks { display: flex; justify-content: space-between; } .marks small { position: static; } .marks small[style] { left: auto; right: auto; } .beds { display: none; } .yearFoot { padding-top: .9rem; } .yearFoot > div { width: 100%; border-top: 1px solid var(--line-2); }
   .jobs li { min-height: 4.1rem; padding-inline: 1.1rem; } .more { min-height: 3.1rem; padding: 0 1.1rem; } .spray { margin-inline: 1.1rem; } .week small, .week strong { font-size: .875rem; } .ask { grid-template-columns: 1fr; }
 }
+:global(html[data-moved]) .stage { animation: none; }

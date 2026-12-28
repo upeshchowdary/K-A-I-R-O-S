@@ -2,7 +2,7 @@
 /** One field: how it stands in a sentence, the field itself in rows, its life as counted lines, then what to do, what the satellite sees, soil and water, and every note. */
 import { ArrowRight, BookOpen, Calculator, CalendarRange, Camera, Check, CloudOff, Droplets, Leaf, Map as MapIcon, NotebookPen, PenLine, Plus, Satellite, Sprout, SquarePen, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { catalog, moveDay, useDemo, useHealth, useHydrated, useNotes, useShift } from "@/grain/app/data";

@@ -2,7 +2,7 @@
 /** What has to be done, and on which day. Jobs stand on a strip of ten days over the live weather and can be carried to another day; below, each job with its reason. */
 import { ArrowRight, CalendarClock, Check, CheckCheck, CloudDrizzle, CloudRain, Plus, Sprout, Sun, Trash2, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRef, useState } from "react";
 import { useDemo, useHydrated } from "@/grain/app/data";
 import { addDays, useNow, useToday } from "@/grain/app/now";

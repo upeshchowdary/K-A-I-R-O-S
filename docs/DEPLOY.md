@@ -41,6 +41,17 @@ A changed variable counts only after a new deploy.
 | `GROQ_MODEL`, `GROQ_FALLBACK_MODELS` | optional | The usual models are used. |
 | `NEXT_PUBLIC_API_BASE_URL` | optional | Nothing is lost while `KAIROS_PRICES_URL` is set. On Vercel it is the second choice for the same address. |
 
+### Needed for signing in
+
+Without these nobody can have an account; the farm pages still open with Try the demo on the sign-in page. How to get each one: `docs/frontend/ACCOUNTS.md`.
+
+| Name | Without it |
+|---|---|
+| `AUTH_SECRET` (at least 32 letters), `AUTH_DATABASE_URL` | No accounts at all: the sign-in page says so and offers the demo. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No Google button. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No "Forgot password?", because its code travels by email. Signing up and in work without it. |
+| `AUTH_URL` | On Vercel the project's own production address is used. Set it when the site gets another address. |
+
 ### Leave these unset on Vercel
 
 | Name | Why |
@@ -48,7 +59,7 @@ A changed variable counts only after a new deploy.
 | `EE_SERVICE_ACCOUNT_KEY_FILE` | It names a file on this computer. It wins over `EE_SERVICE_ACCOUNT_JSON`, and then Earth Engine fails. |
 | `KAIROS_PYTHON`, `KAIROS_BACKEND_FILE`, `KAIROS_LOCAL_VOICE`, `KAIROS_LOCAL_TTS` | They belong to programs on this computer. |
 | `EYE_M04` | The leaf model is not in Git and is left out of the build. |
-| `DATABASE_URL`, `AUTH_SECRET` | No page of the site uses them. The farm's book stays on the phone. |
+| `DATABASE_URL` | No page of the site uses it. Accounts have their own address, `AUTH_DATABASE_URL`. |
 | `OGD_API_KEY` | Only the backend reads the government's site. It belongs on Render. |
 
 ## What to know

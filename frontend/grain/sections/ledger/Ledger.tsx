@@ -66,7 +66,7 @@ export function Ledger() {
   };
 
   return (
-    <section id="ledger" ref={root} className={`g-stage ${css.stage} ${calm ? css.calm : ""} ${flat ? css.bare : ""}`} aria-labelledby="ledger-title">
+    <section id="ledger" data-rest="0.12 0.715 1" ref={root} className={`g-stage ${css.stage} ${calm ? css.calm : ""} ${flat ? css.bare : ""}`} aria-labelledby="ledger-title">
       <div key={calm ? "calm" : "moving"} ref={pin} className={calm ? css.plain : `g-pin ${css.pin}`}>
         <picture ref={sheet} className={css.sheet}>
           <source media="(max-width: 760px)" srcSet="/grain/ledger/sheet-tall.webp" />

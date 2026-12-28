@@ -11,6 +11,7 @@ const PAGES = { home: More, notifications: News, settings: Settings, data: MyDat
 const NAMES: Record<string, string> = { home: help.more.home.title, notifications: help.more.home.pages.notifications![0], settings: help.more.settings.title, data: help.more.settings.mine, help: help.more.home.pages.help![0] };
 type Props = { params: Promise<{ section: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> { return { title: `${NAMES[(await params).section] ?? "More"} | KAIROS` }; }
+export const generateStaticParams = () => Object.keys(PAGES).map((section) => ({ section }));
 export default async function Page({ params }: Props) {
   const { section } = await params;
   if (!Object.hasOwn(PAGES, section)) notFound();

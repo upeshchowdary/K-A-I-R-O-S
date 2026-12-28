@@ -1,5 +1,6 @@
 "use client";
 import { useSmoothScroll } from "./lib/stage";
+import { useRest } from "./lib/rest";
 import { Header } from "./Header";
 import { Film } from "./sections/film/Film";
 import { Crops } from "./sections/crops/Crops";
@@ -12,7 +13,7 @@ import { Board } from "./sections/board/Board";
 import { Close } from "./sections/close/Close";
 
 export function Overview() {
-  useSmoothScroll();
+  useSmoothScroll(); useRest();
   return (
     <>
       <a className="g-skip" href="#board">Skip the story</a>

@@ -3,8 +3,6 @@
  * and major agricultural waterways/canals/barrages for accurate search, CGWB WRIS fallback, and crisp map labeling.
  */
 
-import { districtNameAt } from "./agro";
-
 export interface ApDistrictSpec {
   id: string;
   name: string;
@@ -93,9 +91,4 @@ export function matchApDistrict(queryOrName: string): ApDistrictSpec | null {
     AP_DISTRICTS.find((d) => d.name.toLowerCase().includes(q) || q.includes(d.name.toLowerCase())) ??
     null
   );
-}
-
-export function findDistrictByPoint(lon: number, lat: number): ApDistrictSpec | null {
-  const name = districtNameAt(lon, lat);
-  return name ? AP_DISTRICTS.find((d) => d.name === name) ?? null : null;
 }

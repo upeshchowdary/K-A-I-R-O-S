@@ -1,7 +1,8 @@
 /** Walks a whole conversation: a page is opened, the chat stays, follow-ups work, the map obeys. Needs the site and the assistant's key.  node scripts/talk.mjs [folder for pictures] [--phone] */
+import { signedIn } from "./signed-in.mjs";
 import { chromium } from "@playwright/test";
 const out = process.argv.slice(2).find((a) => !a.startsWith("--")), phone = process.argv.includes("--phone"), base = process.env.BASE ?? "http://localhost:3500", size = phone ? "p" : "d";
-const b = await chromium.launch({ args: ["--use-gl=angle", "--ignore-gpu-blocklist"] }), c = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
+const b = signedIn(await chromium.launch({ args: ["--use-gl=angle", "--ignore-gpu-blocklist"] })), c = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
 const p = await c.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 160)));
 const shot = (n) => out && p.screenshot({ path: `${out}/talk-${n}-${size}.jpg`, type: "jpeg", quality: 78 });
 const ask = async (words) => {

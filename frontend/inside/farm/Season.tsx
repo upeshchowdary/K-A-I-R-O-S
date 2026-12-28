@@ -1,7 +1,7 @@
 "use client";
 /** One season: every day is a line, and jobs, notes and money stand on the day they happened. Below it what is still to come, what was done, and the farmer's own notes. */
 import { Calculator, CalendarClock, Check, ChevronLeft, ChevronRight, CalendarRange, IndianRupee, NotebookPen, Package, PenLine, Wheat, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDemo, useHydrated } from "@/grain/app/data";
 import { addDays, daysTo, useToday } from "@/grain/app/now";

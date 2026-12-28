@@ -1,7 +1,7 @@
 "use client";
 /** The conversation and the place to write. The page shows it large, the panel on every other page shows the same one small. */
 import { ArrowUp, Camera, ChevronDown, Phone as PhoneIcon, RotateCcw, Square, TriangleAlert, Volume2, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { Button, ButtonLink, Facts, say } from "@/inside/kit";

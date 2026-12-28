@@ -15,7 +15,8 @@ Bookkeeping (the full list of entries) belongs on the Money page. Before adding 
 ## The look
 - Ground `#eef2ef`, white panels, one deep green plate (`#113f2a`) with turmeric (`#ffcf5c`) for the chosen thing. Archivo, the overview's typeface.
 - **Counted lines** are the page's own mark: every bar is made of lines that are each worth the same (a bag, ₹1,000, five days) and the panel says what one line is.
-- **The farm in rows**: true field shapes, one plant for ten square metres, height by growth, colour by state, wind from the live reading. Plants are stamped from pictures drawn once (`cutStamps`), so it runs at 60 frames a second. Keep it that way.
+- **The farm in rows**: true field shapes, one plant for ten square metres, height by growth, colour by state, wind from the live reading. Plants are stamped from pictures cut once (`cutStamps`), so moving them costs little. Keep it that way.
+- **What the farm is made of** (27 December 2026). The plants, palms, soil, mud and water are pictures of the overview's own 3D crop (`asset-pipeline/grain/stamps.py`, in `public/grain/farm`). Each field is a cut piece of land. One low sun stands at the upper left, so every shadow falls to the lower right. The palm field's name hangs below it, clear of the palms.
 - Colours carry meaning: blue brings money in, amber takes it out, green is the crop or what is kept, dark gold is ripe.
 - Phone: own layout, not a squeezed computer page. Bottom bar, sheets that slide up and can be pulled down, lists instead of tables, one large opening card for Money.
 
@@ -27,6 +28,13 @@ A field marked on Maps is a field everywhere: Today, My farm, the field list and
 - **How it acts** (`LandView.tsx`, `engine.ts`). Pointing lifts a field; pressing opens it (Today, phone) or enlarges it with the length of each side (My farm). It draws only while something moves. Today shows three pieces, My farm all of them, with a filter by place.
 - **Real figures.** Greenness for 90 days per field, weather for each place (land within 3 km shares one), village name, soil from a wide map (always said as a guess).
 - **Never claimed.** A crop is "not told" until the farmer says it, not "resting". Money, stock and the sale plan are still samples, and Today says so.
+
+## Speed (28 December 2026)
+- The farm pages are made ahead and served from the shared cache (`revalidate = 60` in `app/(grain)/app/layout.tsx`). Do not read cookies or headers there. The page's clock is put right on the device; a page older than half an hour hides its content until that has happened.
+- Links come from `@/inside/Link`: a page is fetched when a hand comes to its link. The five main pages are fetched once the page is at rest.
+- The next page takes over at once and settles in a third of a second (`arrive` in `frame.module.css`). The browser's own page transition was tried and held a small laptop up for 200 to 550 ms, because it photographs the farm drawing.
+- The farm is drawn at most sixty times a second and rests while the page scrolls. Its plants are cut in small pieces of work (`cutStamps`).
+- The chat (`PanelTalk`) and the outlines of the districts (`lib/maps/district.ts`) load only when they are used.
 
 ## Facts that must stay true
 - Government price for paddy 2026-27: ₹2,441 common, ₹2,461 Grade A (PIB release 2260617). No official list was found that puts BPT 5204 in Grade A, so the common price is used. The 17% water limit comes from reports on the 2025-26 season; check it again each season.

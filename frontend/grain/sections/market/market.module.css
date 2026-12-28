@@ -1,27 +1,40 @@
-.market { background: var(--sheet); padding: clamp(5.5rem, 12vh, 8.5rem) var(--edge) clamp(4.5rem, 10vh, 7rem); overflow: clip; }
-.head { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); align-items: end; }
+.market { background: var(--sheet); overflow: clip; }
+/* one screen: the scene, and under it the mandis to choose from */
+.scene { position: relative; view-timeline: --day block; display: flex; flex-direction: column; min-height: max(38rem, calc(100vh - 7.5rem)); min-height: max(38rem, calc(100svh - 7.5rem)); padding: clamp(5rem, 11vh, 7.5rem) var(--edge) 0; overflow: clip; background: #edece6; }
+.air { position: absolute; inset: -9% 0 0; } .air img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+/* the nearest row hides where the price stalks leave the ground */
+.near { position: absolute; z-index: 3; inset: auto 0 -2.5rem; height: 11.5rem; background: 50% 0 / max(100%, 78rem) auto repeat-x; pointer-events: none; } .market[data-near] .near { background-image: url(/grain/market/row.avif); }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .air { animation: far linear both; animation-timeline: --day; } .near { animation: close linear both; animation-timeline: --day; } } }
+@keyframes far { from { transform: translate3d(0, -7%, 0); } to { transform: translate3d(0, 7%, 0); } } @keyframes close { from { transform: translate3d(0, 1.6rem, 0); } to { transform: translate3d(0, -1.6rem, 0); } }
+.scene { justify-content: space-between; }
+@media (min-width: 761px) and (max-aspect-ratio: 4/5) { .scene { min-height: 56svh; } }
+.head { position: relative; z-index: 1; display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); align-items: end; }
 .head h2 span { display: block; }
 .read p:first-child { display: grid; gap: .3rem; }
 .read span { color: var(--ink-2); font-size: 1.0625rem; }
 .read strong { font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 560; font-stretch: 112%; letter-spacing: -.045em; line-height: 1; margin-left: -.04em; }
 .gap { margin-top: .7rem; font-size: var(--lead); min-height: 1.5em; }
-.plot { --gutter: 4.25rem; position: relative; padding-left: var(--gutter); margin-top: clamp(1.5rem, 3vh, 2.5rem); cursor: ew-resize; touch-action: pan-y; user-select: none; }
-.row { position: relative; aspect-ratio: 1200 / 500; }
+.plot { --gutter: 4.25rem; position: relative; flex: 1; display: flex; max-height: 35vw; padding-left: var(--gutter); margin-top: clamp(1.25rem, 3vh, 2.25rem); cursor: ew-resize; touch-action: pan-y; user-select: none; }
+/* a stalk is as long as the row is wide: the row must not grow taller than its stalks, or their feet leave the ground */
+.row { position: relative; flex: 1; min-height: min(20rem, 33vw); }
 .row svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.marks span { position: absolute; left: 0; transform: translateY(-50%); font-size: .9375rem; color: var(--ink-2); }
+.grid { stroke: rgb(12 26 38 / .2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.marks { z-index: 4; position: absolute; inset: 0; pointer-events: none; }
+.marks span { position: absolute; left: 0; transform: translateY(-50%); font-size: .9375rem; color: var(--ink); }
 /* the ground cuts the stalks off, however tall they stand */
-.field { position: absolute; inset: 0 0 auto; overflow: clip; overflow-clip-margin: 0; border-bottom: 1.5px solid var(--ink); }
+.field { position: absolute; inset: 0 0 auto; clip-path: inset(-25% -25% 0 -25%); }
 .field span { position: absolute; bottom: 0; transform-origin: 18% 100%; transition: rotate .7s var(--out); }
-.field img { width: 100%; height: auto; opacity: .56; transition: opacity .18s; }
-.field span[data-on] img { opacity: 1; }
-.now { position: absolute; transform: translate(-50%, .8rem); white-space: nowrap; font-size: 1.0625rem; font-variant-numeric: tabular-nums; transition: left .35s var(--out); }
-.now::before { content: ""; position: absolute; left: 50%; top: -.8rem; height: .6rem; border-left: 1.5px solid var(--ink); }
+.field img { width: 100%; height: auto; filter: sepia(.22) saturate(1.08) brightness(1.06); }
+.field span[data-on] img { filter: saturate(1.5) brightness(.9) contrast(1.22); }
+/* the chosen price, marked where it is read */
+.dot { position: absolute; z-index: 3; width: .9rem; height: .9rem; border: 3px solid var(--ink); border-radius: 50%; background: #fff; translate: -50% -50%; transition: left .35s var(--out), top .35s var(--out); }
+/* the chosen day, on the same white label the crops carry */
+.now { position: absolute; z-index: 4; bottom: 1.15rem; transform: translate(-50%, 0); padding: .55rem .9rem .6rem; border-radius: var(--r); background: #fff; white-space: nowrap; font-size: 1.0625rem; font-variant-numeric: tabular-nums; transition: left .35s var(--out); }
 .now b { font-weight: 600; margin-right: .35rem; }
-.now[data-side="l"] { transform: translate(0, .8rem); } .now[data-side="l"]::before { left: 0; } .now[data-side="r"] { transform: translate(-100%, .8rem); } .now[data-side="r"]::before { left: 100%; }
+.now[data-side="l"] { transform: none; } .now[data-side="r"] { transform: translate(-100%, 0); }
 .plot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .plot:has(input:focus-visible) { outline: 3px solid var(--tarp); outline-offset: 6px; }
-.foot { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); margin-top: 1rem; align-items: start; }
+.foot { position: relative; z-index: 4; display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); padding: 1.35rem var(--edge) 1.6rem; align-items: start; background: var(--sheet); }
 .foot p { color: var(--ink-2); } .foot p > span { display: flex; margin-bottom: .35rem; color: var(--ink); }
 .mandis { display: flex; flex-wrap: wrap; gap: .25rem 2rem; }
 .mandis button { position: relative; background: none; border: 0; padding: .7rem 0; min-height: 2.75rem; cursor: pointer; font-size: 1.25rem; font-weight: 560; letter-spacing: -.02em; color: var(--ink-2); }
@@ -31,5 +44,6 @@
 @media (hover: hover) { .mandis button:hover { color: var(--ink); } }
 @media (max-width: 760px) {
   .head, .foot { grid-template-columns: 1fr; } .read { margin-top: 1rem; }
-  .plot { --gutter: 3.35rem; } .row { aspect-ratio: 358 / 330; } .field span { width: 31% !important; margin-left: -9.6%; } .foot { margin-top: 3rem; } .marks span { font-size: .875rem; }
+  .plot { --gutter: 3.35rem; } .scene { min-height: 88svh; } .plot { max-height: none; } .row { min-height: 19rem; } .near { height: 12.5rem; background-size: 86rem auto; } .field span { width: 38% !important; margin-left: -12.4%; } .foot { padding-block: 1.5rem 2.5rem; } .marks { z-index: 4; position: absolute; inset: 0; pointer-events: none; }
+.marks span { font-size: .875rem; }
 }

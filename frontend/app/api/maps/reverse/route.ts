@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { districtNameAt } from "@/lib/maps/agro";
+import { districtNameAt } from "@/lib/maps/district";
 import { cached } from "@/lib/maps/server/cache";
 
 export const runtime = "nodejs";

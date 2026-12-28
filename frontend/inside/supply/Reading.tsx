@@ -1,7 +1,7 @@
 "use client";
 /** An Eye reading in words. Over the photo: what it is and how sure. Below it: what to do, what is approved, and how it was read. Nothing here goes beyond the reading. */
 import { ArrowRight, ExternalLink, NotebookPen, ShieldAlert, ShieldCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useFields } from "@/grain/app/data";

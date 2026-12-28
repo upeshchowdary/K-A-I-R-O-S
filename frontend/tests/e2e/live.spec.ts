@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./signed-in";
 
 test("the live map does not depend on the downloaded regional extract", async ({ page }) => {
   await page.route("**/regional/**", (r) => r.fulfill({ status: 404 }));

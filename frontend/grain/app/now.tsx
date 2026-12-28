@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 const Ctx = createContext<number>(0);
 export function NowProvider({ initial, still = false, children }: { initial: number; still?: boolean; children: React.ReactNode }) {
   const [now, set] = useState(initial);
+  // a page kept for over half an hour hides its content until the device's own clock has put its dates right (app/layout.tsx, inside.css)
+  useEffect(() => { if (still || now !== initial) delete document.documentElement.dataset.old; }, [now, initial, still]);
   useEffect(() => { if (still) return; const go = () => set(Date.now()); const first = setTimeout(go, 0); const t = setInterval(go, 60_000); const v = () => { if (!document.hidden) go(); }; document.addEventListener("visibilitychange", v); return () => { clearTimeout(first); clearInterval(t); document.removeEventListener("visibilitychange", v); }; }, [still]);
   return <Ctx.Provider value={now}>{children}</Ctx.Provider>;
 }

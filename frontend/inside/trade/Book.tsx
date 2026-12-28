@@ -1,7 +1,7 @@
 "use client";
 /** Every entry with its proof. A strip of days chooses the dates, a press opens the entry, and a mistake is taken back in the open, never rubbed out. */
 import { BadgeCheck, Camera, Download, FileText, HandCoins, Landmark, PencilLine, Plus, SearchX, TrendingUp, Undo2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useToday } from "@/grain/app/now";

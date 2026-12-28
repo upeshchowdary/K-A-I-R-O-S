@@ -3,12 +3,14 @@ import { latestMarketReport, readMarketDay } from "@/lib/market-report-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+/** Shared for five minutes; an older one is shown for half an hour more while a new one is fetched. An empty answer is never kept. */
+const KEEP = "public, max-age=0, s-maxage=300, stale-while-revalidate=1800";
 export async function GET(request: Request) {
   const day = new URL(request.url).searchParams.get("day") ?? marketDay();
   if (day === "latest") {
     try {
       const report = await latestMarketReport();
-      return Response.json(report, { headers: { "Cache-Control": "no-store" } });
+      return Response.json(report, { headers: { "Cache-Control": report.rows.length ? KEEP : "no-store" } });
     } catch {
       return Response.json({ error: "No recent report could be retrieved." }, { status: 503 });
     }

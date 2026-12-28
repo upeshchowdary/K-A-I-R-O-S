@@ -1,7 +1,7 @@
 "use client";
 /** Where do I find it? Every page by what a farmer wants to do, and beside each name what that page says right now. */
 import { BadgeCheck, BookOpen, Bell, Calculator, Camera, ChartNoAxesColumn, ClipboardCheck, CloudSun, FileText, FlaskConical, House, IndianRupee, Landmark, LandPlot, Leaf, LifeBuoy, ListChecks, Lock, Map as MapIcon, MessageCircle, Package, PenLine, PiggyBank, Scale, SearchX, Settings, ShieldCheck, Sprout, Store, TrendingUp, Users, WalletCards, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useFields } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";

@@ -1,7 +1,7 @@
 "use client";
 /** Every season on one calendar of counted lines: a line is five days. What is gone is green, the time to cut is gold, and today runs through them all. */
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { daysTo, useToday } from "@/grain/app/now";
 import { Badge, Lined, Panel, Switch } from "../kit";

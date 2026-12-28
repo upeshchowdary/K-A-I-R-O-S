@@ -2,7 +2,7 @@
 /** What a farmer reads first: the next job and why, then the farm itself, then the hours until tomorrow evening. It can also be heard. */
 import { ArrowRight, Check, CloudRain, IndianRupee, MapPinned, SprayCan, Square, SquarePen, Undo2, Volume2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDemo, useHydrated, useNotes } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";
@@ -32,7 +32,7 @@ export function Stage({ open }: { open: (id: string) => void }) {
   const jobs = useDayJobs(moved);
   const fields = useFieldStates();
   const notes = useNotes();
-  const { now: air, window: good, hours } = useHours();
+  const { now: air, window: good, hours, status } = useHours();
   const { days, dry, rain, lastDry } = useDaysAhead();
   const best = useWays()[0]!;
   const top = useLivePaddy().all[0];
@@ -42,12 +42,14 @@ export function Stage({ open }: { open: (id: string) => void }) {
   const when = job ? fill(b.when, { day: dayTag(job.when, now), time: clock(job.when) }) : "";
   const note = job ? words?.note ?? job.job.reason.en : b.noneNote;
   const at = (x: string) => Date.parse(x + ":00+05:30");
+  // the weather's two lines keep their place while it is asked for, so nothing below them jumps when it comes
+  const asking = status !== "error", wait = (id: string, icon: typeof SprayCan) => (asking ? [{ id, icon, tone: "plain", text: "" }] : []);
   const facts = [
-    ...(hours.length ? [{ id: "spray", icon: SprayCan, tone: good ? "green" : "plain", text: good ? fill(b.spray, { day: small(dayTag(at(good.start), now)), from: clock(at(good.start)), to: clock(at(good.end)) }) : b.noSpray }] : []),
-    ...(days.length ? [{ id: "rain", icon: CloudRain, tone: "blue", text: !rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? cap(fill(b.wetNow, { rain: b.rains[rain.wet!] })) : dry === 1 ? fill(b.dryToday, { rain: b.rains[rain.wet!] }) : fill(b.dry, { day: shortDay(lastDry!), rain: b.rains[rain.wet!] }) }] : []),
+    ...(hours.length ? [{ id: "spray", icon: SprayCan, tone: good ? "green" : "plain", text: good ? fill(b.spray, { day: small(dayTag(at(good.start), now)), from: clock(at(good.start)), to: clock(at(good.end)) }) : b.noSpray }] : wait("spray", SprayCan)),
+    ...(days.length ? [{ id: "rain", icon: CloudRain, tone: "blue", text: !rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? cap(fill(b.wetNow, { rain: b.rains[rain.wet!] })) : dry === 1 ? fill(b.dryToday, { rain: b.rains[rain.wet!] }) : fill(b.dry, { day: shortDay(lastDry!), rain: b.rains[rain.wet!] }) }] : wait("rain", CloudRain)),
     { id: "offer", icon: IndianRupee, tone: "gold", text: top ? fill(b.live, { price: rupee(Math.round(perBag(top.now))), unit: t.units.perBag, name: top.name }) : fill(b.offer, { price: rupee(Math.round(perBag(best.price))), unit: t.units.perBag, who: (best.id === "govt" ? t.offers.names.govt! : t.offers.names[best.id]!).replace(/^T/, "t") }) },
   ];
-  const spoken = `${title}. ${when} ${note} ${facts.map((x) => x.text).join(". ")}.`.replace(/₹([\d,]+)/g, "$1 rupees").replace(/(\d+)%/g, "$1 percent");
+  const spoken = `${title}. ${when} ${note} ${facts.flatMap((x) => x.text || []).join(". ")}.`.replace(/₹([\d,]+)/g, "$1 rupees").replace(/(\d+)%/g, "$1 percent");
   // water stands in a field until a newer depth says otherwise; a note in words changes nothing
   const depth = (id: string) => Number.parseFloat(notes.filter((n) => n.fieldId === id && n.unit === "cm" && !notes.some((o) => o.correctionOf === n.id)).sort((p, q) => q.date.localeCompare(p.date))[0]?.value ?? "") || 0;
   const plots = fields.map((x) => ({ id: x.id, crop: x.state === "ready" ? ("ready" as const) : x.crop ? ("growing" as const) : ("rest" as const), grown: x.grown ?? 0, wet: depth(x.id) > 0 }));
@@ -77,8 +79,8 @@ export function Stage({ open }: { open: (id: string) => void }) {
             <Listen text={spoken} words={{ on: b.listen, off: b.stop }} />
           </div>
         </div>
-        <ul className={s.facts}>{facts.map((x) => <li key={x.id}><span data-tone={x.tone}><x.icon size={16} strokeWidth={2} aria-hidden="true" /></span>{x.text}</li>)}</ul>
-        {!ready ? null : lands.length ? (
+        <ul className={s.facts}>{facts.map((x) => <li key={x.id} data-wait={x.text ? undefined : ""} aria-hidden={!x.text || undefined}><span data-tone={x.tone}><x.icon size={16} strokeWidth={2} aria-hidden="true" /></span>{x.text}</li>)}</ul>
+        {!ready ? <div className={s.hold} aria-hidden="true" /> : lands.length ? (
           <LandView lands={front} signs={signs} pick={(id) => { if (id) open(id); }} room={(w, h, tall) => (tall ? { x: 10, y: 6, w: w - 20, h: h - 12 } : { x: Math.max(w * 0.37, 400), y: 16, w: w - Math.max(w * 0.37, 400) - 24, h: h - 112 })}>
             {left > 0 && <Link className={lv.go} href="/app/farm">{left === 1 ? l.moreOne : fill(l.more, { n: left })}<ArrowRight size={16} aria-hidden="true" /></Link>}
           </LandView>

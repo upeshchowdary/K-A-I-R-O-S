@@ -21,6 +21,6 @@ test.describe("the overview", () => {
   });
 
   test("the selling day answers to the keyboard", async ({ page }) => {
-    await page.goto("/#market"); const day = page.getByRole("slider", { name: "Selling day" }); await day.focus(); const before = await day.getAttribute("aria-valuetext"); await page.keyboard.press("ArrowRight"); await expect(day).not.toHaveAttribute("aria-valuetext", before!);
+    await page.goto("/#market"); const day = page.getByRole("slider", { name: "Selling day" }); await day.focus(); const before = await day.getAttribute("aria-valuetext"); await expect(async () => { await day.focus(); await page.keyboard.press("ArrowRight"); await expect(day).not.toHaveAttribute("aria-valuetext", before!, { timeout: 700 }); }).toPass(); // while the page wakes up, focus can be dropped once
   });
 });

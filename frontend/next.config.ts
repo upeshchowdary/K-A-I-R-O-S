@@ -49,9 +49,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
   images: { unoptimized: true },
+  experimental: { globalNotFound: true, staleTimes: { dynamic: 60, static: 300 } }, // app/global-not-found.tsx: our own page for an address that does not exist
   // the farm chooser was removed (owner, 2026-12-16): Open demo goes straight to the dashboard; old links still work
   async redirects() {
-    return [{ source: "/demo/start", destination: "/app/today", permanent: false }];
+    return [{ source: "/demo/start", destination: "/app/today", permanent: false }, { source: "/app", destination: "/app/today", permanent: false }];
   },
   async headers() {
     if (process.env.NODE_ENV !== "production") return [];
@@ -67,7 +68,7 @@ const nextConfig: NextConfig = {
       },
       // public/ is served with max-age=0, so every visit re-fetched the film, the pictures and the map
       // layers from the free-tier host. They change only with a deploy: keep them a day, refresh in the background.
-      ...["/grain/:path*", "/story/:path*", "/brand/:path*", "/knowledge/:path*", "/regional/:path*"].map((source) => ({
+      ...["/fonts/:path*", "/day/:path*", "/eye/:path*", "/grain/:path*", "/story/:path*", "/brand/:path*", "/knowledge/:path*", "/regional/:path*"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       })),

@@ -2,7 +2,7 @@
 /** Which shop is cheapest for the amount I need? Slide the amount: packs, delivery and the order of the shops change with it. */
 import { ArrowRight, MessageCircleQuestion, Plus, Store, Trash2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { useToday } from "@/grain/app/now";

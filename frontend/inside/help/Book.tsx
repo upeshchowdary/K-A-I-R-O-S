@@ -1,7 +1,7 @@
 "use client";
 /** The farm's book on the KAIROS server: the question before anything is sent, the mark that says where the book stands, and the panel that shows both sums side by side. */
 import { CloudCheck, CloudOff, CloudUpload, HardDrive, RefreshCw, ShieldCheck, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useEffect, useState } from "react";
 import { Badge, Button, Note, Panel, say, Switch } from "@/inside/kit";
 import { agrees, notNow, sayNo, sayYes, startBook, syncNow, useBookState, useKeptBook, type Phase } from "@/lib/farmbook/store";

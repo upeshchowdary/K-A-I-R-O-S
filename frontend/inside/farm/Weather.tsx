@@ -1,7 +1,7 @@
 "use client";
 /** Live weather, read for work: now, then 48 hours with one line for each hour a farmer can spray, cut or dry, then the days ahead with two forecasts side by side. */
 import { ArrowRight, ChevronDown, CircleCheck, CloudDrizzle, CloudOff, CloudRain, Droplets, ExternalLink, RefreshCw, Siren, Sun, TriangleAlert, Umbrella, Wheat, Wind } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { near, useHere, useWeather } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";

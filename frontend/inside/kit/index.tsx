@@ -5,7 +5,7 @@
  */
 import { ArrowLeft, Check, ChevronRight, Minus, Plus, Search as SearchIcon, X, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useEffect, useId, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { create } from "zustand";
 import { useI18n } from "@/lib/i18n";

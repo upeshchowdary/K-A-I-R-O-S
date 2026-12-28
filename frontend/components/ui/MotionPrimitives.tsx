@@ -11,6 +11,7 @@ import Lenis from "lenis";
 import { motion } from "motion/react";
 import { Check, Loader2 } from "lucide-react";
 import { useMotion } from "@/components/layout/Prefs";
+import { holdLenis } from "@/grain/lib/stage";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -117,8 +118,11 @@ export function TactileButton({
   );
 
   if (href && !disabled) {
+    // out to the farm pages is a real page load, opened ahead while the hand rests on the button (app/(grain)/layout.tsx)
+    const To = /^\/(app|sign-in)/.test(href) ? "a" : Link;
     return (
-      <Link
+      <To
+        data-soon={href.startsWith("/app") ? "" : undefined}
         ref={btnRef as React.RefObject<HTMLAnchorElement>}
         href={href}
         className={cls}
@@ -129,7 +133,7 @@ export function TactileButton({
         onClick={onClick as (e: MouseEvent<HTMLAnchorElement>) => void}
       >
         {inner}
-      </Link>
+      </To>
     );
   }
 
@@ -159,6 +163,7 @@ export function SmoothScroll() {
     if (pref !== "full") return;
     if (typeof window === "undefined" || !window.matchMedia("(pointer: fine)").matches) return;
     const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 1, smoothWheel: true, autoRaf: false });
+    holdLenis(lenis);
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
@@ -166,7 +171,7 @@ export function SmoothScroll() {
     return () => {
       gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
-      lenis.destroy();
+      lenis.destroy(); holdLenis(null);
     };
   }, [pref]);
   return null;

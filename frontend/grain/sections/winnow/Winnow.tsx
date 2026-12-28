@@ -51,7 +51,8 @@ export function Winnow() {
     const { w: W, h: H, left, tops } = size.current;
     if (sky.current) sky.current.style.opacity = v > 0 ? "1" : "0"; if (flatSky.current) flatSky.current.style.opacity = ramp(v, 0.80, 0.885).toFixed(3);
     if (title.current) { const o = ramp(v, 0.205, 0.235) * (1 - ramp(v, 0.80, 0.835)); title.current.style.opacity = o.toFixed(3); title.current.style.visibility = o < 0.004 ? "hidden" : "visible"; }
-    if (heap.current) { const y = under(v); heap.current.style.transform = `translate3d(-50%,${(y * 100).toFixed(2)}%,0)`; }
+    // before its turn the heap already lies in place, all but invisible: painted while the scene before it rests, not in the middle of the glide
+    if (heap.current) { const y = v > 0 ? under(v) : 0; heap.current.style.transform = `translate3d(-50%,${(y * 100).toFixed(2)}%,0)`; heap.current.style.opacity = v > 0 ? "1" : ".01"; }
     [...(rounds.current?.children ?? [])].forEach((li, k) => {
       const q = (v - ROUND(k)) / 0.2, talk = li.children[0] as HTMLElement, fact = li.children[1] as HTMLElement; const inn = 1 - clamp01((q + 0.04) / 0.27), out = clamp01((q - 0.36) / 0.36); const seen = v > 0 && q > -0.04 && q < 0.8;
       talk.style.visibility = seen ? "visible" : "hidden"; if (seen) blow(letters.current[k] ?? [], out, inn, t, ramp(q, 0.24, 0.36), W, H, left, hand.current, tops[k]!);
@@ -80,7 +81,7 @@ export function Winnow() {
   }, [calm, phone, flat]);
 
   return (
-    <section id="winnow" ref={root} className={`g-stage ${css.stage} ${calm ? css.calm : ""}`} aria-labelledby="winnow-title">
+    <section id="winnow" data-rest="0.074 0.2175 0.32 0.463 0.565 0.709" ref={root} className={`g-stage ${css.stage} ${calm ? css.calm : ""}`} aria-labelledby="winnow-title">
       <div key={calm ? "calm" : "moving"} ref={pin} className={calm ? css.plain : `g-pin ${css.pin}`}>
         <div ref={sky} className={css.sky} /><div ref={flatSky} className={css.flat} />
         {calm ? null : (

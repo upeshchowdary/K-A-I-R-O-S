@@ -1,7 +1,7 @@
 "use client";
 /** Does this practice really work? What helps the crop that stands on the farm now, the steps of proof, and every practice with its limits. */
 import { ArrowRight, Bookmark, BookOpen, SearchX } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useDeferredValue, useState } from "react";
 import { Badge, Button, ButtonLink, Empty, PageHead, Panel, Search, Select, Tabs } from "@/inside/kit";
 import { usePageControl } from "@/lib/assistant/store";

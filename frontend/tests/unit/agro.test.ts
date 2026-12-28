@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { acresAndCents, districtNameAt, findSprayWindow, isStale, sumKnown, usdaTexture, type SprayHour } from "@/lib/maps/agro";
+import { districtNameAt } from "@/lib/maps/district";
+import { acresAndCents, findSprayWindow, isStale, sumKnown, usdaTexture, type SprayHour } from "@/lib/maps/agro";
 
 describe("map farm maths", () => {
   it("names the USDA texture classes, including sandy clay below 40% clay", () => {

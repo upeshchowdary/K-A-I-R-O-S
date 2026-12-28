@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./signed-in";
 
 /**
  * The live assistant on the real pages. Needs the assistant's key and, for the panel, <AskPanel /> mounted in the frame (inside/Shell.tsx).

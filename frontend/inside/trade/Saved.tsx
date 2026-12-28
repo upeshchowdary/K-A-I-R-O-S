@@ -1,7 +1,7 @@
 "use client";
 /** What was really saved. Each purchase is held against another true price for the very same thing, line by line; a loss stays in sight, and nothing is counted without proof. */
 import { BadgeCheck, CircleDashed, Download, PackageOpen, PiggyBank, Plus, ReceiptText, Ruler, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";

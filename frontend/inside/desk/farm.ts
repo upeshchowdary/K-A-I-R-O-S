@@ -49,7 +49,7 @@ export function layFarm(plots: Plot[], box: { x: number; y: number; w: number; h
 }
 export type Farm = ReturnType<typeof layFarm>;
 
-const LEANS = 27, KINDS = 4, LIGHTS = 3;
+const LEANS = 15, KINDS = 4, LIGHTS = 3;
 /** How the rendered pictures relate to a plant: a cell is `wide` by `high` plant-heights, and the plant stands `foot` plant-heights above its lower edge. */
 const CELL: Record<Crop, { wide: number; high: number; foot: number }> = { growing: { wide: 2.7, high: 1.836, foot: 0.432 }, ready: { wide: 2.15, high: 1.462, foot: 0.344 }, rest: { wide: 5.2, high: 5.2, foot: 1.77 } };
 const ROOM = 1.3; // a stamp is this much wider than the picture, so a plant can lean without being cut
@@ -65,26 +65,36 @@ export function pictures(): Promise<Pictures> {
 }
 
 const sheet = (w: number, h: number) => { const v = document.createElement("canvas"); v.width = Math.max(1, Math.ceil(w)); v.height = Math.max(1, Math.ceil(h)); const c = v.getContext("2d")!; c.imageSmoothingQuality = "high"; return [v, c] as const; };
-export type Stamps = Record<Crop, { img: HTMLCanvasElement; w: number; h: number }> & { palms: { img: HTMLCanvasElement; shade: HTMLCanvasElement }[]; pics: Pictures };
-/** Every way a plant can stand, drawn once: four plants, each bent from hard left to hard right, in three lights. The field is then planted with these stamps, which costs almost nothing a frame. */
-export function cutStamps(farm: Farm, dense: number, pics: Pictures): Stamps {
+export type Stamps = Partial<Record<Crop, { img: HTMLCanvasElement; w: number; h: number; leans: number }>> & { palms: { img: HTMLCanvasElement; shade: HTMLCanvasElement }[]; pics: Pictures };
+/** True while the page is being scrolled. A drawing that rests then costs the graphics chip nothing, and the scroll has all of it. */
+let moved = -1e9; if (typeof window !== "undefined") window.addEventListener("scroll", () => { moved = performance.now(); }, { passive: true, capture: true });
+export const scrolling = () => performance.now() - moved < 140;
+/** Lets the page answer a hand or draw a frame before going on. */
+const breathe = () => { const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler; return s?.yield ? s.yield() : new Promise<void>((r) => setTimeout(r)); };
+/**
+ * Every way a plant can stand, drawn once: four plants, each bent from hard left to hard right, in three lights. The field is then planted with these stamps,
+ * which costs almost nothing a frame. Cutting them is done in small pieces, so the page never stands still for it; null when `alive` says nobody waits any more.
+ */
+export async function cutStamps(farm: Farm, dense: number, pics: Pictures, alive: () => boolean = () => true, poses = LEANS): Promise<Stamps | null> {
   const out = { pics } as Stamps;
   for (const crop of ["growing", "ready", "rest"] as const) {
-    const cell = CELL[crop], pic = pics[crop], pw = pic.naturalWidth / KINDS, leans = crop === "rest" ? 1 : LEANS;
-    const tallest = Math.max(1, ...farm.fields.filter((f) => f.crop === crop).flatMap((f) => f.plants.map((q) => q.h))), unit = tallest * dense;
+    const here = farm.fields.filter((f) => f.crop === crop); if (!here.length) continue;
+    const cell = CELL[crop], pic = pics[crop], pw = pic.naturalWidth / KINDS, leans = crop === "rest" ? 1 : poses;
+    const tallest = Math.max(1, ...here.flatMap((f) => f.plants.map((q) => q.h))), unit = tallest * dense;
     const w = Math.ceil(unit * cell.wide * ROOM), h = Math.ceil(unit * cell.high), iw = unit * cell.wide, foot = h - unit * cell.foot;
     const [img, c] = sheet(w * leans, h * KINDS * LIGHTS);
     for (let kind = 0; kind < KINDS; kind += 1) {
       const [flat, f] = sheet(iw, h); f.drawImage(pic, pw * kind, 0, pw, pic.naturalHeight, 0, 0, iw, h);
       for (let l = 0; l < leans; l += 1) {
-        const lean = leans === 1 ? 0 : (l / (LEANS - 1)) * 2 - 1, x0 = w * l + (w - iw) / 2, bow = 1 - Math.abs(lean) * 0.16;
-        const [one, o] = sheet(w, h);
+        const lean = leans === 1 ? 0 : (l / (leans - 1)) * 2 - 1, x0 = w * l + (w - iw) / 2, bow = 1 - Math.abs(lean) * 0.16;
         // the plant is bent like a bow: its foot stays, its tip goes furthest and a little lower
-        for (let y = 0; y < h; y += 1) { const from = y < foot ? foot - (foot - y) / bow : y; if (from < 0) continue; const up = Math.max(0, (foot - from) / unit); o.drawImage(flat, 0, from, flat.width, Math.min(1 / bow, h - from), x0 - w * l + lean * unit * 0.62 * up ** 1.7, y, iw, 1); }
-        for (let light = 0; light < LIGHTS; light += 1) { const y = h * (light * KINDS + kind); c.drawImage(one, w * l, y); if (light) { c.globalCompositeOperation = "lighter"; c.globalAlpha = light * 0.17; c.drawImage(one, w * l, y); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; } }
+        for (let y = 0; y < h; y += 2) { const from = y < foot ? foot - (foot - y) / bow : y; if (from < 0) continue; const up = Math.max(0, (foot - from) / unit); c.drawImage(flat, 0, from, flat.width, Math.min(2 / bow, h - from), x0 + lean * unit * 0.62 * up ** 1.7, h * kind + y, iw, 2); }
+        if (l % 4 === 3) { await breathe(); if (!alive()) return null; }
       }
     }
-    out[crop] = { img, w: w / unit, h: h / unit };
+    // the same plants again in brighter light, a whole sheet at a time
+    const band = h * KINDS; for (let light = 1; light < LIGHTS; light += 1) { c.globalAlpha = 1; c.drawImage(img, 0, 0, img.width, band, 0, band * light, img.width, band); c.globalCompositeOperation = "lighter"; c.globalAlpha = light * 0.17; c.drawImage(img, 0, 0, img.width, band, 0, band * light, img.width, band); c.globalCompositeOperation = "source-over"; } c.globalAlpha = 1;
+    out[crop] = { img, w: w / unit, h: h / unit, leans }; await breathe(); if (!alive()) return null;
   }
   const tall = Math.max(1, ...farm.palms.map((p) => p.h)) * dense * PALM.high, pw = pics.palm.naturalWidth / PALM.kinds, ph = pics.palm.naturalHeight;
   out.palms = farm.palms.length ? Array.from({ length: PALM.kinds }, (_, i) => {
@@ -131,7 +141,7 @@ export function drawPlants(c: CanvasRenderingContext2D, farm: Farm, stamps: Stam
   const side = across(farm); c.lineCap = "round"; for (const [off, speed, dash, a] of [[-0.22, 9, [3, 41, 7, 67], 0.5], [0.05, 13, [5, 83, 2, 37], 0.38], [0.27, 11, [8, 59, 3, 101], 0.55]] as const) { c.save(); c.translate(side[0] * off * 2.4 * farm.k, side[1] * off * 2.4 * farm.k); c.beginPath(); c.moveTo(...farm.canal[0]); c.lineTo(...farm.canal[1]); c.strokeStyle = `rgb(255 250 232 / ${a})`; c.lineWidth = Math.max(0.7, farm.k * 0.13); c.setLineDash([...dash]); c.lineDashOffset = -o.t * speed; c.stroke(); c.restore(); }
   const amp = Math.min(1, 0.25 + o.wind / 26) * 0.36;
   for (const f of farm.fields) {
-    const st = stamps[f.crop], leans = f.crop === "rest" ? 1 : LEANS, cw = st.img.width / leans, ch = st.img.height / (KINDS * LIGHTS), foot = CELL[f.crop].foot;
+    const st = stamps[f.crop]; if (!st) continue; const leans = st.leans, cw = st.img.width / leans, ch = st.img.height / (KINDS * LIGHTS), foot = CELL[f.crop].foot;
     c.globalAlpha = o.hot !== null && o.hot !== f.id ? 0.34 : 1;
     for (const p of f.plants) {
       const up = Math.min(1, Math.max(0, o.grow * 1.9 - p.far));

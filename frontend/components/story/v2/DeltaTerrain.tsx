@@ -1,7 +1,7 @@
 "use client";
 /**
- * The real Krishna delta as a white plaster relief model on the white page: Copernicus DEM heights (×5) cut
- * as a solid block with walls and a soft contact shadow. Scroll progress (0..1, written by the parent into
+ * The real Krishna delta as a piece of land cut out of the ground: Copernicus DEM heights (×5), a low warm
+ * sun that really casts the hills' shadows, banks of earth, and a soft contact shadow. Scroll progress (0..1, written by the parent into
  * `progress.current`) tells it in four steps: the bare relief with contour lines, the Sentinel-2 pass of
  * 10 Dec 2026 laid on by a sweep, the same pass read as vegetation (NDVI, in the brand green), then the place
  * names. The land rises from flat when it first appears; the pointer adds a small parallax. Renders only while
@@ -14,6 +14,8 @@ import { Html } from "@react-three/drei";
 import { useMotion } from "@/components/layout/Prefs";
 import { useHydrated } from "@/lib/store";
 
+/** The two pictures laid on the land: as fine as it is drawn, and no finer. */
+const SIZE = typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches ? 900 : 1500;
 const BBOX = [80.52, 16.4, 80.72, 16.56] as const;
 const W = 4;
 const H = (W * 427) / 512;
@@ -56,60 +58,62 @@ function slab(): THREE.BufferGeometry {
 const VERT = /* glsl */ `
 attribute float aSkirt;
 uniform sampler2D uHeight; uniform float uExag; uniform float uBase; uniform float uRise;
-varying vec2 vUv; varying float vH; varying float vSkirt; varying vec3 vView;
+varying vec2 vUv; varying float vH; varying float vSkirt; varying vec3 vView; varying vec3 vPos;
 void main() {
   vUv = uv; vSkirt = aSkirt;
   float h = texture2D(uHeight, uv).r;
   vH = h;
   float z = mix(h * uExag * uRise, -uBase, aSkirt);
+  vPos = vec3(position.xy, z);
   vec4 mv = modelViewMatrix * vec4(position.xy, z, 1.0);
   vView = mv.xyz;
   gl_Position = projectionMatrix * mv;
 }`;
 
 const FRAG = /* glsl */ `
-uniform sampler2D uRgb; uniform sampler2D uNdvi; uniform sampler2D uHeight; uniform sampler2D uAo; uniform mat3 normalMatrix;
-uniform float uSweep; uniform float uNdviMix; uniform float uContour; uniform float uRise; uniform vec2 uTexel;
-varying vec2 vUv; varying float vH; varying float vSkirt; varying vec3 vView;
-const vec3 PLASTER = vec3(0.972, 0.972, 0.964);
+uniform sampler2D uRgb; uniform sampler2D uNdvi; uniform sampler2D uHeight; uniform sampler2D uAo;
+uniform float uSweep; uniform float uNdviMix; uniform float uContour; uniform float uRise; uniform float uExag; uniform vec2 uTexel; uniform vec3 uSun; uniform vec3 uKey; uniform vec3 uFill; uniform vec2 uSize;
+varying vec2 vUv; varying float vH; varying float vSkirt; varying vec3 vView; varying vec3 vPos;
+const vec3 CLAY = vec3(0.86, 0.83, 0.775);
 const vec3 PADDY = vec3(0.051, 0.478, 0.259);
+float ground(vec2 uv) { return texture2D(uHeight, uv).r * uExag * uRise; }
+// how much of the sun reaches this spot: a walk over the land towards it, soft where the hill only just stands in the way
+float sunlit(vec3 p, vec2 uv) {
+  float flatLen = max(length(uSun.xy), 1e-3), climb = uSun.z / flatLen, open = 1.0; vec2 dir = uSun.xy / flatLen / uSize;
+  for (int i = 1; i < 34; i++) {
+    float t = 0.008 + float(i) * float(i) * 0.00105; vec2 q = uv + dir * t;
+    if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;
+    open = min(open, 0.5 + (p.z + 0.006 + t * climb - ground(q)) / (t * 0.09 + 0.004));
+  }
+  return smoothstep(0.0, 1.0, clamp(open, 0.0, 1.0));
+}
 void main() {
-  vec3 L = normalize(vec3(-0.45, 0.75, 0.55));
-  vec3 n;
   if (vSkirt > 0.0005) {
-    n = normalize(cross(dFdx(vView), dFdy(vView)));
-  } else {
-    float hl = texture2D(uHeight, vUv - vec2(uTexel.x, 0.0)).r, hr = texture2D(uHeight, vUv + vec2(uTexel.x, 0.0)).r;
-    float hd = texture2D(uHeight, vUv - vec2(0.0, uTexel.y)).r, hu = texture2D(uHeight, vUv + vec2(0.0, uTexel.y)).r;
-    n = normalize(normalMatrix * normalize(vec3((hl - hr) * 7.0 * uRise, (hd - hu) * 7.0 * uRise, 1.0)));
+    // the cut edge: topsoil over silt and clay, in bands as a riverbank shows them
+    vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); float d = vSkirt + 0.05 * sin(vUv.x * 38.0 + vUv.y * 31.0) + 0.02 * sin(vUv.x * 151.0 - vUv.y * 97.0);
+    vec3 earth = mix(vec3(0.30, 0.225, 0.15), vec3(0.62, 0.50, 0.36), smoothstep(0.10, 0.22, d)); earth = mix(earth, vec3(0.50, 0.385, 0.27), smoothstep(0.48, 0.56, d)); earth = mix(earth, vec3(0.38, 0.31, 0.245), smoothstep(0.76, 0.86, d));
+    gl_FragColor = vec4(earth * (uFill * 0.95 + uKey * 0.75 * max(dot(n, uSun), 0.0)), 1.0); return;
   }
-  float diff = max(dot(n, L), 0.0);
-  // matte plaster: a broad soft key, a sky fill, a touch of rim so the walls separate from the page
-  float shade = 0.6 + 0.44 * diff + 0.06 * pow(1.0 - max(dot(n, normalize(-vView)), 0.0), 3.0);
-  // baked sky visibility (scripts/build-relief-ao.mjs): soft shadow pooled in the valleys, as on a real plaster cast
-  float ao = texture2D(uAo, vUv).r;
-  shade *= mix(0.66, 1.0, ao);
-  vec3 col = PLASTER * shade;
-  if (vSkirt > 0.0005) {
-    col = PLASTER * (0.78 + 0.2 * diff);
-    gl_FragColor = vec4(col, 1.0);
-    return;
-  }
-  // contour lines every ~15 m, ink at low strength, on the hills only (the flat delta's DEM noise would scribble)
-  float c = fract(vH * 16.0);
-  float line = 1.0 - smoothstep(0.0, fwidth(vH * 16.0) * 1.2, min(c, 1.0 - c));
-  col = mix(col, vec3(0.04), line * uContour * smoothstep(0.06, 0.11, vH) * 0.22);
+  float hl = texture2D(uHeight, vUv - vec2(uTexel.x, 0.0)).r, hr = texture2D(uHeight, vUv + vec2(uTexel.x, 0.0)).r;
+  float hd = texture2D(uHeight, vUv - vec2(0.0, uTexel.y)).r, hu = texture2D(uHeight, vUv + vec2(0.0, uTexel.y)).r;
+  vec3 n = normalize(vec3((hl - hr) * 10.0 * uRise, (hd - hu) * 10.0 * uRise, 1.0));
+  // one warm low sun, a cool sky that reaches less into the valleys, and the light that sunny ground throws back
+  float ao = texture2D(uAo, vUv).r, sun = max(dot(n, uSun), 0.0) * sunlit(vPos, vUv);
+  vec3 light = uFill * mix(0.55, 1.0, ao) * (0.72 + 0.28 * n.z) + uKey * sun + vec3(0.10, 0.075, 0.05) * (1.0 - n.z);
+  vec3 col = CLAY * light;
+  // contour lines every ~15 m, on the hills only (the flat delta's own noise would scribble)
+  float c = fract(vH * 16.0), line = 1.0 - smoothstep(0.0, fwidth(vH * 16.0) * 1.2, min(c, 1.0 - c));
+  col = mix(col, vec3(0.16, 0.12, 0.09), line * uContour * smoothstep(0.06, 0.11, vH) * 0.42);
   // the satellite pass, laid on by a sweep from west to east
-  float lit = (0.74 + 0.36 * diff) * mix(0.8, 1.0, ao);
-  vec3 sat = texture2D(uRgb, vUv).rgb * lit;
+  vec3 photo = texture2D(uRgb, vUv).rgb; photo = pow(photo, vec3(0.90)) * 1.26; photo = mix(vec3(dot(photo, vec3(0.3, 0.59, 0.11))), photo, 1.06);
   float t = smoothstep(0.93, 0.32, texture2D(uNdvi, vUv).r);
-  vec3 veg = mix(vec3(0.975), PADDY, t) * lit;
-  vec3 laid = mix(sat, veg, uNdviMix);
+  vec3 veg = mix(vec3(0.95, 0.94, 0.90), PADDY * 1.1, t);
   float m = smoothstep(uSweep + 0.002, uSweep - 0.03, vUv.x);
-  col = mix(col, laid, m);
-  float front = (1.0 - smoothstep(0.0, 0.004, abs(vUv.x - uSweep))) * step(0.001, uSweep) * step(uSweep, 0.999);
-  col = mix(col, PADDY, front);
-  gl_FragColor = vec4(col, 1.0);
+  col = mix(col, mix(photo, veg, uNdviMix) * light, m);
+  col = mix(col, vec3(1.0, 0.93, 0.78), (1.0 - smoothstep(0.0, 0.004, abs(vUv.x - uSweep))) * step(0.001, uSweep) * step(uSweep, 0.999));
+  // morning air thickens towards the far edge
+  col = mix(col, vec3(0.90, 0.905, 0.90), smoothstep(8.2, 11.4, -vView.z) * 0.42);
+  gl_FragColor = vec4(col / (1.0 + max(col - 0.68, 0.0) * 0.95), 1.0);
 }`;
 
 const SHADOW_FRAG = /* glsl */ `
@@ -117,7 +121,7 @@ varying vec2 vUv; uniform float uOpacity;
 void main() {
   vec2 p = (vUv - 0.5) * vec2(1.0, 1.08);
   float d = length(p);
-  float a = (1.0 - smoothstep(0.22, 0.5, d)) * 0.26 * uOpacity;
+  float a = (1.0 - smoothstep(0.22, 0.5, d)) * 0.42 * uOpacity;
   gl_FragColor = vec4(0.02, 0.03, 0.02, a);
 }`;
 const SHADOW_VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -125,7 +129,7 @@ const SHADOW_VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Pos
 export const RELIEF_LABELS: [string, number, number][] = [["Vijayawada", 80.635, 16.522], ["Krishna River", 80.575, 16.478], ["Mangalagiri hill", 80.565, 16.432], ["Prakasam Barrage", 80.6045, 16.507]];
 
 function Land({ progress, live, labels }: { progress: MutableRefObject<number>; live: boolean; labels: boolean }) {
-  const [rgb, ndvi, height, ao] = useLoader(THREE.TextureLoader, ["/story/v2/sentinel-rgb.webp", "/story/v2/sentinel-ndvi.webp", "/story/v2/delta-height.png", "/story/v2/delta-ao.webp"]);
+  const [rgb, ndvi, height, ao] = useLoader(THREE.TextureLoader, [`/story/v2/land-rgb-${SIZE}.avif`, `/story/v2/land-ndvi-${SIZE}.avif`, "/story/v2/delta-height.png", "/story/v2/delta-ao.webp"]);
   const group = useRef<THREE.Group>(null);
   const pointer = useRef<[number, number]>([0, 0]);
   const born = useRef<number | null>(null);
@@ -139,6 +143,7 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
     return {
       uRgb: { value: rgb }, uNdvi: { value: ndvi }, uHeight: { value: height }, uAo: { value: ao }, uExag: { value: 0.2 }, uBase: { value: 0.09 }, uRise: { value: live ? 0 : 1 },
       uSweep: { value: 0 }, uNdviMix: { value: 0 }, uContour: { value: 1 }, uTexel: { value: new THREE.Vector2(1 / 512, 1 / 427) },
+      uSun: { value: new THREE.Vector3(-0.8, -0.36, 0.28).normalize() }, uKey: { value: new THREE.Vector3() }, uFill: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2(W, H) },
     };
   }, [rgb, ndvi, height, ao, live]);
   const shadowUniforms = useMemo(() => ({ uOpacity: { value: 1 } }), []);
@@ -174,12 +179,18 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
     // the copy owns the left of the window: the model eases right as it turns to face the reader
     g.position.x = state.size.width < 700 ? 0 : -0.3 + ease(p / 0.6) * 0.42;
     g.position.y = -0.12 + ease(p) * 0.1;
-    g.scale.setScalar((0.94 + rise * 0.06) * (1 - ease(p / 0.6) * 0.08));
+    // on a narrow canvas beside the words the whole piece still fits
+    const fit = state.size.width < 700 && state.size.height < 620 ? 1 : Math.min(1, state.size.width / state.size.height / 1.18);
+    g.scale.setScalar(fit * (0.94 + rise * 0.06) * (1 - ease(p / 0.6) * 0.08));
     const u = mat.current?.uniforms;
     if (u) {
       u.uRise!.value = rise;
       u.uContour!.value = 1 - clamp01((p - 0.3) / 0.15);
-      u.uSweep!.value = p < 0.22 ? 0 : p > 0.5 ? 1.05 : ((p - 0.22) / 0.28) * 1.05;
+      // it opens as the eye would see it, the photograph draws back to show the bare model, then is laid on again
+      u.uSweep!.value = p < 0.14 ? 1.05 * (1 - clamp01((p - 0.02) / 0.1)) : p < 0.24 ? 0 : clamp01((p - 0.24) / 0.26) * 1.05;
+      // the sun starts low in the west-south-west, as on that December evening, and is high by the time the colours have to be read
+      const high = ease(clamp01((p - 0.28) / 0.34)); (u.uSun!.value as THREE.Vector3).set(-0.8 + high * 0.3, -0.36, 0.25 + high * 0.75).normalize();
+      (u.uKey!.value as THREE.Vector3).set(2.35 - high * 1.52, 1.72 - high * 0.92, 1.05 - high * 0.29); (u.uFill!.value as THREE.Vector3).set(0.40 + high * 0.02, 0.45 - high * 0.02, 0.53 - high * 0.08);
       u.uNdviMix!.value = clamp01((p - 0.52) / 0.18);
     }
     if (shadow.current) shadow.current.uniforms.uOpacity!.value = rise;
@@ -192,7 +203,7 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
       <mesh geometry={geom}>
         <shaderMaterial ref={mat} vertexShader={VERT} fragmentShader={FRAG} uniforms={uniforms} extensions={{ derivatives: true } as never} />
       </mesh>
-      <mesh position={[0.06, -0.08, -0.095]}>
+      <mesh position={[0.24, 0.02, -0.095]}>
         <planeGeometry args={[W * 1.22, H * 1.26]} />
         <shaderMaterial ref={shadow} vertexShader={SHADOW_VERT} fragmentShader={SHADOW_FRAG} uniforms={shadowUniforms} transparent depthWrite={false} />
       </mesh>
@@ -239,7 +250,7 @@ export function DeltaTerrain({ progress, className = "", fallbackAlt, labels = t
         </Canvas>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/story/v2/sentinel-rgb.webp" alt={fallbackAlt} className="dt-fallback" />
+        <img src="/story/v2/land-rgb-900.avif" alt={fallbackAlt} className="dt-fallback" />
       )}
     </div>
   );

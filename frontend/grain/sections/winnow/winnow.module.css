@@ -13,7 +13,7 @@
 
 .rounds > li { position: absolute; inset: 0 var(--edge); perspective: 1100px; perspective-origin: 50% 40%; }
 .talk, .fact { position: absolute; left: 0; visibility: hidden; }
-.talk { top: 24vh; font-size: clamp(3rem, min(7.6vw, 13.5vh), 9rem); max-width: 9.4em; text-wrap: balance; font-weight: 330; font-stretch: 108%; letter-spacing: -.045em; line-height: 1.0; color: var(--ink-2); transform-style: preserve-3d; }
+.talk { top: max(24vh, calc(var(--head) + 2.75vh + 6.4rem)); font-size: clamp(3rem, min(7.6vw, 13.5vh), 9rem); max-width: 9.4em; text-wrap: balance; font-weight: 330; font-stretch: 108%; letter-spacing: -.045em; line-height: 1.0; color: var(--ink-2); transform-style: preserve-3d; }
 .word { display: inline-block; white-space: nowrap; transform-style: preserve-3d; }
 .letter { position: relative; display: inline-block; will-change: transform; }
 .letter > span { display: block; }
@@ -21,6 +21,8 @@
 .fact { top: 45vh; will-change: transform, opacity; }
 .rounds > li:last-child .fact { top: 38vh; }
 .figure { font-size: clamp(2.75rem, min(5.7vw, 10vh), 6.75rem); max-width: 11.2em; text-wrap: balance; line-height: .98; font-weight: 700; font-stretch: 114%; color: var(--ink); }
+/* on a short window two lines and their source still stand clear of the heap */
+@media (max-height: 860px) and (min-width: 761px) { .fact, .rounds > li:last-child .fact { top: 34vh; } }
 .note { margin-top: 1.1rem; color: var(--ink); }
 .fact :global(.g-status) { margin-top: .45rem; color: var(--ink-2); }
 

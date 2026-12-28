@@ -3,6 +3,8 @@ import { mandiSeries, priceOutlook, ready } from "@/lib/forecast/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** The outlook is worked out from files that change with a deploy, and a deploy empties the shared cache. */
+const KEEP = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
 const ID = /^[a-z0-9][a-z0-9.-]{0,127}$/i;
 
 /** ?market=IN-AP.mkt.guntur-apmc&crop=dry-chillies&variety=...&grade=... (variety and grade may be left out).
@@ -15,8 +17,8 @@ export async function GET(request: Request) {
   }
   try {
     await ready();
-    if (!crop) return Response.json(mandiSeries(market), { headers: { "Cache-Control": "no-store" } });
-    return Response.json(priceOutlook({ market, crop, variety: variety ?? null, grade: grade ?? null }), { headers: { "Cache-Control": "no-store" } });
+    if (!crop) return Response.json(mandiSeries(market), { headers: { "Cache-Control": KEEP } });
+    return Response.json(priceOutlook({ market, crop, variety: variety ?? null, grade: grade ?? null }), { headers: { "Cache-Control": KEEP } });
   } catch {
     return Response.json({ error: "The price outlook could not be read." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }

@@ -17,11 +17,6 @@ function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
 
 const DICTS: Record<Locale, Dict> = { en, te: merge<Dict>(en, te), hi: merge<Dict>(en, hi) };
 
-/** Simple `{name}` interpolation. Values must be pre-formatted (numbers/units via lib/format). */
-export function fmt(s: string, vars: Record<string, string | number>): string {
-  return s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
-}
-
 interface I18n { locale: Locale; d: Dict; setLocale: (l: Locale) => void }
 const Ctx = createContext<I18n | null>(null);
 
@@ -44,5 +39,6 @@ export function useI18n(): I18n {
   return v;
 }
 
+export { fmt } from "./fmt";
 export { isLocale, type Locale };
 export const dictFor = (l: Locale): Dict => DICTS[l];

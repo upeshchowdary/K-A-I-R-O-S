@@ -1,0 +1,4 @@
+// node scripts/light-pictures.mjs : makes the small versions of the heaviest pictures from the full ones kept beside them (or in the render folder)
+import sharp from "sharp"; import fs from "node:fs"; const P = "public/", kb = (f) => Math.round(fs.statSync(f).size / 1024) + " KB";
+for (const k of ["rgb", "ndvi"]) for (const w of [900, 1500]) { const f = `${P}story/v2/land-${k}-${w}.avif`; await sharp(`${P}story/v2/sentinel-${k}.webp`).resize(w, null, { kernel: "lanczos3" }).avif({ quality: k === "rgb" ? 52 : 46, effort: 7 }).toFile(f); console.log(f, kb(f)); }
+for (const [from, to, w, q] of [["grain/leaf/mist.webp", "grain/leaf/mist.avif", 1000, 45], ["grain/market/row.webp", "grain/market/row.avif", 1800, 52]]) { await sharp(P + from).resize(w).avif({ quality: q, effort: 7 }).toFile(P + to); console.log(to, kb(P + from), "->", kb(P + to)); }

@@ -1,9 +1,9 @@
 "use client";
 /** The frame of a business tool: a side menu, a search that reaches everything, and the one button used every day. */
 import { BookOpen, Bell, Ellipsis, Calculator, Camera, ClipboardCheck, Home, IndianRupee, Landmark, Leaf, Map as MapIcon, MessageCircle, Package, Plus, Search, X, Settings, Sprout, TrendingUp, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDemo, useFarm, useFields } from "@/grain/app/data";
 import { daysTo, useNow, useToday } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
@@ -11,6 +11,7 @@ import { AskButton, usePanel } from "../help/AskPanel";
 import { CallBar, CallButton } from "../help/CallBar";
 import { OWN, useMarked } from "../land/own";
 import { fill, fullDay, shortDay } from "../words";
+import { Account } from "./Account";
 import { useBooks, useHours, useWaiting } from "./data";
 import { Tile } from "./icons";
 import { TONE } from "./look";
@@ -26,6 +27,8 @@ const GROUPS: { name: "main" | "plan" | "work"; items: { id: Id; href: string; i
 const ALL = GROUPS.flatMap((g) => g.items);
 const BAR = (["today", "farm", "markets"] as const).map((id) => ALL.find((p) => p.id === id)!);
 
+const MAIN = ["/app/today", "/app/farm", "/app/markets", "/app/money", "/app/inputs"];
+const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 export function Frame({ children, full }: { children: ReactNode; full?: boolean }) {
   const { d } = useI18n();
   const t = d.inside.desk;
@@ -37,6 +40,13 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
   const talk = usePanel().show;
   const clock = useNow().getTime();
   const [find, setFind] = useState(false);
+  // Once this page is at rest, the other main pages are fetched one by one: changing to them then takes no waiting at all. Not on a slow or paid-by-the-megabyte line.
+  const router = useRouter();
+  useEffect(() => {
+    const line = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection; if (line?.saveData || /2g|3g/.test(line?.effectiveType ?? "")) return;
+    let live = true; const t = setTimeout(async () => { for (const to of MAIN) { if (!live) return; router.prefetch?.(to); await new Promise((r) => setTimeout(r, 350)); } }, 3500);
+    return () => { live = false; clearTimeout(t); };
+  }, [router]);
   const { now } = useHours();
   const waiting = useWaiting().length;
   const marked = useMarked().length, own = useDemo((x) => x.farmId === OWN.farmId);
@@ -46,16 +56,27 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);
+  // The dark mark behind the chosen page is one thing that slides, not one per line. It moves only by transform, so it stays smooth while the next page is built.
+  const menu = useRef<HTMLElement>(null), first = useRef(path);
+  useIso(() => {
+    if (first.current !== path) document.documentElement.dataset.moved = ""; // from the second page on, panels are simply there: the page itself glides in
+    const nav = menu.current, on = nav?.querySelector<HTMLElement>("a[aria-current]"); if (!nav) return;
+    const place = () => { if (!on || !on.offsetHeight) { delete nav.dataset.pill; return; } nav.style.setProperty("--pill", `${on.offsetTop}px`); nav.dataset.pill = nav.dataset.pill === undefined ? "still" : "moves"; };
+    place(); const settle = requestAnimationFrame(() => { if (nav.dataset.pill) nav.dataset.pill = "moves"; });
+    const size = new ResizeObserver(() => { if (on) nav.style.setProperty("--pill", `${on.offsetTop}px`); }); size.observe(nav);
+    return () => { cancelAnimationFrame(settle); size.disconnect(); };
+  }, [path, here]);
   return (
     <div className={s.frame} data-full={full || undefined} data-talk={talk || undefined}>
       <a className={s.skip} href="#page">{t.menu.skip}</a>
       <aside className={s.side}>
         <div className={s.brand}>
           {/* eslint-disable-next-line @next/next/no-img-element -- the emblem as supplied */}
-          <Link href="/" aria-label={t.menu.home}><img src="/day/emblem.webp" alt="" width={30} height={30} />KAIROS</Link>
+          <HomeLink name={t.menu.home}><img src="/day/emblem.webp" alt="" width={30} height={30} />KAIROS</HomeLink>
         </div>
         <Link href="/app/farm" className={s.farm}><span className={s.mark}>{farm.charAt(0)}</span><span><strong>{farm}</strong><small>{marked ? (marked === 1 ? d.inside.land.mineOne : fill(d.inside.land.mine, { n: marked })) : own ? d.inside.land.invite.none : t.sample}</small></span></Link>
-        <nav aria-label={t.menu.main}>
+        <nav ref={menu} aria-label={t.menu.main}>
+          <i className={s.pill} aria-hidden="true" />
           {GROUPS.map((g) => (
             <div key={g.name} className={s.group}>
               {g.name !== "main" && <p>{t.menu[g.name]}</p>}
@@ -68,13 +89,14 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
       <div className={s.body}>
         <header className={s.top}>
           <div className={s.where}>{/* eslint-disable-next-line @next/next/no-img-element -- the emblem as supplied */}
-            <Link href="/" aria-label={t.menu.home}><img src="/day/emblem.webp" alt="" width={34} height={34} /></Link><p aria-hidden="true"><strong>{here ? t.nav[here] : ""}</strong><small>{fullDay(clock)}</small></p></div>
+            <HomeLink name={t.menu.home}><img src="/day/emblem.webp" alt="" width={34} height={34} /></HomeLink><p aria-hidden="true"><strong>{here ? t.nav[here] : ""}</strong><small>{fullDay(clock)}</small></p></div>
           <button type="button" className={s.search} aria-label={t.search.app} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={() => setFind(true)}><Search size={17} aria-hidden="true" /><span>{t.search.app}</span><kbd aria-hidden="true">Ctrl K</kbd></button>
           <div className={s.right}>
             {now?.tempC != null && <span className={s.air}><strong>{Math.round(now.tempC)}°</strong> {t.weather.wind.toLowerCase()} {Math.round(now.windKmh ?? 0)} km/h</span>}
             <AskButton />
             <CallButton round named />
             <Link href="/app/more/notifications" className={s.bell} aria-label={d.inside.desk.todo.title}><Bell size={19} strokeWidth={1.9} /><i /></Link>
+            <Account />
             <Link href="/app/money/entries/new" className={s.add}><Plus size={17} strokeWidth={2.4} aria-hidden="true" /><span>{t.add}</span></Link>
           </div>
         </header>
@@ -93,6 +115,10 @@ export function Frame({ children, full }: { children: ReactNode; full?: boolean 
     </div>
   );
 }
+
+/** Out to the front page: a real page load, so the styles of the farm pages stay behind. The browser fades between the two (grain/styles/moves.css). */
+// eslint-disable-next-line @next/next/no-html-link-for-pages
+const HomeLink = ({ name, children }: { name: string; children: ReactNode }) => <a href="/" aria-label={name}>{children}</a>;
 
 const ADD = [{ id: "sale", href: "/app/money/entries/new?kind=sale", icon: TrendingUp, tint: "blue" }, { id: "cost", href: "/app/money/entries/new?kind=expense", icon: Package, tint: "amber" }, { id: "photo", href: "/app/eye", icon: Camera, tint: "green" }, { id: "ask", href: "/app/ask", icon: MessageCircle, tint: "plain" }] as const;
 const Tab = ({ href, icon: I, name, on }: { href: string; icon: LucideIcon; name: string; on: boolean }) => <Link href={href} className={s.tab} aria-current={on ? "page" : undefined}><I size={22} strokeWidth={on ? 2.2 : 1.9} aria-hidden="true" /><span>{name}</span></Link>;

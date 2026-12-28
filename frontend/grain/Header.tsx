@@ -6,7 +6,7 @@ import { getLenis } from "./lib/stage";
 import { Arrow } from "./ui";
 import s from "./header.module.css";
 
-const LINKS = [{ href: "/#delta", label: "The delta" }, { href: "/#leaf", label: "The leaf" }, { href: "/#ledger", label: "The money" }, { href: "/features", label: "Features" }, { href: "/about", label: "About" }];
+const LINKS = [{ href: "/#delta", label: "The delta" }, { href: "/features", label: "Features" }, { href: "/about", label: "About" }];
 
 /** The logo sits on a white tag, like the paper tag on a sack: it reads on every ground without being altered. */
 export function Header() {
@@ -24,9 +24,9 @@ export function Header() {
     <header className={s.head} data-away={(away && !open) || undefined} data-open={open || undefined}>
       <Link className={s.tag} href="/" aria-label="KAIROS, home">{/* eslint-disable-next-line @next/next/no-img-element -- the logo exactly as supplied */}
         <img src="/brand/kairos-logo-480.webp" alt="" width={480} height={160} /></Link>
-      <nav className={s.nav} aria-label="Main">{LINKS.map((l) => <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined}><span>{l.label}</span></Link>)}<a className={s.demo} href="/app/today">Open the demo <Arrow /></a></nav>
+      <nav className={s.nav} aria-label="Main">{LINKS.map((l) => <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined}><span>{l.label}</span></Link>)}<a className={s.demo} href="/sign-in">Sign in <Arrow /></a></nav>
       <button ref={btn} type="button" className={s.toggle} aria-expanded={open} aria-controls="g-menu" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}</button>
-      <div ref={menu} id="g-menu" className={s.menu} hidden={!open}>{LINKS.map((l) => <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} onClick={() => setOpen(false)}>{l.label}</Link>)}<a className="g-btn" href="/app/today">Open the demo <Arrow /></a></div>
+      <div ref={menu} id="g-menu" className={s.menu} hidden={!open}>{LINKS.map((l) => <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} onClick={() => setOpen(false)}>{l.label}</Link>)}<a className="g-btn" href="/sign-in">Sign in <Arrow /></a></div>
     </header>
   );
 }

@@ -2,7 +2,7 @@
 /** Parts every page shares: the card, the figure, the pills, the headline that comes into focus. */
 import NumberFlow from "@number-flow/react";
 import { motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import s from "./ui.module.css";

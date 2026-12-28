@@ -1,5 +1,4 @@
 /** Pure farm maths shared by the map routes and panels. */
-import districts from "./ap-districts.json";
 
 /** USDA soil texture triangle (percent sand, silt, clay). */
 export function usdaTexture(sand: number | null, silt: number | null, clay: number | null): string | null {
@@ -68,29 +67,6 @@ export function findSprayWindow(hours: SprayHour[], nowLocal: string): { start: 
     while (ok[j + 1] && hours[j + 1]!.time.slice(0, 10) === hours[i]!.time.slice(0, 10)) j++;
     const endHour = String(Number(hours[j]!.time.slice(11, 13)) + 1).padStart(2, "0");
     return { start: hours[i]!.time, end: `${hours[j]!.time.slice(0, 11)}${endHour}:00` };
-  }
-  return null;
-}
-
-type Ring = number[][];
-const inRing = (x: number, y: number, ring: Ring) => {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi = 0, yi = 0] = ring[i]!;
-    const [xj = 0, yj = 0] = ring[j]!;
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-};
-
-export const AP_DISTRICT_GEOJSON = districts;
-
-/** District name from the real outline, or null outside Andhra Pradesh. */
-export function districtNameAt(lon: number, lat: number): string | null {
-  for (const f of districts.features) {
-    const g = f.geometry as { type: string; coordinates: unknown };
-    const polys = (g.type === "Polygon" ? [g.coordinates] : g.coordinates) as Ring[][];
-    if (polys.some((p) => inRing(lon, lat, p[0]!) && !p.slice(1).some((hole) => inRing(lon, lat, hole)))) return f.properties.name;
   }
   return null;
 }

@@ -13,7 +13,7 @@ import {
   Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Camera, type IUniform, type Object3D, type Texture,
 } from "three";
 
-import { quietContext } from "./gl";
+import { chip, learnChip, quietContext } from "./gl";
 export * as THREE from "three";
 
 /** Sun direction in screen space (right, up, toward the reader). It is the film's own sun: 33 degrees high, from the upper left. */
@@ -266,13 +266,15 @@ export const depthMaterial = (place?: string, uniforms: Record<string, IUniform>
 const screenQuad = () => { const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); return g; };
 const QUAD_VS = "out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }";
 
-export interface Exposure { samples: number; /** Shutter as a fraction handed to `each`. */ shutter?: number; /** Lens radius in world units and the distance held sharp. */ aperture?: number; focus?: number; each?: (moment: number, k: number) => void; /** Fraction of the canvas resolution, for pictures that are all movement. */ part?: number }
+export interface Exposure { samples: number; /** The picture rests: all the pixels there are, whatever the chip. */ still?: boolean; /** Shutter as a fraction handed to `each`. */ shutter?: number; /** Lens radius in world units and the distance held sharp. */ aperture?: number; focus?: number; each?: (moment: number, k: number) => void; /** Fraction of the canvas resolution, for pictures that are all movement. */ part?: number }
 
 export class Lens {
   readonly renderer: WebGLRenderer; readonly canvas: HTMLCanvasElement; readonly camera = new PerspectiveCamera(35, 1, 0.1, 2000);
   width = 1; height = 1; ratio = 1;
   /** 0 is full quality. Rises when frames run late; each step costs a little sharpness, never the picture. */
-  level = 0;
+  level = chip.level;
+  /** Back to the best this chip can keep up with. */
+  settle() { this.level = Math.max(0, chip.level - 1); }
   private pass: WebGLRenderTarget; private sum: WebGLRenderTarget; private quad: Mesh; private quadScene = new Scene(); private add: ShaderMaterial; private show: ShaderMaterial; private ortho = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private deep: boolean; private late = 0; private seen = 0; private last = 0;
   private constructor(canvas: HTMLCanvasElement, renderer: WebGLRenderer, private maxRatio: number) {
@@ -285,12 +287,16 @@ export class Lens {
     this.add = quad(this.pass.texture, true); this.show = quad(this.sum.texture, false); this.quad = new Mesh(screenQuad(), this.add); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
   }
   /** Null when the browser has no WebGL2: the page keeps its text and pictures. */
-  static async open(host: HTMLElement, maxRatio = 1.5): Promise<Lens | null> {
+  static async open(host: HTMLElement, maxRatio = 1.25): Promise<Lens | null> {
     const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
-    try { const context = await quietContext(c, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); if (!context) return null; const r = new WebGLRenderer({ canvas: c, context, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
+    try { const context = await quietContext(c, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); if (!context) return null; learnChip(context); const r = new WebGLRenderer({ canvas: c, context, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
   }
   /** Build the graphics programs while the scene is still off screen, without stopping the page; they would otherwise be built on the first frame. */
-  async warm(scene: Scene) { const r = this.renderer; r.setRenderTarget(this.pass); const a = r.compileAsync(scene, this.camera); r.setRenderTarget(this.sum); const b = r.compileAsync(this.quadScene, this.ortho); r.setRenderTarget(null); await Promise.all([a, b]); }
+  async warm(scene: Scene) { const r = this.renderer; r.setRenderTarget(this.pass); const a = r.compileAsync(scene, this.camera); r.setRenderTarget(this.sum); const b = r.compileAsync(this.quadScene, this.ortho); r.setRenderTarget(null); await Promise.all([a, b]);
+    // the pictures go to the graphics chip now, one a frame; left alone they would go on the first frame that shows them and hold up the scroll
+    const all = new Set<Texture>(); scene.traverse((o) => { const m = (o as Mesh).material; for (const k of Array.isArray(m) ? m : m ? [m] : []) for (const v of [...Object.values(k as object), ...Object.values((k as ShaderMaterial).uniforms ?? {}).map((u) => (u as IUniform).value as unknown)]) { const t = v as Texture | null; if (t && typeof t === "object" && t.isTexture && !t.isRenderTargetTexture && t.image) all.add(t); } });
+    for (const t of all) { r.initTexture(t); await new Promise((ok) => requestAnimationFrame(ok)); }
+  }
   resize(w: number, h: number) {
     this.width = Math.max(1, w); this.height = Math.max(1, h); this.ratio = Math.min(this.maxRatio, window.devicePixelRatio || 1);
     this.renderer.setPixelRatio(1); const x = Math.round(this.width * this.ratio), y = Math.round(this.height * this.ratio); this.renderer.setSize(x, y, false); this.pass.setSize(x, y); this.sum.setSize(x, y);
@@ -298,14 +304,14 @@ export class Lens {
   }
   /** Tell the lens a frame began. Late frames lower the level; returns true when it changed. */
   pace(now: number) {
-    now = performance.now(); const d = now - this.last; this.last = now; if (d > 1500 || d <= 0) return false; this.seen++; this.late += d > 21 ? 1 : 0; if (this.seen < 24) return false;
-    const bad = this.late / this.seen > 0.45; this.seen = this.late = 0; if (!bad || this.level >= 3) return false; this.level++; return true;
+    now = performance.now(); const d = now - this.last; this.last = now; if (d > 1500 || d <= 0) return false; this.seen++; this.late += d > 21 ? 1 : 0; if (this.seen < 14) return false;
+    const bad = this.late / this.seen > 0.3; this.seen = this.late = 0; if (!bad || this.level >= 4) return false; this.level++; chip.level = Math.max(chip.level, this.level); return true;
   }
-  samples(best: number) { return Math.max(4, Math.round(best * [1, 0.8, 0.65, 0.5][this.level]!)); }
+  samples(best: number) { return Math.max(3, Math.round(best * [1, 0.8, 0.65, 0.5, 0.4][this.level]!)); }
   /** Average `samples` exposures of the scene and show them. `from` continues an earlier exposure of the same still picture. */
   expose(scene: Scene, o: Exposure, from = 0) {
     if (!this.deep) from = 0;
-    const r = this.renderer, cam = this.camera, n = o.samples, part = [1, 0.88, 0.76, 0.64][this.level]! * (o.part ?? 1), W = Math.round(this.pass.width * part), H = Math.round(this.pass.height * part), px = cam.position.x, py = cam.position.y; const perUnit = o.focus ? H / (2 * Math.tan((cam.fov * Math.PI) / 360) * o.focus) : 0;
+    const r = this.renderer, cam = this.camera, n = o.samples, part = (o.still ? 1 : [1, 0.85, 0.7, 0.55, 0.45][this.level]!) * (o.part ?? 1), W = Math.round(this.pass.width * part), H = Math.round(this.pass.height * part), px = cam.position.x, py = cam.position.y; const perUnit = o.focus ? H / (2 * Math.tan((cam.fov * Math.PI) / 360) * o.focus) : 0;
     this.pass.viewport.set(0, 0, W, H); this.sum.viewport.set(0, 0, W, H); this.add.uniforms.uPart!.value = this.show.uniforms.uPart!.value = W / this.pass.width;
     r.setRenderTarget(this.sum); if (!from) r.clear(true, false, false);
     for (let k = from; k < from + n; k++) {

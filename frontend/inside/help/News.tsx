@@ -1,7 +1,7 @@
 "use client";
 /** What changed, and where do I go? The most urgent first. Every notice is one standing line; it lies down once it is read. */
 import { Check, CheckCheck, MailOpen } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useDaysAhead, useHours } from "@/inside/desk/data";
 import { Badge, Button, Empty, Note, PageHead, Panel, say, Tabs, Tile } from "@/inside/kit";

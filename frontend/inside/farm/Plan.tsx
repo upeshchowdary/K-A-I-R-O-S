@@ -1,7 +1,7 @@
 "use client";
 /** One comparison: which way is safer, said first; then every way as a strip of the same field with its likely profit growing out of it, line by line; then what each one needs. */
 import { ArrowRight, Check, Download, SlidersHorizontal, TriangleAlert } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState, type CSSProperties } from "react";
 import { useHydrated } from "@/grain/app/data";
 import { usePageControl } from "@/lib/assistant/store";

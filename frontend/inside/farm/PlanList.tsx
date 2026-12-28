@@ -1,7 +1,7 @@
 "use client";
 /** Every comparison the farmer has made, each with its ways as short rows of lines, so the safest can be seen without opening it. */
 import { Calculator, ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useHydrated } from "@/grain/app/data";
 import type { ScenarioOption } from "@/lib/demo/decide";

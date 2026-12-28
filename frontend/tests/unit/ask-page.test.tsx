@@ -131,10 +131,10 @@ describe("asking", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask about it" })); await waitFor(() => expect(api.turn).toHaveBeenCalledOnce());
     expect(api.turn.mock.calls[0]![0].message).toContain("Let the paddy field dry a little between irrigations");
   });
-  it("on another page the same talk stands in a panel, and not on Ask itself or during a call", () => {
+  it("on another page the same talk stands in a panel, and not on Ask itself or during a call", async () => {
     useAssistant.setState({ drawerOpen: true, messages: [{ id: "k", who: "kairos", text: "Opened Markets.", createdAt: "", state: "done" }] });
     show(<AskPanel />); expect(screen.queryByRole("complementary")).toBeNull(); cleanup();
-    nav.path = "/app/markets"; show(<AskPanel />); expect(screen.getByText("Opened Markets.")).toBeTruthy(); fireEvent.click(screen.getByRole("button", { name: "Close" })); expect(screen.queryByRole("complementary")).toBeNull(); cleanup();
+    nav.path = "/app/markets"; show(<AskPanel />); expect(await screen.findByText("Opened Markets.")).toBeTruthy(); fireEvent.click(screen.getByRole("button", { name: "Close" })); expect(screen.queryByRole("complementary")).toBeNull(); cleanup();
     useAssistant.setState({ drawerOpen: true }); line.state = { ...line.state, status: "listening" }; show(<AskPanel />); expect(screen.queryByRole("complementary")).toBeNull();
   });
 });

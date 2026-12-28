@@ -1,7 +1,7 @@
 "use client";
 /** Ten days of weather for the harvest, and four leaves to hold against the crop. */
 import { ArrowRight, Camera, CloudDrizzle, CloudRain, Sun } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useI18n } from "@/lib/i18n";
 import { fill, shortDay } from "../words";
 import { useDaysAhead, useHours } from "./data";
@@ -23,7 +23,7 @@ export function Days({ ripe }: { ripe: string | null }) {
   const note = `${!rain ? fill(b.dryAll, { n: days.length }) : dry === 0 ? `${b.rains[rain.wet!]!.charAt(0).toUpperCase()}${b.rains[rain.wet!]!.slice(1)} ${t.today.toLowerCase()}` : dry === 1 ? fill(b.dryToday, { rain: b.rains[rain.wet!] }) : fill(b.dry, { day: shortDay(lastDry!), rain: b.rains[rain.wet!] })}. ${ripe ? fill(rain ? (dry > 2 ? t.harvest : "") : t.harvestAll, { name: / field$/.test(ripe) ? ripe.charAt(0).toLowerCase() + ripe.slice(1) : ripe }) : ""}`;
   return (
     <Panel id="days" title={t.title} note={note} className={d2.w8} table={{ head: [d.inside.desk.entries.date, t.high, t.low, t.rain], rows: days.map((x) => [shortDay(x.day), x.max == null ? "–" : `${Math.round(x.max)}°`, x.min == null ? "–" : `${Math.round(x.min)}°`, fill(t.mm, { n: x.mm })]) }}>
-      <div className={s.days}><div className={s.sheet} style={{ "--n": days.length } as React.CSSProperties}>
+      <div className={s.days} tabIndex={0} role="group" aria-label={t.title}><div className={s.sheet} style={{ "--n": days.length } as React.CSSProperties}>
         {dry > 1 && <span className={s.dry} style={{ width: `calc(100% / ${days.length} * ${dry})` }}><b>{t.band}</b></span>}
         <ol>{days.map((x, i) => { const Sky = !x.wet ? Sun : x.wet === "drops" ? CloudDrizzle : CloudRain; return (
           <li key={x.day} data-wet={x.wet ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>

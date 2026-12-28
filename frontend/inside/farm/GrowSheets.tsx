@@ -1,7 +1,7 @@
 "use client";
 /** What opens over the Grow page: the facts of a field, why a crop fits, and how a practice is done, each with its sources. */
 import { ArrowDownToLine, ArrowRight, Ban, Check, Columns3, ExternalLink, Fish, Network, Repeat2, Square, Target, TriangleAlert, Wrench, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { growChoices } from "@/lib/data/grow";
 import { PRACTICE_BY_ID } from "@/lib/grow/practices";
 import type { CropId, GrowFacts, Layout, PlantPlan, Practice, Reason, SourceLink, StageKey, Suggestion, When } from "@/lib/grow/types";

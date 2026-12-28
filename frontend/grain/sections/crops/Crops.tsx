@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { blend } from "@/grain/lib/film";
 import { Frames } from "@/grain/lib/frames";
-import { clamp01, gsap, ramp, useStage, useStill, useUpright, UPRIGHT } from "@/grain/lib/stage";
+import { filmRatio, clamp01, gsap, ramp, useStage, useStill, useUpright, UPRIGHT } from "@/grain/lib/stage";
 import { prepare } from "@/grain/lib/prepare";
 import { CropIndex } from "@/grain/ui";
 import type { Air } from "../winnow/engine";
@@ -31,13 +31,13 @@ export function Crops() {
     };
     const unready = prepare(root.current!, async () => { const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("../winnow/engine")]); if (dead || !grain.current) return; const lens = await Lens.open(grain.current); if (dead) { lens?.dispose(); return; } if (!lens) return; const a = new Air(lens, phone, "curtain"); try { await a.load(); } catch { return; } if (dead) { a.dispose(); return; } air = a; a.fit(box.clientWidth, box.clientHeight); k.dirty = true; }, "150% 0px");
     const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "250% 0px" }); io.observe(root.current!);
-    const size = () => { const d = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(box.clientWidth * d); cv.height = Math.round(box.clientHeight * d); air?.fit(box.clientWidth, box.clientHeight); k.dirty = true; }; const ro = new ResizeObserver(size); ro.observe(box); size();
+    const size = () => { const d = phone ? filmRatio(box.clientWidth, box.clientHeight, 864, 1536) : filmRatio(box.clientWidth, box.clientHeight, 1920, 1080); cv.width = Math.round(box.clientWidth * d); cv.height = Math.round(box.clientHeight * d); air?.fit(box.clientWidth, box.clientHeight); k.dirty = true; }; const ro = new ResizeObserver(size); ro.observe(box); size();
     const paint = (film: Film, to: number, alpha: number) => {
-      const F = films![film]; const d = to - k.f[film]; const near = Math.abs(d) < 0.03; k.f[film] = near ? to : k.f[film] + d * 0.26; const f = k.f[film]; F.seek(f);
+      const F = films![film]; const d = to - k.f[film]; const near = Math.abs(d) < 0.03; k.f[film] = near ? to : k.f[film] + d * 0.5; const f = k.f[film]; F.seek(f);
       // between two frames while moving, both; at rest, the nearest alone, so a paused picture is always sharp
       const a = F.near(near ? Math.round(f) : Math.floor(f)), b = near ? null : F.near(Math.ceil(f)); if (!a) return !near;
       const draw = (g: { b: ImageBitmap }, o: number) => { const z = Math.max(cv.width / g.b.width, cv.height / g.b.height), w = g.b.width * z, h = g.b.height * z; ctx.globalAlpha = o; ctx.drawImage(g.b, (cv.width - w) / 2, (cv.height - h) / 2, w, h); };
-      ctx.imageSmoothingQuality = "high"; draw(a, alpha); if (b && b.i !== a.i) draw(b, alpha * blend(f - a.i)); ctx.globalAlpha = 1; return !near;
+      ctx.imageSmoothingQuality = near ? "high" : "low"; const m = b && b.i !== a.i ? blend(f - a.i) : 0; if (m < 1 || alpha < 1) draw(a, alpha); if (m > 0) draw(b!, alpha * m); ctx.globalAlpha = 1; return !near;
     };
     const tick = () => {
       if (!k.on || !films) return; const x = k.x; const v = x / 360; const curtain = x > 0 && x < AT.curtain + 2; const throwing = air ? (curtain ? air.frame(v, performance.now(), 0) : (air.frame(0, performance.now(), 0), false)) : false;
@@ -71,7 +71,7 @@ export function Crops() {
     </section>);
   const at = state < 2 ? 1 : 2, now = TAGS[state]!;
   return (
-    <section ref={root} id="crops" className={`g-stage ${s.crops}`} aria-label="A tomato and a chilli">
+    <section ref={root} id="crops" data-rest="0.355 0.69 0.876" className={`g-stage ${s.crops}`} aria-label="A tomato and a chilli">
       <span id="tomato" className={s.mark} style={{ top: `${AT.tomato.second}svh` }} /><span id="chilli" className={s.mark} style={{ top: `${AT.chilli.second - 14}svh` }} />
       <div ref={pin} className={`g-pin ${s.pin}`}>
         <canvas ref={canvas} className={s.film} role="img" aria-label="A ripe tomato resting on a heap of tomatoes in deep red shadow, then a green chilli on a banana leaf that slowly turns red." />

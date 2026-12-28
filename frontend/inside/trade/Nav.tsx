@@ -1,6 +1,6 @@
 "use client";
 /** The pages of one subject, side by side under the top bar. */
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import s from "./trade.module.css";

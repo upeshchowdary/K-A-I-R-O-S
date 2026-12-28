@@ -1,7 +1,7 @@
 "use client";
 /** What is my paddy fetching today, and where? The government's mandi report as a field of stalks, one mandi in the hand, and every price in a list. */
 import { ArrowRight, CalendarX, CloudOff, RefreshCw, Scale, SearchX, SlidersHorizontal, Star, Store } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useDemo } from "@/grain/app/data";

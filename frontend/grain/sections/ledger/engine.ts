@@ -82,7 +82,7 @@ export class Table {
     const cam = L.camera, h = L.height / (2 * Math.tan((FOV * Math.PI) / 360)) / l.unit; cam.position.set(v.x / l.unit, v.y / l.unit, h / v.scale); cam.lookAt(cam.position.x, cam.position.y, 0); cam.near = 0.2; cam.far = h * 2; cam.updateProjectionMatrix();
     const n = same ? 8 : L.samples(p < 0.17 ? 8 : 6), from = same && this.sharp ? this.refined : 0, step = Math.max(-0.012, Math.min(0.012, p - this.was)); this.was = p; this.key = key; const hx = (L.width / l.unit / v.scale) * 0.5 + 1, hy = (L.height / l.unit / v.scale) * 0.5 + 1, c = new Vector3(cam.position.x, cam.position.y, 0);
     const live = step !== 0 && !same; this.sharp = !live; this.place(live ? p - step * 0.78 : p, live ? p - step * 0.22 : p);
-    L.expose(this.scene, { samples: n, shutter: 1, aperture: 0.05, focus: h / v.scale - 0.1, each: (m, k) => { Flock.shut.value = m + 0.5; if (!same && k % 4) return; /* moving: two looks from the sun are enough */ const a = halton(k, 3) * 6.283, q = Math.sqrt(halton(k, 2)) * 0.017; this.sun.aim(this.light.sun, c, hx, hy, 1.5, Math.cos(a) * q, Math.sin(a) * q); this.sun.render(L.renderer, this.shade); } }, from);
+    L.expose(this.scene, { samples: n, still: same, shutter: 1, aperture: 0.05, focus: h / v.scale - 0.1, each: (m, k) => { Flock.shut.value = m + 0.5; if (!same && k % 4) return; /* moving: two looks from the sun are enough */ const a = halton(k, 3) * 6.283, q = Math.sqrt(halton(k, 2)) * 0.017; this.sun.aim(this.light.sun, c, hx, hy, 1.5, Math.cos(a) * q, Math.sin(a) * q); this.sun.render(L.renderer, this.shade); } }, from);
     this.refined = from + n; return true;
   }
   invalidate() { this.key = ""; this.refined = 0; }

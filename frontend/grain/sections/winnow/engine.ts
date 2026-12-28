@@ -3,6 +3,7 @@
  * empty husks across from the left while whole grain falls straight. Two clocks drive it: scroll (the throw, the falling grain)
  * and time (the wind). Bodies are worked out at the opening and the closing of the shutter; the camera does the rest.
  */
+import { chip } from "../../lib/gl";
 import { Flock, THREE, type GrainAssets, Lens, awnGeometry, disposeScene, grainMaterial, huskGeometry, huskMaterial, atDusk, inAir, inHaze, instances, loadGrain, qmul, qset, random, tints, type Quat } from "../../lib/grains";
 import { clamp01, mix, ramp, windowed } from "../../lib/stage";
 
@@ -29,10 +30,12 @@ export class Air {
   private u = { uWall: { value: 0 }, uTile: { value: null as THREE.Texture | null }, uZoom: { value: 1 }, uShift: { value: 0 }, uEdge: { value: 9 }, uAspect: { value: 1.6 } };
   private heavy = false; private quiet = false; private aspect = 1.6; private heap = 0.55; private time = 0; private flow = 0; private was = 0; private last = 0; hand = { x: 0, y: 0, vx: 0, vy: 0 };
   /** "curtain": only the thrown grain (0 to 0.216), for the cut from the film to the tomato. "wind": only what follows it. */
-  constructor(private lens: Lens, private phone: boolean, private part: "curtain" | "wind" = "wind") { lens.camera.fov = FOV; if (part === "curtain") Object.assign(this.light, atDusk()); }
+  /** Half as many grains where the graphics chip is a small one: in flight and out of focus nobody counts them. */
+  private lean = true;
+  constructor(private lens: Lens, private phone: boolean, private part: "curtain" | "wind" = "wind") { this.lean = phone || chip.level >= 2; lens.camera.fov = FOV; if (part === "curtain") Object.assign(this.light, atDusk()); }
 
   async load() {
-    const a = await loadGrain(); if (this.gone) { a.dispose(); return; } this.assets = a; const rnd = random(11), ph = this.phone, light = this.light, uniforms = { uShut: Flock.shut };
+    const a = await loadGrain(); if (this.gone) { a.dispose(); return; } this.assets = a; const rnd = random(11), ph = this.lean, light = this.light, uniforms = { uShut: Flock.shut };
     this.tile = this.pack(a); this.u.uTile.value = this.tile.texture;
     const grain = (fine: boolean) => grainMaterial(a, { light, place: Flock.place, uniforms, fine, crowd: true });
     const flock = (g: THREE.BufferGeometry, m: THREE.ShaderMaterial, n: number) => { const f = new Flock(g, m, n); this.scene.add(f.mesh); return f; };
@@ -55,7 +58,7 @@ export class Air {
 
   /** A square of packed grain that repeats, photographed once. */
   private pack(a: GrainAssets) {
-    const size = this.phone ? 512 : 1024, span = 17, rt = new THREE.WebGLRenderTarget(size, size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, samples: 4 }), rnd = random(4), s = new THREE.Scene(); const M: THREE.Matrix4[] = [], T: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler();
+    const size = this.lean ? 512 : 1024, span = 17, rt = new THREE.WebGLRenderTarget(size, size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, samples: 4 }), rnd = random(4), s = new THREE.Scene(); const M: THREE.Matrix4[] = [], T: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler();
     for (let layer = 0; layer < 3; layer++) for (let i = 0; i < 900; i++) {
       const x = ((i % 30) + rnd()) / 30 * span - span / 2, y = (Math.floor(i / 30) + rnd()) / 30 * span - span / 2, l = [0.35, 0.62, 1][layer]!, tint = 0.85 + rnd() * 0.25; q.setFromEuler(e.set(Math.PI / 2 + (rnd() - 0.5) * 0.9, rnd() * 6.283, 0, "XYZ")); const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rnd() * 6.283); q.premultiply(spin);
       for (const ox of [-span, 0, span]) for (const oy of [-span, 0, span]) if (Math.abs(x + ox) < span / 2 + 0.6 && Math.abs(y + oy) < span / 2 + 0.6) { M.push(new THREE.Matrix4().compose(new THREE.Vector3(x + ox, y + oy, layer * 0.24 + rnd() * 0.12), q, new THREE.Vector3(1, 1, 1))); T.push(l * tint, l * tint * 0.97, l * tint * 0.92); }
@@ -66,7 +69,7 @@ export class Air {
   /** Whole grain for the three rounds: each falls straight down its own line and stays where it lands on the heap. */
   private sow() {
     const rnd = random(9), list: Falling[] = [], X = new THREE.Vector3(), Y = new THREE.Vector3(), N = new THREE.Vector3(), Z = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion();
-    for (let k = 0; k < 3; k++) for (let i = 0; i < (this.phone ? 20 : 44); i++) {
+    for (let k = 0; k < 3; k++) for (let i = 0; i < (this.lean ? 20 : 44); i++) {
       const d = 16.2 + 6.4 * rnd(), x = (rnd() * 2 - 1) * TAN * d * this.aspect * 1.02, e = 0.3, y = crest(x, d) + 0.42, from = TAN * d - y + 1 + rnd() * 5;
       N.set(-(crest(x + e, d) - crest(x - e, d)) / (2 * e), 1, (crest(x, d + e) - crest(x, d - e)) / (2 * e)).normalize(); const a = rnd() * 6.283; Z.set(Math.cos(a), (rnd() - 0.5) * 0.3, Math.sin(a)); Z.addScaledVector(N, -Z.dot(N) * 0.9).normalize(); X.copy(N).addScaledVector(Z, -N.dot(Z)).normalize(); Y.crossVectors(Z, X); q.setFromRotationMatrix(m.makeBasis(X, Y, Z));
       list.push({ x, y, z: -d, size: 0.94 + rnd() * 0.12, at: ROUND(k) + 0.2 * (0.42 + 0.24 * Math.pow(rnd(), 0.8)), dur: 0.036 * Math.sqrt(from / 12), from, spin: (rnd() < 0.5 ? -1 : 1) * (2 + rnd() * 5), rest: { x: q.x, y: q.y, z: q.z, w: q.w } });
@@ -103,7 +106,7 @@ export class Air {
   /** One screen refresh; false when there was nothing to draw. `sink` is how far the settled heap has gone down, in half heights of the picture. */
   frame(p: number, now: number, sink: number, still = false) {
     const L = this.lens, u = this.u, dt = Math.min(0.05, Math.max(0, now - this.last) / 1000); this.last = now; if (!this.assets) return false; this.quiet = still; const g = still ? 0.5 : gust(p), wind = this.part === "wind", air = !wind ? 0 : still ? 1 : ramp(p, 0.2, 0.26) * (1 - ramp(p, 0.8, 0.9)); const dp = Math.max(-0.006, Math.min(0.006, p - this.was)); this.was = p;
-    if (p > 0.95 || (p <= 0 && !still)) { L.clear(); return false; } L.pace(now); const heavy = !wind && p > 0.04 && p < 0.2; if (heavy !== this.heavy) { this.heavy = heavy; L.level = 0; } // the curtain may cost sharpness; the calm after it should not
+    if (p > 0.95 || (p <= 0 && !still)) { L.clear(); return false; } L.pace(now); const heavy = !wind && p > 0.04 && p < 0.2; if (heavy !== this.heavy) { this.heavy = heavy; L.settle(); } // the curtain may cost sharpness; the calm after it should not
     const speed = 5 + 13 * g, pulse = 0.75 + 0.9 * g; this.time += dt * pulse; this.flow += dt * speed; const h = this.hand; h.vx *= Math.exp(-dt * 4); h.vy *= Math.exp(-dt * 4);
     const c = still ? 2 : p / CURTAIN, thrown = !wind && c > 0 && c < 1.08; u.uWall.value = thrown && c < 0.83 ? ramp(c, 0.4, 0.53) : 0; u.uEdge.value = 1.9 - 72 * Math.pow(Math.max(0, c - 0.6), 2); this.wall!.visible = u.uWall.value > 0.001; const full = u.uWall.value > 0.995 && c < 0.6;
     // the shutter never closes to nothing: even held still, thrown grain is caught moving

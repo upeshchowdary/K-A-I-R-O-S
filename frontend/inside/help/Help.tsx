@@ -1,7 +1,7 @@
 "use client";
 /** In danger: the numbers and the steps, first. Otherwise: how it works in five lines, and where to ask. */
 import { MessageCircle, Phone, Siren } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { ButtonLink, Item, kit, List, Note, PageHead, Panel } from "@/inside/kit";
 import { lt } from "@/lib/demo/types";
 import { useI18n } from "@/lib/i18n";

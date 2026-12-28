@@ -1,7 +1,7 @@
 "use client";
 /** One mandi: what it paid, against the government's price, and what past reports allow us to say about the days ahead. Never which way, never a promise. */
 import { ArrowRight, CircleHelp, CloudOff, Handshake, Info, MapPinOff, Scale, TrendingUp } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { moveDay, useShift } from "@/grain/app/data";

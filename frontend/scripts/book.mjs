@@ -1,6 +1,7 @@
 /** Walks the farm book through a real backend: yes, first copy, new entry, take back, second phone, server away, no.  node scripts/book.mjs [folder for pictures]. Needs scripts/backend/local.py up. */
+import { signedIn } from "./signed-in.mjs";
 import { chromium } from "@playwright/test";
-const out = process.argv[2], base = "http://localhost:3500", b = await chromium.launch(), errs = [];
+const out = process.argv[2], base = "http://localhost:3500", b = signedIn(await chromium.launch()), errs = [];
 const phone = async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), p = await c.newPage(); p.on("pageerror", (e) => { errs.push(e.message); console.log("ERR", e.message.slice(0, 200)); }); p.open = new Map(); p.on("request", (r) => p.open.set(r, Date.now())); for (const k of ["requestfinished", "requestfailed"]) p.on(k, (r) => p.open.delete(r)); return { c, p }; };
 const book = (p) => p.evaluate(() => { const k = JSON.parse(localStorage["kairos-book"] ?? "{}").state?.farms ?? {}, l = JSON.parse(localStorage["kairos-demo"] ?? "{}").state?.ledger ?? []; return { sent: Object.keys(k["farm-kothapalli"]?.sent ?? {}).length, refused: k["farm-kothapalli"]?.refused, own: l.filter((e) => e.id.startsWith("led-own-") || e.id.startsWith("led-ai-")).map((e) => [e.status, e.amount, e.date, e.description.en]) }; });
 const look = async (p, name) => { if (out) await p.screenshot({ path: `${out}/book-${name}.jpg`, type: "jpeg", quality: 82 }); };

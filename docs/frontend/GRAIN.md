@@ -1,7 +1,6 @@
 # KAIROS "One grain" (2026-12-23, owner request: new UI from scratch)
 
 Built without reference to any earlier KAIROS design. Lives in `frontend/grain/` with its own root layout (`app/(grain)`).
-The previous site sits untouched in `app/(current)`.
 
 ## Idea
 The overview asks what a farmer really asks of a crop: **what is it worth?** Three crops, each with its own question, its own
@@ -17,7 +16,7 @@ the name means.
 | winnow | Hearsay blows away, facts with a source stay | 2.5 | its sky opens straight on the clouds |
 | delta | Real Sentinel-2 flight; point at any field | 2.4 | the mist closes |
 | leaf | Out of the mist onto the crop; a phone over it reads one healthy and one sick leaf, then follows the hand | 2.6 | plain scroll |
-| market, ledger, board, close | Selling day, eighty grains, the questions, ripe paddy at first light | | |
+| market, ledger, board, close | Selling day in a morning field, eighty grains, the questions beside the real app, ripe paddy at first light | | |
 
 The three crops get the same screen time on purpose; the clock is `grain/sections/crops/story.ts`. The season plant was replaced
 by the leaf at the owner's request. No scene may rest on an empty sky.
@@ -38,6 +37,9 @@ What the phone reads is not guessed from colour: `look-*.png` is rendered from t
 | `phone.py` | the phone's body, screen cut out | sharp |
 | `tarp.py` | the ledger's sheet, the winnowing heap | `pack-plates.mjs` |
 | `stalk.py` | the price field | `stalk_web.mjs` |
+| `morning.py` | the field behind the price stalks, and the nearest row in front of them | `pack-morning.mjs` |
+| `stamps.py` | plants, palms and ground for the farm on Today and My farm | `pack-stamps.mjs` |
+| `scripts/board-shots.mjs` | photographs of the app pages for the question board | writes them itself |
 Upright screens (`UPRIGHT` in `grain/lib/stage.ts`) use the portrait renders, all others the landscape ones.
 
 ## What the study of 12 award sites taught (frames captured and measured, 2026-12-23)
@@ -81,6 +83,26 @@ Grid: 12 columns, `--edge` page margin on both sides, nothing centred by default
 Median frame 4 ms, 99 % under 38 ms, longest about 160 ms on a first visit. The headless test browser shows single stalls of 1-6 s near the leaf
 that real browsers do not have: judge speed in a visible window. Heavy start-up runs through `grain/lib/prepare.ts` while the reader rests;
 WebGL contexts are opened with `grain/lib/gl.ts`; large pictures are decoded in `frames.worker.ts`.
+
+## Changes of 27 December 2026
+The owner asked for 3D where it is worth it, scroll parallax, cinematic light, no look of AI, and a check of order and colour.
+- **Selling day.** The stalks stand in a rendered field at morning. The land behind is out of focus and passes slower than the page, the nearest row passes faster (CSS view timelines, off with reduced motion). It fits one screen. A dot marks the chosen price.
+- **Question board.** The real app page stands beside the questions and changes with the one being read. Run `scripts/board-shots.mjs` again when an app page changes its look.
+- **Short windows.** The opening and closing headlines shrink with the height of the window, so words, button and price plate never cover each other. The leaf picture moves up or down so the phone is never cut off.
+- **Tomato.** Nearly dry. Many steep drops mirrored the dark around the fruit and read as black specks. Keep a few, small and flat (`_final_crops.py`).
+- **Features and About.** Labels above headings, codes, the stat row, the wiggly line and the counters are gone. About's ten steps keep their numbers, because they are an order. The land model has one low sun, real cast shadows and banks of earth (`components/story/v2/DeltaTerrain.tsx`). The hill terraces, which are not in Andhra Pradesh, gave way to our own paddy pictures.
+- **Wrong addresses.** `app/global-not-found.tsx` draws the 404 page; `/app` goes to `/app/today`. Do not use a catch-all route for this: the lint rule `no-html-link-for-pages` then fails across the site.
+- The local Git tag `polish-start-2026-12-27` marks the state before this work.
+
+## Changes of 28 December 2026: fast, and always a finished picture
+The owner asked for speed, for butter-smooth scrolling and page changes, and that a scroll never ends half-way through a change or in a blur.
+- **Clear stops.** Each scene names its finished moments in `data-rest` (parts of its own scroll). One turn of the wheel sends the page to the next one as a single movement whose speed never jumps (`lib/rest.ts`, the rule in `lib/resting.ts`). A finger or the keys do the same. The question board is `data-free`: it is read at any speed. When a scene's timing changes, look at its stops again.
+- **The graphics chip.** The owner's Chrome runs on the laptop's built-in Intel chip. `lib/gl.ts` recognises such chips and every 3D scene starts with fewer grains, samples and pixels while it moves; a resting picture gets them all. Never resize a canvas during a scroll, and send textures to the chip in `Lens.warm`.
+- **Films.** Moving frames are 1280 wide, resting ones 1920, and a canvas never holds more pixels than its picture (`filmRatio`).
+- **Letters.** One 48 KB file with the rupee sign beside it (`asset-pipeline/font.py`) instead of 176 KB. Run it again if a new letter, width or weight is needed.
+- **Pictures named in CSS** wait for `data-near` (`useNear`), because they have no lazy loading of their own.
+- **Words.** The public pages load `lib/i18n/site.ts`, not the words of the whole app.
+- The front menu holds only The delta, Features and About, by the owner's wish.
 
 ## Restore point `grain-v2` (2026-12-23, night)
 The three crops, poured paddy, the leaf under the phone, the dawn ending. Return to it like `grain-v1` below, with that name instead.

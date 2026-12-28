@@ -18,6 +18,9 @@ function coordinate(value: string | null, fallback: number, min: number, max: nu
   return value.trim() && n >= min && n <= max ? Math.round(n * 100) / 100 : null; // a kilometre: the forecast grid is far coarser, and neighbours share one question
 }
 
+/** Forecasts change by the hour: neighbours share one answer for ten minutes, and for half an hour more an old one is shown while a new one is fetched. It carries its own times. */
+const KEEP = "public, max-age=0, s-maxage=600, stale-while-revalidate=1800";
+
 export async function GET(request: Request): Promise<Response> {
   const q = new URL(request.url).searchParams;
   const lat = coordinate(q.get("lat"), DEFAULT_POINT.lat, AP_BOUNDS.minLat, AP_BOUNDS.maxLat);
@@ -34,7 +37,7 @@ export async function GET(request: Request): Promise<Response> {
   if (events.status === "fulfilled") try { side.alerts = normaliseAlerts(events.value, { lat, lon }); side.alertsOk = true; } catch {}
   try {
     if (main.status === "rejected") throw main.reason;
-    return Response.json({ ...normaliseForecast(main.value, { lat, lon }, new Date()), ...side } satisfies LiveWeather, { headers: { "cache-control": "no-store" } });
+    return Response.json({ ...normaliseForecast(main.value, { lat, lon }, new Date()), ...side } satisfies LiveWeather, { headers: { "cache-control": KEEP } });
   } catch (why) {
     // free hosts share one address between many sites, and Open-Meteo counts by address: the page then asks from the visitor's own (lib/api/client.ts)
     console.warn("weather:", why instanceof Error ? why.message : "unreadable answer");

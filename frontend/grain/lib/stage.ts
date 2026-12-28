@@ -41,8 +41,21 @@ export function useStage(ref: RefObject<HTMLElement | null>, onProgress: (p: num
   }, [ref, enabled]);
 }
 
+/** Pixels a canvas should hold for a picture of `srcW` x `srcH` that covers a box: never more than the picture has. The screen stretches the rest at no cost, and a scroll stays smooth. */
+export const filmRatio = (w: number, h: number, srcW: number, srcH: number) => Math.min(devicePixelRatio || 1, 1.5, 1 / Math.max(w / srcW, h / srcH, 0.01));
+
+/** Marks a section with `data-near` once it is two screens away. Pictures named in CSS wait for it: unlike <img loading="lazy">, they have no patience of their own. */
+export function useNear(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); el.dataset.near = ""; } }, { rootMargin: "200% 0px" }); io.observe(el); return () => io.disconnect();
+  }, [ref]);
+}
+
 let lenis: Lenis | null = null;
 export const getLenis = () => lenis;
+/** For a page that makes its own smooth scrolling: the header and the clear stops use the same one. */
+export const holdLenis = (l: Lenis | null) => { lenis = l; };
 /** Eased wheel scrolling, native on touch. One per page. */
 export function useSmoothScroll() {
   useEffect(() => {

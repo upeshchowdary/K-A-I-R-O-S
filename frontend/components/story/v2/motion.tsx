@@ -93,6 +93,16 @@ export function RevealImage({ src, srcSet, alt, className = "", sizes = "100vw",
   );
 }
 
+/** The app itself, rising from the foot of the closing section as the page ends. */
+export function ProductPlate() {
+  return (
+    <div className="v2-plate" aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/grain/board/today.webp" width={1400} height={1050} alt="" loading="lazy" decoding="async" />
+    </div>
+  );
+}
+
 /** A floating specimen in 3D: idle float everywhere; tilt follows the pointer, or the scroll on touch. Full motion only. */
 export function Tilt({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);

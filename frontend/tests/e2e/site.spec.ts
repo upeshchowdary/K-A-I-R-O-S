@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./signed-in";
 
 /** Everything a farmer can open, and the field they mark on the map followed through the site. Also against the live site:
  *  PLAYWRIGHT_BASE_URL=https://kairos-farm.vercel.app pnpm exec playwright test site --workers=1 */
@@ -18,6 +18,8 @@ async function walk(page: Page, start: string[], only = /./) {
     const path = queue.shift()!;
     const res = await page.goto(path, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(1800);
+    // a busy computer may need longer to fill the page; one that stays empty is still reported
+    await page.waitForFunction(() => (document.querySelector("main")?.innerText ?? "").trim().length >= 40, null, { timeout: 8_000 }).catch(() => {});
     if ((res?.status() ?? 0) >= 400) found.push(`${path}: answered ${res?.status()}`);
     const is = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, text: document.querySelector("main")?.innerText ?? document.body.innerText, links: [...document.querySelectorAll<HTMLAnchorElement>("a[href^='/']")].map((a) => a.getAttribute("href")!.split(/[?#]/)[0]!) }));
     if (is.wide > 1) found.push(`${path}: ${is.wide}px wider than the screen`);

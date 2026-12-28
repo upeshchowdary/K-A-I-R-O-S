@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MARKETS, priceSeries } from "@/lib/demo/markets";
 import { SEASON, rupee } from "@/grain/lib/facts";
-import { gsap, useStill } from "@/grain/lib/stage";
+import { UPRIGHT, gsap, useNear, useStill } from "@/grain/lib/stage";
 import { STALKS } from "./stalks.generated";
 import s from "./market.module.css";
 
@@ -10,13 +10,16 @@ const series = (id: string) => priceSeries(id).map((o) => ({ date: o.date, open:
 /** One scale for every mandi, so changing mandi changes the crop and not the ruler. */
 const all = MARKETS.flatMap((m) => series(m.id)).filter((d) => d.open).map((d) => d.rupees);
 const LO = Math.floor((Math.min(...all) - 45) / 10) * 10, HI = Math.max(...all) + 22;
-const W = 1200, H = 500, TOP = 20, BASE = 448, IN = 58, CM = 5.1;
+const W = 1200, H = 500, TOP = 16, BASE = 500, IN = 58, CM = 5.1;
 const y = (r: number) => BASE - ((r - LO) / (HI - LO)) * (BASE - TOP);
 const marks = Array.from({ length: 12 }, (_, i) => 2250 + i * 50).filter((r) => r > LO + 12 && r < HI);
 const day = (d: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(d));
 const short = (id: string) => MARKETS.find((m) => m.id === id)!.name.en.replace(" sample mandi", "");
 
-/** Every reporting day is a stalk of ripe paddy; the bend of its ear stands at that day's price. Moving along the row moves the selling day. */
+/**
+ * Every reporting day is a stalk of ripe paddy; the bend of its ear stands at that day's price. Moving along the row moves the selling day.
+ * The stalks stand in a field at morning: the land behind is out of focus and passes slower than the page, the nearest row passes a little faster.
+ */
 export function Market() {
   const root = useRef<HTMLElement>(null), field = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null); const still = useStill();
   const [mandi, setMandi] = useState("mkt-guntur"); const [at, setAt] = useState(18);
@@ -25,6 +28,7 @@ export function Market() {
   const best = open.reduce((a, b) => (b.rupees > a.rupees ? b : a)), worst = open.reduce((a, b) => (b.rupees < a.rupees ? b : a)), pick = open.reduce((a, b) => (Math.abs(b.i - at) < Math.abs(a.i - at) ? b : a));
   const q = SEASON.quintals, money = pick.rupees * q, gap = best.rupees * q - money;
 
+  useNear(root);
   // The row grows out of the ground once, from the first day to the last.
   useEffect(() => {
     if (still) return; const f = field.current; if (!f) return; const st = [...f.querySelectorAll("img")]; gsap.set(st, { yPercent: 60 });
@@ -38,7 +42,9 @@ export function Market() {
   const step = (v: number) => { const dir = v >= pick.i ? 1 : -1; let k = v; while (days[k] && !days[k]!.open) k += dir; if (days[k]) setAt(k); };
 
   return (
-    <section ref={root} id="market" className={s.market} aria-labelledby="market-h">
+    <section ref={root} id="market" data-rest="0" className={s.market} aria-labelledby="market-h">
+      <div className={s.scene}>
+      <picture className={s.air}><source media={UPRIGHT} srcSet="/grain/market/morning-tall.webp" /><img src="/grain/market/morning.webp" width={2560} height={1280} alt="" loading="lazy" decoding="async" /></picture>
       <div className={s.head}>
         <h2 id="market-h" className="g-title"><span>Same paddy.</span> <span>Pick another day.</span></h2>
         <div className={s.read} aria-live="polite">
@@ -56,10 +62,13 @@ export function Market() {
                 <img src={`/grain/market/stalk-${k}.webp`} width={t.w} height={t.h} alt="" loading="lazy" draggable={false} />
               </span>); })}
           </div>
-          <span className={s.now} style={{ left: `${(pick.x / W) * 100}%`, top: `${(BASE / H) * 100}%` }} data-side={pick.i < 4 ? "l" : pick.i > days.length - 5 ? "r" : undefined}><b>{day(pick.date)}</b> {rupee(pick.rupees)} a quintal</span>
+          <span className={s.dot} aria-hidden="true" style={{ left: `${(pick.x / W) * 100}%`, top: `${(y(pick.rupees) / H) * 100}%` }} />
+          <span className={s.now} style={{ left: `${(pick.x / W) * 100}%` }} data-side={pick.i < 4 ? "l" : pick.i > days.length - 5 ? "r" : undefined}><b>{day(pick.date)}</b> {rupee(pick.rupees)} a quintal</span>
         </div>
         <div className={s.marks} aria-hidden="true">{marks.map((r) => <span key={r} className="g-num" style={{ top: `${(y(r) / H) * 100}%` }}>{rupee(r)}</span>)}</div>
         <input type="range" min={0} max={days.length - 1} value={pick.i} aria-label="Selling day" aria-valuetext={`${day(pick.date)}, ${rupee(pick.rupees)} a quintal`} onChange={(e) => step(+e.target.value)} />
+      </div>
+      <div className={s.near} aria-hidden="true" />
       </div>
       <div className={s.foot}>
         <div role="group" aria-label="Mandi" className={s.mandis}>{MARKETS.map((m) => <button key={m.id} type="button" aria-pressed={m.id === mandi} onClick={() => setMandi(m.id)}>{short(m.id)}<span>{m.distanceKm} km</span></button>)}</div>

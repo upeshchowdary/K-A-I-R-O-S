@@ -2,7 +2,7 @@
 /** Which government help may I get? One question at a time on the left; on the right every scheme's rules stand up, break or stay open as you answer. */
 import { Banknote, ChevronRight, ClipboardList, HandCoins, Landmark, ShieldCheck, Tractor, Umbrella, UserRound, Wheat, type LucideIcon } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { Button, PageHead, Select, Tile, type Tint } from "@/inside/kit";
 import { usePageControl } from "@/lib/assistant/store";

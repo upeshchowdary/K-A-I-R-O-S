@@ -1,7 +1,7 @@
 "use client";
 /** Every field on one line, and behind each line its season: greenness from above, what was measured, what is left to do. */
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useFields, useHealth, useJobs, useNotes } from "@/grain/app/data";
 import { daysTo, useNow, useToday } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";

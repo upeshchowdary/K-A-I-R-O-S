@@ -63,7 +63,7 @@ export function Home() {
 
       <Part id="part-money" title={g.parts.money}>
         <div className={s.filters}>
-          <label><span>{t.filters.season}</span><select value={season} onChange={(e) => setSeason(e.target.value as SeasonId)}>{SEASONS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          <label><span>{t.filters.season}</span><select aria-label={t.filters.season} value={season} onChange={(e) => setSeason(e.target.value as SeasonId)}>{SEASONS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
           <button type="button" className={s.button} aria-label={t.filters.export} onClick={save}><Download size={16} aria-hidden="true" /><span>{t.filters.export}</span></button>
         </div>
       </Part>

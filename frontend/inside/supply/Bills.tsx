@@ -1,7 +1,7 @@
 "use client";
 /** Did it read my bill right? The pile, the sheet itself, and beside every line the strip of the photo it was read from. */
 import { ArrowRight, BookOpenCheck, Camera, Check as Tickmark, FileWarning, ImageOff, Maximize2, Minimize2, PencilLine, ScanEye, ShieldCheck, Trash2, Undo2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useToday } from "@/grain/app/now";

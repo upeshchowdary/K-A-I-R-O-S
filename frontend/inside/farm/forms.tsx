@@ -1,7 +1,7 @@
 "use client";
 /** The three short forms of the farm: a note, a field, a job. Each opens as a drawer (a sheet on the phone), says what is wrong beside the field and saves on this device. */
 import { Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRef, useState } from "react";
 import { useDemo, useFields } from "@/grain/app/data";
 import { useToday } from "@/grain/app/now";

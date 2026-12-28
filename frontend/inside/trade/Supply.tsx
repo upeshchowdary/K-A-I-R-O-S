@@ -1,7 +1,7 @@
 "use client";
 /** When does the crop crowd the mandis? One usual year as a hundred sacks, piled in the month they came. It says how often that was right, and what nobody can tell. Crowded never means that prices will fall. */
 import { ArrowRight, CircleHelp, PackageX, TrendingUp } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { usePageControl } from "@/lib/assistant/store";

@@ -2,7 +2,7 @@
 /** Selling the standing crop. Every way to sell, counted in bags: green bags are the farmer's, amber ones are eaten by costs. Beside it, what the yards pay today against the government's price. */
 import { ArrowRight, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { HARVEST_CONTEXT } from "@/lib/demo/markets";

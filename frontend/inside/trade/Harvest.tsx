@@ -2,7 +2,7 @@
 /** Sell now or wait, and where? Every way to sell in counted bags. Change what a cost really is on your road, and the bags, the money and the order of the ways follow at once. */
 import { ArrowRight, CalendarCheck, Factory, Landmark, NotebookPen, Plus, RotateCcw, Store, TriangleAlert, Warehouse, X, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePageControl } from "@/lib/assistant/store";

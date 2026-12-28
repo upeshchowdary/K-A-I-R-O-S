@@ -2,7 +2,7 @@
 /** My farm: how the fields are doing, in one sentence and in rows of plants; then the seasons on one calendar, the jobs and the weather. */
 import { ArrowRight, Calculator, Check, CloudDrizzle, CloudRain, Leaf, List as ListIcon, Map as MapIcon, MapPinned, NotebookPen, Plus, Sprout, SquarePen, Sun, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState, type CSSProperties } from "react";
 import { useDemo, useHydrated } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";

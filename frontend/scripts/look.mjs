@@ -4,10 +4,11 @@
  * Give the address without a leading slash (Git Bash rewrites it). `steps.mjs` may export `async (page, shot, phone) => {}` to use the page before the pictures.
  * Prints sideways overflow, errors in the console and buttons too small for a thumb.
  */
+import { signedIn } from "./signed-in.mjs";
 import { chromium, devices } from "@playwright/test"; import { mkdirSync } from "node:fs"; import { resolve } from "node:path"; import { pathToFileURL } from "node:url";
 const a = process.argv.slice(2), opt = (n) => (a.includes(n) ? a[a.indexOf(n) + 1] : null), [path, out] = a; const name = opt("--name") ?? path.replace(/^app\//, "").replace(/\W+/g, "-");
 mkdirSync(out, { recursive: true }); const steps = opt("--do") ? (await import(pathToFileURL(resolve(opt("--do"))).href)).default : null;
-const b = await chromium.launch({ headless: true, args: ["--enable-gpu", "--use-angle=d3d11"] });
+const b = signedIn(await chromium.launch({ headless: true, args: ["--enable-gpu", "--use-angle=d3d11"] }));
 for (const phone of a.includes("--desk") ? [false] : a.includes("--phone") ? [true] : [false, true]) {
   const c = await b.newContext(phone ? { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 } : { viewport: { width: 1440, height: 900 } }); const p = await c.newPage(); const errs = [];
   p.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 300))); p.on("pageerror", (e) => errs.push("PAGE " + String(e).slice(0, 300)));

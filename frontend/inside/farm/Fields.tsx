@@ -1,7 +1,7 @@
 "use client";
 /** Every field as one line, drawn on one scale: find it, see how it stands, open it. */
 import { ChevronRight, Plus, Sprout } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useHydrated } from "@/grain/app/data";

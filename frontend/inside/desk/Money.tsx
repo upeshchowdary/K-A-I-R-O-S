@@ -1,7 +1,7 @@
 "use client";
 /** From sales to profit as a statement drawn in counted lines, and what the shed is short of. */
 import { AlertTriangle, ChevronRight, ClipboardCheck } from "lucide-react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { fill, rupee } from "../words";

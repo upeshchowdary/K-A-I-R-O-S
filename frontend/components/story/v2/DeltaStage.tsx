@@ -8,17 +8,16 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowDown } from "lucide-react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useMotion } from "@/components/layout/Prefs";
-import { useI18n } from "@/lib/i18n";
+import { site } from "@/lib/i18n/site";
 import { DeltaTerrain } from "./DeltaTerrain";
 import { SplitReveal } from "./motion";
 
 const STEP_AT = [0.08, 0.3, 0.55, 0.78];
 
-export function DeltaStage({ heading, stamp, lede, actions, level = "h1", id, next, hero = false }: {
-  heading: string; stamp: string; lede: string; actions?: ReactNode; level?: "h1" | "h2"; id: string; next?: string; hero?: boolean;
+export function DeltaStage({ heading, lede, actions, level = "h1", id, next, hero = false }: {
+  heading: string; lede: string; actions?: ReactNode; level?: "h1" | "h2"; id: string; next?: string; hero?: boolean;
 }) {
-  const { d } = useI18n();
-  const p2 = d.pub2;
+  const p2 = site.pub2;
   const pref = useMotion();
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -46,19 +45,17 @@ export function DeltaStage({ heading, stamp, lede, actions, level = "h1", id, ne
     return () => { cancelAnimationFrame(raf); st.kill(); node?.style.removeProperty("--p"); node?.querySelector(".v2-ctas")?.removeAttribute("inert"); };
   }, [pref]);
   return (
-    <section ref={section} className="v2-hero" data-hero={hero || undefined} aria-labelledby={id}>
+    <section ref={section} className="v2-hero" data-rest="0 0.19 0.505 0.72 0.93" data-hero={hero || undefined} aria-labelledby={id}>
       <div ref={stage} className="v2-hero-stage" data-step="-1">
         <DeltaTerrain progress={progress} className="v2-hero-land" fallbackAlt={p2.heroAlt} />
         <div className="v2-hero-copy">
-          <p className="v2-stamp">{stamp}</p>
           <SplitReveal as={level} id={id} onLoad={hero} className="v2-display">{heading}</SplitReveal>
           <p className="v2-lede">{lede}</p>
           {actions && <div className="v2-ctas">{actions}</div>}
         </div>
         <ol className="v2-steps" aria-label={p2.loopStepsTitle}>
-          {p2.relief.map((s, i) => (
+          {p2.relief.map((s) => (
             <li key={s.t} className="v2-step">
-              <span className="v2-step-n" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
               <h3 className="v2-step-t">{s.t}</h3>
               <p className="v2-step-b">{s.b}</p>
             </li>

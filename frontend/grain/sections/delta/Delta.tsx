@@ -43,7 +43,7 @@ export function Delta() {
     const el = root.current, box = pin.current, host = sky.current; if (!el || !box || !host) return;
     const L = live.current, texts = [a.current, b.current, c.current] as const, [Pw, Ph] = STILL[kind];
     let dead = false, land: Land | null = null, data: Data | null = null, v: View | null = null, running = false, last = 0, time = 40, rest = 0, slow = 0;
-    let p = calm ? STILL.p : L.p, shown = calm ? 1 : 0, W = 1, H = 1, fw = 1, fh = 1, level = Math.min(devicePixelRatio || 1, tall ? 1.25 : 1.5);
+    let p = calm ? STILL.p : L.p, shown = calm ? 1 : 0, W = 1, H = 1, fw = 1, fh = 1, level = Math.min(devicePixelRatio || 1, 1.25);
     /** Who holds the marker: the mouse (a place on screen), a tap or the keys (a place on the ground), or nobody, and then the scroll does. */
     let mouse: { x: number; y: number; p: number } | null = null, held: { spot: Spot; p: number } | null = null, spot: Spot | null = null;
     const canvas = noGL ? null : document.createElement("canvas"); if (canvas) { canvas.className = s.canvas!; host.prepend(canvas); }
@@ -79,18 +79,19 @@ export function Delta() {
       mark(dt);
     };
     const tick = () => {
-      const now = performance.now(), dt = Math.min(80, now - last), gap = L.p - p; last = now; p = Math.abs(gap) < 1e-5 ? L.p : p + gap * (1 - Math.exp(-dt / 110)); if (land && shown < 1) shown = Math.min(1, shown + dt / 900);
+      const now = performance.now(), dt = Math.min(80, now - last), gap = L.p - p; last = now; p = Math.abs(gap) < 1e-5 ? L.p : p + gap * (1 - Math.exp(-dt / 45)); if (land && shown < 1) shown = Math.min(1, shown + dt / 900);
       const busy = p !== L.p || (land !== null && shown < 1); time += dt / 1000;
       if (!busy && !mouse && (rest ^= 1)) return; // at rest only the water and the cloud shadows move: every second frame is enough
       if (!busy && (p < 0.0005 || p > 0.9995)) return; paint(busy || mouse ? dt : dt * 2);
-      if (busy && land && level > 0.85) { slow = dt > 23 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 24) { slow = 0; level = Math.max(0.85, level - 0.25); measure(); } } // a slow graphics chip gets fewer pixels, not fewer frames
+      // a slow graphics chip gets fewer pixels, not fewer frames; the change waits for a rest, because a new canvas holds up the page for a tenth of a second
+      if (land && level > 0.85) { if (busy) slow = dt > 23 ? slow + 1 : Math.max(0, slow - 0.5); else if (slow > 24) { slow = 0; level = Math.max(0.85, level - 0.2); measure(); } }
     };
     const run = () => { const want = L.on && !calm && !document.hidden; if (want === running) return; running = want; if (want) { last = performance.now(); if (Math.abs(L.p - p) > 0.2) p = L.p; gsap.ticker.add(tick); } else gsap.ticker.remove(tick); };
 
     const load = async () => {
       const kit = tall ? "phone" : "2048", files = ["health-" + kit, "mask-" + kit, "leafwater", "height"], got = []; const code = canvas ? import("./scene") : null;
       for (const f of files) { got.push(await grid(`${DIR}${f}.webp`)); if (dead) return; } const [h, m, l, y] = got; data = { health: h!, mask: m!, leaf: l!, height: y! };
-      if (canvas && code) try { const made = await (await code).createLand(canvas, data, { colour: `${DIR}colour-${kit}.webp`, weather: `${DIR}weather.webp` }, tall); if (dead) return made.dispose(); land = made; } catch { if (!dead) setNoGL(true); return; }
+      if (canvas && code) try { const made = await (await code).createLand(canvas, data, { colour: `${DIR}colour-${kit}.webp`, weather: `${DIR}weather.webp` }, tall); if (dead) return made.dispose(); land = made; level = made.ratio(level); } catch { if (!dead) setNoGL(true); return; }
       measure(); paint();
     };
     const unready = prepare(el, load);
@@ -117,7 +118,7 @@ export function Delta() {
   }, [calm, noGL, tall, kind]);
 
   return (
-    <section ref={root} id="delta" className={`g-stage ${s.stage}`} data-calm={calm || undefined}>
+    <section ref={root} id="delta" data-rest="0.26 0.52 0.77" className={`g-stage ${s.stage}`} data-calm={calm || undefined}>
       <div ref={pin} className={`g-pin ${s.pin}`}>
         <div ref={sky} className={s.sky}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

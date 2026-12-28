@@ -2,7 +2,7 @@
 /** Everything that waits for the farmer, jobs first. Done in one press, and one press takes it back. */
 import { Check, FileWarning, Landmark, PackageOpen, Undo2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useDemo } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";

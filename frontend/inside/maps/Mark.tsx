@@ -4,7 +4,7 @@ import type { GeoJSONSource, Map as MLMap, Marker } from "maplibre-gl";
 import { ArrowRight, Footprints, Pencil, RotateCcw, Spline, Trash2, Undo2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useI18n } from "@/lib/i18n";
 import { acresAndCents } from "@/lib/maps/agro";
 import { Button, Ghost, Input, Lines, say } from "../kit";

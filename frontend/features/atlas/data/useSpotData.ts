@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
 import { localJson } from "@/lib/api/client";
-import { findDistrictByPoint } from "@/lib/maps/apRegistry";
 import type { AirQualityStation, GroundwaterStation, SoilProfile } from "@/lib/maps/types";
 import type { WeatherResponsePayload } from "@/components/maps/EnvironmentInspectorPanel";
 import { DEFAULT_CENTER } from "../engine/sources";
@@ -52,10 +51,6 @@ export function useSpotData() {
     const my = ++seq.current;
     const current = () => my === seq.current;
     setSpot([lon, lat]);
-    const dist = findDistrictByPoint(lon, lat);
-    const effState = state ?? (dist ? "Andhra Pradesh" : undefined);
-    const effDistrict = district ?? dist?.name;
-
     setWeatherLoading(true);
     void localJson<WeatherResponsePayload>(`/api/maps/weather?lon=${lon}&lat=${lat}`)
       .then((r) => current() && setWeather(r.ok ? r.data : null))
@@ -72,10 +67,14 @@ export function useSpotData() {
       .finally(() => current() && setAirLoading(false));
 
     setGroundLoading(true);
-    const q = new URLSearchParams({ lon: String(lon), lat: String(lat) });
-    if (effState) q.set("state", effState);
-    if (effDistrict) q.set("district", effDistrict);
-    void localJson<GroundwaterPayload>(`/api/maps/groundwater?${q}`)
+    // the outlines of the districts are large: they come with the first question that needs them, not with the page
+    void import("@/lib/maps/district").then(({ findDistrictByPoint }) => findDistrictByPoint(lon, lat), () => null).then((dist) => {
+      const q = new URLSearchParams({ lon: String(lon), lat: String(lat) });
+      const effState = state ?? (dist ? "Andhra Pradesh" : undefined), effDistrict = district ?? dist?.name;
+      if (effState) q.set("state", effState);
+      if (effDistrict) q.set("district", effDistrict);
+      return localJson<GroundwaterPayload>(`/api/maps/groundwater?${q}`);
+    })
       .then((r) => current() && setGround(r.ok ? r.data : null))
       .finally(() => current() && setGroundLoading(false));
   }, []);

@@ -2,7 +2,7 @@
 /** Is this season making money? The season as a field of lines, what is still owed either way, and the latest entries. */
 import { ArrowRight, ArrowUpRight, ChevronDown, FileText, HandCoins, Landmark, Minus, NotebookPen, PackageOpen, Plus, ReceiptText, TrendingUp, Wallet } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/inside/Link";
 import { useState } from "react";
 import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
