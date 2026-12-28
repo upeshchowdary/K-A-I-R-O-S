@@ -9,7 +9,7 @@
 import { useMemo } from "react";
 import { LEDGER_SEED } from "@/lib/demo/money";
 import { catalog, useFarm, useSeasons } from "@/lib/data"; import { useLiveWeather, useMarketReport } from "@/lib/data/live"; import { DEFAULT_POINT, type LiveWeather } from "@/lib/weather"; import { useDemo, useHydrated } from "@/lib/store";
-import { findSprayWindow, sprayOkHours } from "@/lib/maps/agro"; import type { FarmTask, Field, LedgerEntry, Season, Observation, IndexObservation } from "@/lib/demo/types"; import type { MarketReport } from "@/lib/market-report"; import { OWN, useMarked, useOwnFields, usePlaces } from "@/inside/land/own"; import { asReadings, useLooks } from "@/inside/land/seen"; import { addDays, daysTo, useToday } from "./now";
+import { findSprayWindow, sprayOkHours } from "@/lib/maps/agro"; import type { FarmTask, Field, LedgerEntry, Season, Observation, IndexObservation } from "@/lib/demo/types"; import type { MarketReport } from "@/lib/market-report"; import { bookSeason, OWN, useMarked, useOwnFarm, useOwnFields, usePlaces } from "@/inside/land/own"; import { asReadings, useLooks } from "@/inside/land/seen"; import { addDays, daysTo, useToday } from "./now";
 
 export const SAMPLE_DAY = "2026-12-06";
 export type Kind = "live" | "sample" | "estimate" | "none";
@@ -38,7 +38,7 @@ export function useHealth(fieldId?: string): IndexObservation[] { const n = useS
 // ---- money: seeded entries move with the sample farm, the farmer's own keep their dates
 const seeds = new Set(LEDGER_SEED.map((e) => e.id)); // whatever else is in the ledger, the farmer or the assistant put there, on its real day
 const seededMoney = (id: string) => seeds.has(id);
-export function useMoney(): LedgerEntry[] { const l = useDemo((s) => s.ledger); const n = useShift(); return useMemo(() => l.map((e) => (seededMoney(e.id) ? { ...e, date: move(e.date, n) } : e)), [l, n]); }
+export function useMoney(): LedgerEntry[] { const l = useDemo((s) => s.ledger), own = useOwnFarm(); const n = useShift(); return useMemo(() => (own ? l.filter((e) => !seededMoney(e.id)).map((e) => ({ ...e, seasonId: bookSeason(e.seasonId) })) : l.map((e) => (seededMoney(e.id) ? { ...e, date: move(e.date, n) } : e))), [l, n, own]); }
 export { useHydrated };
 
 // ---- live

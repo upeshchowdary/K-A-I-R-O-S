@@ -7,6 +7,7 @@ import { BIDS, HARVEST_CONTEXT, HARVEST_OPTIONS, netProceeds } from "@/lib/demo/
 import { CASH_OPENING, COST_CATEGORIES } from "@/lib/demo/money";
 import { BAG_KG, SUPPORT, SUPPORT_SALE } from "@/lib/demo/support";
 import type { LedgerEntry } from "@/lib/demo/types";
+import { bookSeason, useOwnFarm } from "../land/own";
 import { cheapest, useShed, useShops } from "../supply/data";
 import { tabOf, useSlips } from "../supply/slipdata";
 import { wetness, type Wet } from "./wet";
@@ -27,8 +28,8 @@ function walk(rows: LedgerEntry[], from: number, sign: (e: LedgerEntry) => numbe
 }
 
 export type Books = ReturnType<typeof useBooks>;
-export function useBooks(season: SeasonId) {
-  const money = useMoney();
+export function useBooks(of: SeasonId) {
+  const money = useMoney(), own = useOwnFarm(), season = bookSeason(of);
   const today = useToday();
   return useMemo(() => {
     const mine = money.filter((e) => e.seasonId === season);
@@ -47,11 +48,11 @@ export function useBooks(season: SeasonId) {
     const sale = plan.find((e) => e.kind === "sale");
     const perQ = sale?.qty ? R(sale.amount) / sale.qty : 0;
     const end = planned.at(-1);
-    const range = end && sale?.qty ? ([end.value - (sale.qty - HARVEST_CONTEXT.expectedRangeQ[0]) * perQ, end.value + (HARVEST_CONTEXT.expectedRangeQ[1] - sale.qty) * perQ] as const) : null;
+    const range = !own && end && sale?.qty ? ([end.value - (sale.qty - HARVEST_CONTEXT.expectedRangeQ[0]) * perQ, end.value + (HARVEST_CONTEXT.expectedRangeQ[1] - sale.qty) * perQ] as const) : null;
 
     // cash belongs to the farm, whatever season is chosen: everything promised or planned from today on, never a subsidy that has not come
     const ahead = money.filter((e) => e.basis !== "actual" && e.kind !== "subsidy" && e.date >= today);
-    const inHand = R(CASH_OPENING.amount);
+    const inHand = own ? 0 : R(CASH_OPENING.amount);
     const cash: Point[] = [{ day: today, value: inHand, what: [] }, ...walk(ahead, inHand, (e) => (e.kind === "sale" || e.kind === "loan-receipt" ? 1 : -1))];
     const low = cash.reduce((a, p) => (p.value < a.value ? p : a));
     const loan = money.find((e) => e.kind === "loan-repayment" && e.date >= today);
@@ -77,11 +78,12 @@ export function useBooks(season: SeasonId) {
       perBag: quintal ? { cost: Math.round(perBag((spent + plan.filter((e) => e.kind === "expense").reduce((a, e) => a + R(e.amount), 0)) / (quintal + (sale?.qty ?? 0)))), price: Math.round(perBag(sold / quintal)) } : null,
       recent: { profit: recent(sales) - recent(spends), sold: recent(sales), spent: recent(spends) },
       bills: { have: real.filter((e) => e.proof === "verified-receipt").length, all: real.length },
+      /** set by Home.tsx: nobody has counted the cash */ unknownCash: false as boolean,
       cash, inHand, low, loan: loan ? { amount: R(loan.amount), day: loan.date, days: daysTo(today, loan.date), have: before, covered: before >= R(loan.amount) } : null,
       missing: sales.find((e) => e.proof !== "verified-receipt") ?? null,
       entries: [...real].sort((a, b) => b.date.localeCompare(a.date)).map((e) => ({ id: e.id, day: e.date, what: words(e), kind: e.kind, category: e.category as string, bill: e.proof === "verified-receipt", amount: net(e) * R(e.amount) })),
     };
-  }, [money, season, today]);
+  }, [money, season, today, own]);
 }
 
 /** What the shed holds, counted by the farmer where they did, and the cheapest way to cover what is short. The short ones come first. */
@@ -97,8 +99,9 @@ const BAGS = (quintal: number) => (quintal * 100) / BAG_KG;
 export const perBag = (perQuintal: number) => (perQuintal * BAG_KG) / 100;
 export const support = { price: R(SUPPORT.common), gradeA: R(SUPPORT.gradeA), season: SUPPORT.season, water: SUPPORT.maxMoisturePct, url: SUPPORT.url };
 export function useWays() {
-  const shift = useShift();
+  const shift = useShift(), own = useOwnFarm();
   return useMemo(() => {
+    if (own) return []; // the sample's harvest, offers and lorry prices say nothing about this farm; its own ways are in ../trade/data.ts
     // a buyer's offer has a last day; one that ends before the grain can be there is no offer, however good
     const offer = moveDay(BIDS["mkt-tenali"]?.[0]?.validTo.slice(0, 10) ?? "9999-12-31", shift);
     // the government centre buys only dry grain: the weight that leaves with the water is part of the sum
@@ -110,7 +113,7 @@ export function useWays() {
     const parts = [["transport", o.transport], ["fees", o.fees], ["storage", o.storage], ["drying", o.drying], ["grade", -o.gradeAdj]] as const;
     return { id: WAY[o.id] ?? o.id, day: moveDay(o.saleDate, shift), price: R(o.pricePerQ), kept: R(n.net), cost: R(n.costs), gross: R(n.gross), quintal: o.expectedQ / 100, loss: o.lossPct, basis: o.priceBasis as string, parts: parts.filter(([, v]) => v !== 0).map(([id, v]) => ({ id: id as string, value: R(v) })) };
     })].map((w) => ({ ...w, bags: BAGS(w.quintal), keptBags: BAGS(w.quintal) * (w.kept / w.gross), ends: w.id === "mill" ? offer : null, over: w.id === "mill" && offer < w.day })).sort((a, b) => Number(a.over) - Number(b.over) || b.kept - a.kept);
-  }, [shift]);
+  }, [shift, own]);
 }
 export type Way = ReturnType<typeof useWays>[number];
 

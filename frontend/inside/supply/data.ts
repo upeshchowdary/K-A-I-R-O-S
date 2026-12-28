@@ -12,6 +12,7 @@ import type { LedgerEntry } from "@/lib/demo/types";
 import { paisePerKg, type Paise } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { Known, Offer } from "./judge";
+import { useOwnFarm } from "../land/own";
 import { shortDay } from "../words";
 import { tidy } from "./say";
 import { useSupply } from "./store";
@@ -37,8 +38,8 @@ export function groupNow(g: Group, member: { joined: boolean; qtyKg: number } | 
   return { joined, said, mine, farmers, open, total: open ? sum : null, least, ready: open ? sum >= least && sum <= o.stock : null, offer: o, goods, share, cost: share === null ? null : ((goods + share) as Paise) };
 }
 export function useGroups() {
-  const member = useDemo((s) => s.groupMember), sharing = useDemo((s) => s.consent.groupBuying), shift = useShift();
-  return useMemo(() => GROUPS.map((g) => ({ ...g, deadline: moveDay(g.deadline, shift).slice(0, 10), offers: g.offers.map((o) => ({ ...o, expires: moveDay(o.expires, shift).slice(0, 10) })) })).map((g) => ({ g, sharing, now: (at = 0) => groupNow(g, member[g.id], sharing, at) })), [member, sharing, shift]);
+  const member = useDemo((s) => s.groupMember), sharing = useDemo((s) => s.consent.groupBuying), shift = useShift(), mine = useOwnFarm();
+  return useMemo(() => (mine ? [] : GROUPS).map((g) => ({ ...g, deadline: moveDay(g.deadline, shift).slice(0, 10), offers: g.offers.map((o) => ({ ...o, expires: moveDay(o.expires, shift).slice(0, 10) })) })).map((g) => ({ g, sharing, now: (at = 0) => groupNow(g, member[g.id], sharing, at) })), [member, sharing, shift, mine]);
 }
 
 /** Days written inside a sample's words ("14 Dec") move with the farm, like its other dates. */
@@ -50,9 +51,9 @@ export function setShare(id: string, joined: boolean, amount: number) { const s 
 export interface Shelf { id: string; name: string; kind: Kind; wet: boolean; packG: number; needG: number; haveG: number; comingG: number; shortG: number; line: number; day: string; counted: boolean; own: boolean; group: string | null }
 export function useShed(): Shelf[] {
   const { d } = useI18n(), names: Record<string, string> = d.inside.supply.names;
-  const counts = useSupply((s) => s.counts), own = useSupply((s) => s.own), groups = useGroups(), shift = useShift();
+  const counts = useSupply((s) => s.counts), own = useSupply((s) => s.own), groups = useGroups(), shift = useShift(), farm = useOwnFarm();
   return useMemo(() => {
-    const sample = [...INVENTORY.filter((i) => i.requiredG > 0), ...MORE].map((i) => {
+    const sample = (farm ? [] : [...INVENTORY.filter((i) => i.requiredG > 0), ...MORE]).map((i) => {
       const c = counts[i.productId], shape = SHAPE[i.productId]!, mate = groups.find((x) => x.g.productId === i.productId);
       const comingG = mate ? mate.now().mine * (mate.g.unit === "bag" ? GROUP_BAG_G : 1000) : i.committedG;
       return { id: i.productId, name: names[i.productId]!, ...shape, wet: shape.kind === "can", needG: c?.needG ?? i.requiredG, haveG: c?.haveG ?? i.onHandG, comingG, day: c?.day ?? moveDay(i.asOf, shift), counted: !!c, own: false, group: mate && comingG > 0 ? mate.g.id : null };
@@ -60,17 +61,17 @@ export function useShed(): Shelf[] {
     return [...sample, ...own.map((o) => ({ ...o, packG: 0, comingG: 0, counted: true, own: true, group: null }))]
       .map((x) => ({ ...x, shortG: Math.max(0, x.needG - x.haveG - x.comingG), line: lineOf(Math.max(x.needG, x.haveG + x.comingG)) }))
       .sort((a, b) => Number(b.shortG > 0) - Number(a.shortG > 0));
-  }, [counts, own, groups, shift, names]);
+  }, [counts, own, groups, shift, names, farm]);
 }
 
 // ---- what the shops ask
 export interface Shop { id: string; productId: string; shop: string; packG: number; price: Paise; delivery: Paise; until: string | null; own: boolean; credit: boolean; terms: string; quality: string; perKg: Paise; /** why it is left out of the comparison */ not: "late" | "loose" | "different" | null }
 export function useShops(productId: string): Shop[] {
-  const mine = useSupply((s) => s.quotes), shift = useShift(), today = useToday();
+  const mine = useSupply((s) => s.quotes), shift = useShift(), today = useToday(), farm = useOwnFarm();
   return useMemo(() => [
-    ...QUOTES.filter((q) => q.productId === productId).map((q): Shop => { const until = moveDay(q.validTo, shift).slice(0, 10); return { id: q.id, productId, shop: tidy(q.seller.en), packG: q.packG * q.packs, price: q.price, delivery: q.delivery, until, own: false, credit: false, terms: q.terms.en, quality: q.quality, perKg: deliveredPerKg(q), not: !q.comparable ? "different" : until < today ? "late" : null }; }),
+    ...QUOTES.filter((q) => !farm && q.productId === productId).map((q): Shop => { const until = moveDay(q.validTo, shift).slice(0, 10); return { id: q.id, productId, shop: tidy(q.seller.en), packG: q.packG * q.packs, price: q.price, delivery: q.delivery, until, own: false, credit: false, terms: q.terms.en, quality: q.quality, perKg: deliveredPerKg(q), not: !q.comparable ? "different" : until < today ? "late" : null }; }),
     ...mine.filter((q) => q.productId === productId).map((q): Shop => ({ id: q.id, productId, shop: q.shop, packG: q.packG, price: q.price as Paise, delivery: q.delivery as Paise, until: q.until, own: true, credit: q.credit, terms: "", quality: "", perKg: paisePerKg((q.price + q.delivery) as Paise, q.packG), not: !q.sealed ? "loose" : q.until && q.until < today ? "late" : null })),
-  ], [mine, productId, shift, today]);
+  ], [mine, productId, shift, today, farm]);
 }
 /** What it really costs to bring home at least this much: whole packs, delivery once. */
 export function cover(o: Pick<Shop, "packG" | "price" | "delivery">, needG: number) {
@@ -83,11 +84,12 @@ export const cheapest = (shops: Shop[], needG: number) => shops.filter((s) => !s
 // ---- what is known for the purchase check
 export interface Product { id: string; name: string; kind: Kind; wet: boolean; packG: number }
 export function useProducts(): Product[] {
-  const { d } = useI18n(), names: Record<string, string> = d.inside.supply.names, pack = useSupply((s) => s.pack);
+  const { d } = useI18n(), names: Record<string, string> = d.inside.supply.names, pack = useSupply((s) => s.pack), farm = useOwnFarm(), own = useSupply((s) => s.own);
   return useMemo(() => [
     ...(pack ? [{ id: "pack", name: pack.name, kind: pack.wet ? "can" as const : "pouch" as const, wet: pack.wet, packG: pack.packG ?? 0 }] : []),
-    ...["prd-ins-a", "prd-urea", "shelf-potash", "shelf-zinc", "prd-herb-y"].map((id) => ({ id, name: names[id]!, ...SHAPE[id]!, wet: SHAPE[id]!.kind === "can" })),
-  ], [names, pack]);
+    ...(farm ? own.map((o) => ({ id: o.id, name: o.name, kind: o.kind, wet: o.wet, packG: 0 })) : []),
+    ...(farm ? ["prd-urea", "shelf-potash", "shelf-zinc"] : ["prd-ins-a", "prd-urea", "shelf-potash", "shelf-zinc", "prd-herb-y"]).map((id) => ({ id, name: names[id]!, ...SHAPE[id]!, wet: SHAPE[id]!.kind === "can" })),
+  ], [names, pack, farm, own]);
 }
 /** Identity and rule. Only the sample list and a pack the Eye has read are known; anything else is not guessed. */
 export function useKnown(productId: string): Known {
@@ -113,12 +115,12 @@ export const inWords = (e: LedgerEntry) => e.description.en.replace(/\s*[(—].*
 export interface Bill extends Omit<SampleDoc, "date"> { date: string; twin: { what: string; amount: number; day: string } | null }
 /** The sample bills with their days moved, and the entry each one may already be. */
 export function useBills(): Bill[] {
-  const shift = useShift(), ledger = useMoney();
-  return useMemo(() => SAMPLE_DOCS.map((b) => {
+  const shift = useShift(), ledger = useMoney(), farm = useOwnFarm();
+  return useMemo(() => (farm ? [] : SAMPLE_DOCS).map((b) => {
     const date = moveDay(b.date, shift);
     const e = ledger.find((x) => x.status === "posted" && (x.id === b.duplicateOf || (!!b.invoice && x.description.en.includes(b.invoice))));
     return { ...b, date, seller: tidy(b.seller), fields: b.fields.map((f) => (f.key === "date" ? { ...f, value: date } : f.key === "seller" ? { ...f, value: tidy(f.value) } : f.key === "product" ? { ...f, value: tidy(f.value).replace(/^Herbicide/, "Weedkiller") } : f)), twin: e ? { what: inWords(e), amount: e.amount, day: e.date } : null };
-  }), [shift, ledger]);
+  }), [shift, ledger, farm]);
 }
 /** An entry in the ledger that may be this very purchase: the same bill number, or the same sum on the same day. */
 export function useTwin(x: { invoice?: string; billId?: string; total: number | null; day?: string }) {

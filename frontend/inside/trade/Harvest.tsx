@@ -6,12 +6,14 @@ import Link from "@/inside/Link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePageControl } from "@/lib/assistant/store";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { useDaysAhead, useLivePaddy, perBag, support } from "../desk/data";
 import { TONE } from "../desk/look";
 import { Money } from "../desk/Season";
 import { Badge, Button, ButtonLink, desk, Drawer, kit, Lined, Note, PageHead, Panel, say, Select, slide, Stepper, Tile } from "../kit";
 import { fill, rupee, shortDay } from "../words";
+import { useOwnFarm } from "../land/own";
 import { usePlan } from "./acts";
 import { useLoad, useMyWays, type MyWay } from "./data";
 import { Nav } from "./Nav";
@@ -27,7 +29,7 @@ export function Harvest() {
   const { d } = useI18n();
   const t = d.inside.trade.harvest;
   const asked = useSearchParams().get("mandi");
-  const ways = useMyWays(), { bags, load } = useLoad();
+  const ways = useMyWays(), { bags, load, mine: said } = useLoad(), farm = useOwnFarm(), [guess, setGuess] = useState(20), mw = mineWords.harvest;
   const live = useLivePaddy();
   const unit = useTrade((x) => x.unit), mandis = useTrade((x) => x.mandis), costs = useTrade((x) => x.costs);
   const [on, setOn] = useState<string | null>(asked);
@@ -42,23 +44,24 @@ export function Harvest() {
     if (Number(p.quantity) > 0) setTrade({ bags: Math.max(1, Math.round(Number(p.quantity) / 0.75)) });
   });
   const name = (w: MyWay) => w.name ?? (w.id === "govt" ? d.inside.stage.offers.govt : d.inside.desk.sell.ways[w.id]!);
-  const sure = ways.filter((w) => !w.block && !w.missing), best = sure[0]!, top = ways.find((w) => !w.missing)!;
+  const sure = ways.filter((w) => !w.block && !w.missing), best = sure[0] ?? ways[0]!, top = ways.find((w) => !w.missing) ?? best;
   const one = ways.find((w) => w.id === on) ?? best;
   const most = Math.ceil(Math.max(...ways.map((w) => w.sum.bags)));
   const each = most > 140 ? Math.ceil(most / 70) : 1;
   const price = (paise: number) => rupee(unit === "bag" ? perBag(R(paise)) : R(paise)), per = unit === "bag" ? d.inside.trade.prices.perBag : d.inside.trade.prices.perQ;
   const open = (id: string) => { setOn(id); if (innerWidth <= 1279) setSheet(true); };
   const changed = Object.keys(costs).length > 0;
-  const back = () => { const old = useTrade.getState().costs; setTrade({ costs: {} }); say(t.putBack, () => setTrade({ costs: old })); };
+  const back = () => { const old = useTrade.getState().costs; setTrade({ costs: {} }); say(farm ? mw.back : t.putBack, () => setTrade({ costs: old })); };
   const free = live.all.filter((m) => !mandis.includes(m.id));
+  if (farm && !said) return <><div className={s.top}><Nav of="markets" /></div><PageHead title={mineWords.sell.ask} note={mineWords.sell.askNote} /><Panel id="bags" title={mineWords.sell.bags}><div className={s.asking}><Stepper label={mineWords.sell.bags} value={guess} set={setGuess} min={1} max={3000} step={guess >= 100 ? 10 : 5} unit={d.inside.trade.prices.one.bagUnit} /><Button big look="main" onClick={() => setTrade({ bags: guess })}>{mineWords.sell.set}</Button></div></Panel></>;
   return (
     <>
       <div className={s.top}><Nav of="markets" /><span><Units /></span></div>
-      <PageHead title={fill(t.lead, { name: cap(t.at[best.id] ?? name(best)), n: rupee(R(best.sum.kept)) })} note={cap(top.id !== best.id && top.block ? fill(top.block.kind === "offer" ? t.ifOffer : t.ifLoan, { name: t.at[top.id] ?? name(top), n: rupee(R(top.sum.kept - best.sum.kept)), day: shortDay(top.block.day) }) : fill(t.leadNote, { n: rupee(R(best.sum.kept - (sure[1]?.sum.kept ?? best.sum.kept))), name: sure[1] ? t.at[sure[1].id] ?? name(sure[1]) : "" }))}>
+      <PageHead title={!sure.length ? mw.lead : fill(t.lead, { name: cap(t.at[best.id] ?? name(best)), n: rupee(R(best.sum.kept)) })} note={!sure.length ? mw.leadNote : cap(top.id !== best.id && top.block ? fill(top.block.kind === "offer" ? t.ifOffer : t.ifLoan, { name: t.at[top.id] ?? name(top), n: rupee(R(top.sum.kept - best.sum.kept)), day: shortDay(top.block.day) }) : fill(t.leadNote, { n: rupee(R(best.sum.kept - (sure[1]?.sum.kept ?? best.sum.kept))), name: sure[1] ? t.at[sure[1].id] ?? name(sure[1]) : "" }))}>
         <span className={s.load}><span>{t.bags}</span><Stepper label={t.bags} value={bags} min={1} max={3000} step={bags >= 200 ? 10 : 1} unit={d.inside.trade.prices.one.bagUnit} set={(n) => setTrade({ bags: n })} /></span>
       </PageHead>
       <div className={kit.grid}>
-        <Panel id="ways" title={t.title} note={t.note} className={desk.w8} flush tools={changed ? <Button look="plain" icon={RotateCcw} onClick={back}>{t.reset}</Button> : <Badge tone="plain">{t.sample}</Badge>}>
+        <Panel id="ways" title={farm ? mw.title : t.title} note={t.note} className={desk.w8} flush tools={changed ? <Button look="plain" icon={RotateCcw} onClick={back}>{t.reset}</Button> : farm ? undefined : <Badge tone="plain">{t.sample}</Badge>}>
           <ol className={s.ways}>{ways.map((w) => { const first = w.id === best.id; return (
             <motion.li key={w.id} {...slide} data-on={w.id === one.id || undefined} data-best={first || undefined}>
               <button type="button" aria-pressed={w.id === one.id} onClick={() => open(w.id)}>
@@ -88,7 +91,7 @@ function Sums({ w, price, per, load, title, shows }: { w: MyWay; price: (paise: 
   const { d } = useI18n();
   const t = d.inside.trade.harvest, f = t.fields;
   const unit = useTrade((x) => x.unit), costs = useTrade((x) => x.costs), k = unit === "bag" ? 0.75 : 1;
-  const plan = usePlan();
+  const plan = usePlan(), farm = useOwnFarm(), mw = mineWords.harvest;
   const set = (p: WayCosts) => setTrade({ costs: { ...costs, [w.id]: { ...costs[w.id], ...p } } });
   const put = () => { const old = costs; setTrade({ costs: Object.fromEntries(Object.entries(costs).filter(([id]) => id !== w.id)) }); say(t.putBack, () => setTrade({ costs: old })); };
   const drop = () => { const old = useTrade.getState(); setTrade({ mandis: old.mandis.filter((x) => x !== w.id), costs: Object.fromEntries(Object.entries(costs).filter(([id]) => id !== w.id)) }); say(fill(t.dropped, { name: title }), () => setTrade({ mandis: old.mandis, costs: old.costs })); };
@@ -106,9 +109,9 @@ function Sums({ w, price, per, load, title, shows }: { w: MyWay; price: (paise: 
       <Dial label={f.fees} after="%" value={n.fees} max={8} step={0.5} set={(v) => set({ fees: v })} eats={R(q.fees)} />
       <Dial label={f.loss} after="%" value={Math.round(n.loss * 10) / 10} max={15} step={0.5} set={(v) => set({ loss: v })} note={fill(f.lossNote, { n: Math.round(q.bags), m: Math.round((load * 4) / 300) })} />
       <dl className={`${desk.sum} ${s.total}`}><div><dt>{fill(t.sold, { n: Math.round(q.bags), price: price(n.price) })}</dt><dd>{rupee(R(q.gross))}</dd></div>{n.grade > 0 && <div><dt>{f.grade}</dt><dd>{rupee(-R(n.grade))}</dd></div>}<div><dt>{t.costs}</dt><dd>{rupee(-R(q.costs - n.grade))}</dd></div><div data-total=""><dt>{t.keep}</dt><dd>{rupee(R(q.kept))}</dd></div></dl>
-      <p className={s.basis}>{w.kind === "live" ? fill(t.basis.live!, { day: shortDay(w.reported!) }) : w.kind === "govt" ? fill(t.basis.support!, { season: support.season, n: support.water }) : t.basis[w.basis]} {w.changed ? t.saved : t.sampleCosts}</p>
+      <p className={s.basis}>{w.kind === "live" ? fill(farm ? mw.live : t.basis.live!, { day: shortDay(w.reported!) }) : w.kind === "govt" ? fill(t.basis.support!, { season: support.season, n: support.water }) : t.basis[w.basis]} {w.changed ? t.saved : farm ? mw.yours : t.sampleCosts}</p>
       <div className={s.acts}>
-        <Button look="main" icon={CalendarCheck} disabled={w.missing || q.kept <= 0} onClick={() => say(fill(t.planned, { name: title }), plan({ sale: fill(t.planSale, { name: title }), costs: fill(t.planCosts, { name: title }), day: w.day, gross: q.gross, spend: q.costs, quintal: q.left / 100 }))}>{t.plan}</Button>
+        <Button look="main" icon={CalendarCheck} disabled={w.missing || q.kept <= 0} onClick={() => say(fill(t.planned, { name: title }), plan({ sale: fill(farm ? mw.planSale : t.planSale, { name: title }), costs: fill(farm ? mw.planCosts : t.planCosts, { name: title }), day: w.day, gross: q.gross, spend: q.costs, quintal: q.left / 100 }))}>{t.plan}</Button>
         <ButtonLink icon={NotebookPen} href={`/app/money/entries/new?${new URLSearchParams({ kind: "sale", season: "ssn-kharif-2026", qty: String(q.left / 100), unit: "quintal", amount: String(R(q.gross)), ...(w.kind === "govt" || w.kind === "mill" || w.kind === "live" ? { vendor: title } : {}) })}`}>{t.record}</ButtonLink>
         {w.changed && <Button look="plain" icon={RotateCcw} onClick={put}>{t.resetOne}</Button>}{w.kind === "live" && <Button look="plain" icon={X} onClick={drop}>{t.drop}</Button>}
       </div>

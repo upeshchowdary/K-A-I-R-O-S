@@ -7,13 +7,14 @@ import { useDaysAhead, useHours } from "@/inside/desk/data";
 import { Badge, Button, Empty, Note, PageHead, Panel, say, Tabs, Tile } from "@/inside/kit";
 import { usePageControl } from "@/lib/assistant/store";
 import { useI18n } from "@/lib/i18n";
+import { useOwnFarm } from "../land/own";
 import { useDemo } from "@/lib/store";
 import { fill } from "../words";
 import { useNotices, usePriceNotice, type Notice, type Part } from "./notices";
 import s from "./more.module.css";
 
 export function News() {
-  const { d } = useI18n();
+  const { d } = useI18n(), isOwn = useOwnFarm();
   const t = d.inside.help.more.news;
   const read = useDemo((x) => x.readNotifications), set = useDemo((x) => x.set);
   const farm = useNotices(), price = usePriceNotice(), sky = useHours(), { days } = useDaysAhead();
@@ -56,7 +57,7 @@ export function News() {
       {waiting && <p className={s.quiet} role="status">{t.wait}</p>}
       {sky.status === "error" && !days.length && <Note tone="warn"><p>{t.noWeather}</p><Button look="plain" onClick={sky.reload}>{t.again}</Button></Note>}
       {price.status === "error" && !price.notice && <Note tone="warn"><p>{t.noPrice}</p><Button look="plain" onClick={price.reload}>{t.again}</Button></Note>}
-      <p className={s.quiet}>{t.noteSample}</p>
+      {!isOwn && <p className={s.quiet}>{t.noteSample}</p>}
     </>
   );
 }

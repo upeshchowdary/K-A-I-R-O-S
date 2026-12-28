@@ -7,7 +7,10 @@ import { Badge, Button, Ghost, kit, Lined, PageHead, Panel, say, Switch } from "
 import { useI18n } from "@/lib/i18n";
 import { TONE } from "../desk/look";
 import { fill } from "../words";
+import { account } from "@/lib/i18n/account";
+import { useIsMine } from "@/lib/mine/who";
 import { BookPanel } from "./Book";
+import { MinePanel } from "./Mine";
 import { ClearSheet, takeCopy, useKept } from "./Clear";
 import s from "./more.module.css";
 
@@ -28,7 +31,7 @@ export function MyData() {
   const { d } = useI18n();
   const t = d.inside.help.more.data, share = d.inside.supply.groups.share;
   const ready = useHydrated(), { rows, all, photos } = useKept(), consent = useDemo((x) => x.consent), set = useDemo((x) => x.set), devices = useDevices();
-  const [clear, setClear] = useState(false);
+  const [clear, setClear] = useState(false), mine = useIsMine();
   if (!ready) return <><PageHead title={t.titleNone} note={t.note} /><Ghost h="30rem" /></>;
   const most = Math.max(30, ...rows.map((r) => r.n));
   const turn = (on: boolean) => { const old = consent; set("consent", { ...consent, groupBuying: on }); say(on ? share.turnedOn : share.turnedOff, () => set("consent", old)); };
@@ -44,7 +47,7 @@ export function MyData() {
           <section className={s.last}><p>{t.removeNote}</p><Button look="danger" icon={Trash2} aria-haspopup="dialog" onClick={() => setClear(true)}>{t.remove}</Button></section>
         </div>
         <div className={kit.stack}>
-          <BookPanel />
+          {mine ? <MinePanel /> : <BookPanel />}
           <Panel id="allowed" title={t.allowed} note={t.allowedNote}>
             <Switch label={share.on} note={`${share.note} ${t.groupNote}`} on={consent.groupBuying} set={turn} />
             <h3 className={s.sub}>{t.phone}</h3>
@@ -52,7 +55,7 @@ export function MyData() {
             <p className={s.quiet}>{t.change}</p>
           </Panel>
           <Panel id="leaves" title={t.leaves} note={t.leavesNote}>
-            <ul className={s.leaves}>{t.out.map(([when, what]) => <li key={when}><ArrowUpRight size={18} aria-hidden="true" /><span><strong>{when}</strong>{what}</span></li>)}</ul>
+            <ul className={s.leaves}>{[...(mine ? [account.mine.leaves] : []), ...t.out].map(([when, what]) => <li key={when}><ArrowUpRight size={18} aria-hidden="true" /><span><strong>{when}</strong>{what}</span></li>)}</ul>
           </Panel>
         </div>
       </div>

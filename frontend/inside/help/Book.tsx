@@ -8,6 +8,7 @@ import { agrees, notNow, sayNo, sayYes, startBook, syncNow, useBookState, useKep
 import { catalog, useDemo } from "@/grain/app/data";
 import { useHydrated } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
+import { useIsMine } from "@/lib/mine/who";
 import { clock, fill, rupee } from "../words";
 import s from "./book.module.css";
 
@@ -18,8 +19,8 @@ const usePhase = () => { const p = useBookState((x) => x.phase), n = useBookStat
 
 /** Runs while the inside of KAIROS is open. Draws nothing. */
 export function BookKeeper() {
-  const t = useWords(), ready = useHydrated();
-  useEffect(() => (ready ? startBook((category, sale) => ({ en: (t.names as Record<string, string>)[category] ?? (sale ? t.otherSale : t.otherCost) })) : undefined), [ready, t]);
+  const t = useWords(), ready = useHydrated(), mine = useIsMine(); // an account keeps everything itself (Mine.tsx); this older copy is for the demo on the owner's computer
+  useEffect(() => (ready && !mine ? startBook((category, sale) => ({ en: (t.names as Record<string, string>)[category] ?? (sale ? t.otherSale : t.otherCost) })) : undefined), [ready, mine, t]);
   return null;
 }
 

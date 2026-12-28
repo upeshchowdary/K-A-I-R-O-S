@@ -4,6 +4,7 @@ import NumberFlow from "@number-flow/react";
 import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { useToday } from "@/grain/app/now";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { fill, monthShort, rupee, shortDay } from "../words";
 import type { Books } from "./data";
@@ -23,7 +24,7 @@ export function Figures({ b, on, set }: { b: Books; on: Measure; set: (m: Measur
     { id: "profit", value: b.now, note: change(b.recent.profit, b.recent.profit > 0), side: <Spark values={[0, ...b.profit.map((p) => p.value)]} stairs tone={tone("profit", b.now < 0 ? TONE.loss : TONE.profit)} /> },
     { id: "sold", value: b.sold, note: change(b.recent.sold, true), side: <Spark values={[0, ...b.sales.map((p) => p.value)]} stairs tone={tone("sold", TONE.sold)} /> },
     { id: "spent", value: b.spent, note: change(b.recent.spent), side: <Spark values={[0, ...b.spends.map((p) => p.value)]} stairs tone={tone("spent", TONE.spent)} /> },
-    { id: "cash", value: b.inHand, note: fill(t.low, { low: rupee(b.low.value), day: shortDay(b.low.day) }), side: <Spark values={b.cash.map((p) => p.value)} stairs tone={tone("cash", TONE.cash)} /> },
+    { id: "cash", value: b.unknownCash ? null : b.inHand, note: b.unknownCash ? mineWords.cash.none : fill(t.low, { low: rupee(b.low.value), day: shortDay(b.low.day) }), side: !b.unknownCash && <Spark values={b.cash.map((p) => p.value)} stairs tone={tone("cash", TONE.cash)} /> },
     { id: "loan", value: b.loan?.amount ?? null, note: b.loan ? fill(t.due, { n: b.loan.days, day: shortDay(b.loan.day) }) : t.loanNone, side: b.loan && <Badge tone={b.loan.covered ? "good" : "bad"}>{b.loan.covered ? t.covered : t.short}</Badge> },
   ];
   return (

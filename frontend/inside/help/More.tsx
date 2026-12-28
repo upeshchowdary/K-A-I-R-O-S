@@ -37,7 +37,7 @@ function useSaying(): Record<string, string | undefined> {
   const n = (text: string, v: number) => (v ? fill(text, { n: v }) : undefined);
   return {
     tasks: late ? fill(t.late, { n: late }) : n(t.jobs, open.length), fields: n(t.fields, fields.length), weather: air?.tempC != null ? fill(t.temp, { n: Math.round(air.tempC) }) : undefined, inputs: short ? fill(t.short, { n: short }) : t.nothing,
-    money: fill(t.profit, { amount: rupee(books.now) }), cashflow: fill(t.cash, { amount: rupee(cash.inHand / 100) }), ledger: n(t.owed, owed.filter((o) => o.kind !== "help").length), markets: paddy.all[0] ? fill(t.price, { amount: rupee(perBag(paddy.all[0].now)) }) : undefined, schemes: n(t.fit, fit), actions: n(t.slips, wait), notifications: n(t.unread, unread),
+    money: fill(t.profit, { amount: rupee(books.now) }), cashflow: cash.unknown ? undefined : fill(t.cash, { amount: rupee(cash.inHand / 100) }), ledger: n(t.owed, owed.filter((o) => o.kind !== "help").length), markets: paddy.all[0] ? fill(t.price, { amount: rupee(perBag(paddy.all[0].now)) }) : undefined, schemes: n(t.fit, fit), actions: n(t.slips, wait), notifications: n(t.unread, unread),
   };
 }
 

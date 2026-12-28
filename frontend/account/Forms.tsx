@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { auth, safeTo } from "@/lib/auth/client";
 import { endDemo, startDemo } from "@/lib/auth/demo";
+import { enterDemo, moveIn } from "@/lib/mine/device";
 import { account as t } from "@/lib/i18n/account";
 import { Code } from "./Code";
 import { clean, greeting, isEmail, strength, type Strength } from "./judge";
@@ -11,7 +12,16 @@ import { useRoom } from "./Room";
 import s from "./account.module.css";
 
 /** Signed in: the wind takes the grain, then the farm opens. A real page load, so the styles of these pages stay behind. */
-function useOpen(to?: string) { const { say, leave } = useRoom(); return async (hello = false, demo = false) => { if (demo) startDemo(); else endDemo(); if (hello) { say(t.words.done); await new Promise((r) => setTimeout(r, 900)); } await leave(); location.assign(safeTo(to)); }; }
+function useOpen(to?: string) { const { say, leave } = useRoom(); return async (hello = false, demo = false, user?: string) => {
+  // whose things lie in this browser is settled before the farm opens; if that fails, the farm page tries again and says so
+  const ready = demo ? enterDemo() : (user ? Promise.resolve(user) : auth.getSession().then((r) => r.data?.user.id)).then((id) => (id ? moveIn(id) : false)); if (demo) startDemo(); else endDemo();
+  if (hello) { say(t.words.done); await new Promise((r) => setTimeout(r, 900)); } await ready.catch(() => {}); await leave(); location.assign(safeTo(to)); }; }
+/** After Google: nothing to fill in, only a moment to bring this person's things. */
+export function Opening({ user, to }: { user: string; to?: string }) {
+  const { say } = useRoom(), open = useOpen(to), once = useRef(false);
+  useEffect(() => { say(t.words.done); if (once.current) return; once.current = true; void open(false, false, user); }, [say, open, user]);
+  return <div className={s.form}><h1>{t.mine.opening}</h1><p className={s.note}>{t.mine.openingNote}</p></div>;
+}
 /** One press and in: no email, no account, the sample farm. */
 function Demo({ to }: { to?: string }) {
   const open = useOpen(to), [busy, setBusy] = useState(false);
@@ -21,13 +31,13 @@ const Closed = ({ to }: { to?: string }) => <div className={s.form}><h1>{t.none.
 const goes = (path: string, to?: string) => (to ? `${path}?to=${encodeURIComponent(to)}` : path);
 
 export function SignIn({ to, failed }: { to?: string; failed?: string }) {
-  const { ways, say, jolt, email, setEmail } = useRoom(), open = useOpen(to), [secret, setSecret] = useState(""), [busy, setBusy] = useState(false), [bad, setBad] = useState<{ email?: string; secret?: string }>({}), [wrong, setWrong] = useState(failed ? (failed === "account_not_linked" ? t.wrong.link : t.wrong.google) : ""), mailBox = useRef<HTMLInputElement>(null), secretBox = useRef<HTMLInputElement>(null);
+  const { ways, say, jolt, email, setEmail } = useRoom(), open = useOpen(to), [secret, setSecret] = useState(""), [busy, setBusy] = useState(false), [bad, setBad] = useState<{ email?: string; secret?: string }>({}), [wrong, setWrong] = useState(failed ? (failed === "account_not_linked" ? (ways.mail === "none" ? t.wrong.linkNoMail : t.wrong.link) : t.wrong.google) : ""), mailBox = useRef<HTMLInputElement>(null), secretBox = useRef<HTMLInputElement>(null);
   useEffect(() => { say(t.words.in); }, [say]);
   if (!ways.open) return <Closed to={to} />;
   const go = async (e: FormEvent) => {
     e.preventDefault(); if (busy) return; setWrong(""); const b = { email: isEmail(email) ? undefined : t.wrong.email, secret: secret ? undefined : t.wrong.password }; setBad(b); if (b.email || b.secret) { jolt(); hop(b.email ? mailBox.current : secretBox.current); return; }
     setBusy(true); const err = await ask(auth.signIn.email({ email: clean(email), password: secret })); if (!err) { void open(); return; }
-    setBusy(false); setWrong(reason(err)); jolt(); hop(secretBox.current);
+    setBusy(false); setWrong(err.code === "INVALID_EMAIL_OR_PASSWORD" && ways.google ? t.wrong.matchGoogle : reason(err)); jolt(); hop(secretBox.current);
   };
   return (
     <form className={s.form} noValidate onSubmit={go}>

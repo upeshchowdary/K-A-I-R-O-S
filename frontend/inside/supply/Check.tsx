@@ -77,7 +77,7 @@ function Flow() {
       <div className={kit.grid}>
         <div className={`${desk.w7} ${kit.stack}`}>
           <Start today={today} type={() => setForm(BLANK)} read={(f, say2) => { change(f); setNote(say2); }} pick={pick} draft={draft} name={draft ? nameOf(draft) : ""} go={() => setForm(draft)} drop={() => { const undo = keep("draft", () => null), old = useDemo.getState().draftCheck; useDemo.getState().set("draftCheck", null); say(t.start.dropped, () => { undo(); useDemo.getState().set("draftCheck", old); }); }} />
-          <Panel id="bills" title={t.start.bill} flush tools={<Badge tone="plain">{d.inside.supply.sample}</Badge>}><List label={t.start.bill}>{bills.filter((b) => fixed[b.id]?.state !== "rejected").map((b) => <Item key={b.id} icon={ReceiptText} title={d.inside.supply.names[b.productId] ?? b.fields[0]!.value} note={`${b.seller}, ${shortDay(b.date)}`} end={money(b.price + b.delivery)} onClick={() => { const f = start(b.id); if (f) change(f); }} />)}</List></Panel>
+          {bills.length > 0 && <Panel id="bills" title={t.start.bill} flush tools={<Badge tone="plain">{d.inside.supply.sample}</Badge>}><List label={t.start.bill}>{bills.filter((b) => fixed[b.id]?.state !== "rejected").map((b) => <Item key={b.id} icon={ReceiptText} title={d.inside.supply.names[b.productId] ?? b.fields[0]!.value} note={`${b.seller}, ${shortDay(b.date)}`} end={money(b.price + b.delivery)} onClick={() => { const f = start(b.id); if (f) change(f); }} />)}</List></Panel>}
         </div>
         <Panel id="seals" title={t.seals.title} note={t.seals.lead} className={desk.w5}><div className={s.asks}><Seals /></div></Panel>
       </div>

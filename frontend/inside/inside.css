@@ -17,3 +17,4 @@ button { background: none; border: 0; padding: 0; color: inherit; text-align: in
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; } }
 html[data-old] #page { opacity: 0; }
+html[data-mine] #page, html[data-mine] aside > a { visibility: hidden; }

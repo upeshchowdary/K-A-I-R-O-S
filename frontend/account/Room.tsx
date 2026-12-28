@@ -36,6 +36,9 @@ export function Room({ ways, children }: { ways: Ways; children: ReactNode }) {
     void start(); return () => { dead = true; wake.current = () => {}; clean(); setReady(false); };
   }, [still]);
 
+  // "Back" from Google or from the farm brings this page as it was left, with its buttons still busy: read it again
+  useEffect(() => { const back = (e: PageTransitionEvent) => { if (e.persisted) location.reload(); }; addEventListener("pageshow", back); return () => removeEventListener("pageshow", back); }, []);
+
   const room = useMemo<Room>(() => ({ ways, say, tap, jolt, leave, email, setEmail }), [ways, say, tap, jolt, leave, email]);
   return (
     <Ctx value={room}>

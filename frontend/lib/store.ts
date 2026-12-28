@@ -99,6 +99,9 @@ const SEED = {
   ] as BackendConsentEntry[],
 };
 
+/** A farm of their own with nothing in it: how an account starts, and what "Delete everything" leaves in one. */
+export const BARE = { onboarded: true, farmId: "farm-empty", seasonId: "ssn-own-rabi-2026", ledger: [] as LedgerEntry[], groupMember: {}, customConsents: [] as BackendConsentEntry[] };
+
 /** Structural validation of persisted state; anything else → seed. */
 const persistedSchema = z.object({
   onboarded: z.boolean(),

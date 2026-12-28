@@ -4,7 +4,8 @@ import type { LedgerEntry } from "@/lib/demo/types";
 import { netProceeds, type HarvestOption } from "@/lib/demo/markets";
 import { divRound, type Paise } from "@/lib/format";
 
-export const own = (id: string) => id.startsWith("led-own-");
+/** Written by the farmer, by hand or through the assistant, and not part of the sample farm. */
+export const own = (id: string) => /^led-(own|ai)-/.test(id);
 /** When the farmer wrote an entry down; the moment is part of its name. */
 export const madeAt = (id: string) => (own(id) ? Number.parseInt(id.split("-")[2] ?? "", 36) || 0 : 0);
 export const newId = (at: number) => `led-own-${at.toString(36)}`;

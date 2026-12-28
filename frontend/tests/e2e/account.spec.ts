@@ -10,6 +10,6 @@ test("the front page leads to signing in", async ({ page, isMobile }) => { await
 test("a farm page asks for signing in, and remembers where to go", async ({ page }) => { await page.goto("/app/maps"); await expect(page).toHaveURL(/\/sign-in\?to=%2Fapp%2Fmaps$/); });
 test("the demo opens with one press, stays open, and can be left", async ({ page }) => {
   await page.goto("/sign-in?to=/app/money"); await page.getByRole("button", { name: "Try the demo" }).click(); await expect(page).toHaveURL(/\/app\/money$/, { timeout: 20_000 });
-  await page.goto("/app/today"); await expect(page).toHaveURL(/\/app\/today$/); const me = page.getByLabel("Your account"); await me.click(); await expect(page.getByText("You are looking at a sample farm")).toBeVisible();
+  await page.goto("/app/today"); await expect(page).toHaveURL(/\/app\/today$/); const me = page.getByLabel("Your account", { exact: true }); await me.click(); await expect(page.getByText("You are looking at a sample farm")).toBeVisible();
   await page.getByRole("button", { name: "Leave the demo" }).click(); await page.waitForURL((u) => u.pathname === "/"); await page.goto("/app/today"); await expect(page).toHaveURL(/\/sign-in/);
 });

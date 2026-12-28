@@ -20,9 +20,24 @@ typed, says "Come in", and a wind takes the grain. A hand moves the grain aside,
 - A forgotten password needs the six digit code from the email. It lives ten minutes, works once, ends after five wrong tries and is stored only as a hash.
 - A new password signs out every other device. A session lasts 30 days.
 - Asking for a new password gives the same answer for known and unknown addresses. Signing up with a known address says that it has an account.
-- Limits per minute and address: 12 sign-ins, 6 sign-ups, 6 codes. They are kept in the database.
+- Limits per minute and address: 12 sign-ins, 6 sign-ups, 6 codes. They are kept in the database. One email can be sent ten codes a day, whoever asks (2026-12-28): each code allows five guesses, so without this a patient stranger could try thousands.
+- The commonest passwords ("password", "12345678") are refused; how good any other is, the page only says.
+- Doors no page uses are shut (`disabledPaths`). A page that needs one, such as changing the name or deleting the account, must open it there. The address of the Google photo is not kept.
+- The database drops waiting connections when it sleeps; `server.ts` listens for that, or the program would end.
 - `proxy.ts` looks only for the session cookie, so farm pages stay static. They hold no account's data. **A route that gives out somebody's data must ask `authFor(host)` for the session itself.**
-- The farm's book is still on the device and does not follow the account yet. The account menu says so.
+
+## Everybody has their own (2026-12-28, owner: "all user should have there own data")
+Pages write to the browser's storage as before; `lib/mine/device.ts` keeps that and the account the same.
+- The browser holds one person's things at a time. Before somebody else comes in it is emptied; what was not saved yet is set aside under its owner's name and joined in when they return. The demo's own notes are set aside the same way.
+- Changes go up about every two and a half seconds, and when the page is left. Another device's changes come in on opening, on return to the window, and once a minute.
+- Each saved thing carries a number. A device that is behind is refused, gets the newer copy and joins the two entry by entry (`lib/mine/merge.ts`): both sides' new entries stay; if both changed the same value, the device in the hand wins.
+- The server takes the person from the session only. The page also says whose things it holds; if somebody else has signed in meanwhile, nothing is given or taken.
+- Limits: 1 MB for one thing, 4 MB together, 2 MB a photo, 40 MB and 1000 photos. Everything travels in one answer and Vercel sends none above 4.5 MB, so do not raise the 4.
+- An account that is full can still be left: what did not fit is set aside on the device under its owner's name.
+- Opened without a signal, the page asks again who is signed in when the signal is back, and says "Waiting for the signal" until then.
+- A new account starts with an empty farm. If the demo on that device holds fields or entries of the visitor's own, it asks once whether to bring them along.
+- On an own farm no page and no answer of the assistant shows the sample's money, stock, slips, bills, shops or groups.
+- `tests/unit/mine.test.ts`, `mine-words.test.ts`, `tests/e2e/mine.spec.ts` (two people on one computer, one person on two devices, a new farmer's pages).
 
 ## Where accounts are kept
 - On the owner's computer, with nothing set: `frontend/.data/accounts.sqlite` (not in Git), and codes are printed in the window the site was started from. `AUTH_SECRET` comes from the root `.env`.

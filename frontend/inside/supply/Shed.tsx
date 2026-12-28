@@ -3,10 +3,12 @@
 import { ArrowRight, Camera, CircleAlert, ClipboardCheck, PackageSearch, Plus, ReceiptText, ShieldCheck, Store, Users } from "lucide-react";
 import Link from "@/inside/Link";
 import { useState } from "react";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { useToday } from "@/grain/app/now";
 import { useWaiting } from "../desk/data";
 import { Badge, Button, ButtonLink, Choice, desk, Drawer, Empty, Field, Input, Item, kit, Legend, List, PageHead, Panel, say, Stepper } from "../kit";
+import { useOwnFarm } from "../land/own";
 import { fill, shortDay } from "../words";
 import { grams } from "./judge";
 import { cheapest, useGroups, useShed, useShops, type Kind, type Shelf } from "./data";
@@ -16,7 +18,7 @@ import { keep, uid, useSupply } from "./store";
 import s from "./shed.module.css";
 
 export function Shed() {
-  const { d } = useI18n(), t = d.inside.supply.shed;
+  const { d } = useI18n(), t = d.inside.supply.shed, farm = useOwnFarm();
   const shed = useShed(), short = shed.filter((x) => x.shortG > 0);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -27,8 +29,8 @@ export function Shed() {
   const one = shed.find((x) => x.id === open);
   return (
     <>
-      <PageHead title={title} note={!a ? t.noteNone : total === null ? t.noteBare : fill(bare || short.length > costs.length ? t.notePart : t.noteCost, { total: money(total) })}><ButtonLink look="main" icon={ShieldCheck} href="/app/inputs/check">{t.check}</ButtonLink><ButtonLink icon={Camera} href="/app/inputs/documents">{t.scan}</ButtonLink></PageHead>
-      <Panel id="shed" title={t.title} note={t.lead} className={s.shed} tools={<Badge tone="plain">{d.inside.supply.sample}</Badge>}>
+      <PageHead title={shed.length ? title : mineWords.stock.title} note={!shed.length ? mineWords.stock.note : !a ? t.noteNone : total === null ? t.noteBare : fill(bare || short.length > costs.length ? t.notePart : t.noteCost, { total: money(total) })}><ButtonLink look="main" icon={ShieldCheck} href="/app/inputs/check">{t.check}</ButtonLink><ButtonLink icon={Camera} href="/app/inputs/documents">{t.scan}</ButtonLink></PageHead>
+      <Panel id="shed" title={t.title} note={t.lead} className={s.shed} tools={farm ? undefined : <Badge tone="plain">{d.inside.supply.sample}</Badge>}>
         <ul className={s.floor}>
           {shed.map((x) => (
             <li key={x.id} data-short={x.shortG > 0 || undefined}>
@@ -85,13 +87,13 @@ function Checked() {
 
 function Ways() {
   const { d } = useI18n(), t = d.inside.supply.shed.ways;
-  const groups = useGroups(), mate = groups[0]!, now = mate.now();
+  const groups = useGroups(), mate = groups[0], now = mate?.now();
   return (
     <Panel id="ways" title={t.title} flush>
       <List label={t.title}>
         <Item icon={ReceiptText} tint="green" title={t.bills} note={t.billsNote} href="/app/inputs/documents" />
         <Item icon={Store} tint="blue" title={t.shops} note={t.shopsNote} href="/app/inputs/quotes" />
-        <Item icon={Users} tint="amber" title={t.group} note={now.joined ? fill(t.groupIn, { n: share(now.mine, mate.g.unit, d.inside.supply.groups.units), day: shortDay(mate.g.deadline) }) : fill(t.groupOut, { day: shortDay(mate.g.deadline) })} href="/app/inputs/groups" />
+        <Item icon={Users} tint="amber" title={t.group} note={!mate || !now ? mineWords.groups.way : now.joined ? fill(t.groupIn, { n: share(now.mine, mate.g.unit, d.inside.supply.groups.units), day: shortDay(mate.g.deadline) }) : fill(t.groupOut, { day: shortDay(mate.g.deadline) })} href="/app/inputs/groups" />
       </List>
     </Panel>
   );

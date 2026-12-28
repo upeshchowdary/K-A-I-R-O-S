@@ -5,6 +5,7 @@ import { moveDay, useDemo, useShift } from "@/grain/app/data";
 import { useToday } from "@/grain/app/now";
 import type { LedgerEntry } from "@/lib/demo/types";
 import { dropBill, keepBill, smaller } from "./bills";
+import { useOwnFarm } from "../land/own";
 import { setTrade, useTrade } from "./store";
 import { cutOf, own } from "./sums";
 
@@ -56,14 +57,14 @@ export function useTakeBack() {
 
 /** The chosen way becomes the plan: its sale and its costs take the place of the planned ones, so Cash flow counts with them. */
 export function usePlan() {
-  const shift = useShift();
+  const shift = useShift(), mine = useOwnFarm();
   return useCallback((o: { sale: string; costs: string; day: string; gross: number; spend: number; quintal: number }) => {
-    const before = useDemo.getState().ledger, day = moveDay(o.day, -shift);
+    const before = useDemo.getState().ledger, day = mine ? o.day : moveDay(o.day, -shift), [s, c] = mine ? ["plan-sale", "plan-costs"] as const : ["led-p3", "led-p2"] as const;
     const old = (id: string) => before.find((e) => e.id === id);
     const base = { seasonId: "ssn-kharif-2026", date: day, basis: "planned" as const, status: "posted" as const, proof: "none" as const };
-    const sale: LedgerEntry = { ...base, ...old("led-p3"), id: "led-p3", date: day, kind: "sale", category: "sale", amount: o.gross, qty: o.quintal, unit: "quintal", description: { en: o.sale } };
-    const costs: LedgerEntry = { ...base, ...old("led-p2"), id: "led-p2", date: day, kind: "expense", category: "transport", amount: o.spend, description: { en: o.costs } };
-    useDemo.getState().set("ledger", [...before.filter((e) => e.id !== "led-p3" && e.id !== "led-p2"), ...(o.spend > 0 ? [costs] : []), sale]);
+    const sale: LedgerEntry = { ...base, ...old(s), id: s, date: day, kind: "sale", category: "sale", amount: o.gross, qty: o.quintal, unit: "quintal", description: { en: o.sale } };
+    const costs: LedgerEntry = { ...base, ...old(c), id: c, date: day, kind: "expense", category: "transport", amount: o.spend, description: { en: o.costs } };
+    useDemo.getState().set("ledger", [...before.filter((e) => e.id !== s && e.id !== c), ...(o.spend > 0 ? [costs] : []), sale]);
     return () => useDemo.getState().set("ledger", before);
-  }, [shift]);
+  }, [shift, mine]);
 }

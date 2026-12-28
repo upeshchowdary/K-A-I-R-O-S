@@ -9,6 +9,10 @@ import { placesOf } from "./cut";
 
 export const OWN = { farmId: "farm-empty", seasonId: "ssn-own-rabi-2026" } as const;
 const MOVED = "kairos.own-farm";
+/** True when the farm on the pages is the visitor's own: then nothing of the sample farm may show, not its money, its shed, its slips or its groups. */
+export const useOwnFarm = () => useDemo((s) => s.farmId === OWN.farmId);
+/** The own farm's season has a name of its own in lib/demo/farm.ts; in the money book it is simply this Rabi. */
+export const bookSeason = (id: string) => (id === OWN.seasonId ? "ssn-rabi-2026" : id);
 /** Marking a field makes the farm on every page the farmer's own. The sample can still be chosen in Settings. */
 export function moveHome() {
   try { localStorage.setItem(MOVED, "1"); } catch { /* asked again next time */ }

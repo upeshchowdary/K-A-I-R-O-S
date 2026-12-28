@@ -6,6 +6,7 @@ import Link from "@/inside/Link";
 import { useState } from "react";
 import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { SEASONS, useBooks, type SeasonId } from "../desk/data";
 import { TONE } from "../desk/look";
@@ -120,6 +121,7 @@ function Cash() {
   const { d } = useI18n();
   const t = d.inside.trade.money.cash;
   const c = useCash();
+  if (c.unknown) return <Panel id="cash" title={t.title} note={mineWords.cash.note}><p className={s.quiet}>{mineWords.cash.none}</p><Link className={s.more} href="/app/money/cashflow">{mineWords.cash.count}<ArrowRight size={16} aria-hidden="true" /></Link></Panel>;
   return (
     <Panel id="cash" title={t.title}>
       <div className={s.cash}><strong>{rupee(R(c.inHand))}</strong><Spark values={[c.inHand, ...c.steps.map((p) => p.left)]} stairs w={150} h={44} tone={TONE.cash} /></div>

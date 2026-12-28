@@ -8,6 +8,7 @@ import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
 import { prepare } from "@/lib/data/eye";
 import { parseRupees } from "@/lib/format";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { useHydrated } from "@/lib/store";
 import { Badge, Button, ButtonLink, desk, Empty, Ghost, Input, kit, Note, PageHead, Panel, say } from "../kit";
@@ -41,7 +42,7 @@ function Desk() {
   const of = (id: string) => states[id] ?? FRESH;
   const open = bills.filter((b) => of(b.id).state === "read" && !b.twin).length + mine.filter((m) => of(m.id).state === "read").length + bills.filter((b) => b.twin && of(b.id).state === "read" && !b.fields.some((f) => f.key === "invoice" && b.twin!.what.includes(f.value))).length;
   const owed = bills.filter((b) => b.kind === "receipt" && !b.twin && of(b.id).state !== "rejected").reduce((a, b) => a + (paise(of(b.id).values.price ?? "") ?? b.price) + (paise(of(b.id).values.delivery ?? "") ?? b.delivery), 0);
-  const id = [...mine.map((m) => m.id), ...bills.map((b) => b.id)].includes(picked ?? "") ? picked! : mine[0]?.id ?? bills[0]!.id;
+  const id = [...mine.map((m) => m.id), ...bills.map((b) => b.id)].includes(picked ?? "") ? picked! : mine[0]?.id ?? bills[0]?.id ?? "";
   const choose = (x: string) => { setPicked(x); requestAnimationFrame(() => document.getElementById(`pile-${x}`)?.scrollIntoView({ inline: "center", block: "nearest" })); router.replace(`/app/inputs/documents?bill=${x}`, { scroll: false }); };
   usePageControl("inputs_documents", (p) => { if (typeof p.docId === "string" && bills.some((b) => b.id === p.docId)) choose(p.docId); });
   const add = async (f: File | undefined) => {
@@ -60,13 +61,13 @@ function Desk() {
   const bill = bills.find((b) => b.id === id), own = mine.find((m) => m.id === id);
   return (
     <>
-      <PageHead title={open > 1 ? fill(t.many, { n: open }) : open ? t.one : t.none} note={owed ? fill(t.noteSum, { sum: money(owed) }) : t.noteNone} back={{ href: "/app/inputs", label: d.inside.supply.back }}><Button look="main" icon={Camera} onClick={() => cam.current?.click()}>{t.photo}</Button></PageHead>
+      <PageHead title={!id ? mineWords.bills.title : open > 1 ? fill(t.many, { n: open }) : open ? t.one : t.none} note={!id ? mineWords.bills.note : owed ? fill(t.noteSum, { sum: money(owed) }) : t.noteNone} back={{ href: "/app/inputs", label: d.inside.supply.back }}><Button look="main" icon={Camera} onClick={() => cam.current?.click()}>{t.photo}</Button></PageHead>
       <input ref={cam} type="file" accept="image/*" hidden onChange={(e) => { void add(e.target.files?.[0]); e.target.value = ""; }} />
       {bad && <div role="alert" className={s.bad}><Note tone="warn" icon={FileWarning}>{bad}</Note></div>}
-      <ul className={s.pile} aria-label={t.pile}>
+      {id && <ul className={s.pile} aria-label={t.pile}>
         {mine.map((m) => <li key={m.id} id={`pile-${m.id}`}><button type="button" aria-pressed={m.id === id} onClick={() => choose(m.id)}><span className={s.thumb}><Photo b={m} small /></span><strong>{of(m.id).values.product || fill(t.own, { day: shortDay(m.day) })}</strong><State b={null} st={of(m.id)} m={m} /></button></li>)}
         {bills.map((b) => <li key={b.id} id={`pile-${b.id}`}><button type="button" aria-pressed={b.id === id} onClick={() => choose(b.id)}><span className={s.thumb}><Paper bill={b} low={unsure(b, of(b.id))} /></span><strong>{d.inside.supply.names[b.productId]}, {t.kinds[b.kind].toLowerCase()}</strong><State b={b} st={of(b.id)} /></button></li>)}
-      </ul>
+      </ul>}
       {bill ? <Sheet key={bill.id} b={bill} st={of(bill.id)} /> : own && <Sheet key={own.id} own={own} st={of(own.id)} onGone={() => setPicked(null)} />}
     </>
   );

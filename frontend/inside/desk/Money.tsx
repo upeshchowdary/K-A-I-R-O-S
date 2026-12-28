@@ -3,9 +3,11 @@
 import { AlertTriangle, ChevronRight, ClipboardCheck } from "lucide-react";
 import Link from "@/inside/Link";
 import { useState } from "react";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { fill, rupee } from "../words";
 import { useStock, useWaiting, type Books } from "./data";
+import { useOwnFarm } from "../land/own";
 import { Tile } from "./icons";
 import { TONE } from "./look";
 import { Badge, Legend, Lined, Panel, Tabs } from "./parts";
@@ -35,12 +37,13 @@ export function Bridge({ b }: { b: Books }) {
 }
 
 export function Stock() {
-  const { d } = useI18n();
+  const { d } = useI18n(), farm = useOwnFarm();
   const t = d.inside.desk.stock;
   const stock = useStock();
   const kg = (n: number) => (n < 1 ? `${Math.round(n * 1000)} g` : `${n} kg`);
   const out = stock.find((x) => x.short > 0);
   const asks = useWaiting();
+  if (farm && !stock.length) return <Panel id="stock" title={mineWords.stock.none} note={mineWords.stock.note} className={s.w4}><Link href="/app/inputs" className={s.button}>{mineWords.stock.add}</Link></Panel>;
   // one line is a round weight, never more than thirty of them
   const line = (need: number) => [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find((u) => need / u <= 30) ?? 100;
   return (

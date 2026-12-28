@@ -50,7 +50,7 @@ let cached: { raw: string; value: Record<string, number> } = { raw: "{}", value:
 const NONE: Record<string, number> = {};
 const read = () => { let raw = "{}"; try { raw = localStorage.getItem(KEY) ?? "{}"; } catch { /* storage switched off: nothing was put off */ } if (raw !== cached.raw) { let value = {}; try { value = JSON.parse(raw) as Record<string, number>; } catch { /* unreadable: start clean */ } cached = { raw, value }; } return cached.value; };
 export function useMoved() {
-  const moved = useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, read, () => NONE);
+  const moved = useSyncExternalStore((f) => { const elsewhere = (e: StorageEvent) => { if (e.key === KEY) f(); }; listeners.add(f); addEventListener("storage", elsewhere); return () => { listeners.delete(f); removeEventListener("storage", elsewhere); }; }, read, () => NONE);
   const set = useCallback((id: string, when: number | undefined) => { const next = { ...read() }; if (when === undefined) delete next[id]; else next[id] = when; try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* stays for this visit only */ cached = { raw: cached.raw, value: next }; } listeners.forEach((f) => f()); }, []);
   return [moved, set] as const;
 }

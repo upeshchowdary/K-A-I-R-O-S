@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Calculator, CalendarX, Coins, IndianRupee,
 import { useRef, useState } from "react";
 import { usePageControl } from "@/lib/assistant/store";
 import { formatMoney, parseRupees } from "@/lib/format";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { dates, DAY, isoDay, short, T, TONE } from "../desk/look";
 import { Money } from "../desk/Season";
@@ -12,6 +13,7 @@ import { fill, rupee, shortDay } from "../words";
 import { useBook, useCash } from "./data";
 import { Nav } from "./Nav";
 import { setTrade } from "./store";
+import { useOwnFarm } from "../land/own";
 import { dayLine, mostLate, type Move, own } from "./sums";
 import s from "./cash.module.css";
 
@@ -54,7 +56,7 @@ export function CashFlow() {
   return (
     <>
       <Nav of="money" />
-      <PageHead title={answer} note={note} />
+      <PageHead title={c.unknown ? mineWords.cash.lead : answer} note={c.unknown ? mineWords.cash.leadNote : note}>{c.unknown && <Button look="main" icon={Coins} onClick={() => setCounting(true)}>{mineWords.cash.count}</Button>}</PageHead>
       {c.steps.length === 0 ? <Panel id="none" title={t.chart}><Empty icon={CalendarX} title={t.nothing} note={t.nothingNote}><ButtonLink look="main" href="/app/money/entries/new?kind=sale">{d.inside.trade.money.sale}</ButtonLink></Empty></Panel> : <>
         <section className={desk.hero} aria-label={t.chart}>
           <div className={desk.heroTop}><h2>{loan ? fill(t.after, { day: shortDay(loan.day) }) : t.lowestDay}</h2></div>
@@ -68,7 +70,7 @@ export function CashFlow() {
             {slider(false)}
           </Panel>
           <div className={`${desk.w4} ${kit.stack}`}>
-            <Panel id="hand" title={t.inHand}><p className={s.big}>{r(c.inHand)}</p><p className={s.quiet}>{c.counted ? fill(t.counted, { day: shortDay(isoDay(c.counted)) }) : t.sampleCount}</p><Button className={s.count} icon={Coins} onClick={() => setCounting(true)}>{c.counted ? t.countAgain : t.count}</Button></Panel>
+            <Panel id="hand" title={t.inHand}><p className={s.big}>{r(c.inHand)}</p><p className={s.quiet}>{c.counted ? fill(t.counted, { day: shortDay(isoDay(c.counted)) }) : c.unknown ? mineWords.cash.start : t.sampleCount}</p><Button className={s.count} icon={Coins} onClick={() => setCounting(true)}>{c.counted ? t.countAgain : t.count}</Button></Panel>
             <div ref={facts}><Panel id="facts" title={t.facts.title}><ul className={s.facts}>{guess?.qty && <li>{fill(t.facts.sale, { q: guess.qty.toLocaleString("en-IN"), price: r(guess.amount / guess.qty) })}</li>}<li>{t.facts.help}</li><li>{t.facts.late}</li><li>{t.facts.first}</li></ul></Panel></div>
             <div className={s.links}><ButtonLink icon={Store} href="/app/markets/harvest">{t.sell}</ButtonLink><ButtonLink icon={Calculator} href="/app/farm/scenarios">{t.plans}</ButtonLink></div>
           </div>
@@ -107,7 +109,7 @@ function Late({ days, set, safe, sale, dark }: { days: number; set: (n: number) 
 
 function Count({ now, counted, close }: { now: number; counted: boolean; close: () => void }) {
   const { d } = useI18n();
-  const t = d.inside.trade.cash.drawer;
+  const t = d.inside.trade.cash.drawer, farm = useOwnFarm();
   const [v, setV] = useState(""), [bad, setBad] = useState(false);
   const save = () => {
     const paise = parseRupees(v);
@@ -120,7 +122,7 @@ function Count({ now, counted, close }: { now: number; counted: boolean; close: 
       <form className={kit.form} onSubmit={(e) => { e.preventDefault(); save(); }}>
         <Field label={t.field} hint={t.why} error={bad ? t.err : undefined}>{(a) => <Input {...a} autoFocus before="₹" inputMode="decimal" value={v} placeholder={String(Math.round(now / 100))} onChange={(e) => { setV(e.target.value.replace(/[^\d.,]/g, "").slice(0, 12)); setBad(false); }} />}</Field>
         <Button type="submit" big look="main" icon={IndianRupee}>{t.save}</Button>
-        {counted && <Button look="plain" onClick={() => { setTrade({ count: null }); close(); }}>{t.sample}</Button>}
+        {counted && !farm && <Button look="plain" onClick={() => { setTrade({ count: null }); close(); }}>{t.sample}</Button>}
       </form>
     </Drawer>
   );

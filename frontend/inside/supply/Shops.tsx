@@ -8,6 +8,7 @@ import { useState, type CSSProperties } from "react";
 import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
 import { parseRupees } from "@/lib/format";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { useHydrated } from "@/lib/store";
 import { Badge, Button, Choice, desk, Drawer, Empty, Facts, Field, Ghost, Input, kit, Lined, PageHead, Panel, say, Select, Switch, Tile } from "../kit";

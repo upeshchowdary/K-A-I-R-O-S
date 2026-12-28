@@ -6,10 +6,11 @@ import type { ReactNode } from "react";
 import { Frame } from "./desk/Frame";
 import { AskPanel } from "./help/AskPanel";
 import { BookKeeper } from "./help/Book";
+import { MineKeeper } from "./help/Mine";
 import { Toast } from "./kit";
 import { LandKeeper } from "./land/Keeper";
 
 export function Shell({ children }: { children: ReactNode }) {
   const full = usePathname() === "/app/maps";
-  return <MotionConfig reducedMotion="user"><Frame full={full}>{children}</Frame><AskPanel /><Toast /><BookKeeper /><LandKeeper /></MotionConfig>;
+  return <MotionConfig reducedMotion="user"><Frame full={full}>{children}</Frame><AskPanel /><Toast /><BookKeeper /><MineKeeper /><LandKeeper /></MotionConfig>;
 }

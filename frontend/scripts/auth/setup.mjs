@@ -18,7 +18,8 @@ try {
   await c.query(`${known ? "alter" : "create"} role ${NAME} login password '${secret}'`); // our own random letters, nothing from outside
   await c.query(`grant ${NAME} to current_user`); await c.query(`create schema if not exists ${NAME} authorization ${NAME}`); await c.query(`alter role ${NAME} set search_path = ${NAME}`);
 } finally { await c.end(); }
-target.username = NAME; target.password = secret; const pool = new pg.Pool({ connectionString: target.href, max: 1 });
+target.username = NAME; target.password = secret; if (/^(prefer|require|verify-ca)$/.test(target.searchParams.get("sslmode") ?? "")) target.searchParams.set("sslmode", "verify-full"); // the server must prove who it is
+ const pool = new pg.Pool({ connectionString: target.href, max: 1 });
 try {
   const m = await getMigrations(authOptions({ url: "https://setup.invalid", secret: randomBytes(32).toString("hex"), database: pool, send: async () => {} })); await m.runMigrations();
   const t = await pool.query("select table_name from information_schema.tables where table_schema = $1 order by 1", [NAME]); console.log(`Tables in ${NAME}: ${t.rows.map((r) => r.table_name).join(", ")}`);

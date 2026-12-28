@@ -4,6 +4,7 @@ import { ArrowRight, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "@/inside/Link";
 import { useState } from "react";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { HARVEST_CONTEXT } from "@/lib/demo/markets";
 import { useYardPrices } from "../board/data";
@@ -11,7 +12,10 @@ import { fill, rupee, shortDay } from "../words";
 import { perBag, support, useLivePaddy, useWays, type MandiPrice, type Way } from "./data";
 import { WayTile } from "./icons";
 import { T, TONE } from "./look";
-import { Ghost } from "../kit";
+import { Button, ButtonLink, Ghost, Stepper } from "../kit";
+import { useOwnFarm } from "../land/own";
+import { useLoad } from "../trade/data";
+import { setTrade } from "../trade/store";
 import { Badge, Drawer, Lined, Lines, Panel } from "./parts";
 import { useFieldStates } from "./FieldTable";
 import s from "./sell.module.css";
@@ -20,7 +24,26 @@ import d2 from "./desk.module.css";
 export type Unit = "bag" | "q";
 const per = (u: Unit, v: number) => Math.round(u === "bag" ? perBag(v) : v);
 
-export function Offers({ unit }: { unit: Unit }) {
+export function Offers({ unit }: { unit: Unit }) { return useOwnFarm() ? <OwnOffers unit={unit} /> : <SampleOffers unit={unit} />; }
+
+/** On the farmer's own farm: what their bags bring at the prices of the day, for as many as they say. Nothing is guessed about costs. */
+function OwnOffers({ unit }: { unit: Unit }) {
+  const { d } = useI18n(), t = mineWords.sell, u = unit === "bag" ? d.inside.stage.units.perBag : d.inside.stage.units.perQ;
+  const { bags: said, mine } = useLoad(), bags = mine ? said : 1, live = useLivePaddy();
+  const ways = [...live.all.slice(0, 3).map((m) => ({ id: m.id, name: m.name, price: m.now, day: m.day })), { id: "govt", name: t.govt, price: support.price, day: "" }].map((w) => ({ ...w, total: Math.round(perBag(w.price) * bags) })).sort((a, b) => b.total - a.total), top = ways[0]!, most = Math.max(...ways.map((w) => w.total));
+  return (
+    <Panel id="sell" title={fill(bags === 1 ? t.bestOne : t.best, { n: bags, total: rupee(top.total), name: top.name })} note={live.all.length || live.status === "loading" ? t.before : t.noPrice} className={d2.w8} flush>
+      <ol className={s.offers}>{ways.map((w, i) => (
+        <li key={w.id} data-best={i === 0 || undefined}><Link className={s.ownWay} href={w.id === "govt" ? "/app/markets/harvest" : `/app/markets/harvest?mandi=${encodeURIComponent(w.id)}`}>
+          <WayTile id={w.id === "govt" ? "govt" : "tenali"} best={i === 0} /><span className={s.what}><strong>{w.name}</strong><small>{w.day ? fill(t.at, { price: rupee(per(unit, w.price)), unit: u, day: shortDay(w.day) }) : `${rupee(per(unit, w.price))} ${u}`}</small></span>
+          <span className={s.bags}><Lined n={40} size="l" fills={[{ from: 0, to: (w.total / most) * 40, tone: i === 0 ? TONE.profit : "#86bd9f" }]} /></span><span className={s.keep}><strong>{rupee(w.total)}</strong></span>
+        </Link></li>))}</ol>
+      <div className={s.asking}><span>{t.ask}</span><Stepper label={t.bags} value={bags} set={(n) => setTrade({ bags: n })} min={1} max={3000} step={bags >= 100 ? 10 : bags >= 10 ? 5 : 1} unit={d.inside.trade.prices.one.bagUnit} /><ButtonLink look="main" href="/app/markets/harvest">{t.work}</ButtonLink></div>
+    </Panel>
+  );
+}
+
+function SampleOffers({ unit }: { unit: Unit }) {
   const { d } = useI18n();
   const t = d.inside.stage.offers, w = d.inside.desk.sell, u = unit === "bag" ? d.inside.stage.units.perBag : d.inside.stage.units.perQ;
   const ways = useWays();
@@ -60,9 +83,10 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Where each yard's price stands between its five-week low and high, with the government's price as one line through them all. */
 export function Board({ unit }: { unit: Unit }) {
-  const live = useLivePaddy();
+  const live = useLivePaddy(), own = useOwnFarm();
   if (live.all.length > 1) return <LiveBoard unit={unit} live={live} />;
   if (live.status === "loading") return <Waiting />;
+  if (own) return <Panel id="board" title={mineWords.board.title} note={mineWords.board.note} className={d2.w4}><Button onClick={live.reload}>{mineWords.sell.set}</Button></Panel>;
   return <SampleBoard unit={unit} />;
 }
 function Waiting() { const { d } = useI18n(); return <Panel id="board" title={d.inside.stage.live.title} className={d2.w4}><Ghost h="19rem" /></Panel>; }

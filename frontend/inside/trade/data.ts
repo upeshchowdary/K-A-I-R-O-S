@@ -6,6 +6,8 @@ import { daysTo, useToday } from "@/grain/app/now";
 import { BIDS, HARVEST_CONTEXT } from "@/lib/demo/markets";
 import { CASH_OPENING } from "@/lib/demo/money";
 import type { LedgerEntry } from "@/lib/demo/types";
+import { support } from "../desk/data";
+import { useOwnFarm } from "../land/own";
 import { SEASONS, useLivePaddy, useWays, type SeasonId, type Way } from "../desk/data";
 import { useTrade } from "./store";
 import { brings, cashInHand, countWay, isCut, moneyAhead, netOf, titleOf, walkCash, type WayIn } from "./sums";
@@ -42,18 +44,19 @@ export function useCash(late?: { id: string; days: number }) {
   const book = useBook();
   const due = useTrade((s) => s.due), paid = useTrade((s) => s.paid), count = useTrade((s) => s.count);
   const today = useToday();
-  const id = late?.id, days = late?.days ?? 0;
+  const own = useOwnFarm(), id = late?.id, days = late?.days ?? 0;
   return useMemo(() => {
-    const inHand = cashInHand(book, { due, paid }, count, CASH_OPENING.amount, today);
+    const inHand = cashInHand(book, { due, paid }, count, own ? 0 : CASH_OPENING.amount, today);
     const steps = walkCash(inHand, moneyAhead(book, { due, paid }, today, id ? { id, days } : undefined));
     const low = steps.reduce((a, p) => (p.left < a.left ? { day: p.day, left: p.left } : a), { day: today, left: inHand });
-    return { inHand, steps, low, today, counted: count?.at ?? null };
-  }, [book, due, paid, count, today, id, days]);
+    return { inHand, steps, low, today, counted: count?.at ?? null, /** nobody has said what there is: no sum may be shown as if it were known */ unknown: own && !count };
+  }, [book, due, paid, count, today, id, days, own]);
 }
 
 /** How much is there to sell. Until the farmer says otherwise it is what the north field is expected to give. */
 export function useLoad() {
-  const own = useTrade((s) => s.bags), all = Math.round(HARVEST_CONTEXT.expectedQ * 100);
+  const own = useTrade((s) => s.bags), farm = useOwnFarm(), all = Math.round(HARVEST_CONTEXT.expectedQ * 100);
+  if (farm) return { load: (own ?? 0) * 75, bags: own ?? 0, mine: own !== null, scale: 1 };
   return { load: own === null ? all : own * 75, bags: own ?? Math.round((all * 4) / 300), mine: own !== null, scale: own === null ? 1 : (own * 75) / all };
 }
 
@@ -65,8 +68,14 @@ export function useMyWays(): MyWay[] {
   const { load, scale } = useLoad();
   const shift = useShift(), today = useToday();
   const loan = useOwed().find((o) => o.kind === "loan");
-  const loanDay = loan?.day;
+  const loanDay = loan?.day, own = useOwnFarm();
   return useMemo(() => {
+    if (own) {
+      // the government's price and the mandis near by, as reported; what it costs to get there only the farmer can write
+      const from = (id: string, o: Pick<MyWay, "name" | "kind" | "basis" | "reported">, price: number): MyWay => { const mine = costs[id] ?? {}, base: WayIn = { price: Math.round(price * 100), transport: 0, drying: 0, storage: 0, grade: 0, fees: 0, loss: 0 }, now = { ...base, ...mine } as WayIn; return { ...o, id, day: today, base, now, changed: Object.keys(mine).length > 0, missing: mine.transport === undefined, block: null, sum: countWay(load, now) }; };
+      const chosen = [...new Set([...added, ...live.slice(0, 3).map((m) => m.id)])].flatMap((id) => { const m = live.find((x) => x.id === id); return m ? [from(id, { name: m.name, kind: "live", basis: "live", reported: m.day }, m.now)] : []; });
+      return [from("govt", { name: null, kind: "govt", basis: "support" }, support.price), ...chosen].sort((a, b) => Number(a.missing) - Number(b.missing) || b.sum.kept - a.sum.kept);
+    }
     const grow = (paise: number) => Math.round((paise * scale) / 100) * 100;
     const make = (id: string, o: Omit<MyWay, "id" | "now" | "changed" | "sum" | "base"> & { base: WayIn }): MyWay => {
       const mine = costs[id] ?? {}, base = { ...o.base, transport: grow(o.base.transport), drying: grow(o.base.drying), storage: grow(o.base.storage), grade: grow(o.base.grade) };
@@ -79,5 +88,5 @@ export function useMyWays(): MyWay[] {
     const rows = ways.map((w) => make(w.id, { name: null, kind: w.id === "govt" || w.id === "mill" || w.id === "store" ? w.id : "yard", day: w.day, base: base(w), missing: false, basis: w.basis, block: w.id === "mill" && offer < w.day ? { kind: "offer", day: offer } : w.id === "store" && loanDay && daysTo(w.day, loanDay) < 7 ? { kind: "loan", day: loanDay } : null }));
     const mandis = added.flatMap((id) => { const m = live.find((x) => x.id === id); return m ? [make(id, { name: m.name, kind: "live", day: yard.day > today ? yard.day : today, base: { ...base(yard), price: Math.round(m.now * 100), transport: 0 }, missing: true, basis: "live", block: null, reported: m.day })] : []; });
     return [...rows, ...mandis].sort((a, b) => Number(a.missing) - Number(b.missing) || b.sum.kept - a.sum.kept);
-  }, [ways, live, costs, added, load, scale, shift, today, loanDay]);
+  }, [ways, live, costs, added, load, scale, shift, today, loanDay, own]);
 }

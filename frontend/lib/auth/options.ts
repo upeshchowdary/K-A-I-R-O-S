@@ -1,5 +1,7 @@
 import type { BetterAuthOptions } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
+import { kept } from "./kept.ts";
 
 /** The one letter the site sends: the code for a forgotten password. */
 export interface Letter { to: string; code: string }
@@ -8,6 +10,23 @@ export interface AuthParts { url: string; secret: string; database: BetterAuthOp
 /** Minutes a code stays good. Village mail can be slow, so ten and not the usual five. */
 export const CODE_MINUTES = 10;
 export const PASSWORD_MIN = 8;
+/** Codes one address may ask for in a day. Each code allows five guesses, so without this somebody patient could try thousands. */
+export const CODES_A_DAY = 10;
+/** The first passwords anybody would try. Short on purpose: how good any other password is, the page says and the farmer decides. */
+const FIRST_TRIED = /^(?:(.)\1+|0?12345678\d*0?|87654321|98765432\d*0?|pass(?:word|w0rd)\d{0,4}|qwerty(?:ui(?:op)?|\d{2,6})|abcd(?:efgh|1234)|iloveyou\d?|(?:welcome|admin|india|krishna|kairos|farmer)@?\d{1,4})$/i;
+export const tooCommon = (password: string, email = "") => FIRST_TRIED.test(password) || (email !== "" && [email, email.split("@")[0]].includes(password.toLowerCase()));
+
+const text = (x: unknown) => (typeof x === "string" ? x : "");
+/** Runs before any call is answered: refuses the commonest passwords, and counts the codes an address asks for. The count is the same for addresses without an account, so it tells nothing. */
+const before = createAuthMiddleware(async (ctx) => {
+  const body = (ctx.body ?? {}) as Record<string, unknown>, email = text(body.email).trim().toLowerCase();
+  if ((ctx.path === "/sign-up/email" || ctx.path === "/email-otp/reset-password") && tooCommon(text(body.password), email)) throw new APIError("BAD_REQUEST", { code: "PASSWORD_TOO_COMMON", message: "Password too common" });
+  if (ctx.path !== "/email-otp/request-password-reset" || !email || email.length > 254) return;
+  const db = ctx.context.internalAdapter, identifier = `codes-asked-${email}`, had = await db.findVerificationValue(identifier), now = new Date();
+  if (!had || had.expiresAt < now) { if (had) await db.deleteVerificationByIdentifier(identifier); await db.createVerificationValue({ identifier, value: "1", expiresAt: new Date(now.getTime() + 86_400_000) }); return; }
+  if (Number(had.value) >= CODES_A_DAY) throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_CODES", message: "Too many codes today" });
+  await db.updateVerificationByIdentifier(identifier, { value: String(Number(had.value) + 1) });
+});
 
 /**
  * Every rule of the accounts in one place. Nothing here imports from the site, so scripts/auth/setup.mjs can read it as well.
@@ -25,12 +44,16 @@ export const authOptions = (p: AuthParts) => ({
   // An address nobody confirmed may have been typed by a stranger: Google joins such an account only after its email was proved by a new password.
   account: { encryptOAuthTokens: true, accountLinking: { requireLocalEmailVerified: true } },
   session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
-  plugins: [emailOTP({
+  plugins: [kept(), emailOTP({
     disableSignUp: true, otpLength: 6, expiresIn: CODE_MINUTES * 60, allowedAttempts: 5, storeOTP: "hashed", rateLimit: { window: 60, max: 6 },
     sendVerificationOTP: async ({ email, otp, type }) => { if (type === "forget-password") await p.send({ to: email, code: otp }); },
   })],
-  // ways in that no page offers stay shut
-  disabledPaths: ["/sign-in/email-otp", "/email-otp/send-verification-otp", "/email-otp/verify-email", "/send-verification-email", "/forget-password/email-otp", "/request-password-reset", "/reset-password"],
+  hooks: { before },
+  // only what the site shows is kept: a name of a sensible length, and not the address of the Google photo
+  databaseHooks: { user: { create: { before: async (user) => ({ data: { ...user, name: user.name.trim().slice(0, 80), image: null } }) } } },
+  // whatever no page uses stays shut
+  disabledPaths: ["/sign-in/email-otp", "/email-otp/send-verification-otp", "/email-otp/verify-email", "/email-otp/request-email-change", "/email-otp/change-email", "/send-verification-email", "/verify-email", "/forget-password/email-otp", "/request-password-reset", "/reset-password",
+    "/update-user", "/update-session", "/change-email", "/change-password", "/verify-password", "/delete-user", "/link-social", "/unlink-account", "/list-accounts", "/account-info", "/get-access-token", "/refresh-token", "/list-sessions"],
   // Many phones here share one address of their network, so the limits are per minute and not too tight. Kept in the database: a server that sleeps forgets.
   rateLimit: { enabled: true, storage: "database" as const, window: 60, max: 120, customRules: { "/sign-in/email": { window: 60, max: 12 }, "/sign-up/email": { window: 60, max: 6 } } },
   onAPIError: { errorURL: "/sign-in" },

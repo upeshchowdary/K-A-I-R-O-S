@@ -105,6 +105,8 @@ const requestSchema = z.object({
   }),
   snapshot: z
     .object({
+      own: z.boolean().optional(),
+      shed: z.array(z.object({ name: z.string().max(60), haveKg: z.number(), needKg: z.number() })).max(40).optional(),
       ledgerCount: z.number().int().nonnegative(),
       customFields: z
         .array(

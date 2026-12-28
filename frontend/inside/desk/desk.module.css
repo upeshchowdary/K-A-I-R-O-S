@@ -110,3 +110,5 @@
   .drawer { width: 100vw; height: fit-content; max-height: 90dvh; margin: auto 0 0; border-radius: 28px 28px 0 0; font-size: 1rem; animation-name: up-in; transition: translate .3s var(--ease); } @keyframes up-in { from { translate: 0 100%; } } .drawer[data-held] { transition: none; } .drawer[data-out] { translate: 0 100% !important; } .drawer > div { min-height: 0; padding: 0 1.15rem calc(1.4rem + env(safe-area-inset-bottom)); } .drawer header { position: sticky; top: 0; z-index: 2; margin: 0 -1.15rem .6rem; padding: 1.6rem 1.15rem .5rem; background: #fff; touch-action: none; cursor: grab; } .drawer header::before { content: ""; position: absolute; left: 50%; top: .6rem; width: 2.6rem; height: 5px; border-radius: 9px; background: #cbd5cf; translate: -50% 0; } .drawer header .icon { margin: -.4rem -.5rem 0 0; background: #edf1ee; border-radius: 50%; }
 }
 :global(html[data-moved]) .kpis li { animation: none; }
+.todo li.none { display: block; padding-block: 1rem; }
+.w4 > .button { margin-top: .9rem; }

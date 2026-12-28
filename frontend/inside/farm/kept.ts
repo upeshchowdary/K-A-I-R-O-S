@@ -13,7 +13,7 @@ export function keep<T extends object>(key: string, empty: T) {
   };
   const write = (next: T) => { value = next; raw = JSON.stringify(next); try { localStorage.setItem(key, raw); } catch { /* no storage: it stays for this visit */ } listeners.forEach((f) => f()); };
   return function useKept() {
-    const now = useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, read, () => empty);
+    const now = useSyncExternalStore((f) => { const elsewhere = (e: StorageEvent) => { if (e.key === key) f(); }; listeners.add(f); addEventListener("storage", elsewhere); return () => { listeners.delete(f); removeEventListener("storage", elsewhere); }; }, read, () => empty);
     return [now, useCallback((change: (was: T) => T) => write(change(read())), [])] as const;
   };
 }

@@ -7,6 +7,7 @@ import { Button, Choice, Field, Ghost, Item, kit, List, PageHead, Panel, say, Se
 import { usePageControl } from "@/lib/assistant/store";
 import { lt } from "@/lib/demo/types";
 import { useI18n } from "@/lib/i18n";
+import { useIsMine } from "@/lib/mine/who";
 import { callState, serverCallState, setCallLang, subscribeCall } from "@/lib/voice/call";
 import { useVoice } from "./CallBar";
 import { setTrade, useTrade } from "../trade/store";
@@ -19,7 +20,7 @@ export function Settings() {
   const { d, locale } = useI18n();
   const t = d.inside.help.more.settings;
   const st = useDemo(), ready = useHydrated(), unit = useTrade((x) => x.unit), lang = useSyncExternalStore(subscribeCall, callState, serverCallState).lang, voice = useVoice();
-  const [clear, setClear] = useState(false);
+  const [clear, setClear] = useState(false), mine = useIsMine();
   usePageControl("settings", (patch) => { if (["fontSize", "motion", "farmId", "seasonId"].some((k) => typeof patch[k] === "string")) say(t.saved); });
   if (!ready) return <><PageHead title={t.title} note={t.note} /><Ghost h="30rem" /></>;
   const seasons = catalog.SEASONS.filter((x) => x.farmId === st.farmId);
@@ -41,12 +42,12 @@ export function Settings() {
           </Panel>
         </div>
         <div className={kit.stack}>
-          <Panel id="farm" title={t.farm} note={t.farmNote}>
+          {!mine && <Panel id="farm" title={t.farm} note={t.farmNote}>
             <div className={`${kit.form} ${s.form}`}>
               <Field label={t.farmPick}>{(a) => <Select {...a} value={st.farmId} onChange={(e) => farm(e.target.value)}>{catalog.FARMS.map((f) => <option key={f.id} value={f.id}>{lt(f.name, locale)}</option>)}</Select>}</Field>
               <Field label={t.season}>{(a) => <Select {...a} value={st.seasonId} disabled={!seasons.length} onChange={(e) => { const x = seasons.find((k) => k.id === e.target.value)!; st.set("seasonId", x.id); say(fill(t.seasonSaved, { name: lt(x.name, locale) })); }}>{seasons.length ? seasons.map((x) => <option key={x.id} value={x.id}>{lt(x.name, locale)}</option>) : <option value="">{t.noSeason}</option>}</Select>}</Field>
             </div>
-          </Panel>
+          </Panel>}
           <Panel id="units" title={t.units} note={t.unitsNote}><div className={s.form}><Choice label={t.units} on={unit} set={(v) => kept(() => setTrade({ unit: v }))} items={(["bag", "q"] as const).map((id) => ({ id, label: t.unit[id] }))} /></div></Panel>
           {voice && <Panel id="voice" title={t.voice} note={t.voiceNote}><div className={s.form}><Choice label={t.voice} on={lang} set={(v) => kept(() => setCallLang(v))} items={(["te", "en"] as const).map((id) => ({ id, label: t.langs[id] }))} /></div></Panel>}
           <Panel id="else" title={t.other} flush>

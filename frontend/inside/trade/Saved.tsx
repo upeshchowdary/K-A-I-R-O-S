@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { TONE } from "../desk/look";
 import { Badge, Button, desk, Drawer, Empty, Facts, Field, Input, Item, kit, Lined, List, Note, PageHead, Panel, say, Select, Tabs, Tick } from "../kit";
 import { fill, rupee, shortDay } from "../words";
+import { useOwnFarm } from "../land/own";
 import { useBook } from "./data";
 import { Nav } from "./Nav";
 import { setTrade, useTrade, type Result } from "./store";
@@ -23,7 +24,7 @@ const plain = (x: string) => x.replace(/\s+—\s+/g, ", ");
 export function Saved() {
   const { d } = useI18n();
   const t = d.inside.trade.saved;
-  const { ATTRIBUTION, OUTCOMES } = useCatalog();
+  const { ATTRIBUTION, OUTCOMES } = useCatalog(), farm = useOwnFarm();
   const book = useBook(), results = useTrade((x) => x.results), today = useToday();
   const [against, setAgainst] = useState<"quote" | "prior">("quote");
   const [open, setOpen] = useState<string | null>(null);
@@ -33,10 +34,10 @@ export function Saved() {
   const billed = (id?: string) => book.some((e) => e.id === id && e.status === "posted" && e.proof === "verified-receipt");
   const rows: Row[] = [
     ...results.map((r): Row => ({ id: r.id, title: r.title, other: r.other, paid: r.paid, state: savingState({ same: r.same, bill: billed(r.entry) }), note: "", mine: r })),
-    ...ATTRIBUTION.flatMap((a): Row[] => (a.kind === "verified" ? [{ id: a.id, title: plain(a.label.en), other: a.baseline, paid: a.actual, state: "counted", note: t.notes[a.id] ?? plain(a.note.en) }] : [])),
+    ...(farm ? [] : ATTRIBUTION).flatMap((a): Row[] => (a.kind === "verified" ? [{ id: a.id, title: plain(a.label.en), other: a.baseline, paid: a.actual, state: "counted", note: t.notes[a.id] ?? plain(a.note.en) }] : [])),
   ];
   const counted = rows.filter((r) => r.state === "counted"), waiting = rows.filter((r) => r.state !== "counted");
-  const total = counted.reduce((a, r) => a + r.other - r.paid, 0), guess = ATTRIBUTION.find((a) => a.kind === "estimated");
+  const total = counted.reduce((a, r) => a + r.other - r.paid, 0), guess = farm ? undefined : ATTRIBUTION.find((a) => a.kind === "estimated");
   const unit = lineWorth(Math.max(1, ...counted.flatMap((r) => [r.other, r.paid])) / 100), most = Math.max(1, ...counted.flatMap((r) => [r.other, r.paid])) / 100 / unit;
   const one = rows.find((r) => r.id === open);
   const save = () => {
@@ -71,9 +72,9 @@ export function Saved() {
           {against === "quote" && counted.length > 0 && <ul className={`${desk.legend} ${s.keys}`}><li><i data-kind="box" style={{ "--tone": TONE.profit } as React.CSSProperties} />{t.saved}</li><li><i data-kind="box" style={{ "--tone": TONE.loss } as React.CSSProperties} />{t.over}</li><li className={desk.unit}>{fill(t.line, { n: rupee(unit) })}</li></ul>}
         </Panel>
         {waiting.length > 0 && <Panel id="waiting" title={t.waiting} note={t.waitingNote} className={desk.w12} flush><List>{waiting.map((r) => <Item key={r.id} icon={CircleDashed} tint="amber" title={r.title} note={t.why[r.state === "notSame" ? "notSame" : "noBill"]} end={formatMoney(r.other - r.paid)} endNote={t.notCounted} onClick={() => setOpen(r.id)} />)}</List></Panel>}
-        <Panel id="results" title={t.results} note={t.resultsNote} className={desk.w7} flush>
+        {!farm && <Panel id="results" title={t.results} note={t.resultsNote} className={desk.w7} flush>
           <List>{OUTCOMES.filter((o) => o.state !== "estimated").map((o) => { const bill = o.state === "verified" || billed(o.ledgerId); return <Item key={o.id} icon={o.state === "partial" ? PackageOpen : bill ? BadgeCheck : ReceiptText} tint={bill ? "green" : "amber"} title={plain(o.title.en)} note={t.proof[o.id] ?? plain(o.evidence.en)} end={o.value} endNote={<Badge tone={o.state === "partial" ? "warn" : bill ? "good" : "plain"}>{o.state === "partial" ? t.part : bill ? t.proved : t.told}</Badge>} href={o.actionId ? `/app/actions/${o.actionId}` : `/app/money/ledger?entry=${o.ledgerId}`} />; })}</List>
-        </Panel>
+        </Panel>}
         {guess && "range" in guess && guess.range && <Panel id="guess" title={t.guess} className={desk.w5}><p className={s.range}>{fill(t.range, { a: formatMoney(guess.range[0]), b: formatMoney(guess.range[1]) })}</p><p className={s.quiet}>{t.guessNote}</p></Panel>}
       </div>
       {one && (

@@ -1,12 +1,15 @@
 "use client";
 
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { isMine } from "@/lib/mine/who";
 import { catalog } from "@/lib/data";
 import { lt, type CropStage } from "@/lib/demo/types";
 import { formatMoney, formatShort, parseRupees } from "@/lib/format";
 import { help } from "@/lib/i18n/inside-help";
 import { useDemo } from "@/lib/store";
-import { fieldOf, OWN } from "@/inside/land/own";
+import { bookSeason, fieldOf, OWN } from "@/inside/land/own";
+import { useSupply } from "@/inside/supply/store";
+import { LEDGER_SEED } from "@/lib/demo/money";
 import { readLand } from "@/inside/maps/land";
 import { cleanAnswers, isPrivate, parseAnswer, shareable } from "@/lib/schemes/facts";
 import { useMapControl, type MapCommandRequest } from "@/lib/maps/mapControlStore";
@@ -53,10 +56,12 @@ export function cancelActiveAssistantTurn(): boolean {
   return true;
 }
 
+const SEEDS = new Set(LEDGER_SEED.map((e) => e.id));
 export function buildClientSnapshot(): ClientSnapshot {
-  const st = useDemo.getState();
+  const st = useDemo.getState(), own = st.farmId === OWN.farmId, ledger = own ? st.ledger.filter((x) => !SEEDS.has(x.id)) : st.ledger;
   return {
-    ledgerCount: st.ledger.length,
+    ...(own ? { own, shed: useSupply.getState().own.map((x) => ({ name: x.name, haveKg: x.haveG / 1000, needKg: x.needG / 1000 })) } : {}),
+    ledgerCount: ledger.length,
     // on the farmer's own farm the fields marked on the map count too: their names, sizes and crops, never where they lie
     customFields: [...(st.farmId === OWN.farmId ? readLand().map((l) => fieldOf(l, todayIn())) : []), ...st.customFields].slice(0, 50).map((f) => ({
       id: f.id,
@@ -75,9 +80,9 @@ export function buildClientSnapshot(): ClientSnapshot {
     })),
     taskStatus: st.taskStatus,
     observations: st.observations,
-    localLedger: st.ledger.map((x) => ({
+    localLedger: ledger.map((x) => ({
       id: x.id,
-      seasonId: x.seasonId,
+      seasonId: own ? bookSeason(x.seasonId) : x.seasonId,
       date: x.date,
       kind: x.kind,
       basis: x.basis,
@@ -148,7 +153,7 @@ export function executeUiActions(
     }
 
     if (act.type === "set_ui_control") {
-      if (typeof act.patch.farmId === "string" && catalog.FARMS.some((f) => f.id === act.patch.farmId)) {
+      if (typeof act.patch.farmId === "string" && !isMine() && catalog.FARMS.some((f) => f.id === act.patch.farmId)) {
         demo.set("farmId", act.patch.farmId);
         const firstSeason = catalog.SEASONS.find((s) => s.farmId === act.patch.farmId);
         if (firstSeason) demo.set("seasonId", firstSeason.id);

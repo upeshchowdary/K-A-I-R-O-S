@@ -8,6 +8,8 @@ import { useAssistantMemory } from "@/lib/assistant/memory";
 import { useAssistant } from "@/lib/assistant/store";
 import { LEDGER_SEED } from "@/lib/demo/money";
 import { useI18n } from "@/lib/i18n";
+import { isMine } from "@/lib/mine/who";
+import { BARE } from "@/lib/store";
 import { forgetBook } from "@/lib/farmbook/store";
 import { cleanAnswers } from "@/lib/schemes/facts";
 import { useLand } from "../maps/land";
@@ -59,7 +61,7 @@ export async function clearAll(): Promise<boolean> {
   // first the server's copy is let go, so that the empty phone is neither filled again nor read as "take all of it back"
   await forgetBook();
   st.reset();
-  useDemo.setState({ fontSize, motion, quality });
+  useDemo.setState({ fontSize, motion, quality, ...(isMine() ? BARE : {}) });
   clearTalk();
   const ok = await clearOthers();
   useTrade.setState({ unit });

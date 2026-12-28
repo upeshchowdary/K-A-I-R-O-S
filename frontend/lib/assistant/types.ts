@@ -180,6 +180,10 @@ export interface SessionContext {
 }
 
 export interface ClientSnapshot {
+  /** the farm is the visitor's own: nothing of the sample farm may be told as theirs */
+  own?: boolean;
+  /** what they wrote down in their shed */
+  shed?: { name: string; haveKg: number; needKg: number }[];
   ledgerCount: number;
   customFields: { id: string; name: string; areaAcres: number; crop: string | null; stage: string; seasonId: string }[];
   localTasks: { id: string; fieldId: string; title: string; due: string; status: string }[];

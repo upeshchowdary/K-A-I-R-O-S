@@ -18,13 +18,21 @@ export const account = {
   none: { h: "Accounts are not open yet", note: "Sign-in has not been set up on this copy of KAIROS." },
   wrong: {
     email: "Enter an email address, like name@example.com.", name: "Enter a username.", password: "Enter your password.", short: "Use at least 8 characters.", code: "Enter all six digits.",
-    INVALID_EMAIL_OR_PASSWORD: "That email and password do not match. Check both, or get a new password.", INVALID_OTP: "That code is not right. Check it and try again.", OTP_EXPIRED: "That code is too old. Ask for a new one.", TOO_MANY_ATTEMPTS: "Too many wrong tries. Ask for a new code.",
-    PASSWORD_TOO_SHORT: "Use at least 8 characters.", INVALID_EMAIL: "Enter an email address, like name@example.com.", NOT_SET_UP: "Accounts are not set up on this copy of KAIROS yet.",
+    INVALID_EMAIL_OR_PASSWORD: "That email and password do not match. Check both and try again.", matchGoogle: "That email and password do not match. Check both. If you joined with Google, press Continue with Google.", INVALID_OTP: "That code is not right. Check it and try again.", OTP_EXPIRED: "That code is too old. Ask for a new one.", TOO_MANY_ATTEMPTS: "Too many wrong tries. Ask for a new code.",
+    PASSWORD_TOO_SHORT: "Use at least 8 characters.", PASSWORD_TOO_COMMON: "That password is one of the first anybody would try. Choose another.", TOO_MANY_CODES: "Too many codes were asked for this email today. Try again tomorrow.", INVALID_EMAIL: "Enter an email address, like name@example.com.", NOT_SET_UP: "Accounts are not set up on this copy of KAIROS yet.",
     busy: "Too many tries. Wait a minute, then try again.", away: "No answer from the site. Check your connection and try again.", google: "Google did not finish signing you in. Try again, or use your email.",
     link: "This email already has an account with a password. Sign in with the password. To use Google as well, first choose a new password with Forgot password: that proves the email is yours.",
+    linkNoMail: "This email already has an account with a password. Sign in with the password instead of Google.",
     USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "This email already has an account. Sign in instead, or use another email.", other: "Something went wrong on our side. Try again.",
   },
-  me: { open: "Your account", demo: "Demo", demoNote: "You are looking at a sample farm, without an account.", join: "Sign in or create an account", end: "Leave the demo", out: "Sign out", device: "Your farm book is still kept on this device, not in the account.", stay: "Could not sign out. Check your connection." },
+  mine: {
+    opening: "Opening your farm", openingNote: "Bringing in what you saved.", noOpen: "Your farm could not be opened. Check your connection.", again: "Try again",
+    leaves: ["You write something down", "It is saved in your account, in the KAIROS database, with your photos of bills. Nobody else can open it. Delete everything takes it away there too."] as [string, string],
+    title: "Saved in your account", note: "What you write down is saved by itself. Only you can see it.", devices: "Sign in on another phone or computer and it is all there. Without a signal you can go on writing; it is saved when the signal is back.",
+    states: { saved: "All saved", busy: "Saving", away: "Waiting for the signal", stranger: "Signed out", full: "Not everything fits" }, awayNote: "The last changes are on this device and will be saved when the connection is back. Do not clear the browser until then.", fullNote: "Your account is full, or one photo is too large. Remove old photos of bills to go on saving.",
+    bring: "Bring your notes along?", bringNote: "Somebody wrote {what} in the demo on this device. If that was you, they can move into your account.", field: "{n} field", fields: "{n} fields", entry: "{n} money entry", entries: "{n} money entries", and: " and ", yes: "Yes, they are mine", no: "No, start empty",
+  },
+  me: { open: "Your account", demo: "Demo", demoNote: "You are looking at a sample farm, without an account.", join: "Sign in or create an account", end: "Leave the demo", out: "Sign out", device: "What you write down is saved in your account.", stay: "Your last changes are not saved yet, so you are still signed in. Check your connection and try again." },
 };
 /** The letter with the code for a new password. `{m}` is the number of minutes it stays good. */
 export const mail = { subject: "is your KAIROS code for a new password", lead: "Enter this code to choose a new password.", note: "It works once, for {m} minutes. If you did not ask for it, ignore this email: your password has not changed. KAIROS never asks for this code by phone." };

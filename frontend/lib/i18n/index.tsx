@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { en, type Dict } from "./en";
 import { te } from "./te";
 import { hi } from "./hi";
+import { useIsMine } from "@/lib/mine/who";
+import { wordsForMine } from "./mine";
 import { LOCALE_COOKIE, isLocale, type Locale, type DeepPartial } from "./types";
 
 function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
@@ -29,7 +31,7 @@ export function I18nProvider({ initial, children }: { initial: Locale; children:
     try { localStorage.setItem(LOCALE_COOKIE, next); } catch { /* storage unavailable: cookie still set */ }
   }, []);
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
-  const value = useMemo(() => ({ locale, d: DICTS[locale], setLocale }), [locale, setLocale]);
+  const mine = useIsMine(), value = useMemo(() => ({ locale, d: mine ? wordsForMine(DICTS[locale]) : DICTS[locale], setLocale }), [locale, setLocale, mine]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -524,7 +524,7 @@ function resolveMarketMatch(query?: string) {
 
 function resolveFieldMatch(query: string | undefined, snapshot?: ClientSnapshot) {
   const all = [
-    ...farm.FIELDS.map((f) => ({
+    ...(snapshot?.own ? [] : farm.FIELDS).map((f) => ({
       id: f.id,
       nameEn: lt(f.name, "en"),
       nameTe: lt(f.name, "te"),
@@ -627,6 +627,7 @@ async function execQueryMarkets(args: Record<string, unknown>, ctx: ToolRunConte
   ctx.contextPatch.lastVariety = validVariety;
   ctx.contextPatch.lastGrade = validGrade;
 
+  if (mode === "harvest" && ctx.snapshot?.own) return { supported: false, mode: "harvest", note: "This is the farmer's own farm. No harvest, offers or lorry prices are known for it. Ask how many bags there are, or open /app/markets/harvest where they write their own costs. Invent nothing." };
   if (mode === "harvest") {
     const rows = mk.HARVEST_OPTIONS.map((o) => ({
       id: o.id,
@@ -1079,7 +1080,7 @@ function execCropPairCheck(args: Record<string, unknown>, ctx: ToolRunContext) {
 function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
   pushStep(ctx, "Calculated season profit & ledger totals");
   const ledger =
-    ctx.snapshot?.localLedger && ctx.snapshot.localLedger.length > 0
+    ctx.snapshot?.localLedger && (ctx.snapshot.own || ctx.snapshot.localLedger.length > 0)
       ? ctx.snapshot.localLedger.map((x) => ({
           id: x.id,
           seasonId: x.seasonId,
@@ -1098,7 +1099,7 @@ function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
     typeof args.season_id === "string" && farm.SEASONS.some((s) => s.id === args.season_id)
       ? args.season_id
       : // default to Kharif 2026 if active Rabi only has initial expenses and user asks general profit
-        ctx.session.seasonId || "ssn-kharif-2026";
+        (ctx.snapshot?.own ? "ssn-rabi-2026" : ctx.session.seasonId) || "ssn-kharif-2026";
 
   const actual = money.margin(ledger, seasonId, "actual");
   const planned = money.margin(ledger, seasonId, "planned");
@@ -1155,7 +1156,7 @@ function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
       breachDate,
     };
   };
-  const cashflow = args.include_cashflow
+  const cashflow = args.include_cashflow && !ctx.snapshot?.own
     ? {
         openingDate: money.CASH_OPENING.date,
         openingInr: inr(money.CASH_OPENING.amount),
@@ -1213,8 +1214,8 @@ function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
       ? { revenueInr: inr(kharifActual.revenue), totalCostInr: inr(kharifActual.totalCost), netMarginInr: inr(kharifActual.net) }
       : null,
     matchingEntries: entries,
-    cashOpening: { date: money.CASH_OPENING.date, amountInr: inr(money.CASH_OPENING.amount) },
-    attribution: money.ATTRIBUTION.map((a) => ({
+    cashOpening: ctx.snapshot?.own ? null : { date: money.CASH_OPENING.date, amountInr: inr(money.CASH_OPENING.amount) },
+    attribution: (ctx.snapshot?.own ? [] : money.ATTRIBUTION).map((a) => ({
       kind: a.kind,
       label: lt(a.label, "en"),
       note: lt(a.note, "en"),
@@ -1236,7 +1237,7 @@ function execQueryInputs(args: Record<string, unknown>, ctx: ToolRunContext) {
     : undefined;
 
   let purchaseVerdict = null;
-  if (matchedProduct && typeof args.pack_g === "number" && typeof args.price_inr === "number") {
+  if (matchedProduct && !ctx.snapshot?.own && typeof args.pack_g === "number" && typeof args.price_inr === "number") {
     const packs = typeof args.packs === "number" && args.packs > 0 ? Math.round(args.packs) : 1;
     const deliveryP = Math.round((typeof args.delivery_inr === "number" ? args.delivery_inr : 0) * 100) as Paise;
     const priceP = Math.round(args.price_inr * 100) as Paise;
@@ -1256,6 +1257,7 @@ function execQueryInputs(args: Record<string, unknown>, ctx: ToolRunContext) {
     };
   }
 
+  if (ctx.snapshot?.own) { const shed = ctx.snapshot.shed ?? []; return { shed: shed.map((x) => ({ ...x, stillNeededKg: Math.max(0, x.needKg - x.haveKg) })), quotes: [], groups: [], note: shed.length ? "This is what the farmer wrote down in the shed. No shop prices or buying groups are known." : "The farmer has not written anything down in the shed yet. Say so, and offer to open /app/inputs. Invent nothing.", safetyRule: "KAIROS never recommends pesticide dosages, chemical treatments, or mixing rates." }; }
   const inventory = inp.INVENTORY.map((i) => {
     const p = inp.PRODUCTS.find((x) => x.id === i.productId);
     return {
@@ -1348,7 +1350,7 @@ function execQueryKnowledgeAndSchemes(args: Record<string, unknown>, ctx: ToolRu
 
 function execQueryActions(args: Record<string, unknown>, ctx: ToolRunContext) {
   pushStep(ctx, "Checked approval & action inbox");
-  const rows = dc.ACTIONS.map((a) => {
+  const rows = (ctx.snapshot?.own ? [] : dc.ACTIONS).map((a) => {
     const curState = ctx.snapshot?.actionStates[a.id] ?? a.initial;
     return {
       id: a.id,
@@ -1617,7 +1619,7 @@ function describeProposal({ operation, payload }: z.infer<typeof confirmItemSche
           }));
 
   if (operation === "reverse_ledger_entry" && typeof payload.entryId === "string") {
-    const ledger = snapshot?.localLedger?.length
+    const ledger = (snapshot?.own || snapshot?.localLedger?.length)
       ? snapshot.localLedger
       : money.LEDGER_SEED.map((x) => ({
           id: x.id,
@@ -1669,7 +1671,7 @@ function queueSingleProposal(item: z.infer<typeof confirmItemSchema>, ctx: ToolR
 
   if (item.operation === "reverse_ledger_entry") {
     const entryId = String(normalizedPayload.entryId ?? "").trim();
-    const ledger = ctx.snapshot?.localLedger?.length
+    const ledger = (ctx.snapshot?.own || ctx.snapshot?.localLedger?.length)
       ? ctx.snapshot.localLedger
       : money.LEDGER_SEED.map((x) => ({ id: x.id, basis: x.basis, status: x.status }));
     const found = ledger.find((x) => x.id === entryId);

@@ -1,0 +1,12 @@
+/** Words for a farm that is the visitor's own. Where the sample farm has a figure, a new farm has a question. */
+export const own = {
+  sell: { title: "Sell your paddy", ask: "How many bags do you have to sell?", askNote: "Then you see what they bring at the mandis near you and at the government centre.", bags: "Bags to sell", set: "Show me", best: "{n} bags bring {total} at {name}", bestOne: "One bag brings {total} at {name}", govt: "Government centre", at: "{price} {unit}, {day}", before: "Before transport, drying and fees. Put those in to see what you keep.", work: "Work out what I keep", noPrice: "No mandi near you has reported a paddy price yet. Look again later in the day." },
+  harvest: { title: "Ways to sell paddy", lead: "Write what the transport costs", leadNote: "Only you know what a lorry or tractor costs to each place. With that, KAIROS can say which one leaves you the most.", live: "The price is what most sales were made at on {day}, from the government's report. It is not an offer.", yours: "Every cost starts at nothing until you write yours.", back: "Your figures are taken away", planSale: "Paddy sale, {name}", planCosts: "Costs of the sale, {name}" },
+  cash: { none: "Not counted yet", note: "Count the notes in the house and the money in the bank once. After that every entry adds or takes away by itself.", count: "Count my cash", lead: "Count your cash first", leadNote: "Then this page can say how long it lasts and what is coming.", start: "You have not counted your cash. This starts at nothing and counts only what you wrote down." },
+  stock: { none: "Your shed is empty here", note: "Write down the seed, fertiliser and sprays you have and how much the season needs. KAIROS then warns you before one runs out.", add: "Add what is in my shed", title: "What is in your shed?" },
+  groups: { title: "No buying group near you yet", note: "When farmers around you order together, their group will show here with what you would save.", way: "None near you yet" },
+  bills: { title: "No bills yet", note: "Take a photo of a bill or a pack. Its lines are read for you, and you correct them before anything is written down.", add: "Photograph a bill" },
+  shops: { title: "Nothing to compare yet", note: "First write down what you need. Then add what each shop asks, and see which is cheapest with delivery." },
+  board: { title: "No price report now", note: "The government's report could not be read. Try again in a while." },
+  reset: "Everything you wrote down is taken away.",
+};

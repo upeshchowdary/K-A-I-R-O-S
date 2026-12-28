@@ -24,7 +24,11 @@ export function siteUrl(host: string): { url: string; local: boolean } | null {
 const google = () => { const clientId = readMapEnv("GOOGLE_CLIENT_ID"), clientSecret = readMapEnv("GOOGLE_CLIENT_SECRET"); return clientId && clientSecret ? { clientId, clientSecret } : undefined; };
 
 async function database(local: boolean): Promise<AuthParts["database"] | null> {
-  const url = readMapEnv("AUTH_DATABASE_URL"); if (url) return new Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
+  const url = readMapEnv("AUTH_DATABASE_URL"); if (url) {
+    const pool = new Pool({ connectionString: url, max: 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
+    // the database sleeps when nobody comes and drops waiting connections; unheard, that would end the whole program. The next question opens a new one.
+    pool.on("error", (e) => console.warn("Accounts: a waiting connection was closed:", e.message)); return pool;
+  }
   if (!local) return null; // an online copy without its database keeps no accounts rather than losing them
   const { DatabaseSync } = await import("node:sqlite"), dir = join(/*turbopackIgnore: true*/ process.cwd(), ".data"); mkdirSync(dir, { recursive: true });
   return new DatabaseSync(join(/*turbopackIgnore: true*/ dir, "accounts.sqlite")) as AuthParts["database"];

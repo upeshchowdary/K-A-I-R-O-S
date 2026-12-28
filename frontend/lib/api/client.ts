@@ -300,3 +300,9 @@ export async function pictureBlock(tiles: string, z: number, row: number, col: n
   if (!r.ok) throw new Error(`pictures: ${r.status}`);
   return ((await r.json()) as { data?: number[] }).data ?? [];
 }
+
+/** A file to or from this site's own server: photos of bills and labels. Status 0: no answer. */
+export async function localFile(path: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; blob: Blob | null }> {
+  const r = await fetch(path, { ...init, credentials: "same-origin", cache: "no-store" }).catch(() => null);
+  return { ok: !!r?.ok, status: r?.status ?? 0, blob: r?.ok ? await r.blob().catch(() => null) : null };
+}

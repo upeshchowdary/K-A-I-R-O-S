@@ -4,6 +4,7 @@ import { Lock, LockOpen, PackagePlus, Truck } from "lucide-react";
 import { useState } from "react";
 import { useDemo } from "@/grain/app/data";
 import { usePageControl } from "@/lib/assistant/store";
+import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { useHydrated } from "@/lib/store";
 import { Badge, Button, ButtonLink, Choice, desk, Drawer, Facts, Ghost, kit, Legend, PageHead, Panel, say, Stepper, Switch } from "../kit";
@@ -30,9 +31,10 @@ export function Groups() {
   const ready = useHydrated(), { d } = useI18n(), t = d.inside.supply.groups;
   const all = useGroups(), sharing = useDemo((x) => x.consent.groupBuying);
   const [asking, setAsking] = useState<string | null>(null);
-  usePageControl("inputs_groups", (p) => { const id = typeof p.selectedGroupId === "string" && all.some((x) => x.g.id === p.selectedGroupId) ? p.selectedGroupId : null; if (p.openIntent === true || id) setAsking(id ?? all[0]!.g.id); });
+  usePageControl("inputs_groups", (p) => { const id = typeof p.selectedGroupId === "string" && all.some((x) => x.g.id === p.selectedGroupId) ? p.selectedGroupId : null; if ((p.openIntent === true || id) && all.length) setAsking(id ?? all[0]!.g.id); });
   const back = { href: "/app/inputs", label: d.inside.supply.back };
   if (!ready) return <><PageHead title={t.titleOut} back={back} /><Ghost h="30rem" /></>;
+  if (!all.length) return <><PageHead title={mineWords.groups.title} note={mineWords.groups.note} back={back} /><Panel id="how" title={t.how.title}><ol className={s.how}>{t.how.steps.map((x) => <li key={x}>{x}</li>)}</ol></Panel></>;
   const best = all.map((x) => ({ x, now: x.now() })).find((x) => x.now.cost !== null && x.now.joined);
   const turn = (on: boolean) => { const st = useDemo.getState(), old = st.consent; st.set("consent", { ...old, groupBuying: on }); say(on ? t.share.turnedOn : t.share.turnedOff, () => useDemo.getState().set("consent", old)); };
   return (

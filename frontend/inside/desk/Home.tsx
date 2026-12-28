@@ -1,6 +1,6 @@
 "use client";
 /** Today, in the order a farmer needs it: the work and the weather, then where to sell, then the money, then the crop and the shed. */
-import { Download, Info } from "lucide-react";
+import { Download } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { useNow } from "@/grain/app/now";
@@ -8,8 +8,6 @@ import { csvCell } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { fullDay } from "../words";
 import { Days, Look } from "./Ahead";
-import { useMarked } from "../land/own";
-import lv from "../land/land.module.css";
 import { useCash } from "../trade/data";
 import { SEASONS, useBooks, type Books, type SeasonId } from "./data";
 import { FieldDrawer, FieldTable, useFieldStates } from "./FieldTable";
@@ -26,7 +24,7 @@ import s from "./desk.module.css";
 /** One count of cash for the whole app: the one the Money pages keep, with everything paid, owed and put off. */
 function withCash(b: Books, c: ReturnType<typeof useCash>): Books {
   const due = c.steps.find((x) => x.kind === "loan-repayment"), have = due ? (due.left - due.paise) / 100 : 0;
-  return { ...b, inHand: c.inHand / 100, low: { day: c.low.day, value: c.low.left / 100 }, cash: [{ day: c.today, value: c.inHand / 100, what: [] }, ...c.steps.map((x) => ({ day: x.day, value: x.left / 100, what: [x.what] }))], loan: b.loan && due ? { ...b.loan, have, covered: have >= b.loan.amount } : b.loan };
+  return { ...b, unknownCash: c.unknown, inHand: c.inHand / 100, low: { day: c.low.day, value: c.low.left / 100 }, cash: [{ day: c.today, value: c.inHand / 100, what: [] }, ...c.steps.map((x) => ({ day: x.day, value: x.left / 100, what: [x.what] }))], loan: b.loan && due ? { ...b.loan, have, covered: have >= b.loan.amount } : b.loan };
 }
 
 const Part = ({ id, title, children }: { id: string; title: string; children?: ReactNode }) => <div className={s.part}><h2 id={id}>{title}</h2>{children}</div>;
@@ -42,7 +40,7 @@ export function Home() {
   const cash = useCash();
   const farm = withCash(useBooks("ssn-kharif-2026"), cash);
   const b = withCash(useBooks(season), cash);
-  const ripe = useFieldStates().find((f) => f.state === "ready" && !f.mown)?.name ?? null, own = useMarked().length > 0;
+  const ripe = useFieldStates().find((f) => f.state === "ready" && !f.mown)?.name ?? null;
   const save = () => {
     const rows = [[t.entries.date, t.entries.what, t.entries.type, t.entries.proof, t.entries.amount], ...b.entries.map((e) => [e.day, e.what, e.kind === "sale" ? t.entries.sale : t.costs.parts[e.category] ?? e.category, e.bill ? t.entries.bill : t.entries.told, String(e.amount)])];
     const a = document.createElement("a");
@@ -57,7 +55,6 @@ export function Home() {
       <Stage open={setField} />
       <div className={s.grid}><Todo b={farm} /><Days ripe={ripe} /></div>
 
-      {own && <p className={lv.real}><Info size={18} aria-hidden="true" />{d.inside.land.money}</p>}
       <Part id="part-sell" title={g.parts.sell}><Tabs name={g.units.name} on={unit} set={setUnit} items={[{ id: "bag", label: g.units.bag }, { id: "q", label: g.units.q }]} /></Part>
       <div className={s.grid}><Offers unit={unit} /><Board unit={unit} /></div>
 

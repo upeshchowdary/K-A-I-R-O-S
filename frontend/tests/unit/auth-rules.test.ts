@@ -4,7 +4,7 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { write } from "@/lib/auth/mail";
-import { authOptions, type Letter } from "@/lib/auth/options";
+import { authOptions, CODES_A_DAY, tooCommon, type Letter } from "@/lib/auth/options";
 import { siteUrl } from "@/lib/auth/server";
 
 const URL_ = "http://localhost:3500", MAIL = "ravi@example.com", PASS = "blue canal gate"; let sent: Letter[], db: DatabaseSync, call: (path: string, body?: object, cookie?: string) => Promise<Response>;
@@ -28,6 +28,18 @@ describe("accounts: the rules", () => {
   });
   it("a request for a new password does not tell a stranger which addresses have an account", async () => { await join(); const known = await (await call("/email-otp/request-password-reset", { email: MAIL })).text(), n = sent.length, unknown = await (await call("/email-otp/request-password-reset", { email: "nobody@example.com" })).text(); expect(unknown).toBe(known); expect(sent.length).toBe(n); });
   it("keeps the doors shut that no page uses", async () => { await join(); for (const p of ["/sign-in/email-otp", "/request-password-reset", "/email-otp/send-verification-otp", "/email-otp/verify-email"]) expect((await call(p, { email: MAIL, otp: "123456", type: "sign-in" })).status, p).toBe(404); });
+  it("sends one address only so many codes a day, and says the same for an address without an account", async () => {
+    await join(); const ask = (email: string) => call("/email-otp/request-password-reset", { email });
+    for (const email of [MAIL, "nobody@example.com"]) { for (let k = 0; k < CODES_A_DAY; k++) expect((await ask(k % 2 ? email.toUpperCase() : email)).status).toBe(200); const r = await ask(email); expect(r.status).toBe(429); expect(((await r.json()) as { code: string }).code).toBe("TOO_MANY_CODES"); }
+    expect(sent.length).toBe(CODES_A_DAY); db.prepare("update verification set expiresAt = ? where identifier like 'codes-asked-%'").run(new Date(Date.now() - 1000).toISOString()); expect((await ask(MAIL)).status).toBe(200);
+  });
+  it("refuses the passwords everybody tries first, for a new account and for a new password", async () => {
+    for (const password of ["password", "12345678", "11111111", "qwerty123", "India@123", "ravi@example.com"]) { const r = await call("/sign-up/email", { name: "r", email: MAIL, password }); expect(r.status, password).toBe(400); expect(((await r.json()) as { code: string }).code).toBe("PASSWORD_TOO_COMMON"); }
+    await join(); await call("/email-otp/request-password-reset", { email: MAIL }); expect((await call("/email-otp/reset-password", { email: MAIL, otp: code(), password: "password1" })).status).toBe(400); expect((await signIn(PASS)).status).toBe(200);
+    for (const good of [PASS, "seven buffaloes", "9848022338", "passion fruit", "Indian Ocean"]) expect(tooCommon(good, MAIL), good).toBe(false);
+  });
+  it("keeps a name of a sensible length and no photo address", async () => { await call("/sign-up/email", { name: "r".repeat(5000), email: MAIL, password: PASS, image: "https://x.example/p.jpg" }); expect(db.prepare("select length(name) n, image from user").get()).toMatchObject({ n: 80, image: null }); });
+  it("gives a signed-in browser no more doors than the site uses", async () => { const c = cookie(await join()); for (const p of ["/update-user", "/change-email", "/change-password", "/delete-user", "/link-social", "/unlink-account", "/get-access-token", "/verify-password"]) expect((await call(p, { name: "x", password: PASS, newPassword: "seven buffaloes", currentPassword: PASS, provider: "google", providerId: "credential" }, c)).status, p).toBe(404); for (const p of ["/list-sessions", "/list-accounts"]) expect((await call(p, undefined, c)).status, p).toBe(404); });
   it("asks for at least eight characters", async () => { expect((await call("/sign-up/email", { name: "r", email: MAIL, password: "short" })).status).toBe(400); });
 });
 
