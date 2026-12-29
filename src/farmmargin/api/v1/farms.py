@@ -6,7 +6,7 @@ recording and availability; idempotent retries reuse the stored stamps, so a ret
 content replays and a retry with different content is a 409.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
@@ -27,6 +27,7 @@ from farmmargin.application.farm_ledger import (
     FARMER_SOURCE,
     MARGIN,
     MARGIN_FIELDS,
+    MIN_YEAR,
     RECORDS,
     SNAPSHOT_SECTIONS,
     FarmerKind,
@@ -39,7 +40,7 @@ from farmmargin.application.farm_ledger import (
     write_scope,
 )
 from farmmargin.core.clock import Clock, local_india_date
-from farmmargin.core.contracts import canonical_json
+from farmmargin.core.contracts import canonical_json, storable_text
 from farmmargin.core.errors import AppError
 from farmmargin.domain.farm import (
     ConsentGuard,
@@ -65,6 +66,7 @@ from farmmargin.infrastructure.consent import permits_processing
 
 router = APIRouter(prefix="/api/v1", tags=["farm-ledger"])
 PAYLOAD_LIMIT = 16_384
+MAX_REVISION = 2**53  # past any real log, and within what the store can hold
 
 
 class EventIn(BaseModel):
@@ -75,6 +77,22 @@ class EventIn(BaseModel):
     expected_revision: Annotated[int | None, Field(ge=0)] = None
     payload: dict[str, Any]
 
+    @field_validator("effective_at")
+    @classmethod
+    def convertible(cls, v: datetime) -> datetime:
+        try:
+            v.astimezone(UTC)  # the first and last hours of the calendar cannot be moved to UTC
+        except OverflowError:
+            raise ValueError("Not a usable instant") from None
+        return v
+
+    @field_validator("expected_revision")
+    @classmethod
+    def storable(cls, v: int | None) -> int | None:
+        if v is not None and v > MAX_REVISION:
+            raise ValueError("No such revision")
+        return v
+
     @field_validator("payload")
     @classmethod
     def bounded(cls, v: dict[str, Any]) -> dict[str, Any]:
@@ -84,6 +102,8 @@ class EventIn(BaseModel):
             raise ValueError("Payload must be canonical JSON without floats") from None
         if size > PAYLOAD_LIMIT:
             raise ValueError("Payload too large")
+        if not storable_text(v):
+            raise ValueError("Text holds characters that cannot be stored")
         return v
 
 
@@ -318,6 +338,8 @@ async def get_snapshot(
     name = await farm_store.owned_farm_name(ctx.db, farm_id, lock=False)
     if name is None:
         raise _missing()
+    if as_of is not None and as_of.year < MIN_YEAR:
+        raise AppError(code="INVALID_AS_OF", message="as_of is too long ago", status_code=422)
     if as_of is not None and as_of > clock.now_utc():
         raise AppError(
             code="FUTURE_AS_OF", message="as_of cannot be in the future", status_code=422

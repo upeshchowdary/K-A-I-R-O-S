@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DataError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from farmmargin.api.deps import get_trace_id
@@ -23,6 +23,7 @@ from farmmargin.infrastructure.tenant_session import tenant_transaction
 
 router = APIRouter(prefix="/api/v1", tags=["identity"])
 bearer = HTTPBearer(auto_error=False)
+STATEMENT_MS = "8000"  # the site gives up after 10 s
 Purpose = Literal[
     "farm_records",
     "margin_analysis",
@@ -125,6 +126,10 @@ async def identity(
         ) from None
     try:
         async with tenant_transaction(request.app.state.identity_sessions, claims.tenant) as db:
+            # Nothing here may wait longer than the caller does, or waiting writers drain the pool.
+            await db.execute(
+                text("SELECT set_config('statement_timeout',:ms,true)"), {"ms": STATEMENT_MS}
+            )
             role = await bind_member(db, claims)
             if role is None:
                 raise denied()
@@ -133,9 +138,17 @@ async def identity(
                 Member(membership_id=claims.membership, tenant_id=claims.tenant, role=role),
                 get_trace_id(request),
             )
+    except DataError:
+        # The database is well; the value sent cannot be stored. A 503 would be retried for ever.
+        raise AppError(
+            code="INVALID_VALUE", message="A value cannot be stored", status_code=422
+        ) from None
     except (SQLAlchemyError, PermissionError):
         raise AppError(
-            code="IDENTITY_UNAVAILABLE", message="Identity storage unavailable", status_code=503
+            code="IDENTITY_UNAVAILABLE",
+            message="Identity storage unavailable",
+            status_code=503,
+            retryable=True,
         ) from None
 
 

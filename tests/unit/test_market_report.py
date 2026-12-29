@@ -382,3 +382,27 @@ async def test_the_key_never_leaves_in_a_response_or_log(
     out, err = capfd.readouterr()
     assert secret not in caplog.text + out + err
     assert "market_report.read" in caplog.text
+
+
+async def test_the_tables_are_loaded_while_the_server_wakes_without_asking_the_provider() -> None:
+    provider = Provider(lambda _: csv_response(history_csv(TODAY)))
+    reader = provider.reader()
+    reports = service(reader)
+    reports.warm()
+    reports.warm()  # a second call starts nothing new
+    assert reports._warming is not None
+    await reports._warming
+    assert set(reader._adapters) == {"ogd_market_current", "ogd_market_prices"}
+    assert provider.requests == []
+    await reports.close()
+
+
+async def test_a_failed_warm_up_does_not_stop_the_first_read() -> None:
+    class Weak(StubReader):
+        async def prepare(self) -> None:
+            raise RuntimeError("https://example.invalid/?api-key=" + KEY)
+
+    reports = service(Weak())
+    reports.warm()
+    assert await reports.report("current") == b'{"n": 1}'
+    await reports.close()

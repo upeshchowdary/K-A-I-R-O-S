@@ -12,6 +12,7 @@ Intake rules for new farmer entries (real-world guards, provisional policy):
 - Phones drift: `effective_at` may run up to MAX_CLOCK_SKEW ahead of the server, never more.
 - A season may be registered before sowing (pre-sowing costs need a season), at most
   MAX_SOWING_LEAD ahead.
+- A date before MIN_YEAR (sowing: MIN_SOWING_YEAR) is refused as a typo.
 - One farmer entry above MAX_ENTRY_PAISE (Rs 1 crore) is refused as an implausible typo backstop.
 - An entry identical to an active one is accepted but flagged, since double taps are common and
   two identical purchases are also real.
@@ -91,6 +92,8 @@ def canonical_uuid(value: object) -> str | None:
 MAX_CLOCK_SKEW = timedelta(minutes=5)
 MAX_SOWING_LEAD = timedelta(days=120)
 MAX_ENTRY_PAISE = 1_000_000_000
+MIN_YEAR = 2000  # an older date on a farmer entry is a typo (0026 for 2026)
+MIN_SOWING_YEAR = 1900  # orchards and palms stand for decades
 _ISO_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 MONEY_KINDS = frozenset({"EXPENSE_POSTED", "SALE_POSTED"})
 
@@ -123,6 +126,8 @@ def check_intake(kind: str, payload: dict[str, Any], effective_at: datetime, now
     """Real-world date and amount guards for a new farmer entry; raises IntakeRejected."""
     if effective_at > now + MAX_CLOCK_SKEW:
         raise IntakeRejected("FUTURE_EFFECTIVE_AT", "Actuals cannot be in the future")
+    if effective_at.year < MIN_YEAR:
+        raise IntakeRejected("INVALID_DATE", "effective_at is too long ago to be right")
     day = local_india_date(effective_at)
     if kind in MONEY_KINDS:
         _paise_cap(payload, "amount_paise")
@@ -142,6 +147,8 @@ def check_intake(kind: str, payload: dict[str, Any], effective_at: datetime, now
         sown = _iso_date(payload, "sowing_date")
         if sown is not None and sown > local_india_date(now + MAX_SOWING_LEAD):
             raise IntakeRejected("SOWING_TOO_FAR", "sowing_date is too far in the future")
+        if sown is not None and sown.year < MIN_SOWING_YEAR:
+            raise IntakeRejected("INVALID_DATE", "sowing_date is too long ago to be right")
 
 
 def similar_posting(

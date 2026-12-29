@@ -10,11 +10,11 @@ import unicodedata
 from pathlib import Path
 from typing import Annotated, Literal
 
-import yaml
 from pydantic import Field, model_validator
 
 from farmmargin.core.contracts import NonEmpty, UTCInstant, canonical_hash
 from farmmargin.core.numeric import StrictModel
+from farmmargin.core.yaml_text import safe_yaml
 from farmmargin.domain.sources.batch import AliasEntry, AliasMap, MarketDateWindow
 
 AliasKind = Literal["state", "district", "market", "crop", "variety", "grade"]
@@ -108,8 +108,7 @@ class AliasTable(StrictModel):
 
 
 def _load_yaml(path: Path) -> object:
-    with path.open(encoding="utf-8") as handle:
-        return yaml.safe_load(handle)
+    return safe_yaml(path.read_text(encoding="utf-8"))
 
 
 def load_alias_table(path: Path, *, require_approved: bool = True) -> AliasMap:

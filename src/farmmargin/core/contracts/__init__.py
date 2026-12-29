@@ -175,5 +175,16 @@ def canonical_json(value: object) -> str:
     )
 
 
+def storable_text(value: object) -> bool:
+    """False when any text inside holds NUL or a lone surrogate, which PostgreSQL cannot store."""
+    if isinstance(value, str):
+        return "\x00" not in value and not any("\ud800" <= c <= "\udfff" for c in value)
+    if isinstance(value, dict):
+        return all(storable_text(k) and storable_text(v) for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return all(storable_text(v) for v in value)
+    return True
+
+
 def canonical_hash(value: object) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()

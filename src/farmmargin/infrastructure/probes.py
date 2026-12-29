@@ -67,11 +67,18 @@ def _probe_postgres_sync(dsn: str, connect_timeout_s: int) -> str:
 class RealDependencyProbe:
     """Real PostgreSQL + Valkey probe with bounded timeouts and safe error messages."""
 
+    # The route needs no sign-in, and each look opens a database connection (and wakes a sleeping
+    # hosted database). A failure is looked at again sooner.
+    READY_SECONDS = 10.0
+    FAILED_SECONDS = 2.0
+
     def __init__(self, *, database_url: str, valkey_url: str, timeout_seconds: float) -> None:
         self._database_url = database_url
         self._valkey_url = valkey_url
         self._timeout_seconds = timeout_seconds
         self._valkey_client: valkey_async.Valkey | None = None
+        self._looking = asyncio.Lock()
+        self._last: tuple[float, ReadinessReport] | None = None
 
     def _get_valkey_client(self) -> valkey_async.Valkey:
         if self._valkey_client is None:
@@ -160,12 +167,17 @@ class RealDependencyProbe:
             )
 
     async def check_readiness(self) -> ReadinessReport:
-        pg_res, vk_res = await asyncio.gather(self._check_postgres(), self._check_valkey())
-        checks = [pg_res, vk_res]
-        return ReadinessReport(
-            ready=all(c.status == "OK" for c in checks),
-            checks=checks,
-        )
+        async with self._looking:
+            if self._last is not None:
+                at, report = self._last
+                keep = self.READY_SECONDS if report.ready else self.FAILED_SECONDS
+                if time.monotonic() - at < keep:
+                    return report
+            pg_res, vk_res = await asyncio.gather(self._check_postgres(), self._check_valkey())
+            checks = [pg_res, vk_res]
+            report = ReadinessReport(ready=all(c.status == "OK" for c in checks), checks=checks)
+            self._last = (time.monotonic(), report)
+            return report
 
     async def close(self) -> None:
         if self._valkey_client is not None:

@@ -6,6 +6,10 @@ COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 COPY data ./data
 RUN uv sync --locked --no-dev
+# uv compiles only the installed packages. This project's own files and Python's library come without
+# bytecode, and PYTHONDONTWRITEBYTECODE keeps it from being saved: each wake-up would compile them again.
+RUN .venv/bin/python -m compileall -q --invalidation-mode unchecked-hash /app/src \
+  && (python -m compileall -q --invalidation-mode unchecked-hash -x site-packages /usr/local/lib/python3.12 || true)
 ENV PATH="/app/.venv/bin:$PATH" OBJECT_STORE_ROOT=/tmp/farmmargin-objects
 USER app
 EXPOSE 8000

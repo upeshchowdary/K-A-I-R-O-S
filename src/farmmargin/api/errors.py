@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from farmmargin.api.deps import get_trace_id
+from farmmargin.api.middleware import edge_headers
 from farmmargin.core.errors import AppError, ErrorEnvelope, FieldErrorDetail, build_error_envelope
 from farmmargin.core.telemetry import emit_structured_event
 
@@ -82,6 +83,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             404: "NOT_FOUND",
             405: "METHOD_NOT_ALLOWED",
             409: "CONFLICT",
+            413: "TOO_LARGE",
             429: "RATE_LIMITED",
             503: "SERVICE_UNAVAILABLE",
         }
@@ -98,7 +100,9 @@ def register_exception_handlers(app: FastAPI) -> None:
             trace_id=trace_id,
             retryable=exc.status_code in {429, 503},
         )
-        return JSONResponse(status_code=exc.status_code, content=envelope.model_dump())
+        return JSONResponse(
+            status_code=exc.status_code, content=envelope.model_dump(), headers=exc.headers
+        )
 
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
@@ -111,4 +115,15 @@ def register_exception_handlers(app: FastAPI) -> None:
             trace_id=trace_id,
             retryable=False,
         )
-        return JSONResponse(status_code=500, content=envelope.model_dump())
+        # This answer is made outside every middleware, so it carries their headers itself.
+        # Without the origin header a browser hides the whole answer from the page.
+        headers = {"X-Request-ID": trace_id, **edge_headers(request)}
+        settings = getattr(request.app.state, "settings", None)
+        origin = request.headers.get("origin")
+        if settings is not None and origin is not None and origin in settings.cors_origins:
+            headers |= {
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Expose-Headers": "X-Request-ID",
+                "Vary": "Origin",
+            }
+        return JSONResponse(status_code=500, content=envelope.model_dump(), headers=headers)

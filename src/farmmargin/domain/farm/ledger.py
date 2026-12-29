@@ -232,6 +232,8 @@ def check_posting(
     entry: PostedEntry, ledger: dict[str, PostedEntry], corrected: tuple[str, ...]
 ) -> None:
     """Fail-closed state checks for a new posting (dedupe, refund bounds)."""
+    if not entry.dedupe_keys and entry.refund_of is None and entry.settles is None:
+        return  # points at nothing else, so there is nothing to compare it with
     active = active_entries(ledger, corrected)
     taken = {k: e.event_id for e in active for k in e.dedupe_keys}
     for key in entry.dedupe_keys:

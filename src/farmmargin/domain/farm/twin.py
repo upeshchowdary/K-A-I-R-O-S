@@ -237,13 +237,18 @@ class FarmDigitalTwin:
         for expected, ev in enumerate(events, start=1):
             if ev.sequence != expected:
                 raise EventRejected(f"Persisted farm log is not contiguous at sequence {expected}")
-            got, created = twin.append(
+            got, created = twin._append(
                 FarmEventInput(
                     **ev.model_dump(exclude={"sequence"}),
-                )
+                ),
+                last=False,
             )
             if not created or got != ev:
                 raise EventRejected(f"Persisted farm event {ev.event_id!r} does not replay exactly")
+        try:
+            twin._snapshot = _finished(twin._snapshot)
+        except (ValueError, ArithmeticError) as exc:
+            raise EventRejected("Persisted farm log does not replay to a valid state") from exc
         twin.consent = consent
         return twin
 
@@ -271,6 +276,10 @@ class FarmDigitalTwin:
 
     def append(self, cmd: FarmEventInput) -> tuple[FarmEvent, bool]:
         """Commit one event atomically, or replay it idempotently. Returns (event, created)."""
+        return self._append(cmd, last=True)
+
+    def _append(self, cmd: FarmEventInput, *, last: bool) -> tuple[FarmEvent, bool]:
+        """`last=False` only inside `restore`: see `apply_event`."""
         self._assert_scope(cmd.tenant_id, cmd.farm_id)
         with self._lock:
             self.consent.check_purpose(cmd.kind)
@@ -324,6 +333,7 @@ class FarmDigitalTwin:
                     candidate,
                     revision=candidate.sequence,
                     as_of=max(base.as_of, candidate.available_at),
+                    last=last,
                 )
             except (ValueError, ArithmeticError, KeyError, TypeError) as exc:
                 raise EventRejected(f"{cmd.kind} rejected: {exc}") from exc
@@ -372,8 +382,15 @@ def project_events(
 ) -> FarmSnapshot:
     snap = _empty_snapshot(tenant_id, farm_id, farm_name)
     for ev in sorted(events, key=lambda e: e.sequence):
-        snap = apply_event(snap, ev, revision=ev.sequence, as_of=as_of)
-    return snap
+        snap = apply_event(snap, ev, revision=ev.sequence, as_of=as_of, last=False)
+    return _finished(snap)
+
+
+def _finished(snap: FarmSnapshot) -> FarmSnapshot:
+    """The validated state, with its totals, after a run of `last=False` steps."""
+    state = {name: getattr(snap, name) for name in FarmSnapshot.model_fields}
+    state["totals"] = ledger_totals(active_entries(snap.ledger, snap.corrected_event_ids))
+    return FarmSnapshot(**state)
 
 
 def _observation_event_ids(snap: FarmSnapshot) -> dict[str, str]:
@@ -471,9 +488,13 @@ def _resolve_observations(
 
 
 def apply_event(
-    snap: FarmSnapshot, ev: FarmEvent, *, revision: int, as_of: datetime
+    snap: FarmSnapshot, ev: FarmEvent, *, revision: int, as_of: datetime, last: bool = True
 ) -> FarmSnapshot:
-    """Pure fold of one event. Tolerates references not yet visible in an as-of view."""
+    """Pure fold of one event. Tolerates references not yet visible in an as-of view.
+
+    Validating the whole state and adding up the whole ledger after every event makes a replay
+    quadratic. With `last=False` both are left out; the caller must end with `_finished`.
+    """
     fields = dict(snap.fields)
     geom_hist = {k: list(v) for k, v in snap.geometry_history.items()}
     seasons = dict(snap.seasons)
@@ -632,7 +653,8 @@ def apply_event(
         if p.get("committed_cash_paise") is not None:
             committed = Money(amount_paise=int(p["committed_cash_paise"]))
 
-    return FarmSnapshot(
+    build = FarmSnapshot if last else FarmSnapshot.model_construct
+    return build(
         tenant_id=snap.tenant_id,
         farm_id=snap.farm_id,
         farm_name=snap.farm_name,
@@ -646,7 +668,7 @@ def apply_event(
         weather=weather,
         field_indices=field_indices,
         constraints=constraints,
-        totals=ledger_totals(active_entries(ledger, corrected)),
+        totals=ledger_totals(active_entries(ledger, corrected)) if last else snap.totals,
         committed_cash=committed,
         ledger=ledger,
         corrected_event_ids=tuple(sorted(corrected)),

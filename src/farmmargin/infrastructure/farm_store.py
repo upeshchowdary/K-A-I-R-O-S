@@ -5,7 +5,10 @@ Loaded rows are re-hashed and replayed through the domain twin, so a tampered or
 closed instead of producing a margin.
 """
 
+import asyncio
+from collections.abc import Sequence
 from datetime import UTC
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
@@ -52,6 +55,13 @@ async def load_twin(
         FROM fm.farm_events WHERE farm_id=:farm ORDER BY sequence"""),
         {"farm": farm},
     )
+    # Hashing and replaying a long log is CPU work; off the loop, other requests keep moving.
+    return await asyncio.to_thread(_replay, rows.all(), tenant, farm, farm_name, consent)
+
+
+def _replay(
+    rows: Sequence[Any], tenant: UUID, farm: UUID, farm_name: str, consent: ConsentGuard
+) -> FarmDigitalTwin:
     events: list[FarmEvent] = []
     for r in rows:
         try:

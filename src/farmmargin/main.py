@@ -115,8 +115,17 @@ def create_app(
             url = make_url(resolved_settings.database_url.get_secret_value()).set(
                 drivername="postgresql+psycopg"
             )
+            # A hosted database that sleeps closes idle connections: test one before use and renew
+            # it before that happens. Waking it takes seconds, so connecting gets a little longer.
             engine = create_async_engine(
-                url, hide_parameters=True, pool_timeout=3, connect_args={"connect_timeout": 3}
+                url,
+                hide_parameters=True,
+                pool_size=5,
+                max_overflow=5,
+                pool_timeout=3,
+                pool_pre_ping=True,
+                pool_recycle=240,
+                connect_args={"connect_timeout": 5},
             )
             app.state.identity_sessions = async_sessionmaker(engine)
         app.state.settings = resolved_settings
@@ -130,6 +139,7 @@ def create_app(
             trace_id="00000000",
             outcome="ok",
         )
+        app.state.market_reports.warm()
         try:
             yield
         finally:
@@ -146,9 +156,11 @@ def create_app(
                 outcome="ok",
             )
 
-    docs_url = "/docs" if resolved_settings.expose_local_docs else None
-    redoc_url = "/redoc" if resolved_settings.expose_local_docs else None
-    openapi_url = "/openapi.json" if resolved_settings.expose_local_docs else None
+    # Hosted: never, even when the setting (on by default) was forgotten there.
+    docs = resolved_settings.expose_local_docs and resolved_settings.app_env in {"local", "test"}
+    docs_url = "/docs" if docs else None
+    redoc_url = "/redoc" if docs else None
+    openapi_url = "/openapi.json" if docs else None
 
     app = FastAPI(
         title="AVIO FarmMargin AI — Stage 01 Foundation API",

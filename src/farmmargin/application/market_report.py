@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 from urllib.parse import urlencode
 
 import httpx
@@ -193,7 +193,7 @@ class MarketReportReader(Protocol):
 
 
 class OgdMarketReportReader:
-    """Reads one day from data.gov.in. The reviewed tables are loaded once, on the first read."""
+    """Reads one day from data.gov.in. The reviewed tables are loaded once."""
 
     def __init__(
         self,
@@ -212,13 +212,22 @@ class OgdMarketReportReader:
         self._adapters: dict[str, OgdMarketAdapter] = {}
         self._loading = asyncio.Lock()
 
-    async def read(self, day: date, *, current: bool) -> bytes:
-        resource = _CURRENT if current else _HISTORY
+    async def prepare(self) -> None:
+        """Loads both tables ahead of the first question; seconds of work on a small server."""
+        for resource in (_CURRENT, _HISTORY):
+            await self._adapter(resource)
+
+    async def _adapter(self, resource: _Resource) -> OgdMarketAdapter:
         async with self._loading:
             adapter = self._adapters.get(resource.source_id)
             if adapter is None:
                 adapter = await asyncio.to_thread(self._load, resource)
                 self._adapters[resource.source_id] = adapter
+            return adapter
+
+    async def read(self, day: date, *, current: bool) -> bytes:
+        resource = _CURRENT if current else _HISTORY
+        adapter = await self._adapter(resource)
         request = (
             self._current_request(day) if current else adapter.request(_partition(adapter, day))
         )
@@ -312,6 +321,25 @@ class MarketReportService:
         self._entries: OrderedDict[str, _Entry] = OrderedDict()
         self._reads: dict[str, asyncio.Task[bytes | None]] = {}
         self._retry_at: dict[str, float] = {}
+        self._warming: asyncio.Task[None] | None = None
+
+    def warm(self) -> None:
+        """Starts loading what the first read needs; nobody waits for it and nothing is fetched."""
+        prepare = getattr(self._reader, "prepare", None)
+        if prepare is not None and self._warming is None:
+            self._warming = asyncio.create_task(self._prepare(prepare))
+
+    async def _prepare(self, prepare: Callable[[], Awaitable[None]]) -> None:
+        try:
+            await prepare()
+        except Exception as exc:  # the first read tries again and reports it
+            emit_structured_event(
+                self._logger,
+                event="market_report.prepare",
+                trace_id="00000000",
+                outcome="unavailable",
+                error_code=_failure_code(exc),
+            )
 
     async def report(self, raw_day: str) -> bytes:
         """JSON text of the report for `current` or `YYYY-MM-DD`."""
@@ -336,7 +364,9 @@ class MarketReportService:
         raise MarketReportUnavailable("PROVIDER_UNAVAILABLE")
 
     async def close(self) -> None:
-        reads = list(self._reads.values())
+        reads: list[asyncio.Task[Any]] = list(self._reads.values())
+        if self._warming is not None:
+            reads.append(self._warming)
         for read in reads:
             read.cancel()
         await asyncio.gather(*reads, return_exceptions=True)

@@ -4,11 +4,11 @@ import re
 from pathlib import Path
 from typing import Annotated, Literal
 
-import yaml
 from pydantic import Field, field_validator, model_validator
 
 from farmmargin.core.contracts import NonEmpty, UTCInstant, canonical_hash
 from farmmargin.core.numeric import ExactDecimal, StrictModel
+from farmmargin.core.yaml_text import safe_yaml
 
 SourceId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{2,63}$")]
 Host = Annotated[
@@ -109,7 +109,7 @@ def load_manifest(path: Path) -> SourceManifest:
     """Load one reviewed YAML manifest. Floats are rejected by the exact decimal fields."""
     if path.suffix != ".yaml" or not re.fullmatch(r"[a-z][a-z0-9_]{2,63}\.yaml", path.name):
         raise ValueError("Manifest file must be data/manifests/<source_id>.yaml")
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = safe_yaml(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Manifest must be a mapping")
     if isinstance(data.get("max_rejected_fraction"), float):

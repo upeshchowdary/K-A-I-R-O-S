@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
@@ -48,18 +50,12 @@ class CoverageResponse(BaseModel):
     trace_id: str
 
 
-@router.get(
-    "/manifests",
-    response_model=ManifestListResponse,
-    responses={500: {"model": ErrorEnvelope}},
-    summary="List reviewed P03 external data manifests and licensing attribution",
-)
-async def list_source_manifests(
-    trace_id: Annotated[str, Depends(get_trace_id)],
-) -> ManifestListResponse:
-    manifest_dir = _REPO_ROOT / "data/manifests"
+# The files ship with the build and never change while it runs. These routes need no sign-in, so a
+# caller must not be able to make the server parse them again and again.
+@lru_cache(maxsize=1)
+def _manifests() -> tuple[ManifestSummary, ...]:
     items: list[ManifestSummary] = []
-    for path in sorted(manifest_dir.glob("*.yaml")):
+    for path in sorted((_REPO_ROOT / "data/manifests").glob("*.yaml")):
         m = load_manifest(path)
         items.append(
             ManifestSummary(
@@ -73,7 +69,25 @@ async def list_source_manifests(
                 stale_after_seconds=m.stale_after_seconds,
             )
         )
-    return ManifestListResponse(count=len(items), sources=items, trace_id=trace_id)
+    return tuple(items)
+
+
+@lru_cache(maxsize=1)
+def _coverage() -> dict[str, dict[str, str]]:
+    return load_coverage(_REPO_ROOT).status()
+
+
+@router.get(
+    "/manifests",
+    response_model=ManifestListResponse,
+    responses={500: {"model": ErrorEnvelope}},
+    summary="List reviewed P03 external data manifests and licensing attribution",
+)
+async def list_source_manifests(
+    trace_id: Annotated[str, Depends(get_trace_id)],
+) -> ManifestListResponse:
+    items = await asyncio.to_thread(_manifests)
+    return ManifestListResponse(count=len(items), sources=list(items), trace_id=trace_id)
 
 
 @router.get(
@@ -85,5 +99,4 @@ async def list_source_manifests(
 async def get_source_coverage(
     trace_id: Annotated[str, Depends(get_trace_id)],
 ) -> CoverageResponse:
-    cov = load_coverage(_REPO_ROOT)
-    return CoverageResponse(states=cov.status(), trace_id=trace_id)
+    return CoverageResponse(states=await asyncio.to_thread(_coverage), trace_id=trace_id)
