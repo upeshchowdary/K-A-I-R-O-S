@@ -2,13 +2,12 @@
  * The answer in plain sentences, the same for the page and for Ask KAIROS. Every figure comes from the
  * tested record; what happened in past years is said as the past, never as what will happen.
  */
-import { en } from "@/lib/i18n/en";
+import { supply as T } from "@/lib/i18n/supply";
 import { SUPPLY_CROPS, supplyDistrict } from "./crops";
 import { ownRush } from "./outlook";
 import { formatDate } from "@/lib/format";
 import type { Mandi, SupplyAnswer, SupplyData } from "./types";
 
-const T = en.supply;
 export const fill = (s: string, vals: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vals[k] ?? ""));
 export const monthName = (m: number) => T.months[m]!;
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);

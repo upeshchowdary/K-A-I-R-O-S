@@ -15,6 +15,7 @@ import { T, TONE } from "./look";
 import { Button, ButtonLink, Ghost, Stepper } from "../kit";
 import { useOwnFarm } from "../land/own";
 import { useLoad } from "../trade/data";
+import { above } from "../trade/mandi";
 import { setTrade } from "../trade/store";
 import { Badge, Drawer, Lined, Lines, Panel } from "./parts";
 import { useFieldStates } from "./FieldTable";
@@ -29,16 +30,16 @@ export function Offers({ unit }: { unit: Unit }) { return useOwnFarm() ? <OwnOff
 /** On the farmer's own farm: what their bags bring at the prices of the day, for as many as they say. Nothing is guessed about costs. */
 function OwnOffers({ unit }: { unit: Unit }) {
   const { d } = useI18n(), t = mineWords.sell, u = unit === "bag" ? d.inside.stage.units.perBag : d.inside.stage.units.perQ;
-  const { bags: said, mine } = useLoad(), bags = mine ? said : 1, live = useLivePaddy();
+  const { bags: said, mine } = useLoad(), bags = mine ? said : 1, live = useLivePaddy(), none = live.near ? t.noPrice : t.noState;
   const ways = [...live.all.slice(0, 3).map((m) => ({ id: m.id, name: m.name, price: m.now, day: m.day })), { id: "govt", name: t.govt, price: support.price, day: "" }].map((w) => ({ ...w, total: Math.round(perBag(w.price) * bags) })).sort((a, b) => b.total - a.total), top = ways[0]!, most = Math.max(...ways.map((w) => w.total));
   return (
-    <Panel id="sell" title={fill(bags === 1 ? t.bestOne : t.best, { n: bags, total: rupee(top.total), name: top.name })} note={live.all.length || live.status === "loading" ? t.before : t.noPrice} className={d2.w8} flush>
+    <Panel id="sell" title={fill(bags === 1 ? t.bestOne : t.best, { n: bags, total: rupee(top.total), name: top.name })} note={live.all.length || live.status === "loading" ? t.before : none} className={d2.w8} flush>
       <ol className={s.offers}>{ways.map((w, i) => (
         <li key={w.id} data-best={i === 0 || undefined}><Link className={s.ownWay} href={w.id === "govt" ? "/app/markets/harvest" : `/app/markets/harvest?mandi=${encodeURIComponent(w.id)}`}>
           <WayTile id={w.id === "govt" ? "govt" : "tenali"} best={i === 0} /><span className={s.what}><strong>{w.name}</strong><small>{w.day ? fill(t.at, { price: rupee(per(unit, w.price)), unit: u, day: shortDay(w.day) }) : `${rupee(per(unit, w.price))} ${u}`}</small></span>
           <span className={s.bags}><Lined n={40} size="l" fills={[{ from: 0, to: (w.total / most) * 40, tone: i === 0 ? TONE.profit : "#86bd9f" }]} /></span><span className={s.keep}><strong>{rupee(w.total)}</strong></span>
         </Link></li>))}</ol>
-      <div className={s.asking}><span>{t.ask}</span><Stepper label={t.bags} value={bags} set={(n) => setTrade({ bags: n })} min={1} max={3000} step={bags >= 100 ? 10 : bags >= 10 ? 5 : 1} unit={d.inside.trade.prices.one.bagUnit} /><ButtonLink look="main" href="/app/markets/harvest">{t.work}</ButtonLink></div>
+      <div className={s.asking}><span>{t.ask}</span><Stepper label={t.bags} value={bags} set={(n) => setTrade({ bags: n })} min={1} max={3000} step={bags >= 100 ? 10 : bags >= 10 ? 5 : 1} unit={bags === 1 ? d.inside.trade.prices.one.bagOne : d.inside.trade.prices.one.bagUnit} /><ButtonLink look="main" href="/app/markets/harvest">{t.work}</ButtonLink></div>
     </Panel>
   );
 }
@@ -83,10 +84,10 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Where each yard's price stands between its five-week low and high, with the government's price as one line through them all. */
 export function Board({ unit }: { unit: Unit }) {
-  const live = useLivePaddy(), own = useOwnFarm();
-  if (live.all.length > 1) return <LiveBoard unit={unit} live={live} />;
+  const live = useLivePaddy(), own = useOwnFarm(), { d } = useI18n();
+  if (live.all.length > (own ? 0 : 1)) return <LiveBoard unit={unit} live={live} />;
   if (live.status === "loading") return <Waiting />;
-  if (own) return <Panel id="board" title={mineWords.board.title} note={mineWords.board.note} className={d2.w4}><Button onClick={live.reload}>{mineWords.sell.set}</Button></Panel>;
+  if (own) return <Panel id="board" title={mineWords.board.title} note={live.status !== "ready" ? mineWords.board.note : live.near ? mineWords.sell.noPrice : mineWords.sell.noState} className={d2.w4}><Button onClick={live.reload}>{d.inside.trade.prices.again}</Button></Panel>;
   return <SampleBoard unit={unit} />;
 }
 function Waiting() { const { d } = useI18n(); return <Panel id="board" title={d.inside.stage.live.title} className={d2.w4}><Ghost h="19rem" /></Panel>; }
@@ -97,13 +98,13 @@ function LiveBoard({ unit, live }: { unit: Unit; live: ReturnType<typeof useLive
   const t = d.inside.stage.live, b = d.inside.stage.board, u = unit === "bag" ? d.inside.stage.units.perBag : d.inside.stage.units.perQ;
   const [every, setEvery] = useState(false);
   const [open, setOpen] = useState<MandiPrice | null>(null);
-  const over = live.all.filter((m) => m.now > support.price).length;
+  const over = live.all.filter((m) => above(m.now, support.price)).length;
   const rows = every ? live.all : live.all.slice(0, 5);
   const lo = Math.min(support.price, ...rows.map((m) => m.low)) - 30, hi = Math.max(support.price, ...rows.map((m) => m.high)) + 30;
   const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const top = live.all[0]!;
   return (
-    <Panel id="board" title={t.title} note={`${fill(t.lead, { name: top.name, price: rupee(per(unit, top.now)), unit: u })} ${over ? fill(t.over, { n: over, m: live.all.length }) : t.none}`} className={d2.w4}>
+    <Panel id="board" title={live.near ? t.title : mineWords.board.state} note={`${fill(t.lead, { name: top.name, price: rupee(per(unit, top.now)), unit: u })} ${over ? fill(live.all.length === 1 ? t.overAll : over === 1 ? t.overOne : t.over, { n: over, m: live.all.length }) : live.near ? t.none : mineWords.board.stateNone}`} className={d2.w4}>
       <div className={s.board}>
         <div className={s.line} data-left={at(support.price) < 45 || undefined} style={{ left: `${at(support.price)}%` }}><span>{fill(b.govt, { price: rupee(per(unit, support.price)) })}</span></div>
         <ul data-long={every || undefined}>{rows.map((m, i) => (
@@ -115,9 +116,9 @@ function LiveBoard({ unit, live }: { unit: Unit; live: ReturnType<typeof useLive
       </div>
       {live.all.length > 5 && <button type="button" className={d2.more} aria-expanded={every} onClick={() => setEvery(!every)}>{every ? t.less : fill(t.more, { m: live.all.length })}</button>}
       <Moisture />
-      <p className={d2.src}>{fill(t.source, { day: shortDay(live.day) })}</p>
+      <p className={d2.src}>{fill(t.source, { day: shortDay(live.day) })}{!live.near && ` ${mineWords.board.where}`}</p>
       {open && <Drawer title={open.name} note={fill(t.at, { district: open.district, day: shortDay(open.day) })} close={() => setOpen(null)}>
-        <dl className={d2.sum}><div><dt>{t.usual}</dt><dd>{rupee(per(unit, open.now))} {u}</dd></div><div><dt>{t.low}</dt><dd>{rupee(per(unit, open.low))}</dd></div><div><dt>{t.high}</dt><dd>{rupee(per(unit, open.high))}</dd></div><div data-total=""><dt>{t.against}</dt><dd>{open.now > support.price ? "+" : ""}{rupee(per(unit, open.now - support.price))}</dd></div></dl>
+        <dl className={d2.sum}><div><dt>{t.usual}</dt><dd>{rupee(per(unit, open.now))} {u}</dd></div><div><dt>{t.low}</dt><dd>{rupee(per(unit, open.low))}</dd></div><div><dt>{t.high}</dt><dd>{rupee(per(unit, open.high))}</dd></div><div data-total=""><dt>{t.against}</dt><dd>{open.now > support.price ? "+" : ""}{rupee(per(unit, open.now) - per(unit, support.price))}</dd></div></dl>
         <Link href="/app/markets" className={d2.go}>{t.open}<ArrowRight size={16} /></Link>
       </Drawer>}
     </Panel>

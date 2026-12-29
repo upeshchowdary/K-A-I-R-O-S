@@ -40,9 +40,22 @@ async function decode() {
 interface One { type: "one"; url: string; options?: ImageBitmapOptions }
 async function one(m: One) { try { const r = await fetch(m.url); const b = await createImageBitmap(await r.blob(), m.options); post.postMessage({ type: "one", b }, [b]); } catch { post.postMessage({ type: "one", b: null }); } }
 
-self.onmessage = (e: MessageEvent<Init | Want | One | { type: "drop"; i: number }>) => {
-  const m = e.data; if (m.type === "one") { void one(m); return; }
+/** Pieces share two pixels with their neighbours, so no seam shows where they meet. */
+interface Cut { type: "cut"; url: string; side: number }
+async function cut(m: Cut) {
+  try {
+    const g = await createImageBitmap(await (await fetch(m.url)).blob()), cols = Math.ceil(g.width / m.side), rows = Math.ceil(g.height / m.side), tw = Math.ceil(g.width / cols), th = Math.ceil(g.height / rows), b: ImageBitmap[] = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = Math.max(0, c * tw - 2), y = Math.max(0, r * th - 2); b.push(await createImageBitmap(g, x, y, Math.min(g.width, (c + 1) * tw + 2) - x, Math.min(g.height, (r + 1) * th + 2) - y)); }
+    post.postMessage({ b: { width: g.width, height: g.height, cols, rows, tw, th, b } }, b); g.close();
+  } catch { post.postMessage({ b: null }); }
+}
+
+self.onmessage = (e: MessageEvent<Init | Want | One | Cut | { type: "drop"; i: number }>) => {
+  const m = e.data; if (m.type === "one") { void one(m); return; } if (m.type === "cut") { void cut(m); return; }
   if (m.type === "init") { urls = m.urls; keep = m.keep; blobs = urls.map(() => null); void load(m.alt); }
   else if (m.type === "want") { at = m.at; void decode(); void decode(); }
   else sent.delete(m.i);
 };
+
+/** A module of its own: names in one worker have nothing to do with those in another. */
+export {};

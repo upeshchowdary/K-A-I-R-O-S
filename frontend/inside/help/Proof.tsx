@@ -35,10 +35,10 @@ export function Stairs({ cards, on, set }: { cards: Card[]; on: Strength | "all"
         {STEPS.map((x, i) => {
           const mine = cards.filter((c) => c.p.strength === x).sort((a, b) => order[kindOf(a)] - order[kindOf(b)]);
           return (
-            <button key={x} type="button" aria-pressed={on === x} aria-label={fill(t.stepCount, { name: t.strength[x], n: mine.length, step: i + 1 })} disabled={!mine.length} onClick={() => set(on === x ? "all" : x)} style={{ "--n": i + 1 } as CSSProperties}>
+            <button key={x} type="button" aria-pressed={on === x} disabled={!mine.length} onClick={() => set(on === x ? "all" : x)} style={{ "--n": i + 1 } as CSSProperties}>
               <span className={s.stand} aria-hidden="true">{mine.map((c, k) => <i key={c.p.id} data-k={kindOf(c)} style={{ "--k": k + i * 3 } as CSSProperties} />)}</span>
-              <span className={s.block}><b>{mine.length}</b></span>
-              <small>{t.strength[x]}</small>
+              <span className={s.block} aria-hidden="true"><b>{mine.length}</b></span>
+              <small>{t.strength[x]}<span className="sr">{fill(t.stepCount, { name: "", n: mine.length, step: i + 1 })}</span></small>
             </button>
           );
         })}

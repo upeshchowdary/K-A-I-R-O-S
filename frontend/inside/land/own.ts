@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useDemo } from "@/lib/store";
 import type { Field, SoilRecord } from "@/lib/demo/types";
-import { LONG, stageAt } from "../farm/sums";
+import { stageOn } from "../farm/sums";
 import { type Land, land, readLand, useLand } from "../maps/land";
 import { placesOf } from "./cut";
 
@@ -21,13 +21,14 @@ export function moveHome() {
 /** Fields marked before the pages knew them: once, and never against a later choice in Settings. */
 export function adopt() { let done = false; try { done = localStorage.getItem(MOVED) === "1"; } catch { done = true; } if (!done && readLand().length) moveHome(); }
 
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+/** A field that is only a name and a size was saved with the stage of that day. Its crop has grown since. */
+export const aged = (f: Field, today: string): Field => (f.crop && f.transplantDate && /^(paddy|rice)\b/i.test(f.crop.en) && f.stage !== "harvested" ? { ...f, stage: stageOn(f.crop.en, f.variety?.en, f.transplantDate, today) } : f);
 export function fieldOf(l: Land, today: string): Field {
-  const a = l.about, crop = a?.crop ?? null, planted = crop && a?.planted ? a.planted : undefined, paddy = /^paddy|^rice/i.test(crop ?? "");
+  const a = l.about, crop = a?.crop ?? null, planted = crop && a?.planted ? a.planted : undefined;
   return {
     id: l.id, farmId: OWN.farmId, seasonId: OWN.seasonId, name: { en: l.name }, areaAcres: Math.round(l.acres * 100) / 100, recordedAreaUnit: "acre", geometryVersion: 1, geometryUpdated: l.made.slice(0, 10),
     crop: crop ? { en: crop } : null, variety: crop && a?.variety ? { en: a.variety } : null, transplantDate: planted,
-    stage: !crop ? "fallow" : paddy ? stageAt(planted ? daysBetween(planted, today) : null, LONG[a!.variety] ?? 110) : "tillering",
+    stage: stageOn(crop, a?.variety, planted, today),
     irrigation: { en: a?.water || "Not recorded" }, soilType: { en: l.soil?.texture ? `${l.soil.texture} (from a wide map)` : "Not recorded" }, quality: "fair", ring: l.ring, untold: !a || undefined,
   };
 }
@@ -35,9 +36,9 @@ export function fieldOf(l: Land, today: string): Field {
 export function useOwnFields(farmId: string, today: string): Field[] {
   const lands = useLand(), custom = useDemo((s) => s.customFields);
   return useMemo(() => {
-    if (farmId !== OWN.farmId) return custom.filter((f) => f.farmId === farmId);
+    if (farmId !== OWN.farmId) return custom.filter((f) => f.farmId === farmId).map((f) => aged(f, today));
     const marked = new Set(lands.map((l) => l.id));
-    return [...lands.map((l) => fieldOf(l, today)), ...custom.filter((f) => !marked.has(f.id)).map((f) => (f.farmId === OWN.farmId ? f : { ...f, ...OWN }))];
+    return [...lands.map((l) => fieldOf(l, today)), ...custom.filter((f) => !marked.has(f.id)).map((f) => aged(f.farmId === OWN.farmId ? f : { ...f, ...OWN }, today))];
   }, [farmId, lands, custom, today]);
 }
 const NONE: Land[] = [];

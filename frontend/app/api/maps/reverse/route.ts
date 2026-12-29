@@ -1,13 +1,19 @@
 import { NextResponse } from "next/server";
 import { districtNameAt } from "@/lib/maps/district";
 import { cached } from "@/lib/maps/server/cache";
+import { pointOf } from "@/lib/maps/server/point";
+
+import { refused } from "@/lib/server-guard";
 
 export const runtime = "nodejs";
 
 // Nominatim's usage policy allows one request per second.
 let nextSlot = 0;
+/** Whoever would wait longer than this gets the district alone, at once. */
+const LONGEST_WAIT = 6000;
 const takeTurn = async () => {
   const wait = Math.max(0, nextSlot - Date.now());
+  if (wait > LONGEST_WAIT) throw new Error("Too many waiting");
   nextSlot = Date.now() + wait + 1100;
   if (wait) await new Promise((r) => setTimeout(r, wait));
 };
@@ -21,13 +27,13 @@ export interface PlaceAt {
 
 /** Names the point: village and mandal from OpenStreetMap, AP district from the real outline. */
 export async function GET(req: Request) {
+  const no = refused(req, "place", 60);
+  if (no) return no;
   const { searchParams } = new URL(req.url);
   // about a hundred metres: close enough for a village, and neighbours share one question
-  const lat = Math.round(Number(searchParams.get("lat") ?? NaN) * 1000) / 1000;
-  const lon = Math.round(Number(searchParams.get("lon") ?? NaN) * 1000) / 1000;
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) {
-    return NextResponse.json({ error: "Valid lat and lon required" }, { status: 400 });
-  }
+  const [x, y] = pointOf(searchParams);
+  if (x === undefined || y === undefined) return NextResponse.json({ error: "Valid lat and lon required" }, { status: 400 });
+  const lat = Math.round(y * 1000) / 1000, lon = Math.round(x * 1000) / 1000;
   const apDistrict = districtNameAt(lon, lat);
   let address: Record<string, string> = {};
   try {

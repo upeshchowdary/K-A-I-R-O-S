@@ -14,7 +14,7 @@ export interface ScenarioOption {
   support: "supported" | "assumed-yield"; note: LText;
 }
 export interface Scenario {
-  id: string; title: LText; fieldIds: string[]; seasonId: string; created: string; expires: string; status: "current" | "expired";
+  id: string; title: LText; fieldIds: string[]; /** the land the figures were counted for */ cents?: number; seasonId: string; created: string; expires: string; status: "current" | "expired";
   limits: { cash: Paise; waterMm: number; labourDays: number };
   assumptions: LText[]; missing: LText[]; options: ScenarioOption[];
 }

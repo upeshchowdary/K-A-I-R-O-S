@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Banknote, Camera, Check, CircleCheck, Droplets, 
 import { motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addDays, useToday } from "@/grain/app/now";
+import { addDays, dayIN, useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
 import { COST_CATEGORIES } from "@/lib/demo/money";
 import type { LedgerEntry } from "@/lib/demo/types";
@@ -15,34 +15,40 @@ import { SEASONS, support, useBooks } from "../desk/data";
 import { TONE } from "../desk/look";
 import { Button, ButtonLink, Choice, desk, Field, Ghost, Input, kit, Lined, Note, PageHead, Panel, say, Select, Steps, Tabs, Tick, Tile } from "../kit";
 import { fill, fullDay, rupee, shortDay } from "../words";
+import { OWN } from "../land/own";
 import { writeDown } from "./acts";
 import { dropBill, keepBill, MAX_FILE, readBill, smaller, TYPES } from "./bills";
 import { isSeason, useBook } from "./data";
 import { setTrade, useTrade, type Draft, type Unit } from "./store";
-import { cutOf, hundredths, inWords, newId, saleSum, titleOf } from "./sums";
+import { asTyped, cutOf, fits, hundredths, inWords, lastSeason, newId, quintals, saleSum, titleOf } from "./sums";
 import s from "./entry.module.css";
 
 const ICON = { inputs: Sprout, labour: Users, irrigation: Droplets, transport: Truck, interest: Landmark, harvest: Tractor, other: Ellipsis } as const;
 const MEASURES = ["kg", "g", "L", "bag", "day", "quintal"];
 const noon = (day: string) => Date.parse(`${day}T06:00:00+05:30`);
-const isDay = (x: string) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
+const isDay = (x: string) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x)) && addDays(x, 0) === x; // no 30 February
 const clean = (x: string) => x.replace(/[^\d.,]/g, "").slice(0, 12);
 
 /** What the form opens with: the address first, then what another page prepared, then what was left unfinished here. */
-function begin(q: URLSearchParams, today: string): { v: Draft; found: number | null } {
+function begin(q: URLSearchParams, today: string): { v: Draft; found: number | null; photo?: boolean } {
   const given = useDemo.getState().draftEntry, kept = useTrade.getState().draft;
   const asked = ["kind", "amount", "desc", "receipt", "vendor", "category", "qty", "date"].some((k) => q.has(k));
-  const empty: Draft = { kind: "expense", season: "ssn-kharif-2026", category: "inputs", what: "", who: "", date: today, amount: "", qty: "", unit: "bag", price: "", per: "bag", cut: "", much: "", measure: "kg", later: false, due: "", bill: "", at: 0 };
+  const last = lastSeason(useDemo.getState().ledger.filter((e) => isSeason(e.seasonId)), useDemo.getState().farmId === OWN.farmId);
+  const empty: Draft = { kind: "expense", season: isSeason(last) ? last : "ssn-kharif-2026", category: "inputs", what: "", who: "", date: today, amount: "", qty: "", unit: "bag", price: "", per: "bag", cut: "", much: "", measure: "kg", later: false, due: "", bill: "", at: 0 };
   const from = (o: { kind?: string | null; category?: string | null; amount?: string | null; vendor?: string | null; date?: string | null; note?: string | null; bill?: string | null }): Draft => {
     const kind = o.kind === "sale" ? "sale" : "expense";
     return { ...empty, kind, category: kind === "expense" && COST_CATEGORIES.some((c) => c === o.category) ? o.category! : "inputs", what: (o.note ?? "").slice(0, 140), who: (o.vendor ?? "").slice(0, 80), date: o.date && isDay(o.date) ? o.date : today, amount: kind === "expense" ? clean(o.amount ?? "") : "", price: kind === "sale" ? clean(o.amount ?? "") : "", per: kind === "sale" && o.amount ? "all" : "bag", bill: (o.bill ?? "").slice(0, 80) };
   };
   const season = isSeason(q.get("season")) ? { season: q.get("season")! } : {};
+  // the page was read again in the middle: what was typed since counts, not what the address says
+  if (asked && kept?.from === q.toString()) return { v: { ...empty, ...kept }, found: kept.at };
   // "?kind=sale" alone is the Add menu; an unfinished entry of that kind is worth more than an empty form
   if (asked && !(q.has("kind") && !["amount", "desc", "receipt", "vendor", "category", "qty", "date"].some((k) => q.has(k)) && kept && kept.kind === (q.get("kind") === "sale" ? "sale" : "expense"))) {
     const v = from({ kind: q.get("kind"), category: q.get("category"), amount: q.get("amount"), vendor: q.get("vendor"), date: q.get("date"), note: q.get("desc"), bill: q.get("receipt") }), qty = clean(q.get("qty") ?? ""), unit = q.get("unit") ?? "";
-    if (!qty) return { v: { ...v, ...season }, found: null };
-    return { v: { ...v, ...season, ...(v.kind === "sale" ? { qty: unit === "kg" ? String(Number(qty) / 100) : qty, unit: (unit === "bag" ? "bag" : "q") as Unit } : { much: qty, measure: MEASURES.includes(unit) ? unit : "kg" }) }, found: null };
+    // an entry that is being put right brings along what the buyer cut, the day it is due and its bill
+    const due = q.get("due") ?? "", rest = { cut: v.kind === "sale" ? clean(q.get("cut") ?? "") : "", ...(isDay(due) ? { later: true, due } : {}) }, photo = q.get("photo") === "1";
+    if (!qty) return { v: { ...v, ...season, ...rest }, found: null, photo };
+    return { photo, v: { ...v, ...season, ...rest, ...(v.kind === "sale" ? (unit === "bag" ? { qty, unit: "bag" as Unit } : asTyped(Number(qty) / (unit === "kg" ? 100 : 1))) : { much: qty, measure: MEASURES.includes(unit) ? unit : "kg" }) }, found: null };
   }
   if (given) return { v: { ...from({ ...given, bill: given.proofFile }), ...season }, found: null };
   return kept ? { v: { ...empty, ...kept }, found: kept.at } : { v: { ...empty, ...season }, found: null };
@@ -58,11 +64,12 @@ function Form() {
   const { d } = useI18n();
   const t = d.inside.trade.entry;
   const today = useToday(), query = useSearchParams();
-  const [start] = useState(() => begin(new URLSearchParams(query.toString()), today));
+  // the page may have been made ahead, days ago; what is kept in the form starts from this device's own day
+  const [start] = useState(() => begin(new URLSearchParams(query.toString()), dayIN(Date.now())));
   const [v, setV] = useState(start.v);
   const [found, setFound] = useState(start.found);
   const [step, setStep] = useState<"write" | "check" | "done">("write");
-  const [wrong, setWrong] = useState<Partial<Record<"amount" | "qty" | "price" | "date" | "due" | "cut", string>>>({});
+  const [wrong, setWrong] = useState<Partial<Record<"amount" | "qty" | "price" | "date" | "due" | "cut" | "much", string>>>({});
   const [file, setFile] = useState<Blob | null>(null);
   const [fileNote, setFileNote] = useState("");
   const [again, setAgain] = useState(false);
@@ -75,9 +82,9 @@ function Form() {
 
   // what another page prepared is now in this form
   useEffect(() => { if (useDemo.getState().draftEntry) useDemo.getState().set("draftEntry", null); }, []);
-  useEffect(() => { if (start.v.bill && start.found) void readBill("draft").then((b) => b && setFile(b)); }, [start]);
+  useEffect(() => { if (start.v.bill && (start.found || start.photo)) void readBill("draft").then((b) => b && setFile(b)); }, [start]);
   const touched = !!(v.amount || v.price || v.qty || v.what || v.who || v.bill || v.cut);
-  useEffect(() => { if (step === "done") return; const k = setTimeout(() => setTrade({ draft: touched ? { ...v, at: Date.now() } : null }), 350); return () => clearTimeout(k); }, [v, touched, step]);
+  useEffect(() => { if (step === "done") return; const k = setTimeout(() => setTrade({ draft: touched ? { ...v, from: query.toString(), at: Date.now() } : null }), 350); return () => clearTimeout(k); }, [v, touched, step, query]);
   usePageControl("entry_new", (p) => {
     const kind = p.kind === "sale" || p.kind === "expense" ? p.kind : v.kind, amount = p.amount !== undefined && p.amount !== null ? clean(String(p.amount)) : null;
     set({ kind, ...(typeof p.category === "string" && COST_CATEGORIES.some((c) => c === p.category) ? { category: p.category } : {}), ...(amount !== null ? (kind === "sale" ? { price: amount, per: "all" as const } : { amount }) : {}), ...(typeof p.vendor === "string" ? { who: p.vendor.slice(0, 80) } : {}), ...(typeof p.date === "string" && isDay(p.date) ? { date: p.date } : {}), ...(typeof p.note === "string" ? { what: p.note.slice(0, 140) } : {}) });
@@ -86,7 +93,7 @@ function Form() {
   });
 
   const sale = v.kind === "sale";
-  const sum = useMemo(() => { const q = hundredths(v.qty), p = parseRupees(v.price); return q && p ? saleSum(q, v.unit, p, v.per) : null; }, [v.qty, v.price, v.unit, v.per]);
+  const sum = useMemo(() => { const q = hundredths(v.qty), p = parseRupees(v.price); return q && p && fits(q, p, v.per) ? saleSum(q, v.unit, p, v.per) : null; }, [v.qty, v.price, v.unit, v.per]);
   const amount = sale ? sum?.gross ?? null : parseRupees(v.amount), cut = sale && v.cut ? parseRupees(v.cut) ?? 0 : 0;
   const name = v.what.trim() || (sale ? t.paddy : d.inside.desk.costs.parts[v.category] ?? v.category);
   const double = amount !== null ? book.find((e) => e.kind === v.kind && e.status === "posted" && e.basis === "actual" && e.date === v.date && e.amount === amount) : undefined;
@@ -94,9 +101,9 @@ function Form() {
 
   const check = () => {
     const e: typeof wrong = {};
-    if (sale) { if (!hundredths(v.qty)) e.qty = t.err.qty; if (!parseRupees(v.price)) e.price = t.err.price; if (v.cut && (parseRupees(v.cut) === null || (amount !== null && cut >= amount))) e.cut = t.err.cut; } else if (!amount) e.amount = t.err.amount;
+    if (sale) { const q = hundredths(v.qty), p = parseRupees(v.price); if (!q) e.qty = t.err.qty; if (!p) e.price = t.err.price; else if (q && !fits(q, p, v.per)) e.price = t.err.big; else if (q && !amount) e.price = t.err.small; if (v.cut && (parseRupees(v.cut) === null || (amount !== null && cut >= amount))) e.cut = t.err.cut; } else { if (!amount) e.amount = t.err.amount; if (v.much && hundredths(v.much) === null) e.much = t.err.qty; }
     if (!isDay(v.date)) e.date = t.err.date; else if (v.date > today) e.date = t.err.future; else if (v.date < addDays(today, -730)) e.date = t.err.old;
-    if (v.later && (!isDay(v.due) || v.due < v.date)) e.due = t.err.due;
+    if (v.later && (!isDay(v.due) || v.due < v.date)) e.due = t.err.due; else if (v.later && v.due > addDays(today, 730)) e.due = t.err.old;
     setWrong(e);
     if (Object.keys(e).length) { requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus()); return; }
     setStamp(Date.now()); setAgain(false); setPlan(null); setStep("check");
@@ -107,7 +114,7 @@ function Form() {
     setBusy(true);
     const id = newId(stamp), base = { seasonId: v.season, date: v.date, basis: "actual" as const, status: "posted" as const, proof: v.bill ? ("verified-receipt" as const) : ("reported" as const), counterparty: v.who.trim() ? { en: v.who.trim() } : undefined };
     const much = hundredths(v.much);
-    const main: LedgerEntry = sale ? { ...base, id, kind: "sale", category: "sale", amount, qty: sum!.quintal / 100, unit: "quintal", description: { en: name } } : { ...base, id, kind: "expense", category: v.category, amount, qty: much ? much / 100 : undefined, unit: much ? v.measure : undefined, description: { en: name } };
+    const main: LedgerEntry = sale ? { ...base, id, kind: "sale", category: "sale", amount, qty: quintals(hundredths(v.qty)!, v.unit), unit: "quintal", description: { en: name } } : { ...base, id, kind: "expense", category: v.category, amount, qty: much ? much / 100 : undefined, unit: much ? v.measure : undefined, description: { en: name } };
     const rows = cut ? [main, { ...base, id: cutOf(id), kind: "expense" as const, category: "other", amount: cut, description: { en: fill(t.cutName, { what: name }) } }] : [main];
     try {
       const back = await writeDown(rows, { due: v.later ? v.due : undefined, bill: file, plan: plan ?? undefined });
@@ -171,7 +178,7 @@ function Form() {
                 <div className={s.chips}>{t.often[v.category]?.map((x) => <button key={x} type="button" aria-pressed={v.what === x} onClick={() => set({ what: v.what === x ? "" : x })}>{x}</button>)}</div></div>
               <div className={kit.pair}>
                 <Field label={t.shop} optional>{(a) => <Input {...a} value={v.who} maxLength={80} placeholder={t.shopHint} onChange={(e) => set({ who: e.target.value })} />}</Field>
-                <Field label={t.much} optional>{(a) => <div className={s.two}><Input {...a} inputMode="decimal" value={v.much} placeholder="0" onChange={(e) => set({ much: clean(e.target.value) })} /><Select aria-label={t.unit} value={v.measure} onChange={(e) => set({ measure: e.target.value })}>{MEASURES.map((m) => <option key={m} value={m}>{t.measures[m]}</option>)}</Select></div>}</Field>
+                <Field label={t.much} optional error={wrong.much}>{(a) => <div className={s.two}><Input {...a} inputMode="decimal" value={v.much} placeholder="0" onChange={(e) => set({ much: clean(e.target.value) })} /><Select aria-label={t.unit} value={v.measure} onChange={(e) => set({ measure: e.target.value })}>{MEASURES.map((m) => <option key={m} value={m}>{t.measures[m]}</option>)}</Select></div>}</Field>
               </div>
             </>}
             <Field label={t.when} error={wrong.date}>{(a) => <div className={s.day}><Input {...a} type="date" max={today} value={v.date} onChange={(e) => set({ date: e.target.value })} /><div className={s.chips}>{([[today, t.today], [addDays(today, -1), t.yesterday]] as const).map(([day, label]) => <button key={day} type="button" aria-pressed={v.date === day} onClick={() => set({ date: day })}>{label}</button>)}</div></div>}</Field>

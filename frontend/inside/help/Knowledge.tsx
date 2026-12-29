@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { LADDER } from "@/lib/knowledge/ladder";
 import type { Verdict } from "@/lib/knowledge/types";
+import { useOwnFarm } from "../land/own";
 import { fill } from "../words";
 import { Photo } from "./Photo";
 import { Proof, Stairs } from "./Proof";
@@ -57,7 +58,7 @@ export function Knowledge() {
   const [crop, setCrop] = useState<NonNullable<Filters["crop"]>>("all");
   const [stage, setStage] = useState<NonNullable<Filters["stage"]>>("all");
   const [strength, setStrength] = useState<NonNullable<Filters["strength"]>>("all");
-  const words = useFieldWords();
+  const words = useFieldWords(), farm = useOwnFarm();
   const query = useDeferredValue(q.trim());
   const whole = useLibrary({}).data!;
   const lib = useLibrary({ q: query, crop, stage, strength }).data!;
@@ -82,7 +83,7 @@ export function Knowledge() {
   const lead = whole.now[0];
   return (
     <>
-      <PageHead title={fits ? (fits === 1 ? t.titleOne : fill(t.title, { n: fits })) : t.titleNone} note={whole.nowField ? `${words(whole.nowField)} ${t.sample}` : undefined} />
+      <PageHead title={fits ? (fits === 1 ? t.titleOne : fill(t.title, { n: fits })) : t.titleNone} note={whole.nowField ? (farm ? words(whole.nowField) : `${words(whole.nowField)} ${t.sample}`) : undefined} />
       <div className={s.top}>
         {lead && (
           <section className={s.lead} aria-labelledby="lead">

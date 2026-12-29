@@ -12,6 +12,7 @@ import { useAssistant } from "@/lib/assistant/store";
 import { uiActionSchema } from "@/lib/assistant/types";
 import { apDistrictNames } from "@/lib/market-report";
 import type { AssistantUiAction } from "@/lib/assistant/types";
+import { fillerLine } from "./lines";
 import { voiceCrop } from "./market";
 import { voiceSession } from "./session";
 
@@ -33,7 +34,7 @@ export type VoiceTurn = {
   onFollowUp?: (reply: string) => void;
 };
 
-export const fillerLine = (locale: Locale) => locale === "te" ? "ఒక్క నిమిషం అండి, చూస్తున్నా." : "Give me a sec, checking.";
+export { fillerLine };
 
 /** Returns the reply still to speak; undefined when it was already said through onFollowUp or there is nothing to say. */
 export async function runVoiceTurn({ text: query, locale, router, setLocale, onFollowUp }: VoiceTurn): Promise<string | undefined> {
@@ -80,6 +81,7 @@ export async function runVoiceTurn({ text: query, locale, router, setLocale, onF
   const push = (who: "you" | "kairos", content: string) => addMessage({
     id: crypto.randomUUID(), who, text: content, createdAt: new Date().toISOString(),
     ...(who === "kairos" && did.length ? { steps: did, actions: actions.data } : {}),
+    ...(who === "kairos" && result.emergency === true ? { emergency: true, state: "done" as const } : {}),
   });
   const district = typeof result.district === "string" ? result.district : undefined;
   voiceSession.setLastMarket(period && district ? { district, period, ...(crop ? { crop } : {}) } : undefined);

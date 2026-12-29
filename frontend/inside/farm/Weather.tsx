@@ -14,7 +14,7 @@ import { advisories, type LiveWeather } from "@/lib/weather";
 import { useSize } from "../charts/kit";
 import { wetness, type Wet } from "../desk/data";
 import { Badge, Button, desk, Empty, Ghost, Lined, Note, PageHead, Panel, Select, Tile } from "../kit";
-import { clock, dayIst, dayTag, dayWord, fill, hourIst, shortDay } from "../words";
+import { clock, dayIst, dayTag, dayWord, fill, hourIst, hourStart, shortDay } from "../words";
 import { usePatches, useWork } from "./data";
 import { agree, drySpell, hourFor, needsDry, runs, type Hour, type Why, type Work } from "./sums";
 import { usePlaces } from "../land/own";
@@ -42,7 +42,7 @@ export function Weather({ lat, lon }: { lat?: number; lon?: number }) {
   usePageControl("weather", (p) => { if (typeof p.pickedDate === "string") setDay(p.pickedDate); if (p.refresh === true) w.reload(); });
   const go = (name: string) => { const field = mine.find((x) => `at:${x.id}` === name), p = field ? near(field.at) : name ? districtPoint(name) : here; if (!p) return; setAt(name ? { lat: p.lat, lon: p.lon } : null); setDay(null); history.replaceState(history.state, "", name ? `${location.pathname}?lat=${p.lat}&lon=${p.lon}` : location.pathname); };
   const d = w.data;
-  const ahead = useMemo(() => (d ? d.days.filter((x) => x.date >= dayIst(now)) : []), [d, now]);
+  const ahead = useMemo(() => (d ? d.days.filter((x) => x.date >= dayIst(now) && x.rainMm !== null) : []), [d, now]);
   const wetAt = ahead.findIndex((x) => wetness(x.rainMm ?? 0)), first = ahead[wetAt];
   const lead = !ahead.length ? "" : `${wetAt < 0 ? fill(b.dryAll, { n: ahead.length }) : wetAt === 0 ? cap(fill(b.wetNow, { rain: b.rains[wetness(first!.rainMm ?? 0)!] })) : wetAt === 1 ? fill(o.soon, { rain: b.rains[wetness(first!.rainMm ?? 0)!] }) : fill(b.dry, { day: shortDay(ahead[wetAt - 1]!.date), rain: b.rains[wetness(first!.rainMm ?? 0)!] })}. `;
   const head = (
@@ -72,7 +72,7 @@ function Hours({ d, now }: { d: LiveWeather; now: number }) {
   const [ref, room] = useSize();
   const [at, setAt] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const hours = useMemo<Hour[]>(() => d.hourly.map((h) => { const x = Date.parse(h.time); return { t: x, hour: Math.floor(hourIst(x)), temp: h.tempC, rain: h.rainProb, mm: h.rainMm, wind: h.windKmh ?? null, cloud: h.cloudPct ?? null }; }), [d.hourly]);
+  const from = hourStart(now), hours = useMemo<Hour[]>(() => d.hourly.filter((h) => Date.parse(h.time) >= from).map((h) => { const x = Date.parse(h.time); return { t: x, hour: Math.floor(hourIst(x)), temp: h.tempC, rain: h.rainProb, mm: h.rainMm, wind: h.windKmh ?? null, cloud: h.cloudPct ?? null }; }), [d.hourly, from]);
   const say = useMemo(() => WORKS.map((id) => { const why = hours.map((_, i) => hourFor(id, hours, i)); return { id, why, best: runs(why.map((x) => x === "good")).find((r) => r.to - r.from >= LEAST[id]) ?? null }; }), [hours]);
   if (hours.length < 6) return null;
   const n = hours.length, unit = Math.max(room < 700 ? 17 : 14, room / n), W = unit * n, H = 132, dawn = hours.findIndex((x) => x.hour >= 9 && x.hour < 17), on = Math.min(at ?? (hours[0]!.hour >= 6 && hours[0]!.hour < 18 ? 0 : Math.max(0, dawn)), n - 1), h = hours[on]!;
@@ -81,13 +81,13 @@ function Hours({ d, now }: { d: LiveWeather; now: number }) {
   const span = (r: { from: number; to: number }) => { const a = hours[r.from]!.t, b = hours[r.to - 1]!.t + 3_600_000; return fill(q.best, { day: r.from === 0 ? o.now : dayTag(a, now), from: clock(a), to: clock(b) }); };
   const say1 = (x: Hour) => `${x.temp === null ? "–" : Math.round(x.temp)}°, ${(x.rain ?? 0) >= 10 || (x.mm ?? 0) > 0 ? fill(q.chance, { n: x.rain ?? 0 }) : q.noRain}, ${o.wind.toLowerCase()} ${x.wind === null ? "–" : Math.round(x.wind)} km/h`;
   const pick = (e: React.PointerEvent) => { const r = box.current!.getBoundingClientRect(); setAt(Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / unit)))); };
-  const c = d.current, sky = (c.rainMm ?? 0) > 0.1 ? 3 : (c.cloudPct ?? 0) < 30 ? 0 : (c.cloudPct ?? 0) < 70 ? 1 : 2;
+  const c = d.current, sky = (c.rainMm ?? 0) > 0.1 ? 3 : c.cloudPct == null ? null : c.cloudPct < 30 ? 0 : c.cloudPct < 70 ? 1 : 2;
   const hourName = `${dayWord(h.t, now)}, ${on === 0 ? o.now.toLowerCase() : clock(h.t)}`;
   return (
     <section className={s.stage} aria-labelledby="wx-hours">
       <div className={s.top}>
-        <div className={s.now}><p>{o.now}</p><strong>{c.tempC === null ? "–" : Math.round(c.tempC)}°</strong><span>{o.sky[sky]}</span></div>
-        <ul className={s.facts}><li><Droplets size={17} aria-hidden="true" /><span>{o.damp}<b>{c.humidity === null ? t.none : `${Math.round(c.humidity)}%`}</b></span></li><li><Wind size={17} aria-hidden="true" /><span>{o.wind}<b>{c.windKmh === null ? t.none : fill(o.kmh, { n: Math.round(c.windKmh) })}</b></span></li><li><Wind size={17} aria-hidden="true" /><span>{o.gust}<b>{c.gustKmh === null ? t.none : fill(o.kmh, { n: Math.round(c.gustKmh) })}</b></span></li><li><Umbrella size={17} aria-hidden="true" /><span>{o.rain}<b>{c.rainMm ? fill(o.rainNow, { n: c.rainMm }) : o.none}</b></span></li></ul>
+        <div className={s.now}><p>{o.now}</p><strong>{c.tempC === null ? "–" : Math.round(c.tempC)}°</strong>{sky !== null && <span>{o.sky[sky]}</span>}</div>
+        <ul className={s.facts}><li><Droplets size={17} aria-hidden="true" /><span>{o.damp}<b>{c.humidity === null ? t.none : `${Math.round(c.humidity)}%`}</b></span></li><li><Wind size={17} aria-hidden="true" /><span>{o.wind}<b>{c.windKmh === null ? t.none : fill(o.kmh, { n: Math.round(c.windKmh) })}</b></span></li><li><Wind size={17} aria-hidden="true" /><span>{o.gust}<b>{c.gustKmh === null ? t.none : fill(o.kmh, { n: Math.round(c.gustKmh) })}</b></span></li><li><Umbrella size={17} aria-hidden="true" /><span>{o.rain}<b>{c.rainMm === null ? t.none : c.rainMm ? fill(o.rainNow, { n: c.rainMm }) : o.none}</b></span></li></ul>
         {d.station && <p className={s.station}>{fill(o.station, { km: d.station.distanceKm, t: Math.round(d.station.tempC), time: clock(Date.parse(d.station.time)) })}</p>}
       </div>
       <header className={s.ask}><div><h2 id="wx-hours">{q.title}</h2><p>{q.note}</p></div><div className={s.read} aria-live="polite"><strong>{hourName}</strong><span>{say1(h)}</span></div></header>

@@ -2,7 +2,7 @@
 /** The room of the sign-in pages: the drying sheet that writes in grain, and the paper on it where you write. The room stays while the paper changes. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { useStill } from "@/grain/lib/stage";
+import { useStill } from "@/grain/lib/media";
 import { account as t } from "@/lib/i18n/account";
 import type { Ways } from "@/lib/auth/server";
 import type { Cloth, Said } from "./scene/cloth";

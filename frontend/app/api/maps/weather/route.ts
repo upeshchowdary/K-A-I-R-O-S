@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
+import { pointOf } from "@/lib/maps/server/point";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const lat = Number(searchParams.get("lat") ?? "16.506");
-  const lon = Number(searchParams.get("lon") ?? "80.648");
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -85 || lat > 85 || lon < -180 || lon > 180) {
+  const [lon, lat] = pointOf(searchParams);
+  if (lon === undefined || lat === undefined) {
     return NextResponse.json({ error: "Valid lat (-85..85) and lon (-180..180) required" }, { status: 400 });
   }
 
@@ -95,11 +95,12 @@ export async function GET(req: Request) {
       hours: (om.hourly?.time ?? []).map((time, i) => ({
         time,
         tempC: om.hourly?.temperature_2m?.[i] ?? null,
-        rainMm: om.hourly?.precipitation?.[i] ?? null,
-        rainProbPct: om.hourly?.precipitation_probability?.[i] ?? null,
+        // rain is given for the hour that ends at its time; here an hour is known by its beginning, as in lib/weather.ts
+        rainMm: om.hourly?.precipitation?.[i + 1] ?? null,
+        rainProbPct: om.hourly?.precipitation_probability?.[i + 1] ?? null,
         windKmh: om.hourly?.wind_speed_10m?.[i] ?? null,
       })),
     },
-    { headers: { "cache-control": "no-store" } }
+    { headers: { "cache-control": "private, max-age=300" } }
   );
 }

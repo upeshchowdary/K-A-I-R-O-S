@@ -9,7 +9,8 @@ import { addDays, useToday } from "@/grain/app/now";
 import { parseRupees } from "@/lib/format";
 import { Badge, Button, ButtonLink, Choice, Empty, Facts, Field, Ghost, Input, kit, Note, PageHead, say, Stepper, Steps, Tick } from "../kit";
 import { fill, rupee } from "../words";
-import { useOpenSeason, usePatches } from "./data";
+import { useOwnFarm } from "../land/own";
+import { cropId, useOpenSeason, usePatches } from "./data";
 import { Thumb } from "./Land";
 import { NO_DRAFT, SETS, SET_CENTS, newPlanId, useDraft, usePlans, type Draft } from "./plan-data";
 import { breaks, centsOf, compare, scaleTo } from "./plans";
@@ -31,12 +32,12 @@ function Form({ from, field }: { from?: string; field?: string }) {
   const router = useRouter();
   const today = useToday();
   const season = useOpenSeason();
-  const patches = usePatches();
+  const patches = usePatches(), own = useOwnFarm();
   const old = usePlans().find((x) => x.id === from);
   const [kept, setKept] = useDraft();
   const first = useMemo<Draft>(() => {
     const start = patches.find((x) => x.id === field), kind = start ? (start.crop ? "paddy" : "empty") : "paddy", set = SETS[kind];
-    const like: Draft = { title: "", fieldIds: start ? [start.id] : set.fieldIds.filter((id) => patches.some((x) => x.id === id)), chosen: set.options.filter((x) => x.kind === "alternative").slice(0, 2).map((x) => x.id), cash: String(set.limits.cash / 100), water: kind === "empty" ? "little" : "full", labour: set.limits.labourDays, step: 0 };
+    const like: Draft = { title: "", fieldIds: start ? [start.id] : set.fieldIds.filter((id) => patches.some((x) => x.id === id)), chosen: set.options.filter((x) => x.kind === "alternative").slice(0, 2).map((x) => x.id), cash: own ? "" : String(set.limits.cash / 100), water: kind === "empty" ? "little" : "full", labour: set.limits.labourDays, step: 0 };
     if (old) return { ...like, title: old.title.en, fieldIds: old.fieldIds.filter((id) => patches.some((x) => x.id === id)), chosen: old.options.filter((x) => x.kind === "alternative").map((x) => x.id), cash: String(old.limits.cash / 100), water: (Object.keys(WATER) as Water[]).find((k) => old.limits.waterMm >= WATER[k]) ?? "little", labour: old.limits.labourDays };
     return like;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the starting answers are read once, when the form opens
@@ -45,22 +46,25 @@ function Form({ from, field }: { from?: string; field?: string }) {
   const [d, setD] = useState<Draft>(() => (from || field ? first : { ...first, ...clean(kept, patches.map((x) => x.id)) }));
   const [bad, setBad] = useState("");
   const [way, setWay] = useState(1);
-  const head = useRef<HTMLHeadingElement>(null);
+  const head = useRef<HTMLHeadingElement>(null), sent = useRef(false);
   const put = (x: Partial<Draft>) => { setBad(""); const next = { ...d, ...x }; setD(next); setKept(() => next); };
-  const fields = patches.filter((x) => d.fieldIds.includes(x.id)), empty = fields.length > 0 && fields.every((x) => !x.crop), paddy = fields.length > 0 && fields.every((x) => x.crop === "Paddy");
+  const fields = patches.filter((x) => d.fieldIds.includes(x.id)), empty = fields.length > 0 && fields.every((x) => !x.crop && !x.untold), paddy = fields.length > 0 && fields.every((x) => cropId(x.crop) === "paddy");
   const kind = empty ? "empty" : "paddy", set = SETS[kind], cents = centsOf(fields.map((x) => x.acres));
   const ways = set.options.filter((x) => x.kind === "alternative"), chosen = d.chosen.filter((id) => ways.some((x) => x.id === id));
-  const cash = parseRupees(d.cash), limits = { cash: cash ?? 0, waterMm: WATER[d.water as Water] ?? WATER.full, labourDays: d.labour };
+  const cash = parseRupees(d.cash), limits = { cash: cash ?? Number.MAX_SAFE_INTEGER /* not written yet: nothing is ruled out for it */, waterMm: WATER[d.water as Water] ?? WATER.full, labourDays: d.labour };
   const go = (step: number) => { setWay(step > d.step ? 1 : -1); put({ step }); requestAnimationFrame(() => { head.current?.focus({ preventScroll: true }); scrollTo({ top: 0, behavior: "smooth" }); }); };
   const next = () => {
-    if (d.step === 0) { const why = !fields.length ? o.fieldsBad : empty || paddy ? "" : fields.some((x) => x.crop) && fields.some((x) => !x.crop) ? o.fieldsMixed : o.fieldsOther; if (why) { setBad(why); return; } }
+    if (d.step === 0) { const why = !fields.length ? o.fieldsBad : fields.some((x) => x.untold) ? o.fieldsUntold : empty || paddy ? "" : fields.some((x) => x.crop) && fields.some((x) => !x.crop) ? o.fieldsMixed : o.fieldsOther; if (why) { setBad(why); return; } }
     if (d.step === 1 && !chosen.length) { setBad(o.waysBad); return; }
     if (d.step === 2 && cash === null) { setBad(o.cashBad); return; }
     go(d.step + 1);
   };
   const asked = { fieldIds: fields.map((x) => x.id), cents, seasonId: season, chosen, limits, created: today, expires: addDays(today, 30) };
   const run = () => {
+    if (sent.current) return;
     if (!chosen.length) { setBad(o.waysBad); return; }
+    if (cash === null) { setBad(o.cashBad); return; }
+    sent.current = true;
     const id = newPlanId(), title = d.title.trim() || fill(o.autoName, { fields: cap(fields.map((x) => low(x.name)).join(` ${t.home.and} `)), n: chosen.length + 1 });
     useDemo.getState().addScenario(compare(set, SET_CENTS[kind], { id, title: title.slice(0, 120), ...asked }));
     setKept(() => NO_DRAFT);
@@ -77,7 +81,7 @@ function Form({ from, field }: { from?: string; field?: string }) {
           <motion.div key={d.step} initial={{ opacity: 0, x: 26 * way }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 * way }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
             <h2 ref={head} tabIndex={-1}>{titles[d.step]}</h2><p className={s.formNote}>{notes[d.step]}</p>
             {d.step === 0 && <div className={kit.form}>
-              <ul className={s.picks}>{patches.map((x) => <li key={x.id} data-on={d.fieldIds.includes(x.id) || undefined}><Tick on={d.fieldIds.includes(x.id)} set={(v) => put({ fieldIds: v ? [...d.fieldIds, x.id] : d.fieldIds.filter((y) => y !== x.id) })} label={x.name} note={[land(x.acres), x.crop ? `${x.crop}${x.variety ? ` ${x.variety}` : ""}` : t.states.rest].join(", ")} /><Thumb bed={{ plot: x.plot, acres: x.acres }} scale={0.72} w={92} h={50} /></li>)}</ul>
+              <ul className={s.picks}>{patches.map((x) => <li key={x.id} data-on={d.fieldIds.includes(x.id) || undefined}><Tick on={d.fieldIds.includes(x.id)} set={(v) => put({ fieldIds: v ? [...d.fieldIds, x.id] : d.fieldIds.filter((y) => y !== x.id) })} label={x.name} note={[land(x.acres), x.crop ? `${x.crop}${x.variety ? ` ${x.variety}` : ""}` : x.untold ? t.states.untold : t.states.rest].join(", ")} /><Thumb bed={{ plot: x.plot, acres: x.acres }} scale={0.72} w={92} h={50} /></li>)}</ul>
               <Field label={o.name} hint={o.nameHint} optional>{(a) => <Input {...a} autoComplete="off" maxLength={80} value={d.title} onChange={(e) => put({ title: e.target.value })} />}</Field>
             </div>}
             {d.step === 1 && <><div className={s.today}><Check size={18} strokeWidth={2.6} aria-hidden="true" /><span><strong>{p.ways[set.options[0]!.id]!.name}</strong><small>{o.today}</small></span></div>

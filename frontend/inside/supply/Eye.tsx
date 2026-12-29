@@ -118,7 +118,7 @@ export function Eye() {
         <ul className={s.samples}>{ORDER.flatMap((id) => eyeSamples.filter((x) => x.id === id)).map((x) => (
           <li key={x.id}><button type="button" aria-pressed={sample === x.id} disabled={busy} onClick={() => void trySample(x.id)}><span>{PICTURE[x.id] ? (
             // eslint-disable-next-line @next/next/no-img-element -- small copies of the sample photos
-            <img src={PICTURE[x.id]} alt="" loading="lazy" data-blur={x.id === "blurry" || undefined} />) : <Drawn id={x.id} small />}</span>{t.pictures[x.id]}</button></li>))}</ul>
+            <img src={PICTURE[x.id]!.replace("/eye/", "/eye/small/")} alt="" loading="lazy" data-blur={x.id === "blurry" || undefined} />) : <Drawn id={x.id} small />}</span>{t.pictures[x.id]}</button></li>))}</ul>
       </Panel>
       {!done && <><div className={s.gap} /><Panel id="reads" title={t.reads.title}><ul className={s.reads}>{KINDS.map((k) => <li key={k}><Tile big icon={k === "leaf" ? Leaf : k === "pesticide" ? ScanEye : Package} tint={k === "leaf" ? "green" : k === "pesticide" ? "amber" : "blue"} /><div><strong>{t.reads[k][0]}</strong><p>{t.reads[k][1]}</p></div></li>)}</ul></Panel></>}
     </>

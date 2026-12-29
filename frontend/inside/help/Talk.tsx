@@ -29,7 +29,8 @@ const voices = { on: (f: () => void) => { if (typeof speechSynthesis === "undefi
 function useReader() {
   const can = useSyncExternalStore(voices.on, voices.any, () => false);
   const [at, setAt] = useState<string | null>(null);
-  useEffect(() => () => { if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); }, []);
+  // left by a link or by closing the page: some browsers read on after either
+  useEffect(() => { const hush = () => { if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); }; addEventListener("pagehide", hush); return () => { removeEventListener("pagehide", hush); hush(); }; }, []);
   const read = (id: string, text: string) => {
     speechSynthesis.cancel();
     if (at === id) { setAt(null); return; }

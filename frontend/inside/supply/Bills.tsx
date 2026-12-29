@@ -2,7 +2,7 @@
 /** Did it read my bill right? The pile, the sheet itself, and beside every line the strip of the photo it was read from. */
 import { ArrowRight, BookOpenCheck, Camera, Check as Tickmark, FileWarning, ImageOff, Maximize2, Minimize2, PencilLine, ScanEye, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import Link from "@/inside/Link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
@@ -16,7 +16,7 @@ import { fill, shortDay } from "../words";
 import { wholePacks } from "./judge";
 import { useBills, useTwin, type Bill } from "./data";
 import { LINES, Paper, place, type LineKey } from "./Paper";
-import { money } from "./say";
+import { money, turnTo } from "./say";
 import { dropPhoto, getPhoto, keep, putPhoto, uid, useSupply, type BillState, type OwnBill } from "./store";
 import s from "./bills.module.css";
 
@@ -34,16 +34,17 @@ export function Bills() {
 
 function Desk() {
   const { d } = useI18n(), t = d.inside.supply.bills;
-  const params = useSearchParams(), router = useRouter(), today = useToday();
+  const params = useSearchParams(), today = useToday();
   const bills = useBills(), mine = useSupply((x) => x.mine), states = useSupply((x) => x.bills);
   const [picked, setPicked] = useState<string | null>(params.get("bill"));
   const [bad, setBad] = useState<string | null>(null);
   const cam = useRef<HTMLInputElement>(null);
   const of = (id: string) => states[id] ?? FRESH;
-  const open = bills.filter((b) => of(b.id).state === "read" && !b.twin).length + mine.filter((m) => of(m.id).state === "read").length + bills.filter((b) => b.twin && of(b.id).state === "read" && !b.fields.some((f) => f.key === "invoice" && b.twin!.what.includes(f.value))).length;
-  const owed = bills.filter((b) => b.kind === "receipt" && !b.twin && of(b.id).state !== "rejected").reduce((a, b) => a + (paise(of(b.id).values.price ?? "") ?? b.price) + (paise(of(b.id).values.delivery ?? "") ?? b.delivery), 0);
+  const twin = (b: Bill) => (of(b.id).apart ? null : b.twin); // "it is a separate bill": then it is one that is still missing
+  const open = bills.filter((b) => of(b.id).state === "read" && !twin(b)).length + mine.filter((m) => of(m.id).state === "read").length + bills.filter((b) => twin(b) && of(b.id).state === "read" && !b.fields.some((f) => f.key === "invoice" && twin(b)!.what.includes(f.value))).length;
+  const owed = bills.filter((b) => b.kind === "receipt" && !twin(b) && of(b.id).state !== "rejected").reduce((a, b) => a + (paise(of(b.id).values.price ?? "") ?? b.price) + (paise(of(b.id).values.delivery ?? "") ?? b.delivery), 0);
   const id = [...mine.map((m) => m.id), ...bills.map((b) => b.id)].includes(picked ?? "") ? picked! : mine[0]?.id ?? bills[0]?.id ?? "";
-  const choose = (x: string) => { setPicked(x); requestAnimationFrame(() => document.getElementById(`pile-${x}`)?.scrollIntoView({ inline: "center", block: "nearest" })); router.replace(`/app/inputs/documents?bill=${x}`, { scroll: false }); };
+  const choose = (x: string) => { setPicked(x); requestAnimationFrame(() => document.getElementById(`pile-${x}`)?.scrollIntoView({ inline: "center", block: "nearest" })); turnTo(`/app/inputs/documents?bill=${x}`, "replace"); };
   usePageControl("inputs_documents", (p) => { if (typeof p.docId === "string" && bills.some((b) => b.id === p.docId)) choose(p.docId); });
   const add = async (f: File | undefined) => {
     setBad(null);

@@ -16,13 +16,15 @@ typed, says "Come in", and a wind takes the grain. A hand moves the grain aside,
 
 ## The rules (`lib/auth/options.ts`, on Better Auth)
 - A username, an email and a password open an account, and the visitor is in at once (owner, 2026-12-28: no code by email for this). The username is a name to show; signing in uses the email.
-- Because of that nobody has proved the email. So Google does not join an account made with a password until its owner has chosen a new password by code, which proves it.
+- **Continue with Google** (owner, 2026-12-29; `lib/auth/google.ts`). An email that has an account goes straight in, whichever way the account was made. A new email goes to "One last step" (`/sign-up?google=1`) and gets its account only after a username and a password were chosen; until then Google's answer waits 15 minutes in a sealed cookie.
+- Signing up with a password proves no email, so a stranger could open an account in somebody's name and wait. The first time Google opens an account whose email was never proved, its old password and its other sessions therefore end; Forgot password sets a new one. An account whose email was proved (by Google or by a code) keeps both.
 - A forgotten password needs the six digit code from the email. It lives ten minutes, works once, ends after five wrong tries and is stored only as a hash.
 - A new password signs out every other device. A session lasts 30 days.
 - Asking for a new password gives the same answer for known and unknown addresses. Signing up with a known address says that it has an account.
-- Limits per minute and address: 12 sign-ins, 6 sign-ups, 6 codes. They are kept in the database. One email can be sent ten codes a day, whoever asks (2026-12-28): each code allows five guesses, so without this a patient stranger could try thousands.
+- Limits per network address: 20 sign-ins, 20 sign-ups, 6 codes, 6 deletions; the count starts again after a minute without a try. Asking who is signed in is not limited, because a whole village can share one address. They are kept in the database. One email can be sent ten codes a day, whoever asks (2026-12-28): each code allows five guesses, so without this a patient stranger could try thousands.
 - The commonest passwords ("password", "12345678") are refused; how good any other is, the page only says.
-- Doors no page uses are shut (`disabledPaths`). A page that needs one, such as changing the name or deleting the account, must open it there. The address of the Google photo is not kept.
+- Doors no page uses are shut (`disabledPaths`). A page that needs one, such as changing the name, must open it there. The address of the Google photo is not kept.
+- **Deleting the account** (2026-12-29, `inside/help/Leave.tsx`, on My data): the password is asked again; an account without one needs a Google sign-in of the last ten minutes. The user, sessions, password, saved things, photos and notes about codes go in one step (foreign keys, `databaseHooks.user.delete`), and this browser forgets it without setting anything aside. Another device that was not signed out keeps its local copy until somebody else signs in there.
 - The database drops waiting connections when it sleeps; `server.ts` listens for that, or the program would end.
 - `proxy.ts` looks only for the session cookie, so farm pages stay static. They hold no account's data. **A route that gives out somebody's data must ask `authFor(host)` for the session itself.**
 
@@ -32,7 +34,7 @@ Pages write to the browser's storage as before; `lib/mine/device.ts` keeps that 
 - Changes go up about every two and a half seconds, and when the page is left. Another device's changes come in on opening, on return to the window, and once a minute.
 - Each saved thing carries a number. A device that is behind is refused, gets the newer copy and joins the two entry by entry (`lib/mine/merge.ts`): both sides' new entries stay; if both changed the same value, the device in the hand wins.
 - The server takes the person from the session only. The page also says whose things it holds; if somebody else has signed in meanwhile, nothing is given or taken.
-- Limits: 1 MB for one thing, 4 MB together, 2 MB a photo, 40 MB and 1000 photos. Everything travels in one answer and Vercel sends none above 4.5 MB, so do not raise the 4.
+- Limits: 1 MB for one thing, 2 MB together, 2 MB a photo, 40 MB and 1000 photos. A browser keeps about five million letters for a site and holds everything twice (as it is, and as the server had it), so an account with 3 MB could no longer be opened anywhere: do not raise the 2. What makes a full account smaller is always accepted.
 - An account that is full can still be left: what did not fit is set aside on the device under its owner's name.
 - Opened without a signal, the page asks again who is signed in when the signal is back, and says "Waiting for the signal" until then.
 - A new account starts with an empty farm. If the demo on that device holds fields or entries of the visitor's own, it asks once whether to bring them along.
@@ -48,6 +50,9 @@ Pages write to the browser's storage as before; `lib/mine/device.ts` keeps that 
 2. **Google.** Google Cloud console, APIs and services, Credentials, OAuth client ID, Web application. Authorised redirect addresses: `https://kairos-farm.vercel.app/api/auth/callback/google` and `http://localhost:3500/api/auth/callback/google`. That gives `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Then publish the consent screen, or only listed test users can sign in.
 3. **Mail**, only for forgotten passwords; without it the link is not shown. Any mail account with SMTP. A Gmail account with 2-step verification and an app password is free: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` the address, `SMTP_PASS` the app password.
 4. Put them into Vercel with a new `AUTH_SECRET`, then deploy. Only `AUTH_SECRET` and `AUTH_DATABASE_URL` are needed to sign up and in with an email. For the owner's computer, put 2 and 3 into the root `.env`.
+
+## What we tell people (2026-12-29)
+`/privacy` (`components/story/PrivacyPage.tsx`, words in `lib/i18n/privacy.ts`) says what is kept, where, which outside service gets what, and how to delete it. Google asks for this address before it publishes the sign-in. It describes the code as it is: a new service or a new thing kept needs a new line there. It names no contact yet; the owner has to choose one.
 
 ## Checks
 `tests/unit/auth-*.test.ts` (the rules against a real database), `tests/e2e/account.spec.ts` (pages, axe).

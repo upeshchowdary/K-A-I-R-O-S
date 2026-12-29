@@ -82,7 +82,7 @@ describe("notes, fields and seasons are saved, with a way back", () => {
   const base = { name: "Tank field", acres: 1.2, crop: "Paddy", variety: "MTU 1010", planted: "2026-11-10", water: "Canal irrigation", seasonId: "ssn-rabi-2026" };
   it("a field: its size in cents, its stage from its age, never a made-up soil", () => {
     const { id, undo } = saveField(base, "2026-12-25"); const f = store().customFields[0]!;
-    expect(f).toMatchObject({ id, areaAcres: 1.2, stage: "tillering", transplantDate: "2026-11-10", farmId: "farm-kothapalli" }); expect(f.soilType.en).toBe("Not recorded");
+    expect(f).toMatchObject({ id, areaAcres: 1.2, stage: "panicle" /* day 45 of MTU 1010's 95 */, transplantDate: "2026-11-10", farmId: "farm-kothapalli" }); expect(f.soilType.en).toBe("Not recorded");
     saveField({ ...base, name: "Tank side", acres: 1.25 }, "2026-12-25", f); expect(store().customFields).toHaveLength(1); expect(store().customFields[0]).toMatchObject({ id, name: { en: "Tank side" }, areaAcres: 1.25 });
     const back = removeField(id); expect(store().customFields).toEqual([]); back(); expect(store().customFields).toHaveLength(1); undo(); expect(store().customFields).toEqual([]);
   });

@@ -138,5 +138,10 @@ export const CROPS: Record<CropId, Crop> = {
 };
 
 export const CROP_IDS = Object.keys(CROPS) as CropId[];
+/** Other names a farmer or a shop writes. */
+const ALSO: Partial<Record<CropId, string[]>> = { paddy: ["rice"], maize: ["corn"], chilli: ["chili", "chillies", "chilies", "mirchi"], groundnut: ["peanut"], cotton: ["kapas"], tomato: ["tomatoes"], redgram: ["kandi", "toor", "tur"], blackgram: ["blackgram", "minumulu"], greengram: ["greengram", "pesalu"], bengalgram: ["bengalgram", "chana"], okra: ["ladies finger"], coconut: ["coconuts"], sesame: ["til"] };
+const NAMED = CROP_IDS.flatMap((id) => { const [whole, inside] = CROPS[id].name.en.toLowerCase().replace(")", "").split(" ("); return [whole!, ...(inside && id !== "dhaincha" ? [inside] : []), ...(ALSO[id] ?? [])].map((n) => [n, id] as const); }).sort((a, b) => b[0].length - a[0].length);
+/** The crop in a name as typed ("Black gram LBG 752"), by a whole name inside it. Null when none is known. */
+export const cropNamed = (name: string | null | undefined): CropId | null => { const n = ` ${(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `; return NAMED.find(([x]) => n.includes(` ${x} `) || n.includes(` ${x}s `))?.[1] ?? null; };
 /** crops a farmer can choose as a field's main crop (cocoa only grows under palms) */
 export const MAIN_CROPS: CropId[] = CROP_IDS.filter((c) => c !== "cocoa" && c !== "marigold" && c !== "dhaincha");

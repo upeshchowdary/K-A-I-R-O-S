@@ -1,6 +1,6 @@
 "use client";
 /** Every entry with its proof. A strip of days chooses the dates, a press opens the entry, and a mistake is taken back in the open, never rubbed out. */
-import { BadgeCheck, Camera, Download, FileText, HandCoins, Landmark, PencilLine, Plus, SearchX, TrendingUp, Undo2 } from "lucide-react";
+import { BadgeCheck, Camera, Download, FileText, HandCoins, Landmark, NotebookPen, PencilLine, Plus, SearchX, TrendingUp, Undo2 } from "lucide-react";
 import Link from "@/inside/Link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,12 +15,12 @@ import { Season as Strip } from "../desk/parts";
 import { Badge, Button, ButtonLink, desk, Drawer, Empty, Facts, Item, List, Note, PageHead, Panel, Row, say, Search, Select, slide, Tile, useSort } from "../kit";
 import { fill, fullDay, rupee, shortDay } from "../words";
 import { addBill, settle, useTakeBack } from "./acts";
-import { MAX_FILE, readBill, TYPES } from "./bills";
+import { keepBill, MAX_FILE, readBill, TYPES } from "./bills";
 import { useBook } from "./data";
 import { Photo } from "./Entry";
 import { Nav } from "./Nav";
 import { useTrade } from "./store";
-import { brings, inAndOut, isCut, madeAt, own, pickRows, type Show, signed, titleOf } from "./sums";
+import { brings, cutOf, inAndOut, isCut, madeAt, own, pickRows, type Show, signed, titleOf } from "./sums";
 import s from "./book.module.css";
 
 const SHOWS: Show[] = ["all", "sale", "expense", "nobill", "open", "loan", "plan"];
@@ -57,7 +57,7 @@ export function Book() {
     if (p.sort === "newest" || p.sort === "oldest" || p.sort === "largest") setOrder(p.sort);
   });
   const rows = pickRows(book, due, { show, q, from: isoDay(from), to: isoDay(to), name: kind });
-  const sum = inAndOut(rows);
+  const sum = inAndOut(rows, due);
   const posted = actual.filter((e) => e.status === "posted" && (e.kind === "sale" || e.kind === "expense")), bare = posted.filter((e) => e.proof !== "verified-receipt").length;
   const one = open ? book.find((e) => e.id === open) ?? null : null;
   const clear = () => { setQ(""); setShow("all"); setView(null); };
@@ -74,18 +74,19 @@ export function Book() {
   return (
     <>
       <Nav of="money" />
-      <PageHead title={posted.length ? fill(bare === 1 ? t.leadOne : bare ? t.lead : t.leadAll, { n: posted.length, m: bare }) : t.empty} note={t.note}>
-        <Button icon={Download} onClick={save}>{t.download}</Button><ButtonLink look="main" icon={Plus} href="/app/money/entries/new">{t.add}</ButtonLink>
+      <PageHead title={posted.length ? fill(posted.length === 1 ? (bare ? t.lone : t.loneAll) : bare === 1 ? t.leadOne : bare ? t.lead : t.leadAll, { n: posted.length, m: bare }) : t.empty} note={book.length ? t.note : undefined}>
+        {book.length > 0 && <Button icon={Download} onClick={save}>{t.download}</Button>}<ButtonLink look="main" icon={Plus} href="/app/money/entries/new">{t.add}</ButtonLink>
       </PageHead>
+      {!book.length ? <Panel id="entries" title={t.shows.all}><Empty icon={NotebookPen} title={t.empty} note={t.start}><ButtonLink look="main" icon={Plus} href="/app/money/entries/new">{t.add}</ButtonLink></Empty></Panel> : <>
       <div className={s.bar}>
         <Search value={q} set={setQ} label={t.search} />
         <Select aria-label={t.show} value={show} onChange={(e) => setShow(e.target.value as Show)}>{SHOWS.map((x) => <option key={x} value={x}>{t.shows[x]}</option>)}</Select>
         <div className={desk.phoneOnly}><Select aria-label={t.order} value={order} onChange={(e) => setOrder(e.target.value as Order)}>{(["newest", "oldest", "largest"] as const).map((x) => <option key={x} value={x}>{t.orders[x]}</option>)}</Select></div>
       </div>
-      <Panel id="entries" title={fill(rows.length === 1 ? t.count1 : t.count, { n: rows.length })} note={rows.length ? fill(t.sums, { in: rupee(sum.in / 100), out: rupee(sum.out / 100) }) : undefined} flush tools={(view || q || show !== "all") && <Button look="plain" onClick={clear}>{t.everything}</Button>}>
+      <Panel id="entries" title={fill(rows.length === 1 ? t.count1 : t.count, { n: rows.length })} note={rows.length ? `${fill(t.sums, { in: rupee(sum.in / 100), out: rupee(sum.out / 100) })}${sum.open ? ` ${fill(t.open, { n: rupee(sum.open / 100) })}` : ""}` : undefined} flush tools={(view || q || show !== "all") && <Button look="plain" onClick={clear}>{t.everything}</Button>}>
         {show !== "plan" && all[1] - all[0] > 20 * DAY && <div className={s.strip}><Strip names={{ box: t.days, from: t.from, to: t.to }} events={actual.filter((e) => e.status === "posted").map((e) => ({ x: T(e.date), amount: e.amount, tone: brings(e.kind) ? TONE.sold : TONE.spent, plan: false }))} from={all[0]} to={all[1]} view={[from, to]} set={(v) => setView(v[0] <= all[0] && v[1] >= all[1] ? null : v)} /><p><span>{shortDay(isoDay(from))}</span><span>{t.drag}</span><span>{shortDay(isoDay(to))}</span></p></div>}
         {!rows.length ? <Empty icon={SearchX} title={t.nothing} note={show === "open" ? t.nothingOpen : t.nothingNote}><Button onClick={clear}>{t.everything}</Button></Empty> : <><Table key={order} rows={rows} order={order} due={due} open={setOpen} /><Days rows={rows} order={order} due={due} open={setOpen} /></>}
-      </Panel>
+      </Panel></>}
       {one && <Detail key={one.id} e={one} book={book} due={due[one.id]} close={() => setOpen(null)} />}
     </>
   );
@@ -96,7 +97,7 @@ function State({ e, due }: { e: LedgerEntry; due?: string }) {
   const t = d.inside.trade.book;
   if (e.status === "reversed") return <Badge tone="plain">{t.states.reversed}</Badge>;
   if (e.basis !== "actual") return <Badge tone="info">{e.basis === "committed" ? t.promised : t.shows.plan}</Badge>;
-  if (due) return <Badge tone="warn">{fill(brings(e.kind) ? t.comes : t.toPay, { day: shortDay(due) })}</Badge>;
+  if (due) return <Badge tone="warn">{isCut(e.id) ? t.unpaid : fill(brings(e.kind) ? t.comes : t.toPay, { day: shortDay(due) })}</Badge>;
   return e.proof === "verified-receipt" ? <Badge tone="good"><BadgeCheck size={13} />{t.bill}</Badge> : <Badge tone="plain">{t.noBill}</Badge>;
 }
 
@@ -140,12 +141,14 @@ function Detail({ e, book, due, close }: { e: LedgerEntry; book: LedgerEntry[]; 
   useEffect(() => { let on = true; if (has) void readBill(e.id).then((b) => { if (on && b) setPhoto(b); }); return () => { on = false; }; }, [e.id, has]);
   const back = e.reversedBy ? book.find((x) => x.id === e.reversedBy) : undefined;
   const can = e.status === "posted" && e.basis === "actual";
-  const undoIt = (again: boolean) => {
+  const cut = book.find((x) => x.id === cutOf(e.id) && x.status === "posted")?.amount ?? 0;
+  const undoIt = async (again: boolean) => {
+    const bill = again && photo ? await keepBill("draft", photo).then(() => true, () => false) : false; // the paper is still the same
     const r = takeBack(e.id);
     if (!r.ok) return setWrong(k.cannot);
     say(fill(k.taken, { n: formatMoney(e.amount) }), r.undo);
     close();
-    if (again) router.push(`/app/money/entries/new?${new URLSearchParams({ kind: e.kind, season: e.seasonId, amount: String(e.amount / 100), desc: titleOf(e), date: e.date, ...(e.kind === "expense" ? { category: e.category } : {}), ...(e.counterparty ? { vendor: e.counterparty.en } : {}), ...(e.qty ? { qty: String(e.qty), unit: e.unit ?? "kg" } : {}) })}`);
+    if (again) router.push(`/app/money/entries/new?${new URLSearchParams({ kind: e.kind, season: e.seasonId, amount: String(e.amount / 100), desc: titleOf(e), date: e.date, ...(e.kind === "expense" ? { category: e.category } : {}), ...(e.counterparty ? { vendor: e.counterparty.en } : {}), ...(e.qty ? { qty: String(e.qty), unit: e.unit ?? "kg" } : {}), ...(cut ? { cut: String(cut / 100) } : {}), ...(due ? { due } : {}), ...(bill ? { photo: "1", receipt: k.bill } : {}) })}`);
   };
   const pick = async (f?: File) => {
     if (!f) return;
@@ -167,7 +170,7 @@ function Detail({ e, book, due, close }: { e: LedgerEntry; book: LedgerEntry[]; 
       <Facts rows={rows} />
       {e.basis !== "actual" && <Note>{k.planNote}</Note>}
       {e.status === "reversed" && <Note>{k.takenNote}</Note>}
-      {due && can && !isCut(e.id) && <Button className={s.wide} look="main" onClick={() => { say(fill(brings(e.kind) ? owed.cameSaid : owed.paidSaid, { n: formatMoney(e.amount) }), settle(e.id)); close(); }}>{brings(e.kind) ? owed.came : owed.paid}</Button>}
+      {due && can && !isCut(e.id) && <Button className={s.wide} look="main" onClick={() => { say(fill(brings(e.kind) ? owed.cameSaid : owed.paidSaid, { n: formatMoney(e.amount - cut) }), settle(e.id)); close(); }}>{brings(e.kind) ? owed.came : owed.paid}</Button>}
       {can && <><h3>{k.bill}</h3>
         <input ref={input} type="file" className="sr" tabIndex={-1} aria-label={k.addBill} accept={TYPES.join(",")} onChange={(x) => { void pick(x.target.files?.[0]); x.target.value = ""; }} />
         {photo ? <Photo blob={photo} name={k.bill} large /> : <p className={s.told}>{has ? (own(e.id) ? k.noPhoto : k.sampleBill) : k.none}</p>}
@@ -175,7 +178,7 @@ function Detail({ e, book, due, close }: { e: LedgerEntry; book: LedgerEntry[]; 
       {wrong && <Note tone="bad">{wrong}</Note>}
       {can && trade && !isCut(e.id) && <><h3>{k.mistake}</h3>
         {!sure ? <><p className={s.told}>{k.mistakeNote}</p><Button className={s.wide} icon={Undo2} onClick={() => setSure(true)}>{k.correct}</Button></>
-          : <div className={s.sure}><p>{fill(k.sure, { n: formatMoney(e.amount) })}</p><Button look="main" icon={PencilLine} onClick={() => undoIt(true)}>{k.again}</Button><Button look="danger" onClick={() => undoIt(false)}>{k.only}</Button><Button look="plain" onClick={() => setSure(false)}>{k.keep}</Button></div>}</>}
+          : <div className={s.sure}><p>{fill(k.sure, { n: formatMoney(e.amount) })}</p><Button look="main" icon={PencilLine} onClick={() => void undoIt(true)}>{k.again}</Button><Button look="danger" onClick={() => void undoIt(false)}>{k.only}</Button><Button look="plain" onClick={() => setSure(false)}>{k.keep}</Button></div>}</>}
       {isCut(e.id) && <p className={s.told}>{k.cut}</p>}
       {e.basis !== "actual" && trade && <Link className={desk.go} href={`/app/money/entries/new?kind=${e.kind}&season=${e.seasonId}${e.kind === "expense" ? `&category=${e.category}` : ""}`}>{k.done}</Link>}
     </Drawer>

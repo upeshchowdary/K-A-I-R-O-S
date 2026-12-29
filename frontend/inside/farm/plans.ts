@@ -18,7 +18,7 @@ export function compare(from: Scenario, baseCents: number, o: { id: string; titl
     const y = scaleTo(x, o.cents, baseCents), stop = breaks(y, o.limits).find((b) => b !== "labour");
     return { ...y, feasible: !stop, blockedBy: stop, blockedNote: undefined }; // today's way is held against the limits too: a canal that closes early stops it as well
   });
-  return { id: o.id, title: { en: o.title }, fieldIds: o.fieldIds, seasonId: o.seasonId, created: o.created, expires: o.expires, status: "current", limits: { cash: o.limits.cash, waterMm: o.limits.waterMm, labourDays: o.limits.labourDays }, assumptions: from.assumptions, missing: from.missing, options: pick };
+  return { id: o.id, title: { en: o.title }, fieldIds: o.fieldIds, cents: o.cents, seasonId: o.seasonId, created: o.created, expires: o.expires, status: "current", limits: { cash: o.limits.cash, waterMm: o.limits.waterMm, labourDays: o.limits.labourDays }, assumptions: from.assumptions, missing: from.missing, options: pick };
 }
 /** The safest plan keeps the most in a bad year; between equals, the better middle wins. Plans that break a limit are out. */
 export const safest = (options: ScenarioOption[]) => options.filter((x) => x.feasible).sort((a, b) => b.margin.p10 - a.margin.p10 || b.margin.p50 - a.margin.p50)[0] ?? null;

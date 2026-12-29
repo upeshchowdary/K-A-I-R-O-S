@@ -3,15 +3,12 @@
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { isMine } from "@/lib/mine/who";
 import { catalog } from "@/lib/data";
-import { lt, type CropStage } from "@/lib/demo/types";
+import { lt, type CropStage, type Field } from "@/lib/demo/types";
 import { formatMoney, formatShort, parseRupees } from "@/lib/format";
 import { help } from "@/lib/i18n/inside-help";
-import { useDemo } from "@/lib/store";
-import { bookSeason, fieldOf, OWN } from "@/inside/land/own";
-import { useSupply } from "@/inside/supply/store";
-import { LEDGER_SEED } from "@/lib/demo/money";
-import { readLand } from "@/inside/maps/land";
-import { cleanAnswers, isPrivate, parseAnswer, shareable } from "@/lib/schemes/facts";
+import { BARE, useDemo } from "@/lib/store";
+import { OWN } from "@/inside/land/own";
+import { cleanAnswers, isPrivate, parseAnswer } from "@/lib/schemes/facts";
 import { useMapControl, type MapCommandRequest } from "@/lib/maps/mapControlStore";
 import { postAssistantTurn } from "@/lib/api/client";
 import type { BaseStyleId, DrawToolMode, MapLayerId, SatelliteProviderId } from "@/lib/maps/types";
@@ -19,21 +16,20 @@ import { forgetBook } from "@/lib/farmbook/store";
 import { sameDay, withNamedDay } from "./day";
 import { useAssistantMemory } from "./memory";
 import { ACTION_REGISTRY, buildRouteUrl, isAllowedRoute } from "./registry";
+import { buildClientSnapshot, farmFields, todayIn } from "./snapshot";
 import { useAssistant, type AssistantChatMessage } from "./store";
 import type {
   AssistantTurnRequest,
   AssistantTurnResponse,
   AssistantUiAction,
-  ClientSnapshot,
   ConfirmationProposal,
 } from "./types";
 import { HISTORY_CONTENT_MAX } from "./types";
 
 const say = help.ask.say;
 const put = (text: string, v: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
-/** The calendar day in India. What a person writes down belongs to the day they write it. */
-const todayIn = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
-const dayOf = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : todayIn());
+/** A day that is in the calendar, or today: "2026-02-30" is no day. */
+const dayOf = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toJSON()?.slice(0, 10) === v ? v : todayIn());
 /** What went wrong, said plainly. The words of the service itself speak of keys and models. */
 const PLAIN: Record<string, string> = { GROQ_UNCONFIGURED: say.off, GROQ_RATE_LIMITED: say.busy, INVALID_JSON: say.invalid, INVALID_REQUEST: say.invalid };
 
@@ -54,73 +50,6 @@ export function cancelActiveAssistantTurn(): boolean {
   }
   useAssistant.getState().setBusy(false, null);
   return true;
-}
-
-const SEEDS = new Set(LEDGER_SEED.map((e) => e.id));
-export function buildClientSnapshot(): ClientSnapshot {
-  const st = useDemo.getState(), own = st.farmId === OWN.farmId, ledger = own ? st.ledger.filter((x) => !SEEDS.has(x.id)) : st.ledger;
-  return {
-    ...(own ? { own, shed: useSupply.getState().own.map((x) => ({ name: x.name, haveKg: x.haveG / 1000, needKg: x.needG / 1000 })) } : {}),
-    ledgerCount: ledger.length,
-    // on the farmer's own farm the fields marked on the map count too: their names, sizes and crops, never where they lie
-    customFields: [...(st.farmId === OWN.farmId ? readLand().map((l) => fieldOf(l, todayIn())) : []), ...st.customFields].slice(0, 50).map((f) => ({
-      id: f.id,
-      name: lt(f.name, "en"),
-      areaAcres: f.areaAcres,
-      crop: f.crop ? lt(f.crop, "en") : null,
-      stage: f.stage,
-      seasonId: f.seasonId,
-    })),
-    localTasks: st.localTasks.map((t) => ({
-      id: t.id,
-      fieldId: t.fieldId,
-      title: t.title,
-      due: t.due,
-      status: st.taskStatus[t.id] ?? "todo",
-    })),
-    taskStatus: st.taskStatus,
-    observations: st.observations,
-    localLedger: ledger.map((x) => ({
-      id: x.id,
-      seasonId: own ? bookSeason(x.seasonId) : x.seasonId,
-      date: x.date,
-      kind: x.kind,
-      basis: x.basis,
-      category: x.category,
-      amount: x.amount,
-      status: x.status,
-      description: lt(x.description, "en"),
-    })),
-    // tax, job, pension and caste answers stay on the phone: only the fact that they were answered is sent
-    schemeFacts: shareable(cleanAnswers(st.schemeFacts._known)),
-    groupMember: st.groupMember,
-    bookmarks: st.bookmarks,
-    actionStates: Object.fromEntries(
-      Object.entries(st.actions).map(([id, rec]) => [id, rec.state]),
-    ),
-    seasonNotes: st.seasonNotes,
-    customScenariosCount: st.customScenarios.length,
-    mapTelemetry: (() => {
-      const mt = useMapControl.getState().telemetry;
-      return {
-        center: mt.center,
-        zoom: mt.zoom,
-        baseStyle: mt.baseStyle,
-        activeLayers: mt.activeLayers,
-        satelliteProvider: mt.satelliteProvider,
-        selectedField: mt.selectedField
-          ? {
-              id: mt.selectedField.id,
-              name: mt.selectedField.name,
-              centroid: mt.selectedField.centroid,
-              bbox: mt.selectedField.bbox,
-              areaAcres: mt.selectedField.areaAcres,
-              crop: mt.selectedField.crop,
-            }
-          : null,
-      };
-    })(),
-  };
 }
 
 /** Choices that hold everywhere: they need no page to be open. */
@@ -158,7 +87,7 @@ export function executeUiActions(
         const firstSeason = catalog.SEASONS.find((s) => s.farmId === act.patch.farmId);
         if (firstSeason) demo.set("seasonId", firstSeason.id);
       }
-      if (typeof act.patch.seasonId === "string" && catalog.SEASONS.some((s) => s.id === act.patch.seasonId)) {
+      if (typeof act.patch.seasonId === "string" && catalog.SEASONS.some((s) => s.id === act.patch.seasonId && s.farmId === useDemo.getState().farmId)) {
         demo.set("seasonId", act.patch.seasonId);
       }
       if (
@@ -260,20 +189,22 @@ export function categoryOf(kind: "sale" | "expense", raw: unknown): string {
   return COSTS.has(c) ? c : kind === "sale" ? "sale" : /fuel|diesel|pump/.test(c) ? "irrigation" : "other";
 }
 
+/** One of the fields on the open farm. A job or a reading for any other would be written where no page shows it. */
+const fieldNamed = (id: unknown): Field | undefined => farmFields().find((f) => f.id === id);
+
 export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: boolean; message: string } {
   const demo = useDemo.getState();
   const p = proposal.payload;
 
   switch (proposal.operation) {
     case "add_ledger_entry": {
-      const amountNum = Number(p.amountRupees ?? p.amount);
-      const paise = parseRupees(String(Number.isFinite(amountNum) ? amountNum : ""));
+      const paise = parseRupees(String(p.amountRupees ?? p.amount ?? ""));
       if (!paise || paise <= 0) {
         return { ok: false, message: say.amount };
       }
-      const desc = String(p.description ?? p.note ?? "Assistant entry").trim().slice(0, 140);
       const kind = p.kind === "sale" ? "sale" : "expense";
       const category = categoryOf(kind, p.category);
+      const desc = String(p.description ?? p.note ?? "").trim().slice(0, 140) || help.ask.kinds[kind]!;
       const date = dayOf(p.date);
       demo.addLedger({
         id: `led-ai-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
@@ -303,26 +234,28 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
     }
     case "add_farm_task": {
       const title = String(p.title ?? "").trim().slice(0, 120);
-      const fieldId = typeof p.fieldId === "string" && p.fieldId ? p.fieldId : "fld-canal";
+      const fieldId = fieldNamed(p.fieldId)?.id;
       const due = dayOf(p.due);
       if (!title) return { ok: false, message: say.noTitle };
+      if (!fieldId) return { ok: false, message: say.whichField };
       demo.set("localTasks", [...demo.localTasks, { id: `ltask-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`, fieldId, title, due }]);
       return { ok: true, message: put(say.job, { title, day: formatShort(due) }) };
     }
     case "complete_farm_task": {
       const taskId = String(p.taskId ?? "").trim();
       const status = p.status === "todo" ? "todo" : "done";
-      if (!taskId) return { ok: false, message: say.noJob };
+      if (![...(demo.farmId === OWN.farmId ? [] : catalog.TASKS), ...demo.localTasks].some((t) => t.id === taskId)) return { ok: false, message: say.noJob };
       demo.setTask(taskId, status);
       return { ok: true, message: status === "done" ? say.jobDone : say.jobTodo };
     }
     case "add_observation": {
-      const fieldId = typeof p.fieldId === "string" && p.fieldId ? p.fieldId : "fld-east";
+      const fieldId = fieldNamed(p.fieldId)?.id;
       const type = String(p.type ?? "Other").slice(0, 60);
       const value = String(p.value ?? "").trim().slice(0, 40);
       const unit = String(p.unit ?? "").slice(0, 12);
       const date = dayOf(p.date);
       if (!value) return { ok: false, message: say.noReading };
+      if (!fieldId) return { ok: false, message: say.whichField };
       demo.set("observations", [
         ...demo.observations,
         {
@@ -343,12 +276,13 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
       if (!name || !Number.isFinite(areaAcres) || areaAcres <= 0) {
         return { ok: false, message: say.noField };
       }
-      const rawStage = typeof p.stage === "string" ? p.stage.trim().toLowerCase() : "sown";
-      const stage: CropStage = VALID_STAGES.has(rawStage as CropStage) ? (rawStage as CropStage) : "sown";
       const cropText = typeof p.crop === "string" && p.crop.trim() ? p.crop.trim().slice(0, 60) : null;
-      const irrigation = typeof p.irrigation === "string" && p.irrigation.trim() ? p.irrigation.trim().slice(0, 60) : "Canal";
-      const soilType = typeof p.soilType === "string" && p.soilType.trim() ? p.soilType.trim().slice(0, 60) : "Alluvial clay loam";
-      const seasonId = typeof p.seasonId === "string" && p.seasonId.trim() ? p.seasonId.trim() : demo.seasonId || "ssn-rabi-2026";
+      const rawStage = typeof p.stage === "string" ? p.stage.trim().toLowerCase() : "";
+      const stage: CropStage = VALID_STAGES.has(rawStage as CropStage) ? (rawStage as CropStage) : cropText ? "sown" : "fallow";
+      // what was not said stays unknown
+      const irrigation = typeof p.irrigation === "string" && p.irrigation.trim() ? p.irrigation.trim().slice(0, 60) : "Not recorded";
+      const soilType = typeof p.soilType === "string" && p.soilType.trim() ? p.soilType.trim().slice(0, 60) : "Not recorded";
+      const seasonId = catalog.SEASONS.some((x) => x.id === p.seasonId && x.farmId === demo.farmId) ? String(p.seasonId) : demo.seasonId || "ssn-rabi-2026";
       const id = `fld-ai-${Date.now().toString(36)}`;
       const varietyText = typeof p.variety === "string" && p.variety.trim() ? p.variety.trim().slice(0, 60) : null;
       demo.addField({
@@ -373,9 +307,11 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
       const groupId = String(p.groupId ?? "").trim();
       const joined = p.joined !== false;
       const qty = Math.max(0, Number(p.qty ?? 0));
-      if (!groupId || !catalog.GROUPS.some((g) => g.id === groupId)) {
+      if (demo.farmId === OWN.farmId || !Number.isFinite(qty) || !catalog.GROUPS.some((g) => g.id === groupId)) {
         return { ok: false, message: say.noGroup };
       }
+      // the same yes as on the Groups page: without it the share is not counted there
+      if (joined && !demo.consent.groupBuying) demo.set("consent", { ...demo.consent, groupBuying: true });
       demo.setGroupMember(groupId, joined, qty);
       return { ok: true, message: joined ? say.group : say.left };
     }
@@ -389,7 +325,8 @@ export function executeConfirmedProposal(proposal: ConfirmationProposal): { ok: 
     case "reset_demo_data": {
       void forgetBook();
       demo.reset();
-      return { ok: true, message: say.reset };
+      if (isMine()) useDemo.setState(BARE);
+      return { ok: true, message: isMine() ? say.resetOwn : say.reset };
     }
   }
 }
@@ -493,8 +430,10 @@ export async function runAssistantTurn(params: {
   };
 
   try {
-    const data = await postAssistantTurn<AssistantTurnResponse>(body, controller.signal);
+    const got = await postAssistantTurn<AssistantTurnResponse>(body, controller.signal);
     if (controller.signal.aborted) return;
+    // an answer without a word, and with nothing to see, is no answer
+    const data = got.ok && !got.reply?.trim() && !got.cards?.length && !got.confirmations?.length ? { ...got, ok: false } : got;
 
     if (data.contextPatch) {
       useAssistant.getState().patchContext(data.contextPatch);

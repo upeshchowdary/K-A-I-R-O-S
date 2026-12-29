@@ -16,9 +16,10 @@ import directory from "@/lib/market-districts.json";
 import { useYardPrices } from "../board/data";
 import { perBag, support } from "../desk/data";
 import { Badge, Button, ButtonLink, desk, Empty, Facts, Ghost, Item, kit, List, Note, PageHead, Panel, Select, Tabs } from "../kit";
+import { useOwnFarm } from "../land/own";
 import { fill, rupee, shortDay } from "../words";
 import { useReport } from "./last";
-import { nameOf, yardName } from "./mandi";
+import { gapOf, nameOf, yardName } from "./mandi";
 import { Nav } from "./Nav";
 import { PriceChart } from "./PriceChart";
 import { inRange, StarButton, Units, useStars } from "./Prices";
@@ -33,18 +34,19 @@ const isPaddy = (crop: string) => crop.startsWith("paddy");
 
 export function Mandi() {
   const id = decodeURIComponent(useParams<{ id: string }>().id);
-  const { d } = useI18n();
+  const { d } = useI18n(), own = useOwnFarm();
   const t = d.inside.trade.mandi;
   if (/^IN-AP\.mkt\.[a-z0-9-]+$/.test(id)) return <Live key={id} id={id} />;
-  if (/^mkt-(guntur|tenali|ponnur|bapatla)$/.test(id)) return <Yard key={id} id={id} />;
+  // the sample farm's yards are nowhere near anybody's own farm
+  if (!own && /^mkt-(guntur|tenali|ponnur|bapatla)$/.test(id)) return <Yard key={id} id={id} />;
   return <><Nav of="markets" /><PageHead title={t.unknown} note={t.unknownNote} back={{ href: "/app/markets", label: t.back }} /><Panel id="gone" title={t.unknown}><Empty icon={MapPinOff} title={t.unknown} note={t.unknownNote}><ButtonLink look="main" href="/app/markets">{t.back}</ButtonLink></Empty></Panel></>;
 }
 
 /** Prices in the unit the farmer chose; a range is rounded outwards, so rounding never makes it narrower. */
 function useUnit(crop: string) {
   const { d } = useI18n();
-  const bag = useTrade((x) => x.unit) === "bag" && isPaddy(crop), k = bag ? 0.75 : 1;
-  return { bag, word: bag ? d.inside.trade.prices.perBag : d.inside.trade.prices.perQ, v: (q: number) => (bag ? perBag(q) : q), money: (q: number) => rupee(bag ? perBag(q) : q), low: (paise: number) => Math.floor((paise * k) / 100), high: (paise: number) => Math.ceil((paise * k) / 100) };
+  const unit = useTrade((x) => x.unit), bag = unit === "bag" && isPaddy(crop), k = bag ? 0.75 : 1;
+  return { bag, /** paddy's unit, whichever crop the page is on */ per: unit === "bag" ? d.inside.trade.prices.perBag : d.inside.trade.prices.perQ, word: bag ? d.inside.trade.prices.perBag : d.inside.trade.prices.perQ, v: (q: number) => (bag ? perBag(q) : q), money: (q: number) => rupee(bag ? perBag(q) : q), low: (paise: number) => Math.floor((paise * k) / 100), high: (paise: number) => Math.ceil((paise * k) / 100) };
 }
 
 function Live({ id }: { id: string }) {
@@ -77,10 +79,10 @@ function Live({ id }: { id: string }) {
   // the newest word on this price, wherever it stands: the outlook can be a day or two behind the report
   const last = [now && { day: now.reportedDay ?? report!.day, price: Number(now.modal) }, o?.last && { day: o.last.date, price: o.last.modal / 100 }, follow && { day: follow.last, price: follow.modal / 100 }].filter((x) => !!x).sort((a, b) => b.day.localeCompare(a.day))[0] ?? null;
   const label = (k: Kind) => [nameOf(k.crop), nameOf(k.variety, k.crop), nameOf(k.grade)].filter(Boolean).join(", ");
-  const by = last ? last.price - support.price : 0;
+  const by = last ? gapOf(last.price, support.price, u.v) : 0;
   const waiting = !kinds.length && (list.status === "loading" || !report);
   const title = last ? fill(t.lead, { name, price: u.money(last.price), unit: u.word, what: nameOf(crop)!.toLowerCase() }) : waiting ? t.loading : fill(t.leadNo, { name });
-  const note = last ? fill(isPaddy(crop) ? t.note : t.noteOther, { district: place, day: shortDay(last.day), by: fill(by > 0 ? t.above : by < 0 ? t.below : t.same, { n: u.money(Math.abs(by)) }) }) : place ? `${place}` : undefined;
+  const note = last ? fill(isPaddy(crop) ? t.note : t.noteOther, { district: place, day: shortDay(last.day), by: fill(by > 0 ? t.above : by < 0 ? t.below : t.same, { n: rupee(Math.abs(by)) }) }) : place ? `${place}` : undefined;
   const cut = o ? o.history.slice(0).filter((h) => span === "d90" || h.date >= new Date(Date.parse(o.today) - 30 * 864e5).toISOString().slice(0, 10)) : [];
   const points = o?.status === "ok" ? o.points.map((x) => ({ ...x, ...inTens(x) })) : [];
   return (
@@ -88,7 +90,7 @@ function Live({ id }: { id: string }) {
       <div className={p2.top}><Nav of="markets" />{isPaddy(crop) && <span><Units /></span>}</div>
       <PageHead title={title} note={note} back={{ href: "/app/markets", label: t.back }}><span className={s.star}><StarButton on={mine.includes(id)} name={name} flip={() => flip(id)} />{t.star}</span>{isPaddy(crop) && <ButtonLink look="main" icon={Scale} href={`/app/markets/harvest?mandi=${encodeURIComponent(id)}`}>{t.compare}</ButtonLink>}</PageHead>
       {kinds.length > 1 && <label className={s.pick}><span>{t.pick}</span><Select value={kind ? keyOf(kind) : ""} onChange={(e) => setWant(e.target.value)}>{kinds.map((k) => <option key={keyOf(k)} value={keyOf(k)}>{label(k)}</option>)}</Select></label>}
-      <div className={kit.grid}>
+      <div className={`${kit.grid} ${s.two}`}>
         <Panel id="paid" title={t.chart} note={points.length ? t.chartNote : t.chartBare} className={desk.w8} tools={<Tabs name={t.chart} on={span} set={setSpan} items={(["d30", "d90"] as const).map((x) => ({ id: x, label: t.spans[x] }))} />} table={cut.length ? { head: t.table, rows: [...cut].reverse().map((h) => [shortDay(h.date), u.money(h.modal / 100)]) } : undefined}>
           {cut.length > 1 ? <PriceChart key={`${span}${keyOf(kind!)}`} seen={cut.map((h) => ({ day: h.date, price: u.v(h.modal / 100) }))} ahead={points.map((x) => ({ day: x.date, low: u.low(x.low), high: u.high(x.high) }))} support={isPaddy(crop) ? u.v(support.price) : null} money={rupee} label={title} />
             : waiting || (same && answer.status === "loading") ? <Ghost h="19rem" /> : <Empty icon={TrendingUp} title={t.few} />}
@@ -98,7 +100,7 @@ function Live({ id }: { id: string }) {
           <Panel id="bids" title={t.bids}><Note icon={Handshake}>{t.noBids}</Note><Link className={s.more} href="/app/markets/supply">{t.supply}<ArrowRight size={16} aria-hidden="true" /></Link></Panel>
         </div>
         <Panel id="today" title={rows[0] ? fill(t.today, { day: shortDay(rows[0].reportedDay ?? report!.day) }) : fill(t.today, { day: report ? shortDay(report.day) : "" })} note={rows.length ? t.todayNote : undefined} className={desk.w8} flush>
-          {rows.length ? <ul className={s.rows}>{rows.map((r) => { const k = keyOf(r), m = isPaddy(r.crop) ? u.money : rupee, low = Number(r.min ?? r.modal), high = Number(r.max ?? r.modal), at = high > low ? ((Number(r.modal) - low) / (high - low)) * 100 : 50; return <li key={k} data-on={(kind && k === keyOf(kind)) || undefined}><button type="button" onClick={() => setWant(k)}><span><strong>{nameOf(r.crop)}</strong><small>{[nameOf(r.variety, r.crop) ?? u0.unnamed, nameOf(r.grade)].filter(Boolean).join(", ")}</small></span><span className={s.span} aria-hidden="true">{high > low && <><small>{m(low)}</small><i><u style={{ left: `${at}%` }} /></i><small>{m(high)}</small></>}</span><b>{m(Number(r.modal))}</b></button></li>; })}</ul>
+          {rows.length ? <ul className={s.rows}>{rows.map((r) => { const k = keyOf(r), m = isPaddy(r.crop) ? u.money : rupee, low = Number(r.min ?? r.modal), high = Number(r.max ?? r.modal), at = high > low ? ((Number(r.modal) - low) / (high - low)) * 100 : 50; return <li key={k} data-on={(kind && k === keyOf(kind)) || undefined}><button type="button" onClick={() => setWant(k)}><span><strong>{nameOf(r.crop)}</strong><small>{[nameOf(r.variety, r.crop) ?? u0.unnamed, nameOf(r.grade)].filter(Boolean).join(", ")}</small></span><span className={s.span} aria-hidden="true">{high > low && <><small>{m(low)}</small><i><u style={{ left: `${at}%` }} /></i><small>{m(high)}</small></>}</span><b>{m(Number(r.modal))}<small>{isPaddy(r.crop) ? u.per : u0.perQ}</small></b></button></li>; })}</ul>
             : <Empty icon={CircleHelp} title={t.none} />}
         </Panel>
       </div>

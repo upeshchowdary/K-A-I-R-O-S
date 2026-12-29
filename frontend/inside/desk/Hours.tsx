@@ -34,9 +34,9 @@ export function Hours({ jobs }: { jobs: DayJob[] }) {
             <span className={s.bars} aria-hidden="true">{[0, 1, 2, 3].map((k) => <i key={k} data-ok={h.ok || undefined} />)}</span>
             {big && <small>{i === 0 ? t.now : clock(h.t)}</small>}
           </li>); })}</ol>
-        {runs.map((r) => (r.to - r.from > 2 || r.from === 0) && <span key={r.from} className={s.good} style={{ left: `${(r.from / n) * 100}%`, width: `${((r.to - r.from) / n) * 100}%` }}><b>{t.good}</b></span>)}
-        {hours.some((h) => (h.rain ?? 0) > 0) && <span className="sr">{t.rain}</span>}
-        <span className="sr">{hours.filter((_, i) => i % 3 === 0).map((h) => `${dayTag(h.t, now)} ${clock(h.t)}: ${h.temp === null ? "–" : Math.round(h.temp)}°, ${h.ok ? t.good : ""}`).join(". ")}</span>
+        {/* two good hours are framed as well: the sentence above the ribbon names them. Their frame is too narrow for the words. */}
+        {runs.map((r) => (r.to - r.from >= 2 || r.from === 0) && <span key={r.from} className={s.good} style={{ left: `${(r.from / n) * 100}%`, width: `${((r.to - r.from) / n) * 100}%` }}>{(r.to - r.from > 2 || r.from === 0) && <b>{t.good}</b>}</span>)}
+        <span className="sr">{hours.filter((_, i) => i % 3 === 0).map((h) => `${dayTag(h.t, now)} ${clock(h.t)}: ${[h.temp === null ? "–" : `${Math.round(h.temp)}°`, h.ok && t.good, (h.rain ?? 0) >= 50 && t.rain].filter(Boolean).join(", ")}`).join(". ")}</span>
       </div>
     </div>
   );

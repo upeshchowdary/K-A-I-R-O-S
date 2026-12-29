@@ -6,16 +6,16 @@ import { addDays, daysTo, useToday } from "@/grain/app/now";
 import type { Field, Observation } from "@/lib/demo/types";
 import { agroOf } from "@/lib/grow/agro-data";
 import { calendar } from "@/lib/grow/climate";
-import { CROPS } from "@/lib/grow/crops";
+import { cropNamed } from "@/lib/grow/crops";
 import type { CropId } from "@/lib/grow/types";
 import { useFieldStates } from "../desk/FieldTable";
 import type { Plot } from "../desk/farm";
-import { land, OWN } from "../land/own";
+import { bookSeason, land, OWN } from "../land/own";
 import { readLand } from "../maps/land";
 import { useDayJobs, useMoved } from "../today/data";
 import { hourIst, istMs } from "../words";
 import { shaped } from "./rows";
-import { stageAt } from "./sums";
+import { stageOn } from "./sums";
 
 /** Readings are saved under these names, so every page that lists them says the same thing. */
 export const READING = { water: "Standing water depth", grain: "Grain moisture", shoots: "Shoots a plant" } as const;
@@ -45,11 +45,11 @@ export function usePatches() {
     const planted = field.transplantDate ?? field.sowDate ?? null, plantId = cropId(r.crop), sure = plantId === "paddy" || plantId === "groundnut"; // the only crops whose length these pages know
     const grown = r.grown === null || !sure ? null : Math.max(0, r.grown);
     const plot: Plot = { id: r.id, crop: r.state === "ready" ? "ready" : r.crop ? "growing" : "rest", grown: grown ?? 0.3, wet: (water?.value ?? 0) > 0 && !!r.crop && r.state !== "ready" };
-    return { ...r, stage: (r.untold ? "untold" : r.crop && !sure ? "growing" : r.stage) as string, field, state, own, planted, grown, plot, water, grain, wrote, notes: mine, harvest: r.crop && planted && sure ? addDays(planted, r.long) : null, life: r.crop && planted && sure ? calendar(agroOf(plantId!), planted, r.long) : null, seasonId: field.seasonId, aim: Number(aims[field.seasonId]?.targetMoisture) || CUT_AT };
+    return { ...r, stage: (r.untold ? "untold" : r.crop && plantId !== "paddy" && r.stage === "tillering" ? "growing" : r.stage) as string, field, state, own, planted, grown, plot, water, grain, wrote, notes: mine, harvest: r.crop && planted && sure ? addDays(planted, r.long) : null, life: r.crop && planted && sure ? calendar(agroOf(plantId!), planted, r.long) : null, seasonId: field.seasonId, aim: Number(aims[field.seasonId]?.targetMoisture) || CUT_AT };
   }), [rows, fields, notes, aims]);
 }
-/** Paddy, Black gram: the crop the growing rules know, by the first word of its name. */
-export const cropId = (name: string | null | undefined): CropId | null => { const n = name?.trim().toLowerCase(); return n ? ((Object.keys(CROPS) as CropId[]).find((id) => n.startsWith(CROPS[id].name.en.toLowerCase().split(" ")[0]!)) ?? null) : null; };
+/** The crop the growing rules know, by its whole name: red chilli is no red gram. */
+export const cropId = (name: string | null | undefined): CropId | null => cropNamed(name);
 /** A corrected reading steps aside for its correction. */
 const live = (notes: Observation[]) => notes.filter((n) => !notes.some((x) => x.correctionOf === n.id));
 
@@ -83,8 +83,8 @@ export type SeasonLine = ReturnType<typeof useSeasonLines>[number];
 
 /** Money entries of one season, as rupees with a sign, oldest first. Entries made and then taken back are left out. */
 export function useSeasonMoney(id: string) {
-  const money = useMoney();
-  return useMemo(() => money.filter((e) => e.seasonId === id && e.status === "posted" && (e.kind === "sale" || e.kind === "expense")).map((e) => ({ id: e.id, day: e.date, what: e.description.en.replace(/\s*[(—].*$/, ""), sale: e.kind === "sale", planned: e.basis !== "actual", amount: (e.amount / 100) * (e.kind === "sale" ? 1 : -1) })).sort((a, b) => a.day.localeCompare(b.day)), [money, id]);
+  const money = useMoney(), book = bookSeason(id);
+  return useMemo(() => money.filter((e) => e.seasonId === book && e.status === "posted" && (e.kind === "sale" || e.kind === "expense")).map((e) => ({ id: e.id, day: e.date, what: e.description.en.replace(/\s*[(—].*$/, ""), sale: e.kind === "sale", planned: e.basis !== "actual", amount: (e.amount / 100) * (e.kind === "sale" ? 1 : -1) })).sort((a, b) => a.day.localeCompare(b.day)), [money, book]);
 }
 
 // ---- what a person can change
@@ -127,7 +127,7 @@ export function saveField(f: NewField, today: string, old?: Field) {
   const field: Field = {
     ...(old ?? { id: uid("fld-local"), farmId: s.farmId, recordedAreaUnit: "acre" as const, geometryVersion: 1, geometryUpdated: today, soilType: { en: "Not recorded" }, quality: "fair" as const }),
     name: { en: f.name }, areaAcres: f.acres, crop: f.crop ? { en: f.crop } : null, variety: f.crop && f.variety ? { en: f.variety } : null, transplantDate: f.crop && f.planted ? f.planted : undefined,
-    stage: !f.crop ? "fallow" : cropId(f.crop) === "paddy" ? stageAt(f.planted ? daysTo(f.planted, today) : null, 110) : "tillering", seasonId: f.seasonId, irrigation: { en: f.water },
+    stage: stageOn(f.crop, f.variety, f.planted, today), seasonId: f.seasonId, irrigation: { en: f.water },
   };
   const before = s.customFields;
   if (old) s.set("customFields", before.map((x) => (x.id === old.id ? field : x))); else s.addField(field);

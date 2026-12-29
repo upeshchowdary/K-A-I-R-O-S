@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { still } from "./media";
 
 if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger);
 export { gsap, ScrollTrigger };
+export { UPRIGHT, usePhone, useStill, useUpright } from "./media";
 export const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -14,15 +16,8 @@ export const ramp = (p: number, a: number, b: number) => { const t = clamp01((p 
 /** 1 inside [a, b], easing in and out over `f` on each side. For text that appears and leaves. */
 export const windowed = (p: number, a: number, b: number, f = 0.03) => Math.min(ramp(p, a - f, a + f), 1 - ramp(p, b - f, b + f));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-
-const media = (q: string) => ({ sub: (cb: () => void) => { const m = matchMedia(q); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); }, get: () => matchMedia(q).matches });
-const still = media("(prefers-reduced-motion: reduce)"); const phone = media("(max-width: 760px)");
-/** Phones, and any screen held upright: these get the portrait films. Keep in step with the same query in the CSS and <source> tags. */
-export const UPRIGHT = "(max-width: 760px), (max-aspect-ratio: 4/5)"; const upright = media(UPRIGHT);
-/** True when the reader asked for less motion. False on the server, so markup must be complete without motion. */
-export const useStill = () => useSyncExternalStore(still.sub, still.get, () => false);
-export const usePhone = () => useSyncExternalStore(phone.sub, phone.get, () => false);
-export const useUpright = () => useSyncExternalStore(upright.sub, upright.get, () => false);
+/** The part of what is left to go that is gone after `ms`, for a movement that settles in about four times `slow`: the same on a screen of 60 pictures a second and one of 240. */
+export const settle = (ms: number, slow: number) => 1 - Math.exp(-Math.min(ms, 100) / slow);
 
 /**
  * Progress of a tall section whose first child is a `.g-pin`. `onProgress(p, on)` runs on scroll: p is 0 when the section's top
@@ -52,16 +47,19 @@ export function useNear(ref: RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
+/** The moment this frame is shown, in milliseconds. A clock read while the frame is being made runs a little early or late each time, and even movement would tremble with it. */
+export const frameTime = () => Number(document.timeline.currentTime ?? performance.now());
+
 let lenis: Lenis | null = null;
 export const getLenis = () => lenis;
 /** For a page that makes its own smooth scrolling: the header and the clear stops use the same one. */
 export const holdLenis = (l: Lenis | null) => { lenis = l; };
-/** Eased wheel scrolling, native on touch. One per page. */
+/** Eased wheel scrolling, native on touch. One per page. Links to a place on the page belong to `useRest`. */
 export function useSmoothScroll() {
   useEffect(() => {
     if (still.get()) return;
-    const l = new Lenis({ lerp: 0.11, anchors: true }); lenis = l;
-    const tick = (t: number) => l.raf(t * 1000);
+    const l = new Lenis({ lerp: 0.14 }); lenis = l;
+    const tick = () => l.raf(frameTime());
     l.on("scroll", ScrollTrigger.update); gsap.ticker.add(tick); gsap.ticker.lagSmoothing(0);
     return () => { gsap.ticker.remove(tick); l.destroy(); lenis = null; };
   }, []);

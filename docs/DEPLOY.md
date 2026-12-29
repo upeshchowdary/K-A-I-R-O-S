@@ -36,6 +36,7 @@ A changed variable counts only after a new deploy.
 | `SARVAM_API_KEY` | needed for good Telugu | Telugu is heard by Groq's Whisper, which misspells it. The free credit is small; when it is gone, the site goes on without it. |
 | `KAIROS_CLOUD_TTS` = `sarvam` | optional | Replies are read by the visitor's own device, when it has the voice. |
 | `EE_PROJECT_ID`, `EE_SERVICE_ACCOUNT_JSON` | optional | No Earth Engine layers. The second one holds the whole text of the key file. |
+| `CESIUM_ION_TOKEN` | optional | The 3D button on Maps shows the older photograph on the hills. A token from ion.cesium.com with only `assets:read`; the account needs the asset Google Photorealistic 3D Tiles. The free plan is for personal use and trying out, with 1,000 openings a month: read its terms before many people use the site. |
 | `OPENAQ_API_KEY` | optional | No readings from air stations. |
 | `PLANET_API_KEY` | optional | No Planet pictures. |
 | `GROQ_MODEL`, `GROQ_FALLBACK_MODELS` | optional | The usual models are used. |
@@ -68,4 +69,4 @@ Without these nobody can have an account; the farm pages still open with Try the
 - **Prices look old.** The page says so and asks again every 20 seconds, six times. If they stay old, open the backend's `/api/v1/health/live` and then its log on Render.
 - **Going back.** In Vercel open **Deployments**, pick the last good one and choose **Promote**.
 - **The old site on Render** still builds with `scripts/render-build.sh`. It reads prices with its own Python.
-- **Protect the allowance.** In Vercel, **Firewall**, one rate-limit rule covers `/api/assistant`, `/api/eye`, `/api/maps/satellite/stats`, `/api/maps/satellite/search`, `/api/voice/asr` and `/api/voice/tts`: 60 requests a minute per IP address (a call uses about 20). The site also limits each visitor by itself, but only within one running copy.
+- **Protect the allowance.** In Vercel, **Firewall**, one rate-limit rule covers `/api/assistant`, `/api/eye`, `/api/maps/satellite/stats`, `/api/maps/world` (to be added by hand), `/api/voice/asr` and `/api/voice/tts`: 60 requests a minute per IP address (a call uses about 20). The site also limits each visitor by itself, but only within one running copy.

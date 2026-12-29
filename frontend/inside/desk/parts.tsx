@@ -177,7 +177,7 @@ export const slide = { layout: "position", transition: { type: "spring", stiffne
 export function Drawer({ title, note, close, children, low }: { title: string; note?: ReactNode; close: () => void; children: ReactNode; low?: boolean }) {
   const { d } = useI18n();
   const box = useRef<HTMLDialogElement>(null);
-  const pull = useRef<number | null>(null);
+  const pull = useRef<{ y: number; at: number; t: number; speed: number } | null>(null);
   const [out, setOut] = useState(false);
   const [by, setBy] = useState<number | null>(null);
   useEffect(() => { const el = box.current!; if (!el.open) el.showModal(); }, []);
@@ -185,7 +185,7 @@ export function Drawer({ title, note, close, children, low }: { title: string; n
   return (
     <dialog ref={box} className={s.drawer} data-out={out || undefined} data-low={low || undefined} data-held={by !== null || undefined} style={by ? { translate: `0 ${by}px` } : undefined} aria-label={title} onClose={close} onCancel={(e) => { e.preventDefault(); shut(); }} onClick={(e) => (e.target === e.currentTarget || (e.defaultPrevented && (e.target as Element).closest("a[href]"))) && shut() /* a page chosen in the sheet is not opened underneath it */}>
       <div>
-        <header onPointerDown={(e) => { if (innerWidth > 700 || (e.target as HTMLElement).closest("button")) return; pull.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => pull.current !== null && setBy(Math.max(0, e.clientY - pull.current))} onPointerUp={() => { if (pull.current === null) return; pull.current = null; if ((by ?? 0) > 80) shut(); else setBy(null); }} onPointerCancel={() => { pull.current = null; setBy(null); }}>
+        <header onPointerDown={(e) => { if (innerWidth > 700 || (e.target as HTMLElement).closest("button")) return; pull.current = { y: e.clientY, at: e.clientY, t: e.timeStamp, speed: 0 }; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => { const p = pull.current; if (!p) return; const dt = e.timeStamp - p.t; if (dt > 0) p.speed = p.speed * 0.4 + ((e.clientY - p.at) / dt) * 0.6; p.at = e.clientY; p.t = e.timeStamp; setBy(Math.max(0, e.clientY - p.y)); }} onPointerUp={(e) => { const p = pull.current; pull.current = null; if (!p) return; /* far enough, or a short quick flick */ if ((by ?? 0) > 80 || ((by ?? 0) > 12 && p.speed > 0.5 && e.timeStamp - p.t < 80)) shut(); else setBy(null); }} onPointerCancel={() => { pull.current = null; setBy(null); }}>
           <div><h2>{title}</h2>{note && <p>{note}</p>}</div><button type="button" className={s.icon} aria-label={d.inside.desk.shut} onClick={shut}><X size={19} /></button>
         </header>
         {children}

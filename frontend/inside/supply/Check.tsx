@@ -3,9 +3,10 @@
 import { Camera, CircleCheck, ClipboardCheck, ImageUp, IndianRupee, Keyboard, PencilLine, ReceiptText, RotateCcw, ShieldCheck, ShoppingBag, Store, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { useToday } from "@/grain/app/now";
+import { addDays, useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
 import { prepare, readPhoto } from "@/lib/data/eye";
+import { parseRupees } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useDemo, useHydrated } from "@/lib/store";
 import { Badge, Button, ButtonLink, Choice, desk, Empty, Field, Ghost, Input, Item, kit, Lined, List, Note, PageHead, Panel, say, Select, Steps, Tick } from "../kit";
@@ -14,9 +15,9 @@ import { BLANK, judge, readForm, type Form, type SizeUnit } from "./judge";
 import { useBills, useKnown, useOffers, useProducts, useShed, useTwin, type Bill } from "./data";
 import { packOf } from "./pack";
 import { Sack } from "./Sack";
-import { money, tell, weight } from "./say";
+import { money, tell, turnTo, weight } from "./say";
 import { Seals } from "./Seals";
-import { keep, uid, useSupply, type Past } from "./store";
+import { keep, makeSlip, uid, useSupply, type Past } from "./store";
 import s from "./check.module.css";
 
 const rupeesOf = (p: number) => (p % 100 ? (p / 100).toFixed(2) : String(p / 100));
@@ -37,11 +38,11 @@ export function Check() {
 
 function Flow() {
   const { d } = useI18n(), t = d.inside.supply.check, back = { href: "/app/inputs", label: d.inside.supply.back };
-  const params = useSearchParams(), router = useRouter(), today = useToday();
+  const params = useSearchParams(), today = useToday();
   const bills = useBills(), fixed = useSupply((x) => x.bills), products = useProducts(), checks = useSupply((x) => x.checks);
   const kept = useSupply((x) => x.draft), asked = useDemo((x) => x.draftCheck);
   const start = (id: string | null) => { const b = bills.find((x) => x.id === id); return b ? fromBill(b, fixed[b.id]?.values, fixed[b.id]?.none ?? [], b.productId === "prd-herb-y") : null; };
-  const pick = (id: string | null): Form | null => { const p = products.find((x) => x.id === id); if (!p) return null; const k = id === "pack" ? useSupply.getState().pack : null; return { ...BLANK, productId: p.id, ...sizeOf(p.packG, p.wet), mrp: k?.mrp ? rupeesOf(k.mrp) : "", expires: k?.expires ?? "" }; };
+  const pick = (id: string | null): Form | null => { const k = id === "pack" ? useSupply.getState().pack : null, p = k ? { id: "pack", packG: k.packG ?? 0, wet: k.wet } : products.find((x) => x.id === id); if (!p) return null; /* a pack read a moment ago is not in `products` yet */ return { ...BLANK, productId: p.id, ...sizeOf(p.packG, p.wet), mrp: k?.mrp ? rupeesOf(k.mrp) : "", expires: k?.expires ?? "" }; };
   const [form, setForm] = useState<Form | null>(() => start(params.get("bill") ?? params.get("sample")) ?? pick(params.get("product")));
   const [fresh, setFresh] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -53,19 +54,19 @@ function Flow() {
     if (!b && !one) return;
     const kg = Number(p.qtyKg);
     setForm(b ?? { ...one!, ...(kg > 0 ? sizeOf(Math.round(kg * 1000), one!.unit === "ml" || one!.unit === "l") : {}), price: p.quoteInr ? String(p.quoteInr) : "" });
-    if (params.get("past")) router.replace("/app/inputs/check");
+    if (params.get("past")) turnTo("/app/inputs/check", "replace");
   });
 
   if (params.get("past")) {
     if (!past) return <><PageHead title={t.title} back={back} /><Panel id="gone" title=""><Empty icon={ShieldCheck} title={d.inside.supply.shed.past.none} note={d.inside.supply.shed.past.noneNote}><ButtonLink href="/app/inputs/check">{d.inside.supply.shed.past.first}</ButtonLink></Empty></Panel></>;
-    return <Answer key={past.id} c={past} fresh={fresh === past.id} fix={() => { change(past.form); setNote(null); router.push("/app/inputs/check"); }} again={() => { setForm(null); router.push("/app/inputs/check"); }} />;
+    return <Answer key={past.id} c={past} fresh={fresh === past.id} fix={() => { change(past.form); setNote(null); turnTo("/app/inputs/check"); }} again={() => { setForm(null); turnTo("/app/inputs/check"); }} />;
   }
   if (form) return (
     <>
       <PageHead title={t.title} note={t.note} back={back} />
       <Steps names={t.steps} at={1} />
-      <Figures form={form} set={change} note={note} low={bills.find((b) => b.id === form.billId)?.fields.filter((f) => f.confidence === "low" && fixed[form.billId!]?.values[f.key] === undefined).map((f) => f.key) ?? []} back={() => { setForm(null); setNote(null); if (params.size) router.replace("/app/inputs/check"); }}
-        done={(c) => { keep("checks", (o) => [c, ...o].slice(0, 60)); useSupply.setState({ draft: null }); setFresh(c.id); setForm(null); router.push(`/app/inputs/check?past=${c.id}`); scrollTo(0, 0); }} />
+      <Figures form={form} set={change} note={note} low={bills.find((b) => b.id === form.billId)?.fields.filter((f) => f.confidence === "low" && fixed[form.billId!]?.values[f.key] === undefined).map((f) => f.key) ?? []} back={() => { setForm(null); setNote(null); if (params.size) turnTo("/app/inputs/check", "replace"); }}
+        done={(c) => { keep("checks", (o) => [c, ...o].slice(0, 60)); useSupply.setState({ draft: null }); setFresh(c.id); turnTo(`/app/inputs/check?past=${c.id}`); }} />
     </>
   );
   const draft: Form | null = kept ?? (asked?.productId ? { ...BLANK, ...pick(asked.productId), ...(Number(asked.qtyKg) > 0 ? sizeOf(Math.round(Number(asked.qtyKg) * 1000), false) : {}), price: asked.quoteInr ?? "" } : null);
@@ -122,9 +123,8 @@ function Figures({ form: f, set, note, low, back, done }: { form: Form; set: (f:
   const { d } = useI18n(), t = d.inside.supply.check, w = t.form;
   const today = useToday(), products = useProducts(), shed = useShed(), known = useKnown(f.productId), offers = useOffers(f.productId);
   const [tried, setTried] = useState(false);
-  const box = useRef<HTMLFormElement>(null);
-  const { ask, needG, wrong } = readForm(f);
-  const p = products.find((x) => x.id === f.productId), mine = shed.find((x) => x.id === f.productId), wet = f.unit === "ml" || f.unit === "l";
+  const box = useRef<HTMLFormElement>(null), sent = useRef(false);
+  const p = products.find((x) => x.id === f.productId), { ask, needG, wrong } = readForm(f, p && p.id !== "pack" ? p.wet : undefined), mine = shed.find((x) => x.id === f.productId), wet = f.unit === "ml" || f.unit === "l";
   const seen = useTwin({ invoice: f.invoice, billId: f.billId, total: ask.price !== null && ask.delivery !== null ? ask.price + ask.delivery : null, day: f.day });
   const res = judge(known, ask, { shortG: mine ? mine.shortG : needG, today, offers, seen });
   const err = (k: keyof typeof wrong) => (tried && wrong[k] ? t.wrong[wrong[k]!] : undefined);
@@ -133,6 +133,8 @@ function Figures({ form: f, set, note, low, back, done }: { form: Form; set: (f:
   const send = (e: React.FormEvent) => {
     e.preventDefault(); setTried(true);
     if (Object.keys(wrong).length) { requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus()); return; }
+    if (sent.current) return; // the second of two quick taps
+    sent.current = true;
     done({ id: uid("chk"), day: today, name, wet, answer: res.answer, form: f, seals: res.seals, buyingG: res.buyingG, total: res.total, perKg: res.perKg });
   };
   const hint = (k: string, usual?: string) => (low.includes(k) ? <span className={s.look}>{w.look}</span> : usual);
@@ -142,7 +144,7 @@ function Figures({ form: f, set, note, low, back, done }: { form: Form; set: (f:
         {note && <Note tone="info" icon={CircleCheck}>{note}</Note>}
         <Panel id="what" title={w.pack}>
           <div className={kit.form}>
-            <Field label={w.product} error={err("product")}>{(a) => <Select {...a} value={f.productId} onChange={(e) => { const q = products.find((x) => x.id === e.target.value); put({ productId: e.target.value, ...(q && !f.size ? sizeOf(q.packG, q.wet) : {}) }); }}><option value="" disabled>{w.choose}</option>{products.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="other">{w.other}</option></Select>}</Field>
+            <Field label={w.product} error={err("product")}>{(a) => <Select {...a} value={f.productId} onChange={(e) => { const q = products.find((x) => x.id === e.target.value); put({ productId: e.target.value, ...(q && !f.size ? sizeOf(q.packG, q.wet) : q && q.wet !== wet ? { unit: ({ g: "ml", kg: "l", ml: "g", l: "kg" } as const)[f.unit] } : {}) }); }}><option value="" disabled>{w.choose}</option>{products.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="other">{w.other}</option></Select>}</Field>
             {f.productId === "other" && <Field label={w.otherName} error={err("other")}>{(a) => <Input {...a} value={f.other} maxLength={80} autoComplete="off" onChange={(e) => put({ other: e.target.value })} />}</Field>}
             <div className={`${kit.pair} ${s.top}`}>
               <Field label={w.size} error={err("size")} hint={hint("pack")}>{(a) => <span className={s.size}><Input {...a} inputMode="decimal" value={f.size} onChange={(e) => put({ size: e.target.value.replace(/[^\d.]/g, "").slice(0, 9) })} /><Select aria-label={w.size} value={f.unit} onChange={(e) => put({ unit: e.target.value as SizeUnit })}>{(["g", "kg", "ml", "l"] as const).map((u) => <option key={u} value={u}>{d.inside.supply.unitNames[u]}</option>)}</Select></span>}</Field>
@@ -196,12 +198,12 @@ function Answer({ c, fresh, fix, again }: { c: Past; fresh: boolean; fix: () => 
     const undoShed = !mine ? null : mine.own ? keep("own", (o) => o.map((k) => (k.id === mine.id ? { ...k, haveG: k.haveG + c.buyingG!, day: today } : k))) : keep("counts", (o) => ({ ...o, [mine.id]: { haveG: mine.haveG + c.buyingG!, needG: mine.needG, day: today } }));
     keep("checks", (o) => o.map((k) => (k.id === c.id ? { ...k, bought: true } : k)));
     if (mine) say(fill(t.bought, { n: weight(c.buyingG!, c.wet) }), () => { undoShed?.(); keep("checks", (o) => o.map((k) => (k.id === c.id ? { ...k, bought: false } : k))); });
-    const q = new URLSearchParams({ kind: "expense", category: "inputs", amount: rupeesOf(c.total!), date: c.form.day ?? today, desc: [`${c.name}, ${weight(c.buyingG!, c.wet)}`, c.form.invoice ? `bill ${c.form.invoice}` : ""].filter(Boolean).join(", ").replaceAll("\u00a0", " "), ...(c.form.shop ? { vendor: c.form.shop } : {}) });
+    const q = new URLSearchParams({ kind: "expense", category: "inputs", amount: rupeesOf(c.total!), date: c.form.day ?? today, desc: [`${c.name}, ${weight(c.buyingG!, c.wet)}`, c.form.invoice ? `bill ${c.form.invoice}` : ""].filter(Boolean).join(", ").replaceAll("\u00a0", " "), ...(c.form.shop ? { vendor: c.form.shop } : {}), ...(c.form.credit ? { due: addDays(today, 30) } : {}) }); // bought on credit is not paid: a month is the usual guess, and the next page asks
     router.push(`/app/money/entries/new?${q}`);
   };
   const slip = () => {
-    const id = uid("slip"), n = Number(c.form.packs) || 1, price = c.form.price ? Math.round(Number(c.form.price.replace(/[,\s₹]/g, "")) * 100) : 0;
-    keep("slips", (o) => [{ id, day: today, from: "check" as const, href: `/app/inputs/check?past=${c.id}`, productId: c.form.productId, name: c.name, wet: c.wet, shop: c.form.shop ?? "", packG: Math.round(c.buyingG! / n), packs: n, goods: price, delivery: c.total! - price, until: null, credit: c.form.credit, terms: "", open: c.seals.filter((x) => x.state !== "good").map((x) => x.why) }, ...o].slice(0, 40));
+    const n = Number(c.form.packs) || 1, price = parseRupees(c.form.price) ?? 0;
+    const id = makeSlip({ day: today, from: "check", href: `/app/inputs/check?past=${c.id}`, productId: c.form.productId, name: c.name, wet: c.wet, shop: c.form.shop ?? "", packG: Math.round(c.buyingG! / n), packs: n, goods: price, delivery: c.total! - price, until: null, credit: c.form.credit, terms: "", open: c.seals.filter((x) => x.state !== "good").map((x) => x.why) });
     say(t.slipMade); router.push(`/app/actions/${id}`);
   };
   const rows = c.perKg === null ? [] : [{ shop: c.form.shop || t.after.mine, perKg: c.perKg, me: true }, ...offers.map((o) => ({ ...o, me: false }))].sort((a, b) => a.perKg - b.perKg).slice(0, 6);
@@ -213,7 +215,7 @@ function Answer({ c, fresh, fix, again }: { c: Past; fresh: boolean; fix: () => 
         <header><Badge tone={tone}>{w.short}</Badge><strong>{c.buyingG ? `${c.name}, ${weight(c.buyingG, c.wet)}` : c.name}</strong>{c.total !== null && <strong>{money(c.total)}</strong>}<span>{fill(t.checkedOn, { day: shortDay(c.day) })}</span></header>
         <Seals seals={c.seals} wet={c.wet} fresh={fresh} />
         <footer>
-          {free ? <><Button big look="main" icon={ClipboardCheck} onClick={slip}>{t.do.slip}</Button>{!c.bought && <Button big icon={ShoppingBag} onClick={bought}>{t.do.bought}</Button>}</> : c.answer === "INSUFFICIENT_EVIDENCE" ? (lonely ? <ButtonLink big look="main" icon={Store} href={`/app/inputs/quotes?product=${c.form.productId}&add=1`}>{t.do.price}</ButtonLink> : <Button big look="main" icon={PencilLine} onClick={fix}>{t.do.fix}</Button>) : <Button big look="main" icon={RotateCcw} onClick={again}>{t.do.again}</Button>}
+          {free ? <><Button big look="main" icon={ClipboardCheck} onClick={slip}>{t.do.slip}</Button>{/* it stays in its place, or the second of two quick taps lands on the next button */}<Button big icon={ShoppingBag} disabled={c.bought} onClick={bought}>{t.do.bought}</Button></> : c.answer === "INSUFFICIENT_EVIDENCE" ? (lonely ? <ButtonLink big look="main" icon={Store} href={`/app/inputs/quotes?product=${c.form.productId}&add=1`}>{t.do.price}</ButtonLink> : <Button big look="main" icon={PencilLine} onClick={fix}>{t.do.fix}</Button>) : <Button big look="main" icon={RotateCcw} onClick={again}>{t.do.again}</Button>}
           {(free || lonely) && <Button big look="plain" onClick={fix}>{t.do.fix}</Button>}
           {(free || c.answer === "INSUFFICIENT_EVIDENCE") && <Button big look="plain" onClick={again}>{t.do.again}</Button>}
           {!fresh && <Button big look="plain" icon={Trash2} onClick={() => { const undo = keep("checks", (o) => o.filter((k) => k.id !== c.id)); router.push("/app/inputs"); say(d.inside.supply.shed.past.wiped, undo); }}>{d.inside.supply.shed.past.wipe}</Button>}

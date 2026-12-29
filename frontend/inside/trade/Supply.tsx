@@ -11,6 +11,7 @@ import { supplyCrop, supplyDistrict } from "@/lib/supply/crops";
 import { harvestMonth, seasonOrder } from "@/lib/supply/outlook";
 import type { OptionId, SupplyAnswer, SupplyCropId } from "@/lib/supply/types";
 import { ButtonLink, desk, Empty, kit, PageHead, Panel, Tabs } from "../kit";
+import { useMarked, useOwnFarm } from "../land/own";
 import { fill } from "../words";
 import { Nav } from "./Nav";
 import { Pick } from "./Prices";
@@ -25,7 +26,9 @@ export function Supply() {
   const t = d.inside.trade.arrive, own = d.supply;
   const months = harvestMonths(), router = useRouter();
   const [crop, setCrop] = useState<SupplyCropId>("paddy");
-  const [place, setPlace] = useState<string | null>("Guntur");
+  const [asked, setPlace] = useState<string | null | undefined>(undefined), mine = useOwnFarm(), lands = useMarked();
+  // until somebody chooses: where the farm lies, and on an own farm nothing at all while no field has said
+  const place = asked !== undefined ? asked : mine ? lands.map((l) => supplyDistrict(l.place?.district)).find((x) => x) ?? null : "Guntur";
   const [when, setWhen] = useState(months[0]!.value);
   const [tab, setTab] = useState<"why" | "right" | "now">("why");
   usePageControl("supply", (p) => {
@@ -79,7 +82,7 @@ function Year({ a, pick }: { a: SupplyAnswer; pick: (m: number) => void }) {
   const at = (v: number) => 50 - ((v - 1) / reach) * 46;
   const m = over ?? a.month, k = order.indexOf(m), p = r.priceByMonth[m], by = p ? Math.round((p.mid - 1) * 100) : 0;
   const single = Object.values(r.shareByYear).map((x) => Math.round(x[m]! * 100));
-  const table = { head: [c.month, c.share, c.change, c.range], rows: order.map((x) => { const q = r.priceByMonth[x]; return [own.months[x]!, share ? `${Math.round(share[x]! * 100)}%` : c.noPrice, q ? signed(q.mid) : c.noPrice, q ? `${signed(q.low)} to ${signed(q.high)}` : c.noPrice]; }) };
+  const table = { head: [c.month, c.share, c.change, c.range], rows: order.map((x, i) => { const q = r.priceByMonth[x]; return [own.months[x]!, share ? `${sacks[i]}%` /* the same count as the piles: rounded one by one they add up to 101 */ : c.noPrice, q ? signed(q.mid) : c.noPrice, q ? `${signed(q.low)} to ${signed(q.high)}` : c.noPrice]; }) };
   const names = r.mandis.slice(0, 3).map((x) => x.name), whose = !names.length ? null : fill(r.mandis.length > 3 ? t.whoseMore : t.whose, { names: names.length < 2 ? names[0]! : r.mandis.length > 3 ? names.join(", ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`, n: r.mandis.length - 3 });
   return (
     <Panel id="year" title={share ? t.title : t.price} note={!share ? t.noneNote : rush.length ? t.note : t.noteNo} className={desk.w12} table={table}>

@@ -1,5 +1,5 @@
 /** What each of the five figures looks like over time: its line, its places to stop, its answer in one sentence. The big chart and the phone's opening card both read from here. */
-import type { Dict } from "@/lib/i18n/en";
+import type { Words } from "@/lib/i18n/pages";
 import { fill, rupee, shortDay } from "../words";
 import type { Books, Point } from "./data";
 import { DAY, T, TONE } from "./look";
@@ -9,7 +9,7 @@ export type Measure = "profit" | "sold" | "spent" | "cash" | "loan";
 export const MEASURES: Measure[] = ["profit", "sold", "spent", "cash", "loan"];
 export type Stop = Point & { plan: boolean };
 
-export function readMeasure(b: Books, m: Measure, today: string, d: Dict) {
+export function readMeasure(b: Books, m: Measure, today: string, d: Words) {
   const t = d.inside.desk.chart;
   const ahead = m === "cash" || m === "loan";
   const tone: string = m === "profit" ? (b.now < 0 ? TONE.loss : TONE.profit) : ahead ? TONE.cash : TONE[m];

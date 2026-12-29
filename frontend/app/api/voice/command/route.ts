@@ -3,6 +3,7 @@ import { classifyEmergency, emergencyMessage } from "@/lib/assistant/server/emer
 import { latestMarketReport, readMarketDay } from "@/lib/market-report-server";
 import { apDistrictNames, marketDay } from "@/lib/market-report";
 import { ACTION_REGISTRY } from "@/lib/assistant/registry";
+import { NO_DOSE } from "@/lib/assistant/server/dose-guard";
 import { periods, voiceIntent } from "@/lib/voice/policy";
 import { reportedVoiceCrop, voiceCrops, type VoiceCrop } from "@/lib/voice/market";
 import type { AssistantUiAction } from "@/lib/assistant/types";
@@ -36,7 +37,7 @@ export async function POST(req:Request) {
   const known=last&&(last.district==="all"||apDistrictNames.includes(last.district))?last:undefined;
   const intent=voiceIntent(text, currentRoute==="/app/markets" ? prior : undefined,currentRoute==="/app/markets"?priorCrop:undefined,pending,known);
   const uiActions:AssistantUiAction[]=[];
-  if(intent.kind==="dosage") return json(te?"మందు మోతాదు, కలపడం గురించి నేను చెప్పలేనండి. డబ్బా మీద లేబుల్ చూడండి, లేదా మీ ఊరి వ్యవసాయ అధికారిని ఒకసారి అడగండి.":"I can't tell you doses or mixing for pesticides, sorry. Go by the label on the pack, or check with your local agriculture officer.");
+  if(intent.kind==="dosage") return json(te?NO_DOSE.te:NO_DOSE.en);
   // Not a quick command: the reviewed text goes to the full assistant (the same path as typing it).
   if(intent.kind==="unsupported") return json("",{handoff:true});
   if(intent.kind==="need_district"){

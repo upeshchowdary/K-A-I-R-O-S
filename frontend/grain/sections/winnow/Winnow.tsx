@@ -2,8 +2,8 @@
 /** Advice, winnowed: hearsay goes with the wind, what has weight falls straight and stays. */
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { rupee, SUPPORT_PRICE } from "../../lib/facts";
-import { clamp01, ramp, usePhone, useStage, useStill } from "../../lib/stage";
-import { prepare } from "../../lib/prepare";
+import { clamp01, frameTime, ramp, usePhone, useStage, useStill } from "../../lib/stage";
+import { prepare, resting } from "../../lib/prepare";
 import { useLiveWeather } from "@/lib/data/live";
 import { INVENTORY, PRODUCTS } from "@/lib/demo/inputs";
 import { DEFAULT_POINT, type LiveWeather } from "@/lib/weather";
@@ -42,7 +42,7 @@ const BAND = 0.7;
 
 export function Winnow() {
   const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), host = useRef<HTMLDivElement>(null), sky = useRef<HTMLDivElement>(null), flatSky = useRef<HTMLDivElement>(null), title = useRef<HTMLDivElement>(null), rounds = useRef<HTMLOListElement>(null), heap = useRef<HTMLImageElement>(null);
-  const air = useRef<Air | null>(null), p = useRef(0), on = useRef(false), wake = useRef<() => void>(() => {}); const letters = useRef<Letter[][]>([]), size = useRef({ w: 1, h: 1, left: 0, tops: [0, 0, 0] });
+  const air = useRef<Air | null>(null), p = useRef(0), on = useRef(false), ready = useRef(false), rolled = useRef(-1e9), wake = useRef<() => void>(() => {}); const letters = useRef<Letter[][]>([]), size = useRef({ w: 1, h: 1, left: 0, tops: [0, 0, 0] });
   const hand = useRef({ x: -9999, y: -9999, vx: 0, vy: 0 });
   const still = useStill(), phone = usePhone(); const [flat, setFlat] = useState(false); const calm = still;
   const w = useLiveWeather(DEFAULT_POINT.lat, DEFAULT_POINT.lon); const says = useMemo(() => [price, rain(w.data, w.status === "error"), store], [w.data, w.status]);
@@ -50,34 +50,40 @@ export function Winnow() {
   const paint = (v: number, t: number) => {
     const { w: W, h: H, left, tops } = size.current;
     if (sky.current) sky.current.style.opacity = v > 0 ? "1" : "0"; if (flatSky.current) flatSky.current.style.opacity = ramp(v, 0.80, 0.885).toFixed(3);
-    if (title.current) { const o = ramp(v, 0.205, 0.235) * (1 - ramp(v, 0.80, 0.835)); title.current.style.opacity = o.toFixed(3); title.current.style.visibility = o < 0.004 ? "hidden" : "visible"; }
+    if (title.current) { const o = ramp(v, 0.205, 0.235) * (1 - ramp(v, 0.80, 0.835)); const early = v === 0 && ready.current; title.current.style.opacity = early ? ".01" : o.toFixed(3); title.current.style.visibility = o < 0.004 && !early ? "hidden" : "visible"; }
     // before its turn the heap already lies in place, all but invisible: painted while the scene before it rests, not in the middle of the glide
     if (heap.current) { const y = v > 0 ? under(v) : 0; heap.current.style.transform = `translate3d(-50%,${(y * 100).toFixed(2)}%,0)`; heap.current.style.opacity = v > 0 ? "1" : ".01"; }
     [...(rounds.current?.children ?? [])].forEach((li, k) => {
       const q = (v - ROUND(k)) / 0.2, talk = li.children[0] as HTMLElement, fact = li.children[1] as HTMLElement; const inn = 1 - clamp01((q + 0.04) / 0.27), out = clamp01((q - 0.36) / 0.36); const seen = v > 0 && q > -0.04 && q < 0.8;
-      talk.style.visibility = seen ? "visible" : "hidden"; if (seen) blow(letters.current[k] ?? [], out, inn, t, ramp(q, 0.24, 0.36), W, H, left, hand.current, tops[k]!);
+      const early = !k && v === 0 && ready.current; talk.style.visibility = seen || early ? "visible" : "hidden"; talk.style.opacity = early ? ".01" : "1"; if (seen) blow(letters.current[k] ?? [], out, inn, t, ramp(q, 0.24, 0.36), W, H, left, hand.current, tops[k]!);
       // the fact has weight: it falls straight, lands once and does not move again
       const f = clamp01((q - 0.63) / 0.14), land = clamp01((q - 0.77) / 0.06), go = clamp01((q - (k === 2 ? 0.985 : 0.94)) / 0.10); const y = -H * 0.27 * (1 - f * f) - Math.sin(land * Math.PI) * 5 + H * 0.62 * go * go, o = ramp(q, 0.635, 0.70) * (1 - ramp(go, 0.55, 1));
       fact.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`; fact.style.opacity = o.toFixed(3); fact.style.visibility = o < 0.004 ? "hidden" : "visible";
     });
   };
   // The clock starts where the thrown grain used to end (0.2); before the scene is reached its pin is clear, over the haze that ends the last one.
-  useStage(root, (q, seen) => { const v = q <= 0 ? 0 : 0.2 + 0.70 * Math.min(1, q / 0.86); p.current = v; if (pin.current && !calm) { const o = 1 - ramp(q, 0.77, 0.90); pin.current.style.opacity = o.toFixed(3); pin.current.style.visibility = q >= 0.9 ? "hidden" : "visible"; } on.current = seen; if (!calm) paint(v, performance.now() / 1000); wake.current(); }, true);
+  useStage(root, (q, seen) => { const v = q <= 0 ? 0 : 0.2 + 0.70 * Math.min(1, q / 0.86); if (v !== p.current) rolled.current = performance.now(); p.current = v; if (pin.current && !calm) { const o = 1 - ramp(q, 0.77, 0.90); pin.current.style.opacity = o.toFixed(3); pin.current.style.visibility = q >= 0.9 ? "hidden" : "visible"; } on.current = seen; wake.current(); }, true);
 
   useEffect(() => {
     const box = pin.current, h = host.current; if (!box || !h) return; let dead = false, raf = 0, clean = () => {}; let gl: Air | null = null;
     const measure = () => { const r = box.getBoundingClientRect(), lis = [...(rounds.current?.children ?? [])]; size.current = { w: r.width, h: r.height, left: lis[0] ? lis[0].getBoundingClientRect().left - r.left : 0, tops: lis.map((li) => li.children[0]!.getBoundingClientRect().top - r.top) }; letters.current = calm ? [] : lis.map((li) => gather(li.children[0] as HTMLElement)); };
-    const draw = (now: number) => { raf = 0; if (!on.current && !calm) return; const v = p.current; hand.current.vx *= 0.93; hand.current.vy *= 0.93; if (!calm) paint(v, now / 1000); const busy = gl?.frame(v, now, calm ? 0 : under(v) * BAND, calm) ?? false; if (calm ? false : busy || (v >= 0.2 && v < 0.86)) raf = requestAnimationFrame(draw); };
-    wake.current = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    // words and grain are drawn together, in the frame that scrolled. When the page rests, sixty pictures a second are plenty for the wind
+    let last = 0; const draw = () => {
+      cancelAnimationFrame(raf); raf = 0; const v = p.current, now = frameTime(), fade = Math.exp(-Math.min(100, Math.max(0, now - last)) / 110); last = now; hand.current.vx *= fade; hand.current.vy *= fade; if (!calm) paint(v, now / 1000); if (!on.current && !calm) return;
+      const busy = gl?.frame(v, now, calm ? 0 : under(v) * BAND, calm) ?? false; if (calm ? false : busy || (v >= 0.2 && v < 0.86)) raf = requestAnimationFrame(loop);
+    }, loop = () => { raf = 0; if (performance.now() - rolled.current > 160 && frameTime() - last < 15) raf = requestAnimationFrame(loop); else draw(); };
+    wake.current = draw; draw();
     const move = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; const r = box.getBoundingClientRect(), a = hand.current, x = e.clientX - r.left, y = e.clientY - r.top; const g = Math.min(1, Math.max(-1, a.vx + (a.x < -9000 ? 0 : (x - a.x) / 60))), k = Math.min(1, Math.max(-1, a.vy - (a.x < -9000 ? 0 : (y - a.y) / 60))); a.vx = g; a.vy = k; a.x = x; a.y = y; if (gl) gl.hand = { x: (x / r.width) * 2 - 1, y: 1 - (y / r.height) * 2, vx: g, vy: k }; };
     window.addEventListener("pointermove", move, { passive: true });
     const start = async () => {
       await document.fonts.ready; if (dead) return; measure(); wake.current();
       const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("./engine")]); if (dead) return; const lens = await Lens.open(h); if (dead) { lens?.dispose(); return; } if (!lens) { setFlat(true); return; }
-      const a = new Air(lens, phone); clean = () => a.dispose(); try { await a.load(); } catch { if (!dead) setFlat(true); return; } if (dead) return; gl = a; air.current = a; a.fit(box.clientWidth, box.clientHeight); wake.current();
-    }; const unready = calm ? (void start(), () => {}) : prepare(root.current!, start);
+      const a = new Air(lens, phone); clean = () => a.dispose(); try { await a.load(); } catch { if (!dead) setFlat(true); return; } if (dead) return; gl = a; air.current = a; a.fit(box.clientWidth, box.clientHeight); if (!on.current && !calm) a.rehearse(0.5); wake.current();
+    };
+    // the letters are drawn once, all but invisible, while the scene before them rests: the first sight of them must not hold up the glide
+    let early = 0; const show = () => { if (dead || calm || ready.current || p.current > 0) return; if (on.current && letters.current.length && resting(180)) { ready.current = true; for (const l of letters.current[0]!) l.soft.style.opacity = ".5"; paint(0, 0); } else early = window.setTimeout(show, 90); }; show(); const unready = calm ? (void start(), () => {}) : prepare(root.current!, start);
     let bw = box.clientWidth, bh = box.clientHeight; const ro = new ResizeObserver(() => { if (Math.abs(box.clientWidth - bw) < 1 && Math.abs(box.clientHeight - bh) < (phone ? 90 : 1)) return; bw = box.clientWidth; bh = box.clientHeight; measure(); gl?.fit(bw, bh); wake.current(); }); ro.observe(box);
-    return () => { dead = true; unready(); wake.current = () => {}; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener("pointermove", move); clean(); air.current = null; };
+    return () => { dead = true; clearTimeout(early); ready.current = false; unready(); wake.current = () => {}; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener("pointermove", move); clean(); air.current = null; };
   }, [calm, phone, flat]);
 
   return (

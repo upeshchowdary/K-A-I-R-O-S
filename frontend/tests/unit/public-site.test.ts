@@ -1,7 +1,11 @@
 /** The site stands on the open internet: its allowance is not for other sites, and a refused server is not the end of the weather. */
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as tile } from "@/app/api/maps/ee/tiles/[layer]/[z]/[x]/[y]/route";
+import { POST as stats } from "@/app/api/maps/satellite/stats/route";
 import { getWeather } from "@/lib/api/client";
+import { privacy } from "@/lib/i18n/privacy";
 import { refused } from "@/lib/server-guard";
 import { liveWeatherSchema } from "@/lib/weather";
 
@@ -30,6 +34,11 @@ describe("crop pictures", () => {
   it("are not drawn for the rest of the world, for a far future or for long ago", async () => { const far = await ask(12, 1200, 1500, day); expect(far.status).toBe(200); expect((await far.arrayBuffer()).byteLength).toBeGreaterThan(60); expect((await ask(12, 2965, 1859, "2020-01-01")).status).toBe(400); expect((await ask(12, 2965, 1859, "2099-01-01")).status).toBe(400); });
 });
 
+describe("the greenness of a field", () => {
+  const ask = (lon: number, lat: number) => stats(new Request("https://site.test/s", { method: "POST", body: JSON.stringify({ ring: [[lon, lat], [lon + 0.002, lat], [lon + 0.002, lat + 0.002], [lon, lat + 0.002]] }) }));
+  it("is read in the south of India only", async () => { for (const [lon, lat] of [[-80, 16], [77.2, 28.6], [100, 14]] as const) expect((await ask(lon, lat)).status).toBe(422); });
+});
+
 describe("weather when the server is refused", () => {
   const list = (n: number, v: number) => Array.from({ length: n }, () => v), t = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.now() + 19_800_000 + i * 3_600_000).toISOString().slice(0, 16));
   const main = { latitude: 16.5, longitude: 80.6, elevation: 20, current: { time: t(1)[0], temperature_2m: 29, relative_humidity_2m: 50, precipitation: 0, wind_speed_10m: 9, wind_gusts_10m: 12, cloud_cover: 5 }, hourly: { time: t(60), temperature_2m: list(60, 25), precipitation: list(60, 0), precipitation_probability: list(60, 3), wind_speed_10m: list(60, 8), cloud_cover: list(60, 10) }, daily: { time: ["2026-12-25"], temperature_2m_max: [29], temperature_2m_min: [19], precipitation_sum: [0], precipitation_probability_max: [2], wind_speed_10m_max: [11] } };
@@ -40,4 +49,14 @@ describe("weather when the server is refused", () => {
     expect(w.current.tempC).toBe(29); expect(w.alertsOk).toBe(true); expect(w.modelsOk).toBe(false); expect(asked[1]).toContain("latitude=16.51&longitude=80.65");
   });
   it("and says so when that fails too", async () => { vi.stubGlobal("fetch", async (url: string) => (url.startsWith("/api") ? Response.json({}, { status: 502 }) : new Response("no", { status: 429 }))); await expect(getWeather(16.5, 80.6)).rejects.toThrow(); });
+});
+
+describe("what the site tells about privacy", () => {
+  it("has a page that is linked from the foot of every public page and from both forms", () => {
+    const read = (p: string) => fs.readFileSync(path.resolve(__dirname, "../..", p), "utf8");
+    expect(fs.existsSync(path.resolve(__dirname, "../../app/(grain)/(site)/privacy/page.tsx"))).toBe(true); expect(read("grain/Foot.tsx")).toContain('"/privacy"'); expect(read("account/Forms.tsx").match(/<Privacy \/>/g)).toHaveLength(2);
+  });
+  it("names every outside service the code speaks to", () => {
+    const words = JSON.stringify(privacy); for (const x of ["Groq", "Sarvam", "Gemini", "OpenRouter", "Earth Engine", "Copernicus", "OpenStreetMap", "Photon", "SoilGrids", "Open-Meteo", "Esri", "OpenFreeMap", "Mapterhorn", "Amazon", "Vercel", "Neon"]) expect(words, x).toContain(x);
+  });
 });

@@ -8,6 +8,9 @@ import { useAssistantMemory } from "@/lib/assistant/memory";
 import { useAssistant } from "@/lib/assistant/store";
 import { useDemo } from "@/lib/store";
 
+/** A job is for a day to come. */
+const soon = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+
 function makeCtx(): ToolRunContext {
   return {
     session: {
@@ -139,7 +142,7 @@ describe("Assistant deterministic tools", () => {
 });
 
 describe("Assistant regressions", () => {
-  it.each(["my father was bitten by snake help", "a worker got bit by the cobra", "bitten by a scorpion"])(
+  it.each(["my father was bitten by snake help", "a worker got bit by the cobra", "bitten by a scorpion", "cobra bite", "a krait bit my son"])(
     "screens %s as a snakebite",
     (text) => expect(classifyEmergency(text)).toBe("SNAKEBITE"),
   );
@@ -256,7 +259,7 @@ describe("Advanced Ask KAIROS capabilities (multi-step, memory, threads, new ops
         title: "Add weeding task",
         summary: "Weeding on East field",
         details: [{ label: "Field", value: "fld-east" }],
-        payload: { fieldId: "fld-east", title: "Manual weeding", due: "2026-12-16" },
+        payload: { fieldId: "fld-east", title: "Manual weeding", due: soon },
       }),
       ctx,
     );
@@ -286,7 +289,7 @@ describe("Advanced Ask KAIROS capabilities (multi-step, memory, threads, new ops
             },
             {
               operation: "add_farm_task",
-              payload: { field: "East field", title: "Manual weeding", due: "2026-12-16" },
+              payload: { field: "East field", title: "Manual weeding", due: soon },
             },
           ],
         }),

@@ -13,7 +13,7 @@ import { GROUP_BAG_G, groupNow, setShare, useGroups, useMovedWords, useShed } fr
 import { GroupState, LorryKey } from "./Groups";
 import { Lorry, perSack } from "./Lorry";
 import { money, share, tidy, weight } from "./say";
-import { keep, uid } from "./store";
+import { makeSlip } from "./store";
 import s from "./groups.module.css";
 
 export function Group({ id }: { id: string }) {
@@ -37,8 +37,8 @@ function View({ one: { g, sharing, now: at } }: { one: ReturnType<typeof useGrou
   const note = !now.joined ? fill(w.outNote, { day: shortDay(g.deadline) }) : each !== null ? fill(w.kilo, { each: money(each), unit, day: shortDay(g.deadline) }) : fill(w.part, { each: money(o.unitPrice), unit });
   const line = [500, 1000, 2000, 5000, 10_000].find((k) => o.delivery / k <= 60) ?? 20_000;
   const slip = () => {
-    const id = uid("slip"), packG = u === "bag" ? GROUP_BAG_G : 1000;
-    keep("slips", (x) => [{ id, day: today, from: "group" as const, href: `/app/inputs/groups/${g.id}`, productId: g.productId, name: d.inside.supply.names[g.productId] ?? g.title.en, wet: false, shop: tidy(o.seller.en), packG, packs: now.mine, goods: now.goods, delivery: now.share!, until: o.expires, credit: false, terms: moved(o.terms.en), open: [] }, ...x].slice(0, 40));
+    const packG = u === "bag" ? GROUP_BAG_G : 1000;
+    const id = makeSlip({ day: today, from: "group", href: `/app/inputs/groups/${g.id}`, productId: g.productId, name: d.inside.supply.names[g.productId] ?? g.title.en, wet: false, shop: tidy(o.seller.en), packG, packs: now.mine, goods: now.goods, delivery: now.share!, until: o.expires, credit: false, terms: moved(o.terms.en), open: [] });
     say(d.inside.supply.check.slipMade); router.push(`/app/actions/${id}`);
   };
   const join = () => { const st = useDemo.getState(), old = st.consent; if (!old.groupBuying) st.set("consent", { ...old, groupBuying: true }); const undo = setShare(g.id, true, n); setDraft(null); say(fill(w.joined, { n: share(n, u, t.units) }), () => { undo(); useDemo.getState().set("consent", old); }); };

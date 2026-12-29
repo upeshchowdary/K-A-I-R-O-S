@@ -4,17 +4,17 @@ import { Check, CheckCheck, MailOpen } from "lucide-react";
 import Link from "@/inside/Link";
 import { useState } from "react";
 import { useDaysAhead, useHours } from "@/inside/desk/data";
-import { Badge, Button, Empty, Note, PageHead, Panel, say, Tabs, Tile } from "@/inside/kit";
+import { Badge, Button, Empty, Ghost, Note, PageHead, Panel, say, Tabs, Tile } from "@/inside/kit";
 import { usePageControl } from "@/lib/assistant/store";
 import { useI18n } from "@/lib/i18n";
 import { useOwnFarm } from "../land/own";
-import { useDemo } from "@/lib/store";
+import { useDemo, useHydrated } from "@/lib/store";
 import { fill } from "../words";
 import { useNotices, usePriceNotice, type Notice, type Part } from "./notices";
 import s from "./more.module.css";
 
 export function News() {
-  const { d } = useI18n(), isOwn = useOwnFarm();
+  const { d } = useI18n(), isOwn = useOwnFarm(), ready = useHydrated();
   const t = d.inside.help.more.news;
   const read = useDemo((x) => x.readNotifications), set = useDemo((x) => x.set);
   const farm = useNotices(), price = usePriceNotice(), sky = useHours(), { days } = useDaysAhead();
@@ -28,6 +28,7 @@ export function News() {
   usePageControl("notifications", (patch) => { if (patch.filter === "all" || patch.filter === "unread") setView(patch.filter); if (patch.markAllRead === true) everything(); });
   const need = all.filter((x) => x.part !== "know").length, unread = all.filter(isNew).length, shown = all.filter((x) => view === "all" || isNew(x));
   const waiting = (!days.length && sky.status === "loading") || price.status === "loading";
+  if (!ready) return <><PageHead title={d.inside.help.more.home.pages.notifications![0]} note={t.note} /><Ghost h="30rem" /></>; // the page as it is sent must not name the sample's worries on somebody's own farm
   return (
     <>
       <PageHead title={need === 0 ? t.titleNone : need === 1 ? t.titleOne : fill(t.title, { n: need })} note={t.note}>{unread > 0 && <Button icon={CheckCheck} onClick={everything}>{t.readAll}</Button>}</PageHead>

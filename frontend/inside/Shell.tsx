@@ -6,11 +6,13 @@ import type { ReactNode } from "react";
 import { Frame } from "./desk/Frame";
 import { AskPanel } from "./help/AskPanel";
 import { BookKeeper } from "./help/Book";
+import { Comfort, useStill } from "./help/Comfort";
 import { MineKeeper } from "./help/Mine";
 import { Toast } from "./kit";
 import { LandKeeper } from "./land/Keeper";
 
 export function Shell({ children }: { children: ReactNode }) {
   const full = usePathname() === "/app/maps";
-  return <MotionConfig reducedMotion="user"><Frame full={full}>{children}</Frame><AskPanel /><Toast /><BookKeeper /><MineKeeper /><LandKeeper /></MotionConfig>;
+  const still = useStill();
+  return <MotionConfig reducedMotion={still ? "always" : "user"}><Comfort /><Frame full={full}>{children}</Frame><AskPanel /><Toast /><BookKeeper /><MineKeeper /><LandKeeper /></MotionConfig>;
 }

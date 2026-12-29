@@ -123,7 +123,7 @@ export const FERTILIZER_SAMPLES: Record<string, FertilizerReading> = {
       name("Paddy: split it, never all at once. Some at planting, some at tillering (about 3 weeks), the rest when the panicle starts."),
       name("Put it on when the field has a thin layer of water, not when it is flowing out."),
     ],
-    printedMrpPaise: 24200, expiresOn: null,
+    printedMrpPaise: 26650, expiresOn: null,
   },
   dap: {
     kind: "fertilizer", product: name("DAP (diammonium phosphate)"),

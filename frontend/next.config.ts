@@ -12,14 +12,18 @@ if (api.status === "invalid") {
 // The only cross-origin destination the browser may reach is the one configured API origin (no wildcard).
 const connectSrc = connectSrcFor(api);
 
+// What the map draws from (features/atlas/engine/sources.ts); no page asks any other address.
+const MAPS = "https://server.arcgisonline.com https://services.arcgisonline.com https://tiles.openfreemap.org https://tiles.mapterhorn.com https://s3.amazonaws.com";
+// Google's 3D world, whose address Cesium ion gives out (app/api/maps/world)
+const WORLD = "https://tile.googleapis.com";
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://tile.openstreetmap.org https://a.tile.openstreetmap.org https://b.tile.openstreetmap.org https://c.tile.openstreetmap.org https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org https://server.arcgisonline.com https://services.arcgisonline.com https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://tiles.openfreemap.org https://tiles.maps.eox.at https://tiles.mapterhorn.com",
+  `img-src 'self' data: blob: ${MAPS}`,
   "font-src 'self' https://tiles.openfreemap.org",
   // Open-Meteo: the visitor's own browser asks for the weather when this server's shared address is refused
-  `connect-src ${connectSrc} https://api.open-meteo.com https://tiles.openfreemap.org https://tile.openstreetmap.org https://a.tile.openstreetmap.org https://b.tile.openstreetmap.org https://c.tile.openstreetmap.org https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com https://a.tile.opentopomap.org https://b.tile.opentopomap.org https://c.tile.opentopomap.org https://server.arcgisonline.com https://services.arcgisonline.com https://s3.amazonaws.com https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at https://tiles.mapterhorn.com`,
+  `connect-src ${connectSrc} https://api.open-meteo.com ${MAPS} ${WORLD}`,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "media-src 'self' blob:",
@@ -63,6 +67,8 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: csp },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Permissions-Policy", value: "geolocation=(self), camera=(self), payment=(), microphone=(self)" },
         ],
       },

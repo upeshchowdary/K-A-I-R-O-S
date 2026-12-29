@@ -39,5 +39,23 @@ describe("everybody has their own", () => {
     for (let k = 0; k < MOST.names; k++) expect((await writeItem(db, ravi, `kairos-n${k}`, "1", 0)).ok).toBe(true); expect(await writeItem(db, ravi, "kairos-more", null, 0)).toEqual({ ok: false, why: "full" }); expect(await writeItem(db, ravi, "kairos-n0", "2", 1)).toEqual({ ok: true, rev: 2 });
     expect(await writePhoto(db, ravi, "kairos-bills/empty", "image/jpeg", Buffer.alloc(0))).toBe(false); expect(MOST.items).toBeLessThan(4_500_000);
   });
+  it("a full account takes nothing that grows, but always what makes room", async () => {
+    for (let k = 0; k < 2; k++) expect((await writeItem(db, ravi, `kairos-n${k}`, "x".repeat(MOST.items / 2), 0)).ok).toBe(true); expect(await writeItem(db, ravi, "kairos-more", "1", 0)).toEqual({ ok: false, why: "full" });
+    raw.prepare("update keptItem set size = size * 2").run(); expect((await writeItem(db, ravi, "kairos-n0", "x".repeat(900_000), 1)).ok).toBe(true); // an account from before the limit was lowered
+  });
+  it("a photo saved again takes the place of the old one, and one that is refused leaves it alone", async () => {
+    const n = "kairos-bills/again", b = (x: number) => Buffer.from([x]); await writePhoto(db, ravi, n, "image/jpeg", b(1)); expect(await writePhoto(db, ravi, n, "image/png", b(2))).toBe(true); expect(await readPhoto(db, ravi, n)).toEqual({ type: "image/png", bytes: b(2) });
+    const broken = { ...db, updateMany: async () => { throw new Error("connection lost"); } } as typeof db; await expect(writePhoto(broken, ravi, n, "image/png", b(3))).rejects.toThrow(); expect((await readPhoto(db, ravi, n))?.bytes).toEqual(b(2)); expect(raw.prepare("select count(*) n from keptPhoto").get()).toMatchObject({ n: 1 });
+  });
   it("goes when the account goes", async () => { await writeItem(db, ravi, "kairos-demo", "1", 0); raw.prepare("delete from user where id = ?").run(ravi); expect(raw.prepare("select count(*) n from keptItem").get()).toMatchObject({ n: 0 }); });
+});
+
+describe("asking for one's things", () => {
+  it("does not make the sign-in longer behind the browser's back, which would then lose its cookie too early", async () => {
+    const raw = new DatabaseSync(":memory:"), o = authOptions({ url: "http://localhost:3500", secret: "s".repeat(40), database: raw as BetterAuthOptions["database"], send: async () => {} }); await (await getMigrations(o)).runMigrations(); const a = betterAuth(o);
+    const r = await a.handler(new Request("http://localhost:3500/api/auth/sign-up/email", { method: "POST", headers: { origin: "http://localhost:3500", "content-type": "application/json" }, body: JSON.stringify({ name: "r", email: "r@example.com", password: "blue canal gate" }) })), headers = new Headers({ cookie: r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+    const soon = new Date(Date.now() + 5 * 86_400_000).toISOString(), ends = () => (raw.prepare("select expiresAt x from session").get() as { x: string }).x; raw.prepare("update session set expiresAt = ?").run(soon);
+    expect((await a.api.getSession({ headers, query: { disableRefresh: true } }))?.user.email).toBe("r@example.com"); expect(ends()).toBe(soon);
+    const who = await a.handler(new Request("http://localhost:3500/api/auth/get-session", { headers })); expect(ends() > soon).toBe(true); expect(who.headers.getSetCookie().join()).toContain("kairos.session_token=");
+  });
 });

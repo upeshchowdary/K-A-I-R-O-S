@@ -2,7 +2,7 @@
 /** Eighty grains: the sale of one season, counted out by hand on the drying sheet. Every figure comes from SEASON. */
 import { useEffect, useRef, useState } from "react";
 import { rupee, SEASON } from "../../lib/facts";
-import { clamp01, getLenis, ramp, usePhone, useStage, useStill } from "../../lib/stage";
+import { clamp01, frameTime, getLenis, ramp, usePhone, useStage, useStill } from "../../lib/stage";
 import { prepare } from "../../lib/prepare";
 import type { Table } from "./engine";
 import type { Spot } from "./table";
@@ -47,12 +47,12 @@ export function Ledger() {
         const b = calm ? home.current?.getBoundingClientRect() : undefined, zoom = phone ? 1.3 : 1.62, gx = phone ? 0 : W * 0.262, gy = phone ? -H * 0.16 : -H * 0.015, r0 = phone ? 2.15 : 2.35;
         t.arrange({ unit, zoom, pan: [gx - (phone ? 0 : (W * 0.2) / zoom), gy - (phone ? (-H * 0.135) / zoom : (-H * 0.02) / zoom)], plan: { total: TOTAL, rows, field, above: phone, away: (W * 1.05) / unit, still: calm, home: b ? { x: (b.left + b.width / 2 - cx) / unit, y: -(b.top + b.height / 2 - cy) / unit, r: r0 } : { x: gx / unit, y: gy / unit, r: r0 } } }); t.invalidate(); wake.current();
       };
-      let idle = 0; const draw = (now: number) => {
-        raf = 0; if (!on.current && !calm) return; const v = t.view(p.current), m = `translate3d(${(-v.x * v.scale).toFixed(2)}px,${(v.y * v.scale).toFixed(2)}px,0) scale(${v.scale.toFixed(5)})`; if (sheet.current && !calm) sheet.current.style.transform = m;
+      let idle = 0; const draw = () => { // in the same frame as the words
+        cancelAnimationFrame(raf); raf = 0; if (!on.current && !calm) return; const now = frameTime(), v = t.view(p.current), m = `translate3d(${(-v.x * v.scale).toFixed(2)}px,${(v.y * v.scale).toFixed(2)}px,0) scale(${v.scale.toFixed(5)})`; if (sheet.current && !calm) sheet.current.style.transform = m;
         const busy = t.frame(p.current, now); idle = busy ? 0 : idle + 1; if (idle < 2) raf = requestAnimationFrame(draw);
       };
-      wake.current = () => { idle = 0; if (!raf) raf = requestAnimationFrame(draw); };
-      await document.fonts.ready; if (dead) return; fit(); let w = box.clientWidth, hh = box.clientHeight;
+      wake.current = () => { idle = 0; draw(); };
+      await document.fonts.ready; if (dead) return; fit(); if (!on.current && !calm) t.frame(0.05, performance.now()); /* once, unseen: everything the graphics chip has to do for the first time is done now */ let w = box.clientWidth, hh = box.clientHeight;
       const ro = new ResizeObserver(() => { if (Math.abs(box.clientWidth - w) < 1 && Math.abs(box.clientHeight - hh) < (phone ? 90 : 1)) return; w = box.clientWidth; hh = box.clientHeight; fit(); }); ro.observe(box);
       const was = clean; clean = () => { ro.disconnect(); was(); };
     }; const unready = calm ? (void start(), () => {}) : prepare(root.current!, start);

@@ -6,7 +6,7 @@ import { z } from "zod";
 
 export type Unit = "bag" | "q";
 export type PriceFor = Unit | "all";
-export interface Draft { kind: "expense" | "sale"; season: string; category: string; what: string; who: string; date: string; amount: string; qty: string; unit: Unit; price: string; per: PriceFor; cut: string; much: string; measure: string; later: boolean; due: string; bill: string; at: number }
+export interface Draft { kind: "expense" | "sale"; season: string; category: string; what: string; who: string; date: string; amount: string; qty: string; unit: Unit; price: string; per: PriceFor; cut: string; much: string; measure: string; later: boolean; due: string; bill: string; at: number; /** the address this entry was opened from, so that a reload finds what was typed */ from?: string }
 /** My own figures for one way to sell. Only what was changed is kept: money in paise, the price for a quintal, fee and loss out of a hundred. */
 export interface WayCosts { price?: number; transport?: number; drying?: number; storage?: number; fees?: number; loss?: number }
 /** A saving the farmer noted: the price paid, another real price for the same thing, and the entry whose bill proves it. */

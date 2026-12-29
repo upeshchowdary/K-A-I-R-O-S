@@ -5,7 +5,7 @@
 .film, .grain { position: absolute; inset: 0; width: 100%; height: 100%; }
 .film { opacity: 0; }
 .pin::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: url(/grain/crops/tooth.png) 0 0 / 128px 128px; mix-blend-mode: normal; }
-.pin:has(canvas[style*="opacity: 1"])::after { opacity: .055; } .grain { pointer-events: none; }
+.pin[data-shown]::after { opacity: .055; } .grain { pointer-events: none; }
 .words { position: absolute; left: var(--edge); top: calc(var(--head) + clamp(2.25rem, 12vh, 8rem)); max-width: min(40rem, 45vw); opacity: 0; visibility: hidden; }
 .words h2 { font-size: clamp(2.75rem, 5.7vw, 6.25rem); font-weight: 580; }
 .words h2 > span { display: block; }

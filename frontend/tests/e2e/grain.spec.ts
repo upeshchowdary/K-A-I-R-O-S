@@ -24,3 +24,10 @@ test.describe("the overview", () => {
     await page.goto("/#market"); const day = page.getByRole("slider", { name: "Selling day" }); await day.focus(); const before = await day.getAttribute("aria-valuetext"); await expect(async () => { await day.focus(); await page.keyboard.press("ArrowRight"); await expect(day).not.toHaveAttribute("aria-valuetext", before!, { timeout: 700 }); }).toPass(); // while the page wakes up, focus can be dropped once
   });
 });
+
+test("leaving Features while its 3D model stands breaks nothing", async ({ page }) => {
+  const bad: string[] = []; page.on("pageerror", (e) => bad.push(e.message));
+  await page.goto("/features"); await expect(page.locator(".dt-label")).toHaveCount(4, { timeout: 30_000 });
+  await page.evaluate(() => document.querySelector<HTMLAnchorElement>('header a[href="/about"]')!.click()); // a press from script: on a phone the link lies in the closed menu
+  await expect(page).toHaveURL(/\/about$/); await page.waitForTimeout(800); expect(bad).toEqual([]);
+});

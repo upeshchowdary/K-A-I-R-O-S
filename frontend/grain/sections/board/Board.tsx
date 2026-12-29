@@ -18,7 +18,7 @@ export function Board() {
     { verb: "Observe", rows: [
       { shot: "today", ask: "What needs doing first today?", name: "Today", href: "/app/today" },
       { shot: "weather", ask: "When can I spray?", name: "Weather", href: "/app/farm/weather", now: typeof t === "number" ? `${Math.round(t)}° at Vijayawada now` : undefined, kind: "live" },
-      { shot: "maps", ask: "Which field is falling behind?", name: "Maps", href: "/app/maps", now: "Pass of 10 December", kind: "live" },
+      { shot: "maps", ask: "Which field is falling behind?", name: "Maps", href: "/app/maps", now: "The newest clear picture", kind: "live" },
       { shot: "eye", ask: "What is wrong with this leaf?", name: "Eye", href: "/app/eye", now: "One photo" },
     ] },
     { verb: "Decide", rows: [

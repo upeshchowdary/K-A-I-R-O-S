@@ -56,7 +56,7 @@ function Full({ x }: { x: Saved }) {
   const kind = setOf(x);
   return (
     <>
-      <PageHead title={x.title.en} back={{ href: "/app/farm/scenarios", label: p.back }} note={[fill(o.madeFor, { fields: x.fields.map((y) => y.name.en).join(", ") || t.none }), x.fields.length ? land(x.fields.reduce((a, y) => a + y.areaAcres, 0)) : "", fill(p.made, { day: shortDay(x.created) }).toLowerCase().replace(/\b[a-z]{3,4}$/, (m) => m.charAt(0).toUpperCase() + m.slice(1))].filter(Boolean).join(", ")}><Button icon={Download} onClick={save}>{o.save}</Button><ButtonLink icon={SlidersHorizontal} href={`/app/farm/scenarios/new?from=${x.id}`}>{o.again}</ButtonLink></PageHead>
+      <PageHead title={x.title.en} back={{ href: "/app/farm/scenarios", label: p.back }} note={[fill(o.madeFor, { fields: x.fields.map((y) => y.name.en).join(", ") || t.none }), x.cents ? land(x.cents / 100) : x.fields.length ? land(x.fields.reduce((a, y) => a + y.areaAcres, 0)) : "", fill(p.made, { day: shortDay(x.created) }).toLowerCase().replace(/\b[a-z]{3,4}$/, (m) => m.charAt(0).toUpperCase() + m.slice(1))].filter(Boolean).join(", ")}><Button icon={Download} onClick={save}>{o.save}</Button><ButtonLink icon={SlidersHorizontal} href={`/app/farm/scenarios/new?from=${x.id}`}>{o.again}</ButtonLink></PageHead>
       {x.old && <div className={s.old}><Note tone="warn" icon={TriangleAlert}>{fill(o.old, { day: shortDay(x.created) })} {p.oldNote}</Note></div>}
       <section className={f.stage} aria-labelledby="plan-answer">
         <header className={s.answer}><div><h2 id="plan-answer">{answer}</h2><p>{because}{trade && ` ${trade}`}{stop && ` ${fill(o.but, { plan: short(top), why: o.why[stop] })}`}</p></div><Badge tone="plain">{p.sample}</Badge></header>

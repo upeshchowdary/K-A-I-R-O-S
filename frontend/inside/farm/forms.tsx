@@ -4,20 +4,20 @@ import { Trash2 } from "lucide-react";
 import Link from "@/inside/Link";
 import { useRef, useState } from "react";
 import { useDemo, useFields } from "@/grain/app/data";
-import { useToday } from "@/grain/app/now";
+import { addDays, useToday } from "@/grain/app/now";
 import type { Field as Land } from "@/lib/demo/types";
 import { useI18n } from "@/lib/i18n";
 import { Area, Button, Choice, Drawer, Field, Input, kit, Note, say, Select } from "../kit";
 import { fill, shortDay } from "../words";
 import { READING, removeField, saveField, saveJob, saveNote, useOpenSeason, type ReadingId } from "./data";
 import s from "./farm.module.css";
-import { acresFrom } from "./sums";
+import { acresFrom, goodDay } from "./sums";
 import { useSay } from "./words";
 
-/** The drawer keeps its own way out (it slides), so a saved form presses its close button for it. */
+/** The drawer keeps its own way out (it slides), so a saved form presses its close button for it. While it slides a second tap must not save again. */
 function useOut() {
-  const ref = useRef<HTMLFormElement>(null);
-  return [ref, () => ref.current?.closest("dialog")?.querySelector<HTMLButtonElement>("header button")?.click()] as const;
+  const ref = useRef<HTMLFormElement>(null), sent = useRef(false);
+  return [ref, () => { sent.current = true; ref.current?.closest("dialog")?.querySelector<HTMLButtonElement>("header button")?.click(); }, sent] as const;
 }
 const RANGE: Record<ReadingId, [number, number]> = { water: [0, 60], grain: [5, 45], shoots: [1, 80] };
 
@@ -26,7 +26,7 @@ export function NoteForm({ fieldId, kind: first, close }: { fieldId?: string; ki
   const n = t.note;
   const today = useToday();
   const fields = useFields();
-  const [form, out] = useOut();
+  const [form, out, sent] = useOut();
   const [field, setField] = useState(fieldId ?? fields[0]?.id ?? "");
   const at = fields.find((f) => f.id === field);
   const [kind, setKind] = useState<ReadingId | "words">(first ?? (at?.stage === "mature" ? "grain" : at?.crop ? "water" : "words"));
@@ -38,9 +38,10 @@ export function NoteForm({ fieldId, kind: first, close }: { fieldId?: string; ki
   const r = kind === "words" ? null : t.readings[kind];
   const save = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sent.current) return;
     const num = Number(value.replace(",", ".")), wrong: typeof bad = {};
     if (kind === "words") { if (!words.trim()) wrong.words = n.wordsBad; } else if (!value.trim() || !(num >= RANGE[kind][0] && num <= RANGE[kind][1])) wrong.value = r!.bad;
-    if (!day || day > today) wrong.day = n.future;
+    if (!day || day > today) wrong.day = n.future; else if (!goodDay(day, addDays(today, -3650), today)) wrong.day = n.longAgo;
     setBad(wrong);
     if (Object.keys(wrong).length || !field) return;
     const undo = saveNote(kind === "words" ? { fieldId: field, date: day, type: words.trim().slice(0, 160), value: "", unit: "" } : { fieldId: field, date: day, type: READING[kind], value: String(Math.round(num * 10) / 10), unit: r!.unit, note: more.trim().slice(0, 280) || undefined });
@@ -70,7 +71,7 @@ export function FieldForm({ old, close, gone }: { old?: Land; close: () => void;
   const today = useToday();
   const fields = useFields();
   const season = useOpenSeason();
-  const [form, out] = useOut();
+  const [form, out, sent] = useOut();
   const [name, setName] = useState(old?.name.en ?? "");
   const cents = old && !old.ring ? Math.round(old.areaAcres * 100) : 0;
   const [acre, setAcre] = useState(old ? String(Math.floor(cents / 100)) : "");
@@ -85,11 +86,13 @@ export function FieldForm({ old, close, gone }: { old?: Land; close: () => void;
   const [bad, setBad] = useState<{ name?: string; size?: string; other?: string; planted?: string }>({});
   const save = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sent.current) return;
     const size = marked ? old!.areaAcres : acresFrom(acre, cent), wrong: typeof bad = {}, called = name.trim();
     if (!called) wrong.name = f.nameBad; else if (fields.some((x) => x.id !== old?.id && x.name.en.toLowerCase() === called.toLowerCase())) wrong.name = f.nameTaken;
     if (!marked && !(size > 0 && size < 100)) wrong.size = f.sizeBad;
     if (crop === "other" && !other.trim()) wrong.other = f.otherBad;
-    if (crop !== "nothing" && planted > today) wrong.planted = f.plantedBad;
+    // paddy is off the field within half a year; a coconut may be older than its owner
+    if (crop !== "nothing" && planted && planted !== old?.transplantDate) { if (planted > today) wrong.planted = f.plantedBad; else if (!goodDay(planted, addDays(today, crop === "paddy" ? -300 : -36500), today)) wrong.planted = f.plantedOld; }
     setBad(wrong);
     if (Object.keys(wrong).length) { requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return; }
     const done = saveField({ name: called.slice(0, 60), acres: size, crop: crop === "nothing" ? null : crop === "paddy" ? "Paddy" : other.trim().slice(0, 40), variety: variety.trim().slice(0, 40), planted, water, seasonId: old?.seasonId ?? season }, today, old);
@@ -120,16 +123,17 @@ export function JobForm({ fieldId, day: on, close, saved }: { fieldId?: string; 
   const j = t.job;
   const today = useToday();
   const fields = useFields();
-  const [form, out] = useOut();
+  const [form, out, sent] = useOut();
   const [what, setWhat] = useState("");
   const [field, setField] = useState(fieldId ?? fields[0]?.id ?? "");
   const [day, setDay] = useState(on && on >= today ? on : today);
   const [bad, setBad] = useState<{ what?: string; day?: string }>({});
   const save = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sent.current) return;
     const wrong: typeof bad = {};
     if (!what.trim()) wrong.what = j.whatBad;
-    if (!day || day < today) wrong.day = j.past;
+    if (!day || day < today) wrong.day = j.past; else if (!goodDay(day, today, addDays(today, 1096))) wrong.day = j.far;
     setBad(wrong);
     if (Object.keys(wrong).length || !field) return;
     const undo = saveJob({ fieldId: field, title: what.trim().slice(0, 120), due: day });

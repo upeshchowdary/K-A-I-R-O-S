@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { catalog, moveDay, useDemo, useFields, useShift } from "@/grain/app/data";
 import { useToday } from "@/grain/app/now";
 import type { Scenario } from "@/lib/demo/decide";
+import { useOwnFarm } from "../land/own";
 import { keep } from "./kept";
 
 export const SETS = { paddy: catalog.SCENARIOS[0]!, empty: catalog.SCENARIOS[1]! };
@@ -15,13 +16,14 @@ export const NO_DRAFT: Partial<Draft> = {};
 export const useDraft = keep<Partial<Draft>>("kairos-scenario-draft", NO_DRAFT);
 export const useChosen = keep<Record<string, string>>("kairos-plan-chosen", {});
 
-/** Every comparison of this farm, newest first. The samples move with the sample farm; the farmer's own keep their dates. */
+const isSample = (id: string) => catalog.FIELDS.some((f) => f.id === id);
+/** Every comparison of this farm, newest first. On an own farm the ones made for the sample's fields stand aside with it. The samples move with the sample farm; the farmer's own keep their dates. */
 export function usePlans() {
-  const own = useDemo((s) => s.customScenarios), shift = useShift(), today = useToday(), fields = useFields();
+  const own = useDemo((s) => s.customScenarios), shift = useShift(), today = useToday(), fields = useFields(), mine = useOwnFarm();
   return useMemo(() => [...own, ...catalog.SCENARIOS.map((s) => ({ ...s, created: moveDay(s.created, shift), expires: moveDay(s.expires, shift) }))]
-    .filter((s) => s.fieldIds.some((id) => fields.some((f) => f.id === id)) || own.includes(s as Scenario))
+    .filter((s) => s.fieldIds.some((id) => fields.some((f) => f.id === id)) || (own.includes(s as Scenario) && !(mine && s.fieldIds.some(isSample))))
     .map((s) => ({ ...s, own: own.some((x) => x.id === s.id), old: s.expires.slice(0, 10) < today, fields: s.fieldIds.flatMap((id) => fields.find((f) => f.id === id) ?? []) }))
-    .sort((a, b) => b.created.localeCompare(a.created)), [own, shift, today, fields]);
+    .sort((a, b) => b.created.localeCompare(a.created)), [own, shift, today, fields, mine]);
 }
 export type Saved = ReturnType<typeof usePlans>[number];
 export const newPlanId = () => `scn-custom-${Date.now()}`;

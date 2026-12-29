@@ -1,4 +1,6 @@
 import { AP_DISTRICTS, matchApDistrict } from "../apRegistry";
+import { districtNameAt } from "../district";
+import { townsLike } from "../towns";
 import type { SearchPlaceResult } from "../types";
 import { cached } from "./cache";
 
@@ -8,7 +10,8 @@ export function isInsideAndhraPradesh(lon: number, lat: number): boolean {
   return lat >= 12.55 && lat <= 19.2 && lon >= 76.7 && lon <= 84.9;
 }
 
-const COORD_RE = /^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/;
+/** "16.5062, 80.648", and as other maps write it: "16.5062° N, 80.648° E". */
+const COORD_RE = /^\s*(-?\d+(?:\.\d+)?)\s*°?\s*N?\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*°?\s*E?\s*$/i;
 
 export async function searchLocations(query: string): Promise<SearchPlaceResult[]> {
   const q = query.trim();
@@ -28,9 +31,7 @@ export async function searchLocations(query: string): Promise<SearchPlaceResult[
           id: `coord:${lat.toFixed(5)},${lon.toFixed(5)}`,
           kind: "coordinates",
           label: `${lat.toFixed(5)}°, ${lon.toFixed(5)}°`,
-          subtitle: isInsideAndhraPradesh(lon, lat)
-            ? "Coordinates (within Andhra Pradesh pilot coverage)"
-            : "Coordinates (outside AP agricultural advisory coverage; global layers available)",
+          subtitle: districtNameAt(lon, lat) ? `${districtNameAt(lon, lat)} district, Andhra Pradesh` : "Outside Andhra Pradesh",
           center: [lon, lat],
           bbox: [lon - 0.02, lat - 0.02, lon + 0.02, lat + 0.02],
           geojson: { type: "Point", coordinates: [lon, lat] },
@@ -354,6 +355,7 @@ export async function suggestLocations(query: string, near: [number, number] | n
   const q = query.trim();
   if (q.length < 2) return [];
   if (COORD_RE.exec(q)) return searchLocations(q);
+  const towns = townsLike(q);
   const key = `suggest:${q.toLowerCase()}:${near ? near.map((v) => v.toFixed(1)).join(",") : ""}`;
   return cached(key, 10 * 60_000, async () => {
     const url = new URL("https://photon.komoot.io/api/");
@@ -367,7 +369,7 @@ export async function suggestLocations(query: string, near: [number, number] | n
     const out: SearchPlaceResult[] = [];
     try {
       const res = await fetch(url.toString(), { headers: { "User-Agent": "FarmMargin/1.0 (https://farmmargin.local)" }, signal: AbortSignal.timeout(6000) });
-      if (!res.ok) return [];
+      if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
       const body = (await res.json()) as {
         features?: {
           geometry?: { coordinates?: [number, number] };
@@ -378,7 +380,7 @@ export async function suggestLocations(query: string, near: [number, number] | n
       for (const f of body.features ?? []) {
         const p = f.properties ?? {};
         const c = f.geometry?.coordinates;
-        if (!p.name || !c || p.countrycode !== "IN") continue;
+        if (!p.name || !/\p{L}/u.test(p.name) || !c || p.countrycode !== "IN") continue;
         const where = [p.city && p.city !== p.name ? p.city : null, p.county ?? p.district, p.state].filter(Boolean).join(", ");
         const dedupe = `${p.name.toLowerCase()}|${where.toLowerCase()}`;
         if (seen.has(dedupe)) continue;
@@ -395,13 +397,18 @@ export async function suggestLocations(query: string, near: [number, number] | n
           bbox: e ? [Math.min(e[0], e[2]), Math.min(e[1], e[3]), Math.max(e[0], e[2]), Math.max(e[1], e[3])] : undefined,
           geojson: null,
           source: "Photon (komoot) · OpenStreetMap (ODbL)",
-          inAgriculturalCoverage: isInsideAndhraPradesh(lon, lat),
+          inAgriculturalCoverage: isInsideAndhraPradesh(lon, lat) && (districtNameAt(lon, lat) !== null || /andhra/i.test(p.state ?? "")),
         });
       }
-    } catch {
-      return [];
+    } catch (e) {
+      // silence is not "no such place": the page says that search did not answer, and nothing is kept
+      if (!towns.length) throw e;
     }
-    // places in Andhra Pradesh first, keeping Photon's own order inside each group
-    return [...out.filter((r) => r.inAgriculturalCoverage), ...out.filter((r) => !r.inAgriculturalCoverage)].slice(0, 7);
+    // a place called just that, then the rest; Andhra Pradesh first in both, keeping Photon's own order inside each group
+    const named = (r: SearchPlaceResult) => r.label.toLowerCase() === q.toLowerCase(), rank = (r: SearchPlaceResult) => (named(r) ? 0 : 2) + (r.inAgriculturalCoverage ? 0 : 1);
+    const sorted = [...out].sort((a, b) => rank(a) - rank(b));
+    // the district towns are known here: a slip in the spelling finds them, and so does a day without the search service
+    const exact = sorted.filter(named), known = towns.filter((x) => !exact.some((r) => r.label === x.label));
+    return [...exact, ...known, ...sorted.filter((r) => !named(r) && !known.some((x) => x.label === r.label))].slice(0, 7);
   });
 }

@@ -69,6 +69,8 @@ export type Stamps = Partial<Record<Crop, { img: HTMLCanvasElement; w: number; h
 /** True while the page is being scrolled. A drawing that rests then costs the graphics chip nothing, and the scroll has all of it. */
 let moved = -1e9; if (typeof window !== "undefined") window.addEventListener("scroll", () => { moved = performance.now(); }, { passive: true, capture: true });
 export const scrolling = () => performance.now() - moved < 140;
+/** Draws, and says how long to rest until the next drawing: where one drawing takes long, on a weak computer, half as many leave the page free for the hand. */
+export const paced = (slow: boolean) => { let cost = 0; return (draw: () => void) => { const t = performance.now(); draw(); cost += (performance.now() - t - cost) * 0.12; return slow || cost > 5 ? 30 : 15; }; };
 /** Lets the page answer a hand or draw a frame before going on. */
 const breathe = () => { const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler; return s?.yield ? s.yield() : new Promise<void>((r) => setTimeout(r)); };
 /**

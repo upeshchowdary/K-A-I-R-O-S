@@ -27,6 +27,16 @@ export function saleSum(qty: number, unit: "bag" | "q", price: number, per: "bag
   return { gross, quintal, bags, perQ: quintal ? divRound(gross * 100, quintal) : 0, perBag: bags ? divRound(gross * 100, bags) : 0 };
 }
 
+/** Too much for one sale: past this the sum would no longer be exact. Always a slip of the finger. */
+export const fits = (qty: number, price: number, per: "bag" | "q" | "all") => per === "all" || qty * price * 4 <= Number.MAX_SAFE_INTEGER;
+/** The weight of a sale in quintals, as it is kept. Half a bag is 0.375 quintal, so three places are needed to get the same bags back. */
+export const quintals = (qty: number, unit: "bag" | "q") => (unit === "q" ? qty / 100 : (qty * 3) / 400);
+/** A kept weight, back in the form: in quintals, or in bags where only those come out even. */
+export function asTyped(quintal: number): { qty: string; unit: "bag" | "q" } {
+  const cq = Math.round(quintal * 10_000) / 100;
+  return Number.isInteger(cq) ? { qty: String(cq / 100), unit: "q" } : { qty: String(Math.round((quintal * 400) / 3) / 100), unit: "bag" };
+}
+
 export interface Block { id: string; value: number }
 /** How many whole lines each block gets when every line is worth `unit`. The lines always add up to the lines of the total, so nothing is lost to rounding. */
 export function countLines(blocks: Block[], unit: number): number[] {
@@ -46,7 +56,11 @@ export function paidBack(parts: { id: string; value: number; sure: number }[], s
   return out;
 }
 /** A round worth for one line: small sums in small lines, large ones never in more than 200. */
-export const lineWorth = (total: number) => [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].find((u) => total / u <= (u >= 1000 ? 200 : 60)) ?? 200000;
+/** The season a page opens on. On their own farm that is the one last written in, by hand or by the assistant; else a new farmer's first cost would seem lost. */
+export const lastSeason = (book: Pick<LedgerEntry, "seasonId" | "date" | "basis">[], own: boolean): string | undefined => (own ? book.filter((e) => e.basis === "actual").reduce<(typeof book)[number] | undefined>((a, e) => (a && a.date >= e.date ? a : e), undefined)?.seasonId : undefined);
+export const lineWorth = (total: number) => [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].find((u) => total / u <= (u >= 1000 ? 200 : 60)) ?? beyond(total);
+/** Past two crore, and for a zero too many: 2, 5, 10, 20 lakh and on, so that a slip of the finger never draws thousands of lines. */
+export const beyond = (total: number, most = 200) => { for (let ten = 100_000; ; ten *= 10) for (const k of [2, 5, 10]) if (total / (ten * k) <= most) return ten * k; };
 
 export interface Count { paise: number; at: number }
 export interface Debt { due: Record<string, string>; paid: Record<string, number> }
@@ -61,14 +75,17 @@ export function cashInHand(rows: LedgerEntry[], debt: Debt, count: Count | null,
 /** What really reaches the farmer from a sale. */
 export const netOf = (e: LedgerEntry, rows: LedgerEntry[]) => e.amount - (rows.find((x) => x.id === cutOf(e.id) && x.status === "posted")?.amount ?? 0);
 export interface Move { id: string; day: string; what: string; paise: number; kind: LedgerEntry["kind"]; basis: LedgerEntry["basis"] }
+/** The farmer's own plan to sell (usePlan). It has no fixed day, so it stays ahead until it is carried out or replaced. */
+export const isPlan = (id: string) => id === "plan-sale" || id === "plan-costs";
 /** Everything that is promised or planned from today on. Help that was only applied for is left out, and so is money a buyer should have paid already. */
 export function moneyAhead(rows: LedgerEntry[], debt: Debt, today: string, late?: { id: string; days: number }): Move[] {
   const out: Move[] = [];
   for (const e of rows) {
     const due = debt.due[e.id];
     if (due && e.status === "posted") { if (!isCut(e.id) && (due >= today || !brings(e.kind))) out.push({ id: e.id, day: late?.id === e.id ? addDays(due, late.days) : due < today ? today : due, what: titleOf(e), paise: brings(e.kind) ? netOf(e, rows) : -e.amount, kind: e.kind, basis: e.basis }); continue; }
-    if (e.basis === "actual" || e.kind === "subsidy" || e.date < today) continue;
-    out.push({ id: e.id, day: late?.id === e.id ? addDays(e.date, late.days) : e.date, what: titleOf(e), paise: signed(e), kind: e.kind, basis: e.basis });
+    if (e.basis === "actual" || e.kind === "subsidy" || (e.date < today && !isPlan(e.id))) continue;
+    const day = e.date < today ? today : e.date;
+    out.push({ id: e.id, day: late?.id === e.id ? addDays(day, late.days) : day, what: titleOf(e), paise: signed(e), kind: e.kind, basis: e.basis });
   }
   return out.sort((a, b) => a.day.localeCompare(b.day) || a.paise - b.paise); // on one day the payments leave first: the careful reading
 }
@@ -136,5 +153,5 @@ export function pickRows(rows: LedgerEntry[], due: Record<string, string>, o: { 
     return words.every((w) => text.includes(w.replace(/[₹,]/g, "")));
   });
 }
-/** What these lines bring in and take out. What was taken back counts for nothing. */
-export const inAndOut = (rows: LedgerEntry[]) => rows.reduce((a, e) => { if (e.status === "posted") a[brings(e.kind) ? "in" : "out"] += e.amount; return a; }, { in: 0, out: 0 });
+/** What these lines bring in and take out. What was taken back counts for nothing, and so does help that was only applied for. `open` is the part whose money has not moved yet. */
+export const inAndOut = (rows: LedgerEntry[], due: Record<string, string> = {}) => rows.reduce((a, e) => { if (e.status === "posted" && !(e.kind === "subsidy" && e.basis !== "actual")) { a[brings(e.kind) ? "in" : "out"] += e.amount; if (due[e.id] && !isCut(e.id)) a.open += netOf(e, rows); } return a; }, { in: 0, out: 0, open: 0 });

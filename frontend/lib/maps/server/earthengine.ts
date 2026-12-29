@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { cached } from "./cache";
 import { readMapEnv } from "./env";
+import { CLOUD_STEP, DAY_STEP, LATEST, SOUTH } from "../latest";
 import type { GeoRing, SatelliteSceneSummary } from "../types";
 
 /**
@@ -15,6 +16,8 @@ import type { GeoRing, SatelliteSceneSummary } from "../types";
  */
 
 export type EeLayer =
+  | "latest"
+  | "latest_days"
   | "true_colour"
   | "false_colour"
   | "ndvi"
@@ -33,6 +36,8 @@ export type EeLayer =
 
 /** Layers whose picture depends on the chosen satellite date. */
 export const EE_DATED_LAYERS: ReadonlySet<EeLayer> = new Set([
+  "latest",
+  "latest_days",
   "true_colour",
   "false_colour",
   "ndvi",
@@ -168,10 +173,11 @@ function evaluate<T>(obj: EeObject, timeoutMs = 25_000): Promise<T> {
   });
 }
 
-function getMapId(image: EeObject): Promise<{ urlFormat: string }> {
+function getMapId(image: EeObject, exact = false, patience = 25_000): Promise<{ urlFormat: string }> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("Earth Engine map request timed out")), 25_000);
-    image.getMapId({}, (mapId: { urlFormat?: string } | null, error?: string) => {
+    const timer = setTimeout(() => reject(new Error("Earth Engine map request timed out")), patience);
+    // a JPEG would blur the numbers that are written in the colours
+    image.getMapId(exact ? { format: "png" } : {}, (mapId: { urlFormat?: string } | null, error?: string) => {
       clearTimeout(timer);
       if (error || !mapId?.urlFormat) reject(new Error(error ?? "Earth Engine returned no map"));
       else resolve({ urlFormat: mapId.urlFormat });
@@ -235,6 +241,41 @@ function s2LatestClear(date: string): EeObject {
   return s2Clear(shiftDay(date, -30), shiftDay(date, 1)).sort("system:time_start").mosaic();
 }
 
+/* The newest pass that was clear enough, place by place. Cloud is counted over squares of the map's own grid, about
+   5 km wide, on 64 samples each: fine enough for one village, and the same answer at every zoom. */
+const HALF_WORLD = 20037508.342789244;
+const CELL_M = (2 * HALF_WORLD) / 2 ** 13;
+const onGrid = (metres: number) => ({ crs: "EPSG:3857", crsTransform: [metres, 0, -HALF_WORLD, 0, -metres, HALF_WORLD] });
+
+function latestPasses(date: string): EeObject {
+  const end = Date.parse(`${date}T00:00:00Z`) + DAY;
+  return ee
+    .ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
+    .filterDate(shiftDay(date, 1 - LATEST.days), shiftDay(date, 1))
+    .filterBounds(ee.Geometry.Rectangle([SOUTH.west, SOUTH.south, SOUTH.east, SOUTH.north], null, false))
+    .linkCollection(ee.ImageCollection("GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"), ["cs_cdf"])
+    .map((img: EeObject) => {
+      const coarse = onGrid(CELL_M / 8);
+      // the pass of today arrives before its cloud score: until then the satellite's own cloud map decides
+      const scl = img.select("SCL").reproject(coarse);
+      const own = scl.eq(3).or(scl.gte(8).and(scl.lte(10)));
+      const cloud = img
+        .select("cs_cdf")
+        .reproject(coarse)
+        .lt(CLEAR_THRESHOLD)
+        .unmask(own)
+        .updateMask(scl.mask())
+        .reduceResolution({ reducer: ee.Reducer.mean(), maxPixels: 256 })
+        .reproject(onGrid(CELL_M))
+        .rename("cloud");
+      // made from a band, not from a constant: a constant has no edges, and every pass on earth would be read
+      const age = img.select("B4").multiply(0).add(ee.Number(end).subtract(img.get("system:time_start")).divide(DAY).floor()).toFloat().rename("age");
+      return img.select(["B4", "B3", "B2"]).divide(10000).resample("bicubic").addBands(cloud).addBands(age).copyProperties(img, ["system:time_start"]);
+    })
+    .sort("system:time_start");
+}
+const clearEnough = (passes: EeObject): EeObject => passes.map((img: EeObject) => img.updateMask(img.select("cloud").lt(LATEST.cloud))).mosaic();
+
 const NDVI_PALETTE = ["c4aa84", "d6cd78", "8ec466", "409a4a", "126630"];
 const MOISTURE_PALETTE = ["a16207", "eab308", "f1f5f9", "38bdf8", "1d4ed8"];
 
@@ -274,6 +315,12 @@ function dem(): EeObject {
 
 function buildLayerImage(layer: EeLayer, date: string): EeObject {
   switch (layer) {
+    case "latest":
+      return clearEnough(latestPasses(date)).visualize({ bands: ["B4", "B3", "B2"], min: 0, max: 0.3, gamma: 1.4 });
+    case "latest_days": {
+      const passes = latestPasses(date), shown = clearEnough(passes);
+      return ee.Image.cat([shown.select("age").multiply(DAY_STEP), shown.select("cloud").multiply(CLOUD_STEP), passes.select("age").mosaic().multiply(DAY_STEP)]).visualize({ min: 0, max: 255 });
+    }
     case "true_colour":
     case "false_colour":
     case "ndvi":
@@ -356,23 +403,32 @@ function buildLayerImage(layer: EeLayer, date: string): EeObject {
 const mapIds = new Map<string, { urlFormat: string; expiresAt: number }>();
 const mapIdsInflight = new Map<string, Promise<string>>();
 const MAP_ID_TTL = 6 * 60 * 60_000;
+/** a new pass can arrive at any hour */
+const LATEST_TTL = 60 * 60_000, STALE = 4 * 60 * 60_000;
 
 export async function getEeTileUrlFormat(layer: EeLayer, date: string, fresh = false): Promise<string> {
   await ensureInit();
   const key = `${layer}:${EE_DATED_LAYERS.has(layer) ? date : "static"}`;
   const hit = mapIds.get(key);
-  if (!fresh && hit && hit.expiresAt > Date.now()) return hit.urlFormat;
+  const late = hit ? Date.now() - hit.expiresAt : Infinity;
+  if (!fresh && late < 0) return hit!.urlFormat;
   const pending = mapIdsInflight.get(key);
-  if (pending) return pending;
-  const task = getMapId(buildLayerImage(layer, date))
+  // Google keeps an address for a day or so: nobody waits for the new one while the old one still draws
+  const old = !fresh && late < STALE ? hit!.urlFormat : null;
+  if (pending) return old ?? pending;
+  const exact = layer === "latest_days";
+  // the first question of the day sometimes gets no answer at all, and every square of the screen waits for it: ask once more
+  const task = getMapId(buildLayerImage(layer, date), exact, 12_000).catch(() => getMapId(buildLayerImage(layer, date), exact))
     .then(({ urlFormat }) => {
       if (mapIds.size > 300) mapIds.delete(mapIds.keys().next().value as string);
-      mapIds.set(key, { urlFormat, expiresAt: Date.now() + MAP_ID_TTL });
+      mapIds.set(key, { urlFormat, expiresAt: Date.now() + (layer.startsWith("latest") ? LATEST_TTL : MAP_ID_TTL) });
       return urlFormat;
     })
     .finally(() => mapIdsInflight.delete(key));
   mapIdsInflight.set(key, task);
-  return task;
+  if (!old) return task;
+  task.catch(() => {});
+  return old;
 }
 
 /** Fetches one tile, re-minting the map id once if Earth Engine has expired it. */

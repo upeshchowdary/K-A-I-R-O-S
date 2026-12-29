@@ -193,9 +193,9 @@ export async function regionalSnapshot(source: RegionalSource, signal: AbortSign
   return response.json();
 }
 
-/** Same-origin reads of the live weather route and the local map layers. */
-export async function getLocal(path: string, signal?: AbortSignal): Promise<Response> {
-  const response = await fetch(path, { cache: "no-store", signal });
+/** Same-origin reads of the live weather route and the local map layers. `cache`: pictures of the ground may come from the browser's own store. */
+export async function getLocal(path: string, signal?: AbortSignal, cache: RequestCache = "no-store"): Promise<Response> {
+  const response = await fetch(path, { cache, signal });
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
   return response;
 }
@@ -218,10 +218,6 @@ export async function getWeather(lat: number, lon: number): Promise<string> {
   return JSON.stringify(body);
 }
 
-/** Asks this site's server to wake the backend. Nobody waits for the answer, and a failure changes nothing on the page. */
-export function wakeBackend(): void {
-  void fetch("/api/wake", { method: "POST", cache: "no-store", keepalive: true }).catch(() => {});
-}
 
 /** Same-origin call to the server-side Groq assistant endpoint (/api/assistant). */
 export async function postAssistantTurn<TResp>(body: unknown, signal?: AbortSignal): Promise<TResp> {
@@ -247,7 +243,7 @@ export async function postEyePhoto(form: FormData, signal?: AbortSignal): Promis
 export async function localJson<T>(
   path: string,
   init: RequestInit = {}
-): Promise<{ ok: boolean; status: number; data: T | null; error?: string }> {
+): Promise<{ ok: boolean; status: number; data: T | null; error?: string; /** what a refusal says, such as the newer copy that comes with 409 */ refusal?: unknown }> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
@@ -256,7 +252,7 @@ export async function localJson<T>(
     ...init,
     headers,
     credentials: "same-origin",
-    cache: "no-store",
+    cache: init.cache ?? "no-store",
   });
   const text = await response.text();
   let parsed: unknown = null;
@@ -271,6 +267,7 @@ export async function localJson<T>(
     status: response.status,
     data: response.ok ? (parsed as T) : null,
     error: response.ok ? undefined : errObj?.error ?? errObj?.message ?? `HTTP ${response.status}`,
+    ...(response.ok ? {} : { refusal: parsed }),
   };
 }
 

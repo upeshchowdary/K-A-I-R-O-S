@@ -52,12 +52,13 @@ export function normaliseForecast(raw: unknown, point: { lat: number; lon: numbe
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
   const hourAgo = now.getTime() - 3_600_000;
   const h = f.hourly, d = f.daily, c = f.current;
+  // Open-Meteo gives rain for the hour that ENDS at its time. Here an hour is known by its beginning, so its rain stands one place later.
   return {
     fetchedAt: now.toISOString(),
     point: { ...point, gridLat: f.latitude, gridLon: f.longitude, elevationM: f.elevation },
     current: { time: ist(c.time), tempC: c.temperature_2m, humidity: c.relative_humidity_2m, rainMm: c.precipitation, windKmh: c.wind_speed_10m, gustKmh: c.wind_gusts_10m, cloudPct: c.cloud_cover ?? null },
     hourly: h.time
-      .map((t, i) => ({ time: ist(t), tempC: h.temperature_2m[i] ?? null, rainMm: h.precipitation[i] ?? null, rainProb: h.precipitation_probability[i] ?? null, windKmh: h.wind_speed_10m?.[i] ?? null, cloudPct: h.cloud_cover?.[i] ?? null }))
+      .map((t, i) => ({ time: ist(t), tempC: h.temperature_2m[i] ?? null, rainMm: h.precipitation[i + 1] ?? null, rainProb: h.precipitation_probability[i + 1] ?? null, windKmh: h.wind_speed_10m?.[i] ?? null, cloudPct: h.cloud_cover?.[i] ?? null }))
       .filter((x) => Date.parse(x.time) > hourAgo)
       .slice(0, 48),
     today,

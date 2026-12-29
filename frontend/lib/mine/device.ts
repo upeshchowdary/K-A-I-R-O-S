@@ -84,8 +84,15 @@ export async function moveIn(user: string): Promise<boolean> {
   for (const [name, mine] of Object.entries(back?.items ?? {})) writeText(name, joinText(back!.base.items[name]?.value ?? null, mine, items[name]?.value ?? null));
   if (store.get("kairos-demo") === null) writeText("kairos-demo", fresh(look));
   for (const p of back?.photos ?? []) await putPhoto(p.name, p.blob).catch(() => {});
-  keepBase({ items, photos: [] }); if (!Object.keys(items).length && !back) store.set(ASK, "1"); store.set(OWNER, user); if (back) await aside.drop(user); return true;
+  keepBase({ items, photos: [] }); if (!Object.keys(items).length && !back) { store.set(ASK, "1"); writeText(TOUR, "new"); } store.set(OWNER, user); if (back) await aside.drop(user); return true;
 }
+
+// ---- the short guide (inside/help/Tour): "new" until it was seen or skipped, then "seen", on every device of the account. Who came before it was made has neither.
+const TOUR = "kairos-tour";
+export const tourWaits = () => store.get(TOUR) === "new";
+export const tourSeen = () => { if (tourWaits()) try { store.set(TOUR, "seen"); } catch { /* no room left: it comes once more */ } };
+/** Before the demo is opened by its button: somebody who was never in here, neither with an account nor in the demo, is new too. */
+export const newInDemo = () => { try { if (store.get(OWNER) === null && names().length === 0) store.set(TOUR, "new"); } catch { /* storage closed: no guide */ } };
 
 // ---- somebody tried the demo, wrote things of their own there, and then opened an account
 const ASK = "mine.ask";
@@ -102,7 +109,7 @@ export const leaveTried = () => store.set(ASK, null);
 export async function bringTried(sample: (id: string) => boolean) {
   const a = await aside.get(DEMO_OWNER); if (a) {
     const st = demoState(a), mine = { state: { ledger: (st.ledger ?? []).filter((e) => !sample(e.id)), localTasks: st.localTasks ?? [], observations: st.observations ?? [], customFields: st.customFields ?? [] }, version: 4 };
-    writeText("kairos-demo", joinText(null, readText("kairos-demo"), JSON.stringify(mine))); for (const [k, v] of Object.entries(a.items)) if (!["kairos-demo", "kairos-assistant-memory", CHAT].includes(k)) writeText(k, joinText(null, readText(k), v));
+    writeText("kairos-demo", joinText(null, readText("kairos-demo"), JSON.stringify(mine))); for (const [k, v] of Object.entries(a.items)) if (!["kairos-demo", "kairos-assistant-memory", TOUR, CHAT].includes(k)) writeText(k, joinText(null, readText(k), v));
     for (const p of a.photos) await putPhoto(p.name, p.blob).catch(() => {}); await aside.drop(DEMO_OWNER);
   } leaveTried();
 }
@@ -118,35 +125,40 @@ export type Done = "saved" | "away" | "stranger" | "full";
 let tell: (name: string) => void = () => {}; export const onArrive = (f: typeof tell) => { tell = f; };
 const place = (name: string, value: string | null) => { writeText(name, value); tell(name); };
 
+/** Two megabytes over a weak village signal. Without an end, one dead connection would stop all saving until the page is closed. */
+const PHOTO_MS = 120_000;
+/** The copy another device saved first, as the server hands it back. */
+const newer = (x: unknown): x is { rev: number; value?: string | null } => typeof (x as { rev?: unknown } | null)?.rev === "number";
 async function round(user: string, look: boolean): Promise<Done> {
   let full = false;
   for (let go = 0; go < 4; go++) { // again only when another device was faster
     let again = false;
     for (const c of changed(base())) {
-      const r = await localJson<{ rev: number; value?: string | null }>("/api/mine", { method: "PUT", headers: head(user), body: JSON.stringify({ name: c.name, value: c.value, base: c.was?.rev ?? 0 }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
-      if (!r || r.status >= 500) return "away"; if (r.status === 401 || r.status === 403) return "stranger"; if (r.status === 413) { full = true; continue; }
+      const r = await localJson<{ rev: number }>("/api/mine", { method: "PUT", headers: head(user), body: JSON.stringify({ name: c.name, value: c.value, base: c.was?.rev ?? 0 }), signal: AbortSignal.timeout(20_000) }).catch(() => null);
+      if (!r || r.status >= 500) return "away"; if (r.status === 401 || r.status === 403) return "stranger"; if (r.status === 413 || r.status === 400) { full = true; continue; } // one thing that is not accepted must not hold back the others
       if (ownerNow() !== user) return "stranger"; const b = base();
       if (r.ok && r.data) keepBase({ ...b, items: { ...b.items, [c.name]: { value: c.value, rev: r.data.rev } } });
-      else if (r.status === 409 && r.data) { const theirs = { value: r.data.value ?? null, rev: r.data.rev }; place(c.name, joinText(c.was?.value ?? null, readText(c.name), theirs.value)); keepBase({ ...b, items: { ...b.items, [c.name]: theirs } }); again = true; }
+      else if (r.status === 409 && newer(r.refusal)) { const theirs = { value: r.refusal.value ?? null, rev: r.refusal.rev }; place(c.name, joinText(c.was?.value ?? null, readText(c.name), theirs.value)); keepBase({ ...b, items: { ...b.items, [c.name]: theirs } }); again = true; }
       else return "away";
     }
     if (!again) break;
   }
   // photos: new ones go up, removed ones go away
   const here = await photoNames(); let b = base();
-  for (const name of here) if (!b.photos.includes(name)) { const blob = await photo(name); if (!blob) continue; const type = blob.type || "image/jpeg"; const r = await localFile(`/api/mine/photo?name=${encodeURIComponent(name)}`, { method: "PUT", headers: { ...head(user), "content-type": type }, body: blob }); if (ownerNow() !== user) return "stranger"; if (r.ok) { b = base(); keepBase({ ...b, photos: [...b.photos, name] }); } else if (r.status === 413 || r.status === 400) full = true; else return r.status === 401 || r.status === 403 ? "stranger" : "away"; }
-  for (const name of base().photos) if (!here.includes(name)) { const r = await localFile(`/api/mine/photo?name=${encodeURIComponent(name)}`, { method: "DELETE", headers: head(user) }); if (!r.ok) return "away"; b = base(); keepBase({ ...b, photos: b.photos.filter((x) => x !== name) }); }
+  for (const name of here) if (!b.photos.includes(name)) { const blob = await photo(name); if (!blob) continue; const type = blob.type || "image/jpeg"; const r = await localFile(`/api/mine/photo?name=${encodeURIComponent(name)}`, { method: "PUT", headers: { ...head(user), "content-type": type }, body: blob, signal: AbortSignal.timeout(PHOTO_MS) }); if (ownerNow() !== user) return "stranger"; if (r.ok) { b = base(); keepBase({ ...b, photos: [...b.photos, name] }); } else if (r.status === 413 || r.status === 400) full = true; else return r.status === 401 || r.status === 403 ? "stranger" : "away"; }
+  for (const name of base().photos) if (!here.includes(name)) { const r = await localFile(`/api/mine/photo?name=${encodeURIComponent(name)}`, { method: "DELETE", headers: head(user), signal: AbortSignal.timeout(20_000) }); if (!r.ok) return "away"; b = base(); keepBase({ ...b, photos: b.photos.filter((x) => x !== name) }); }
   if (!look) return full ? "full" : "saved";
 
   const got = await fetchAll(user); if (!got || got.status >= 500) return "away"; if (!got.data) return "stranger"; if (ownerNow() !== user) return "stranger";
   for (const [name, it] of Object.entries(got.data.items)) { b = base(); const was = b.items[name]; if (was && was.rev >= it.rev) continue; const mine = readText(name); if (!(name === CHAT && mine === null)) place(name, joinText(was?.value ?? null, mine, it.value)); keepBase({ ...b, items: { ...b.items, [name]: it } }); }
   b = base(); for (const name of b.photos) if (!got.data.photos.includes(name)) { await dropPhoto(name).catch(() => {}); b = base(); keepBase({ ...b, photos: b.photos.filter((x) => x !== name) }); }
-  for (const name of got.data.photos) if (!base().photos.includes(name)) { const { blob } = await localFile(`/api/mine/photo?name=${encodeURIComponent(name)}`, { headers: head(user) }); if (!blob) continue; if (ownerNow() !== user) return "stranger"; await putPhoto(name, blob).catch(() => {}); b = base(); keepBase({ ...b, photos: [...b.photos, name] }); }
+  for (const name of got.data.photos) if (!base().photos.includes(name)) { const { blob } = await localFile(`/api/mine/photo?name=${encodeURIComponent(name)}`, { headers: head(user), signal: AbortSignal.timeout(PHOTO_MS) }); if (!blob) continue; if (ownerNow() !== user) return "stranger"; await putPhoto(name, blob).catch(() => {}); b = base(); keepBase({ ...b, photos: [...b.photos, name] }); }
   return full ? "full" : "saved";
 }
-let running: Promise<Done> | null = null;
+let running: Promise<Done> | null = null, gone = false;
 /** Saves what changed; with `look` also fetches what other devices saved. One at a time, over all windows of this browser. */
 export function save(user: string, look = false): Promise<Done> {
+  if (gone) return Promise.resolve("saved");
   if (running) return look ? running.then(() => save(user, true)) : running;
   const go = async () => (ownerNow() === user ? round(user, look) : ("stranger" as const));
   running = Promise.resolve(navigator.locks ? navigator.locks.request("kairos-mine", go) : go()).catch(() => "away" as const).finally(() => { running = null; }); return running;
@@ -155,4 +167,8 @@ export const unsaved = () => changed(base()).length > 0;
 /** Before signing out: everything saved, then this browser is left as if nobody had been here. False when the last changes could not be saved for now.
  *  What the account has no room for ("full") never will be: it is set aside under its owner's name (vacate) rather than keeping them signed in for ever. */
 export async function saveAll(user: string): Promise<boolean> { const r = await save(user); return (r === "saved" && !unsaved()) || r === "stranger" || r === "full"; }
+/** The account has been deleted: nothing of it is set aside, this browser forgets it, and nothing more is sent. */
+export async function forget(user: string) {
+  gone = true; await running?.catch(() => {}); if (ownerNow() === user) { store.set(OWNER, ""); await clearDevice(); } store.set(ASK, null); await aside.drop(user); await enterDemo();
+}
 export async function moveOut() { const o = ownerNow(); if (o && o !== DEMO_OWNER) { await enterDemo(); } }

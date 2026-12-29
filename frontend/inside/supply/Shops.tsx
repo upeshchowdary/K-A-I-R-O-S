@@ -4,20 +4,19 @@ import { ArrowRight, MessageCircleQuestion, Plus, Store, Trash2, Users } from "l
 import { AnimatePresence, motion } from "motion/react";
 import Link from "@/inside/Link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
 import { parseRupees } from "@/lib/format";
-import { own as mineWords } from "@/lib/i18n/own";
 import { useI18n } from "@/lib/i18n";
 import { useHydrated } from "@/lib/store";
 import { Badge, Button, Choice, desk, Drawer, Empty, Facts, Field, Ghost, Input, kit, Lined, PageHead, Panel, say, Select, Switch, Tile } from "../kit";
 import { fill, shortDay } from "../words";
 import { cheapest, cover, useGroups, useProducts, useShed, useShops, type Kind, type Shop } from "./data";
-import { grams, type SizeUnit } from "./judge";
+import { grams, MOST_G, MOST_PAISE, type SizeUnit } from "./judge";
 import { Sack } from "./Sack";
-import { money, share, shutSheet, weight } from "./say";
-import { keep, uid } from "./store";
+import { money, share, shutSheet, turnTo, weight } from "./say";
+import { keep, makeSlip, uid } from "./store";
 import s from "./shops.module.css";
 
 const GOODS = "#d9820f", CARRY = "#7a4705";
@@ -30,7 +29,7 @@ export function Shops() {
 
 function Compare() {
   const { d } = useI18n(), t = d.inside.supply.shops;
-  const params = useSearchParams(), router = useRouter();
+  const params = useSearchParams();
   const shed = useShed(), extra = useProducts().filter((p) => !shed.some((x) => x.id === p.id) && p.id !== "prd-herb-y" && p.id !== "pack");
   const all = [...shed.map((x) => ({ id: x.id, name: x.name, kind: x.kind, wet: x.wet, packG: x.packG, shortG: x.shortG })), ...extra.map((x) => ({ ...x, shortG: 0 }))];
   const one = all.find((x) => x.id === params.get("product")) ?? all[0]!;
@@ -57,7 +56,7 @@ function Compare() {
   return (
     <>
       <PageHead title={title} note={note} back={{ href: "/app/inputs", label: d.inside.supply.back }}><Button look="main" icon={Plus} onClick={() => setAdding(true)}>{t.add}</Button><Button icon={MessageCircleQuestion} onClick={() => void ask()}>{t.ask}</Button></PageHead>
-      <Panel id="amount" title={t.amount} tools={<label className={s.pick}><span className="sr">{t.product}</span><Select value={one.id} onChange={(e) => router.replace(`/app/inputs/quotes?product=${e.target.value}`, { scroll: false })}>{all.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></label>}>
+      <Panel id="amount" title={t.amount} tools={<label className={s.pick}><span className="sr">{t.product}</span><Select value={one.id} onChange={(e) => turnTo(`/app/inputs/quotes?product=${e.target.value}`, "replace")}>{all.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></label>}>
         <div className={s.amount}>
           <strong>{weight(g, one.wet)}</strong>
           <div className={s.slide} style={{ "--at": g / top } as CSSProperties}>
@@ -66,7 +65,7 @@ function Compare() {
             <input type="range" min={step} max={top} step={step} value={g} aria-label={t.slide} aria-valuetext={weight(g, one.wet)} onChange={(e) => set(Number(e.target.value))} />
             <i aria-hidden="true" />
           </div>
-          <p><span>{turn ? fill(t.turn, { n: weight(turn.n, one.wet), shop: turn.shop }) : turn === undefined && first ? fill(t.steady, { shop: first.x.shop }) : ""}</span><small>{fill(t.line, { n: weight(step, one.wet) })}</small></p>
+          <p><span>{turn ? fill(t.turn, { n: weight(turn.n, one.wet), shop: turn.shop }) : turn === undefined && first ? fill(t.steady, { shop: first.x.shop, n: weight(top, one.wet) }) : ""}</span><small>{fill(t.line, { n: weight(step, one.wet) })}</small></p>
         </div>
       </Panel>
       <div className={s.gap} />
@@ -87,7 +86,7 @@ function Compare() {
       </Panel>
       {out.length > 0 && <><div className={s.gap} /><Panel id="out" title={t.out} flush><ul className={s.out}>{out.map((x) => <li key={x.id}><p><strong>{x.shop}</strong><small>{fill(t.why[x.not!]!, { day: x.until ? shortDay(x.until) : "" })}</small></p><span>{fill(t.say, { total: money(x.price + x.delivery), pack: weight(x.packG, one.wet) })}</span>{x.own && <Button look="plain" icon={Trash2} aria-label={`${t.sum.drop}: ${x.shop}`} onClick={() => say(t.sum.dropped, keep("quotes", (o) => o.filter((q) => q.id !== x.id)))}>{""}</Button>}</li>)}</ul></Panel></>}
       {looked && <Offer x={looked} g={g} name={one.name} wet={one.wet} close={() => setOpen(null)} />}
-      {adding && <AddPrice product={one} close={() => { setAdding(false); if (params.get("add")) router.replace(`/app/inputs/quotes?product=${one.id}`, { scroll: false }); }} />}
+      {adding && <AddPrice product={one} close={() => { setAdding(false); if (params.get("add")) turnTo(`/app/inputs/quotes?product=${one.id}`, "replace"); }} />}
     </>
   );
 }
@@ -117,8 +116,7 @@ function Offer({ x, g, name, wet, close }: { x: Shop; g: number; name: string; w
   const { d } = useI18n(), t = d.inside.supply.shops, w = t.sum;
   const router = useRouter(), today = useToday(), c = cover(x, g);
   const slip = () => {
-    const id = uid("slip");
-    keep("slips", (o) => [{ id, day: today, from: "quote" as const, href: `/app/inputs/quotes?product=${x.productId}`, productId: x.productId, name, wet, shop: x.shop, packG: x.packG, packs: c.packs, goods: c.goods, delivery: x.delivery, until: x.until, credit: x.credit, terms: t.terms[x.id] ?? "", open: [] }, ...o].slice(0, 40));
+    const id = makeSlip({ day: today, from: "quote", href: `/app/inputs/quotes?product=${x.productId}`, productId: x.productId, name, wet, shop: x.shop, packG: x.packG, packs: c.packs, goods: c.goods, delivery: x.delivery, until: x.until, credit: x.credit, terms: t.terms[x.id] ?? "", open: [] });
     say(d.inside.supply.check.slipMade); router.push(`/app/actions/${id}`);
   };
   return (
@@ -133,12 +131,13 @@ function Offer({ x, g, name, wet, close }: { x: Shop; g: number; name: string; w
 function AddPrice({ product: p, close }: { product: { id: string; name: string; wet: boolean; packG: number }; close: () => void }) {
   const { d } = useI18n(), t = d.inside.supply.shops.form, w = d.inside.supply.check.wrong, today = useToday();
   const [f, setF] = useState({ shop: "", size: p.packG ? String(p.packG >= 1000 ? p.packG / 1000 : p.packG) : "", unit: (p.wet ? (p.packG >= 1000 ? "l" : "ml") : p.packG >= 1000 || !p.packG ? "kg" : "g") as SizeUnit, price: "", delivery: "0", until: "", sealed: true, credit: false }), [tried, setTried] = useState(false);
-  const put = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
+  const sent = useRef(false), put = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x }));
   const packG = grams(f.size, f.unit), price = parseRupees(f.price), delivery = f.delivery.trim() === "" ? null : parseRupees(f.delivery);
-  const wrong = { shop: f.shop.trim().length < 2 ? t.shopBad : undefined, size: packG === null ? w.sizeBad : undefined, price: f.price.trim() === "" ? t.priceBad : price === null ? w.priceBad : price === 0 ? w.priceZero : undefined, delivery: delivery === null ? w.delivery : undefined, until: f.until && f.until < today ? t.untilBad : undefined };
+  const wrong = { shop: f.shop.trim().length < 2 ? t.shopBad : undefined, size: packG === null ? w.sizeBad : packG > MOST_G ? w.tooMuch : undefined, price: f.price.trim() === "" ? t.priceBad : price === null ? w.priceBad : price === 0 ? w.priceZero : price > MOST_PAISE ? w.priceBig : undefined, delivery: f.delivery.trim() === "" ? w.delivery : delivery === null ? w.priceBad : delivery > MOST_PAISE ? w.priceBig : undefined, until: f.until && f.until < today ? t.untilBad : undefined };
   const save = (e: React.FormEvent) => {
     e.preventDefault(); setTried(true);
-    if (Object.values(wrong).some(Boolean)) return;
+    if (sent.current || Object.values(wrong).some(Boolean)) return;
+    sent.current = true; // the sheet needs a moment to slide away: a second tap is not a second price
     say(t.saved, keep("quotes", (o) => [{ id: uid("mine"), productId: p.id, shop: f.shop.trim(), packG: packG!, price: price!, delivery: delivery!, until: f.until || null, sealed: f.sealed, credit: f.credit, day: today }, ...o].slice(0, 60))); shutSheet();
   };
   const err = (k: keyof typeof wrong) => (tried ? wrong[k] : undefined);
@@ -147,7 +146,7 @@ function AddPrice({ product: p, close }: { product: { id: string; name: string; 
       <form className={`${kit.form} ${s.form}`} onSubmit={save} noValidate>
         <Field label={t.shop} error={err("shop")}>{(a) => <Input {...a} value={f.shop} maxLength={60} autoComplete="organization" onChange={(e) => put({ shop: e.target.value })} />}</Field>
         <Field label={t.size} error={err("size")}>{(a) => <span className={s.size}><Input {...a} inputMode="decimal" value={f.size} onChange={(e) => put({ size: e.target.value.replace(/[^\d.]/g, "").slice(0, 9) })} /><Select aria-label={t.size} value={f.unit} onChange={(e) => put({ unit: e.target.value as SizeUnit })}>{(p.wet ? ["ml", "l"] as const : ["g", "kg"] as const).map((u) => <option key={u} value={u}>{d.inside.supply.unitNames[u]}</option>)}</Select></span>}</Field>
-        <Field label={t.price} error={err("price")}>{(a) => <Input {...a} before="₹" inputMode="decimal" value={f.price} onChange={(e) => put({ price: e.target.value.slice(0, 12) })} />}</Field>
+        <Field label={t.price} hint={t.priceHint} error={err("price")}>{(a) => <Input {...a} before="₹" inputMode="decimal" value={f.price} onChange={(e) => put({ price: e.target.value.slice(0, 12) })} />}</Field>
         <Field label={t.delivery} error={err("delivery")} hint={d.inside.supply.check.form.deliveryHint}>{(a) => <Input {...a} before="₹" inputMode="decimal" value={f.delivery} onChange={(e) => put({ delivery: e.target.value.slice(0, 12) })} />}</Field>
         <Field label={t.until} optional error={err("until")}>{(a) => <Input {...a} type="date" min={today} value={f.until} onChange={(e) => put({ until: e.target.value })} />}</Field>
         <Switch label={t.sealed} note={t.sealedNote} on={f.sealed} set={(v) => put({ sealed: v })} />

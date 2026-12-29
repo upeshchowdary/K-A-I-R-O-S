@@ -7,7 +7,7 @@ import * as mk from "@/lib/demo/markets";
 import * as inp from "@/lib/demo/inputs";
 import * as dc from "@/lib/demo/decide";
 import { lt } from "@/lib/demo/types";
-import { DEMO_NOW, formatMoney, type Paise } from "@/lib/format";
+import { formatMoney, parseRupees, type Paise } from "@/lib/format";
 import { ROUTES, type RouteDef } from "@/lib/route-map";
 import { en } from "@/lib/i18n/en";
 import {
@@ -20,12 +20,15 @@ import {
   normaliseModels,
   normaliseStation,
 } from "@/lib/weather";
+import { moneyAheadSaid } from "../day";
+import { factKey } from "../key";
 import { ACTION_REGISTRY, isAllowedRoute } from "../registry";
 import type {
   AssistantCardLink,
   AssistantDataCard,
   AssistantTurnRequest,
   AssistantUiAction,
+  CashView,
   ClientSnapshot,
   ConfirmationProposal,
   MemoryCategory,
@@ -51,6 +54,8 @@ import { ready as outlookReady } from "@/lib/forecast/server";
 import { GROW_PAGE, besideCrop, cropIn, cropPairSummary, growOverview, growSummaryForField, resolveCrop, todayIST } from "./grow-facts";
 
 export interface ToolRunContext {
+  /** what was asked, word for word */
+  message?: string;
   session: SessionContext;
   snapshot?: ClientSnapshot;
   memory?: AssistantTurnRequest["memory"];
@@ -65,7 +70,6 @@ export interface ToolRunContext {
 
 const AP_PLACES: Record<string, { lat: number; lon: number; label: string }> = {
   vijayawada: { lat: 16.506, lon: 80.648, label: "Vijayawada" },
-  kothapalli: { lat: 16.46, lon: 80.62, label: "Kothapalli" },
   guntur: { lat: 16.3067, lon: 80.4365, label: "Guntur" },
   tenali: { lat: 16.2428, lon: 80.64, label: "Tenali" },
   ponnur: { lat: 16.0667, lon: 80.5667, label: "Ponnur" },
@@ -104,8 +108,15 @@ const AP_PLACES: Record<string, { lat: number; lon: number; label: string }> = {
 
 const inr = (p: Paise | number | undefined) => (p === undefined ? "—" : formatMoney(p as Paise, "en", { exact: true }));
 
+/** The sample farm was written on this day. On the pages it is always today, and so it is here (grain/app/data.ts). */
+const SAMPLE_DAY = "2026-12-06";
+const dayMs = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
+const moved = (iso: string) => new Date(dayMs(iso) + dayMs(todayIST()) - dayMs(SAMPLE_DAY)).toISOString().slice(0, 10);
+const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toJSON()?.slice(0, 10) === v;
+
 function pushStep(ctx: ToolRunContext, label: string) {
-  if (!ctx.steps.includes(label)) ctx.steps.push(label);
+  const said = label.slice(0, 110);
+  if (!ctx.steps.includes(said)) ctx.steps.push(said);
 }
 
 function addCard(ctx: ToolRunContext, card: AssistantDataCard) {
@@ -319,7 +330,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     type: "function",
     function: {
       name: "explain_current_page",
-      description: "Inspect metadata and purpose of the user's current FarmMargin page or another named page.",
+      description: "Inspect metadata and purpose of the user's current KAIROS page or another named page.",
       parameters: {
         type: "object",
         properties: {
@@ -333,7 +344,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "operate_map_workspace",
       description:
-        "Move the map AND read measured land data. The map shows: a satellite photo, crops (greenness), water and canals, roads, the land in 3D, any place, where the farmer stands, and fields the farmer has marked on it. It does NOT draw groundwater, air quality, soil, rain or radar: for those ask query_data and answer in words. Use this for any map, district, satellite, NDVI, groundwater, air pollution, soil, 3D, location or field marking request.",
+        "Move the map AND read measured land data. The map shows: the latest satellite picture with its day (sat_true_colour), a sharper older photo, crops (greenness), water and canals, roads, the land in 3D, any place, where the farmer stands, and fields the farmer has marked on it. It does NOT draw groundwater, air quality, soil, rain or radar: for those ask query_data and answer in words. Use this for any map, district, satellite, NDVI, groundwater, air pollution, soil, 3D, location or field marking request.",
       parameters: {
         type: "object",
         properties: {
@@ -385,7 +396,7 @@ export const ASSISTANT_TOOLS: GroqToolDefinition[] = [
     function: {
       name: "navigate_and_control_ui",
       description:
-        "Navigate the user to a FarmMargin page AND/OR apply validated UI filters, tabs, selections, or map focus on that page. Always use this when the user wants to open a page, view data on screen, switch tabs/views, filter markets/ledger/fields, change settings, focus the map, or open a form/scanner.",
+        "Navigate the user to a KAIROS page AND/OR apply validated UI filters, tabs, selections, or map focus on that page. Always use this when the user wants to open a page, view data on screen, switch tabs/views, filter markets/ledger/fields, change settings, focus the map, or open a form/scanner.",
       parameters: {
         type: "object",
         properties: {
@@ -551,16 +562,15 @@ function resolveFieldMatch(query: string | undefined, snapshot?: ClientSnapshot)
   ];
   if (!query) return { all, match: null };
   const q = query.trim().toLowerCase().replace(/^(?:my|the)\s+/i, "").trim();
-  const match =
-    all.find(
-      (f) =>
-        f.id.toLowerCase() === q ||
-        f.nameEn.toLowerCase().includes(q) ||
-        q.includes(f.nameEn.toLowerCase()) ||
-        f.nameTe.toLowerCase().includes(q) ||
-        f.nameHi.toLowerCase().includes(q),
-    ) ?? null;
-  return { all, match };
+  const names = (f: (typeof all)[number]) => [f.nameEn, f.nameTe, f.nameHi].map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const exact = all.find((f) => f.id.toLowerCase() === q || names(f).includes(q));
+  if (exact) return { all, match: exact };
+  // "my field" says nothing about which one, unless there is only one
+  const words = (x: string) => x.split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !/^(?:field|fields|plot|farm|land|default|first|పొలం|పొలంలో|खेत)$/u.test(w));
+  const said = words(q), within = (few: string[], many: string[]) => few.length > 0 && few.every((w) => many.some((m) => m === w || (w.length > 3 && (m.startsWith(w) || (m.length > 3 && w.startsWith(m))))));
+  if (!said.length) return { all, match: all.length === 1 ? all[0]! : null };
+  const near = all.filter((f) => names(f).some((n) => within(said, words(n)) || within(words(n), said)));
+  return { all, match: near.length === 1 ? near[0]! : null };
 }
 
 async function execQueryMarkets(args: Record<string, unknown>, ctx: ToolRunContext) {
@@ -779,32 +789,40 @@ async function execQueryMarkets(args: Record<string, unknown>, ctx: ToolRunConte
 
 async function execGetWeather(args: Record<string, unknown>, ctx: ToolRunContext) {
   pushStep(ctx, "Retrieved live weather forecast");
-  const placeRaw = typeof args.place === "string" ? args.place.trim().toLowerCase() : "";
-  const matchedPlace = Object.entries(AP_PLACES).find(([k]) => placeRaw.includes(k))?.[1];
+  const placeSaid = typeof args.place === "string" ? args.place.trim().toLowerCase().slice(0, 80) : "";
+  // "Andhra Pradesh" or "my village" is no place to ask the weather for: a search for it finds any hamlet
+  const placeRaw = /^(?:(?:in|at|near|the|my|our|your|this|current|home|own|whole)\s+)*(?:andhra(?: pradesh)?|ap|india|here|farm|farms|fields?|village|town|place|area|location|home|house|state|district|mandal|plot)?(?:,?\s*(?:andhra pradesh|india))*$/.test(placeSaid) ? "" : placeSaid;
+  const matchedPlace = Object.entries(AP_PLACES).find(([k]) => new RegExp(`\\b${k}\\b`).test(placeRaw))?.[1];
   let lat = typeof args.lat === "number" ? args.lat : matchedPlace?.lat;
   let lon = typeof args.lon === "number" ? args.lon : matchedPlace?.lon;
-  let label = matchedPlace?.label;
+  let label = matchedPlace?.label, nearest: string | undefined;
 
   if (lat === undefined || lon === undefined) {
     if (placeRaw) {
       try {
         const hits = await searchLocations(`${placeRaw}, Andhra Pradesh`);
-        if (hits[0]) {
-          lon = hits[0].center[0];
-          lat = hits[0].center[1];
-          label = hits[0].label.split(",")[0]?.trim() || placeRaw;
+        // the search always finds something: only a place that begins like the one asked for is that place
+        const starts = placeRaw.split(/[^\p{L}\p{M}]+/u).filter((w) => w.length > 2 && !/^(?:near|the|village|mandal|district|town|andhra|pradesh)$/.test(w)).map((w) => w.slice(0, 3)), latin = /[a-z]/.test(placeRaw);
+        const hit = hits.find((h) => !latin || h.label.toLowerCase().split(/[^\p{L}\p{M}]+/u).some((w) => starts.some((x) => w.startsWith(x))));
+        if (hit) {
+          lon = hit.center[0];
+          lat = hit.center[1];
+          label = hit.label.split(",")[0]?.trim() || placeRaw;
         }
       } catch {
         // Fallback below if geocoding is unavailable
       }
     }
+    if ((lat === undefined || lon === undefined) && placeRaw) return { supported: true, available: false, mustSay: `No place called "${placeRaw}" was found in Andhra Pradesh, so there is no forecast. Say so and ask which town or mandal.` };
+    // no place said: the one spoken of before, then the farmer's own fields as on the pages, then the town the pages start from
+    const last = ctx.session.lastWeatherPoint, home = ctx.snapshot?.here;
     if (lat === undefined || lon === undefined) {
-      lat = ctx.session.lastWeatherPoint?.lat ?? DEFAULT_POINT.lat;
-      lon = ctx.session.lastWeatherPoint?.lon ?? DEFAULT_POINT.lon;
-      label = label ?? (placeRaw || ctx.session.lastWeatherPoint?.label || "Vijayawada / Kothapalli");
+      ({ lat, lon } = last ?? home ?? DEFAULT_POINT);
+      label = last?.label ?? (home ? home.name ?? "your fields" : "Vijayawada");
+      if (!last && !home && ctx.snapshot?.own) nearest = "They have not marked a field yet, so this is for Vijayawada. Say that, and ask for their town or mandal.";
     }
   }
-  label = label ?? (placeRaw || "Vijayawada / Kothapalli");
+  label = label ?? (placeRaw || "Vijayawada");
 
   if (lat < AP_BOUNDS.minLat || lat > AP_BOUNDS.maxLat || lon < AP_BOUNDS.minLon || lon > AP_BOUNDS.maxLon) {
     return {
@@ -857,7 +875,7 @@ async function execGetWeather(args: Record<string, unknown>, ctx: ToolRunContext
   const alertsOk = alertRes.status === "fulfilled";
   const models = cmpRes.status === "fulfilled" ? normaliseModels(cmpRes.value) : [];
   const station = stnRes.status === "fulfilled" ? normaliseStation(stnRes.value, { lat, lon }, now) : null;
-  const ahead = base.days.filter((d) => d.date >= base.today).slice(0, 5);
+  const ahead = base.days.filter((d) => d.date >= base.today).slice(0, 7);
   const compAdvisories = advisories(base.days, base.today);
 
   addCard(ctx, {
@@ -877,7 +895,7 @@ async function execGetWeather(args: Record<string, unknown>, ctx: ToolRunContext
     supported: true,
     available: true,
     place: label,
-    point: base.point,
+    ...(nearest ? { note: nearest } : {}),
     todayIst: base.today,
     current: base.current,
     station,
@@ -892,19 +910,21 @@ async function execGetWeather(args: Record<string, unknown>, ctx: ToolRunContext
 
 function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
   pushStep(ctx, "Checked farm, fields & satellite records");
-  const farmId = typeof args.farm_id === "string" && farm.FARMS.some((f) => f.id === args.farm_id)
-    ? args.farm_id
-    : ctx.session.farmId || "farm-kothapalli";
-  const activeFarm = farm.FARMS.find((f) => f.id === farmId) ?? farm.FARMS[0]!;
+  const own = !!ctx.snapshot?.own, today = todayIST();
+  // on their own farm no other farm is ever read, whatever id the model writes
+  const farmId = own ? "farm-empty" : typeof args.farm_id === "string" && farm.FARMS.some((f) => f.id === args.farm_id) ? args.farm_id : ctx.session.farmId;
+  const activeFarm = farm.FARMS.find((f) => f.id === farmId) ?? farm.FARMS[own ? 2 : 0]!;
   const fieldQuery = typeof args.field === "string" ? args.field : undefined;
   const { all, match } = resolveFieldMatch(fieldQuery, ctx.snapshot);
   const farmFields = all.filter((f) => activeFarm.fieldIds.includes(f.id) || f.farmId === "custom");
 
-  if (fieldQuery && !match) {
+  if (own && !farmFields.length) return { ownFarm: true, fields: [], note: "They have not marked or added a field yet. Say so and offer to open /app/maps, where they can mark one. Invent nothing." };
+  if (fieldQuery && !match && farmFields.length > 1) {
     return {
       found: false,
       requestedField: fieldQuery,
-      availableFields: farmFields.map((f) => ({ id: f.id, name: f.nameEn })),
+      availableFields: farmFields.slice(0, 25).map((f) => ({ id: f.id, name: f.nameEn })),
+      note: "Ask which of these fields they mean.",
     };
   }
 
@@ -924,7 +944,7 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
       ...farm.TASKS.filter((t) => t.fieldId === f.id).map((t) => ({
         id: t.id,
         title: lt(t.title, "en"),
-        due: t.due,
+        due: ctx.snapshot?.movedJobs?.[t.id] ?? moved(t.due),
         priority: t.priority,
         status: ctx.snapshot?.taskStatus[t.id] ?? t.status,
       })),
@@ -933,22 +953,23 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
         .map((t) => ({ ...t, priority: "normal" })),
     ];
     const observations = [
-      ...farm.OBSERVATIONS.filter((o) => o.fieldId === f.id).map((o) => ({
-        date: o.date,
+      // a corrected reading steps aside for its correction, as on the field's page
+      ...farm.OBSERVATIONS.filter((o) => o.fieldId === f.id && !farm.OBSERVATIONS.some((x) => x.correctionOf === o.id)).map((o) => ({
+        date: moved(o.date),
         type: lt(o.type, "en"),
         value: `${o.value} ${o.unit ?? ""}`.trim(),
       })),
       ...(ctx.snapshot?.observations ?? [])
         .filter((o) => o.fieldId === f.id)
-        .map((o) => ({ date: o.date, type: o.type, value: `${o.value} ${o.unit}`.trim() })),
-    ];
+        .map((o) => ({ date: o.date, type: o.type.slice(0, 160), value: `${o.value} ${o.unit}`.trim() })),
+    ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, match ? 8 : 3);
     return {
       ...f,
-      latestNdvi: ndvi ? { date: ndvi.date, value: ndvi.value, quality: ndvi.quality, coveragePct: ndvi.coveragePct } : null,
-      latestNdmi: ndmi ? { date: ndmi.date, value: ndmi.value, quality: ndmi.quality } : null,
+      latestNdvi: ndvi ? { date: moved(ndvi.date), value: ndvi.value, quality: ndvi.quality, coveragePct: ndvi.coveragePct } : null,
+      latestNdmi: ndmi ? { date: moved(ndmi.date), value: ndmi.value, quality: ndmi.quality } : null,
       soil,
-      openTasks: taskStatusFilter === "done" ? [] : tasks.filter((t) => t.status !== "done"),
-      ...(taskStatusFilter !== "todo" ? { completedTasks: tasks.filter((t) => t.status === "done") } : {}),
+      openTasks: taskStatusFilter === "done" ? [] : tasks.filter((t) => t.status !== "done").sort((a, b) => a.due.localeCompare(b.due)).slice(0, match ? 12 : 5).map((t) => ({ ...t, ...(t.due < today ? { late: true } : {}) })),
+      ...(taskStatusFilter !== "todo" ? { completedTasks: tasks.filter((t) => t.status === "done").slice(-8) } : {}),
       observations,
     };
   });
@@ -961,11 +982,11 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
     note: ctx.snapshot?.seasonNotes?.[s.id] ?? null,
   }));
 
-  const scenarios = args.include_scenarios
+  const scenarios = args.include_scenarios && !own
     ? dc.SCENARIOS.map((s) => ({
         id: s.id,
         title: lt(s.title, "en"),
-        expires: s.expires,
+        expires: moved(s.expires),
         options: s.options.map((o) => ({
           id: o.id,
           label: lt(o.label, "en"),
@@ -978,10 +999,10 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
 
   addCard(ctx, {
     title: match ? match.nameEn : lt(activeFarm.name, "en"),
-    subtitle: `${enriched.length} field(s) · ${lt(activeFarm.district, "en")}`,
+    subtitle: `${enriched.length} field(s) · ${own ? "Your own farm" : "Sample farm"}`,
     items: enriched.slice(0, 4).map((f) => ({
       label: `${f.nameEn} (${f.areaAcres} ac)`,
-      value: `${f.crop ?? "Fallow"} · ${f.stage} · NDVI ${f.latestNdvi?.value ?? f.latestNdvi?.quality ?? "—"}`,
+      value: [f.crop ?? (f.stage === "not recorded" ? "Crop not recorded" : "No crop now"), f.crop ? f.stage : "", f.latestNdvi ? `NDVI ${f.latestNdvi.value ?? f.latestNdvi.quality}` : ""].filter(Boolean).join(" · "),
     })),
     links: [
       {
@@ -993,7 +1014,8 @@ function execQueryFarm(args: Record<string, unknown>, ctx: ToolRunContext) {
   });
 
   return {
-    farm: { id: activeFarm.id, name: lt(activeFarm.name, "en"), village: lt(activeFarm.village, "en") },
+    today,
+    farm: own ? { ownFarm: true } : { sampleFarm: true, id: activeFarm.id, name: lt(activeFarm.name, "en"), village: lt(activeFarm.village, "en") },
     seasons,
     fields: enriched,
     scenarios,
@@ -1014,7 +1036,7 @@ function execGrowSuggestions(args: Record<string, unknown>, ctx: ToolRunContext)
     return {
       found: false,
       requestedField: fieldQuery,
-      availableFields: all.filter((f) => sampleIds.has(f.id)).map((f) => ({ id: f.id, name: f.nameEn })),
+      availableFields: all.filter((f) => ctx.snapshot?.own || sampleIds.has(f.id)).map((f) => ({ id: f.id, name: f.nameEn })),
       page: GROW_PAGE,
     };
   }
@@ -1023,12 +1045,16 @@ function execGrowSuggestions(args: Record<string, unknown>, ctx: ToolRunContext)
       found: true,
       supported: false,
       field: match.nameEn,
-      reason: "This field was added on this device and has no soil, water or planting date recorded yet. Describe it on the Grow page to get suggestions.",
+      reason: "The Grow more page works this field out from its soil, water and crop. That is not done here in the chat: say so, offer to open the page, and name no crop of your own.",
       page: GROW_PAGE,
     };
   }
 
   const link: AssistantCardLink = { label: "Open Grow", href: GROW_PAGE, variant: "primary" };
+  if (!match && ctx.snapshot?.own) {
+    const crop = about ? cropIn(about) : null;
+    return { today, ownFarm: true, ...(crop ? { beside: besideCrop(crop) } : {}), page: GROW_PAGE, note: "What fits their own fields stands on the Grow more page: offer to open it. Name only crops and systems from this result." };
+  }
   if (!match) {
     const overview = growOverview(activeFarm.fieldIds, today);
     addCard(ctx, {
@@ -1077,10 +1103,14 @@ function execCropPairCheck(args: Record<string, unknown>, ctx: ToolRunContext) {
   return out;
 }
 
+/** The two seasons of the money book, as on the Money page. */
+const BOOK: Record<string, string> = { "ssn-kharif-2026": "Kharif 2026", "ssn-rabi-2026": "Rabi 2026–27" };
+
 function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
-  pushStep(ctx, "Calculated season profit & ledger totals");
+  pushStep(ctx, "Counted the money book");
+  const own = !!ctx.snapshot?.own;
   const ledger =
-    ctx.snapshot?.localLedger && (ctx.snapshot.own || ctx.snapshot.localLedger.length > 0)
+    ctx.snapshot?.localLedger && (own || ctx.snapshot.localLedger.length > 0)
       ? ctx.snapshot.localLedger.map((x) => ({
           id: x.id,
           seasonId: x.seasonId,
@@ -1089,139 +1119,91 @@ function execQueryMoney(args: Record<string, unknown>, ctx: ToolRunContext) {
           basis: x.basis as "actual" | "planned" | "committed",
           category: x.category,
           amount: x.amount as Paise,
-          proof: "reported" as const,
+          proof: (x.proof === "verified-receipt" ? "verified-receipt" : "reported") as "verified-receipt" | "reported",
           status: x.status as "posted" | "draft" | "reversed" | "reversal",
           description: { en: x.description },
         }))
-      : money.LEDGER_SEED;
+      : own ? [] : money.LEDGER_SEED.map((x) => ({ ...x, date: moved(x.date) }));
 
-  const seasonId =
-    typeof args.season_id === "string" && farm.SEASONS.some((s) => s.id === args.season_id)
-      ? args.season_id
-      : // default to Kharif 2026 if active Rabi only has initial expenses and user asks general profit
-        (ctx.snapshot?.own ? "ssn-rabi-2026" : ctx.session.seasonId) || "ssn-kharif-2026";
-
-  const actual = money.margin(ledger, seasonId, "actual");
-  const planned = money.margin(ledger, seasonId, "planned");
-  const committed = money.margin(ledger, seasonId, "committed");
-
-  // Also include Kharif 2026 summary if current season is Rabi so user gets full picture when asking profit
-  const kharifActual = seasonId !== "ssn-kharif-2026" ? money.margin(ledger, "ssn-kharif-2026", "actual") : null;
+  // their own farm's season has a name of its own; in the book it is simply this Rabi
+  const named = (v: unknown) => { const id = v === "ssn-own-rabi-2026" ? "ssn-rabi-2026" : v; return typeof id === "string" && id in BOOK ? id : null; };
+  const has = (id: string) => ledger.some((x) => x.seasonId === id);
+  const seasonId = named(args.season_id) ?? (own && (has("ssn-rabi-2026") || !has("ssn-kharif-2026")) ? "ssn-rabi-2026" : "ssn-kharif-2026");
+  const sums = (id: string) => {
+    const actual = money.margin(ledger, id, "actual"), planned = money.margin(ledger, id, "planned"), committed = money.margin(ledger, id, "committed");
+    return {
+      seasonId: id, seasonName: BOOK[id]!,
+      actual: { revenueInr: inr(actual.revenue), totalCostInr: inr(actual.totalCost), netMarginInr: inr(actual.net) },
+      planned: { revenueInr: inr(planned.revenue), totalCostInr: inr(planned.totalCost) }, committed: { totalCostInr: inr(committed.totalCost) },
+    };
+  };
+  const actual = money.margin(ledger, seasonId, "actual"), main = sums(seasonId), otherId = Object.keys(BOOK).find((x) => x !== seasonId)!;
+  const compareSeasonId = named(args.compare_season_id);
 
   const search = typeof args.search === "string" ? args.search.trim().toLowerCase() : "";
   const category = typeof args.category === "string" ? args.category.trim().toLowerCase() : "";
   const basisFilter = typeof args.basis === "string" ? args.basis : "all";
+  const inSeason = named(args.season_id);
+  const found = ledger
+    .filter((x) => (!inSeason || x.seasonId === inSeason) && (basisFilter === "all" || x.basis === basisFilter) && (!category || x.category.toLowerCase() === category) && (!search || lt(x.description, "en").toLowerCase().includes(search)))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const real = found.filter((x) => x.basis === "actual" && x.status === "posted"), total = (kind: string) => inr(real.filter((x) => x.kind === kind).reduce((a, x) => a + x.amount, 0));
 
-  const entries = ledger
-    .filter((x) => (basisFilter === "all" || x.basis === basisFilter))
-    .filter((x) => (!category || x.category.toLowerCase() === category))
-    .filter((x) => (!search || lt(x.description, "en").toLowerCase().includes(search)))
-    .slice(0, 20)
-    .map((x) => ({
-      id: x.id,
-      seasonId: x.seasonId,
-      date: x.date,
-      kind: x.kind,
-      basis: x.basis,
-      category: x.category,
-      amountInr: inr(x.amount),
-      status: x.status,
-      description: lt(x.description, "en"),
-    }));
+  const cash = ctx.snapshot?.cash, seen = (v: CashView) => ({ endBalanceInr: inr(v.end), lowestBalanceInr: inr(v.low), lowestOn: v.lowDay, runsOutOn: v.outDay });
+  const cashflow = !args.include_cashflow ? undefined
+    : cash ? cash.inHand === null ? { unknown: "They have not counted their cash yet, so nothing can be said about it. The Cash flow page asks for it." } : { today: todayIST(), openingInr: inr(cash.inHand), planned: seen(cash.plan), ...(cash.late ? { delayedSale: { largestSalePaidDaysLate: 35, ...seen(cash.late) } } : {}) }
+      : own ? undefined : { today: todayIST(), openingInr: inr(money.CASH_OPENING.amount), planned: seen(sampleCash(ledger, 0)), delayedSale: { largestSalePaidDaysLate: 35, ...seen(sampleCash(ledger, 35)) } };
 
-  const compareSeasonId =
-    typeof args.compare_season_id === "string" && farm.SEASONS.some((s) => s.id === args.compare_season_id)
-      ? args.compare_season_id
-      : null;
-  const compareActual = compareSeasonId ? money.margin(ledger, compareSeasonId, "actual") : null;
-  const comparePlanned = compareSeasonId ? money.margin(ledger, compareSeasonId, "planned") : null;
-
-  const projectCashflow = (delayed: boolean) => {
-    const future = ledger
-      .filter((x) => x.date > money.CASH_OPENING.date && (x.basis === "planned" || x.basis === "committed") && x.kind !== "subsidy")
-      .map((x) => ({ ...x, date: (delayed ? money.CASH_SCENARIOS[1]?.moves[x.id] : undefined) ?? x.date }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-    let bal: number = money.CASH_OPENING.amount;
-    let minBal: number = bal;
-    let breachDate: string | null = null;
-    for (const x of future) {
-      const sign = x.kind === "sale" || x.kind === "loan-receipt" ? 1 : -1;
-      bal += sign * x.amount;
-      if (bal < minBal) minBal = bal;
-      if (bal < 0 && !breachDate) breachDate = x.date;
-    }
-    return {
-      endBalanceInr: inr(bal),
-      lowestBalanceInr: inr(minBal),
-      breachDate,
-    };
-  };
-  const cashflow = args.include_cashflow && !ctx.snapshot?.own
-    ? {
-        openingDate: money.CASH_OPENING.date,
-        openingInr: inr(money.CASH_OPENING.amount),
-        planned: projectCashflow(false),
-        delayedSale: projectCashflow(true),
-      }
-    : undefined;
-
-  const seasonObj = farm.SEASONS.find((s) => s.id === seasonId);
-  addCard(ctx, {
-    title: `Money · ${seasonObj ? lt(seasonObj.name, "en") : seasonId}`,
-    subtitle: "Actuals only (planned & committed kept separate)",
+  const empty = own && !ledger.length;
+  if (!empty) addCard(ctx, {
+    title: `Money · ${BOOK[seasonId]}`,
+    subtitle: own ? "What was really paid and received" : "Sample farm. What was really paid and received",
     items: [
-      { label: "Actual revenue", value: inr(actual.revenue) },
-      { label: "Actual costs", value: inr(actual.totalCost) },
-      { label: "Actual net margin", value: inr(actual.net) },
-      { label: "Receipts verified", value: `${actual.verifiedShare.verified} of ${actual.verifiedShare.total}` },
+      { label: "Sold", value: formatMoney(actual.revenue) },
+      { label: "Spent", value: formatMoney(actual.totalCost) },
+      { label: actual.net < 0 ? "Not earned back yet" : "Left over", value: formatMoney(Math.abs(actual.net) as Paise) },
+      { label: "With a bill", value: `${actual.verifiedShare.verified} of ${actual.verifiedShare.total}` },
     ],
     links: [
       { label: "Open Money", href: "/app/money", variant: "primary" },
-      { label: "Open Ledger", href: "/app/money/ledger", variant: "secondary" },
+      { label: "Open the money book", href: "/app/money/ledger", variant: "secondary" },
     ],
   });
 
   return {
-    seasonId,
-    seasonName: seasonObj ? lt(seasonObj.name, "en") : seasonId,
+    ...(own ? { ownFarm: true } : { sampleFarm: true }),
+    ...(empty ? { nothingWritten: "They have not written down any money yet. Say so; do not speak of ₹0 profit." } : {}),
+    ...main,
     actual: {
-      revenueInr: inr(actual.revenue),
-      totalCostInr: inr(actual.totalCost),
-      netMarginInr: inr(actual.net),
-      costsByCategoryInr: Object.fromEntries(Object.entries(actual.costs).map(([k, v]) => [k, inr(v)])),
-      verifiedReceipts: actual.verifiedShare,
+      ...main.actual,
+      costsByCategoryInr: Object.fromEntries(Object.entries(actual.costs).filter(([, v]) => v !== 0).map(([k, v]) => [k, inr(v)])),
+      entriesWithABill: actual.verifiedShare,
     },
-    planned: { revenueInr: inr(planned.revenue), totalCostInr: inr(planned.totalCost), netMarginInr: inr(planned.net) },
-    committed: { totalCostInr: inr(committed.totalCost) },
-    comparison: compareSeasonId && compareActual && comparePlanned
-      ? {
-          seasonId: compareSeasonId,
-          seasonName: lt(farm.SEASONS.find((s) => s.id === compareSeasonId)?.name, "en") || compareSeasonId,
-          actual: {
-            revenueInr: inr(compareActual.revenue),
-            totalCostInr: inr(compareActual.totalCost),
-            netMarginInr: inr(compareActual.net),
-          },
-          planned: {
-            revenueInr: inr(comparePlanned.revenue),
-            totalCostInr: inr(comparePlanned.totalCost),
-            netMarginInr: inr(comparePlanned.net),
-          },
-        }
-      : null,
-    cashflow,
-    kharif2026ActualSummary: kharifActual
-      ? { revenueInr: inr(kharifActual.revenue), totalCostInr: inr(kharifActual.totalCost), netMarginInr: inr(kharifActual.net) }
-      : null,
-    matchingEntries: entries,
-    cashOpening: ctx.snapshot?.own ? null : { date: money.CASH_OPENING.date, amountInr: inr(money.CASH_OPENING.amount) },
-    attribution: (ctx.snapshot?.own ? [] : money.ATTRIBUTION).map((a) => ({
-      kind: a.kind,
-      label: lt(a.label, "en"),
-      note: lt(a.note, "en"),
-    })),
-    note: "Actual, planned, and committed figures are never added together. Loan principal is financing, not income.",
+    comparison: compareSeasonId ? sums(compareSeasonId) : null,
+    ...(!compareSeasonId && has(otherId) ? { otherSeason: sums(otherId) } : {}),
+    ...(cashflow ? { cashflow } : {}),
+    matching: { count: found.length, reallySpentInr: total("expense"), reallySoldInr: total("sale") },
+    matchingEntries: found.slice(0, 15).map((x) => ({ id: x.id, season: BOOK[x.seasonId] ?? x.seasonId, date: x.date, kind: x.kind, basis: x.basis, category: x.category, amountInr: inr(x.amount), status: x.status, description: lt(x.description, "en") })),
+    ...(search || category || inSeason || own ? {} : { attribution: money.ATTRIBUTION.map((a) => ({ kind: a.kind, label: lt(a.label, "en"), note: lt(a.note, "en") })) }),
+    note: "To take an entry back, propose reverse_ledger_entry with its id from here; never ask them for an id, and status reversed means it was taken back already. Take totals from here and never add entries up yourself. Actual, planned and committed figures are never added together. Loan principal is not income.",
   };
+}
+
+/** The sample farm's cash from today on, for a question that came without the pages' own sums. */
+function sampleCash(ledger: { date: string; basis: string; kind: string; amount: number }[], late: number): CashView {
+  const today = todayIST(), plus = (d: string, n: number) => new Date(dayMs(d) + n * 864e5).toISOString().slice(0, 10);
+  const ahead = ledger.filter((x) => x.basis !== "actual" && x.kind !== "subsidy" && x.date >= today), sale = ahead.filter((x) => x.kind === "sale").sort((a, b) => b.amount - a.amount)[0];
+  const moves = ahead.map((x) => ({ day: x === sale ? plus(x.date, late) : x.date, paise: x.kind === "sale" || x.kind === "loan-receipt" ? x.amount : -x.amount })).sort((a, b) => a.day.localeCompare(b.day) || a.paise - b.paise);
+  let left: number = money.CASH_OPENING.amount;
+  const out: CashView = { end: left, low: left, lowDay: today, outDay: null };
+  for (const m of moves) { left += m.paise; out.end = left; if (left < out.low) { out.low = left; out.lowDay = m.day; } if (left < 0) out.outDay ??= m.day; }
+  return out;
+}
+
+/** What stands in the shed and what is still short. */
+function shedOf(ctx: ToolRunContext) {
+  const rows: NonNullable<ClientSnapshot["shed"]> = ctx.snapshot?.shed ?? (ctx.snapshot?.own ? [] : inp.INVENTORY.filter((i) => i.requiredG > 0).map((i) => ({ id: i.productId, name: lt(inp.PRODUCTS.find((x) => x.id === i.productId)?.name, "en") || i.productId, haveKg: i.onHandG / 1000, needKg: i.requiredG / 1000, comingKg: i.committedG / 1000 })));
+  return rows.map((x) => ({ ...x, stillNeededKg: Math.max(0, Math.round((x.needKg - x.haveKg - (x.comingKg ?? 0)) * 1000) / 1000) }));
 }
 
 function execQueryInputs(args: Record<string, unknown>, ctx: ToolRunContext) {
@@ -1255,21 +1237,13 @@ function execQueryInputs(args: Record<string, unknown>, ctx: ToolRunContext) {
       bestQuotePerKgInr: res.bestPerKg ? inr(res.bestPerKg) : null,
       remainingNeedG: res.needG,
     };
+    // the shed as the Inputs page counts it has the last word on what is still needed
+    const shelf = shedOf(ctx).find((x) => x.id === matchedProduct.id);
+    if (shelf) { purchaseVerdict.remainingNeedG = shelf.stillNeededKg * 1000; if (shelf.stillNeededKg > 0) purchaseVerdict.verdicts = res.verdicts.filter((v) => v !== "NOT_NEEDED"); }
   }
 
-  if (ctx.snapshot?.own) { const shed = ctx.snapshot.shed ?? []; return { shed: shed.map((x) => ({ ...x, stillNeededKg: Math.max(0, x.needKg - x.haveKg) })), quotes: [], groups: [], note: shed.length ? "This is what the farmer wrote down in the shed. No shop prices or buying groups are known." : "The farmer has not written anything down in the shed yet. Say so, and offer to open /app/inputs. Invent nothing.", safetyRule: "KAIROS never recommends pesticide dosages, chemical treatments, or mixing rates." }; }
-  const inventory = inp.INVENTORY.map((i) => {
-    const p = inp.PRODUCTS.find((x) => x.id === i.productId);
-    return {
-      productId: i.productId,
-      product: p ? lt(p.name, "en") : i.productId,
-      restriction: p?.restriction ?? "UNKNOWN",
-      requiredKg: i.requiredG / 1000,
-      onHandKg: i.onHandG / 1000,
-      committedKg: i.committedG / 1000,
-      stillNeededKg: inp.additionalNeedG(i) / 1000,
-    };
-  });
+  if (ctx.snapshot?.own) { const shed = shedOf(ctx); return { ownFarm: true, shed, quotes: [], groups: [], note: shed.length ? "This is what the farmer wrote down in the shed. No shop prices or buying groups are known." : "The farmer has not written anything down in the shed yet. Say so, and offer to open /app/inputs. Invent nothing.", safetyRule: "KAIROS never recommends pesticide dosages, chemical treatments, or mixing rates." }; }
+  const inventory = shedOf(ctx).map((x) => ({ ...x, restriction: inp.PRODUCTS.find((p) => p.id === x.id)?.restriction ?? "UNKNOWN" }));
 
   const quotes = inp.QUOTES.map((q) => ({
     id: q.id,
@@ -1279,33 +1253,22 @@ function execQueryInputs(args: Record<string, unknown>, ctx: ToolRunContext) {
     totalInr: inr((q.price + q.delivery) as Paise),
     deliveredPerKgInr: inr(inp.deliveredPerKg(q)),
     comparable: q.comparable,
-    validTo: q.validTo,
-    expired: new Date(q.validTo) <= DEMO_NOW,
+    validTo: moved(q.validTo),
+    expired: moved(q.validTo) < todayIST(),
   }));
 
+  // as the Groups page counts them; a total that would tell what one neighbour uses is never given
   const groups = dc.GROUPS.map((g) => {
-    const member = ctx.snapshot?.groupMember[g.id];
-    const myQty = member ? (member.joined ? member.qtyKg : 0) : g.myQty;
-    const cost = dc.myGroupCost(g, 0, myQty);
-    return {
-      id: g.id,
-      title: lt(g.title, "en"),
-      unit: g.unit,
-      minOrder: g.minOrder,
-      groupQty: cost.groupQty,
-      feasible: cost.groupQty >= g.minOrder,
-      myQty,
-      myTotalInr: inr(cost.total),
-      myPerUnitInr: inr(cost.perUnit),
-    };
+    const now = ctx.snapshot?.groups?.find((x) => x.id === g.id);
+    return { id: g.id, title: lt(g.title, "en"), unit: g.unit, deadline: moved(g.deadline), minOrder: now?.least ?? g.minOrder, joined: now?.joined ?? false, myQty: now?.mine ?? 0, groupQty: now?.total ?? "hidden: too few farmers", enough: now?.ready ?? null, myTotalInr: now?.costPaise == null ? null : inr(now.costPaise) };
   });
 
   addCard(ctx, {
-    title: "Inputs & inventory",
-    subtitle: "No pesticide dosages are ever recommended",
+    title: "What is in the shed",
+    subtitle: "Sample farm",
     items: inventory.map((i) => ({
-      label: i.product,
-      value: `Need ${i.stillNeededKg} kg · ${i.restriction}`,
+      label: i.name,
+      value: i.stillNeededKg > 0 ? `${i.stillNeededKg} kg short` : "Enough",
     })),
     links: [
       { label: "Check purchase", href: "/app/inputs/check", variant: "primary" },
@@ -1314,6 +1277,7 @@ function execQueryInputs(args: Record<string, unknown>, ctx: ToolRunContext) {
   });
 
   return {
+    sampleFarm: true,
     inventory,
     purchaseVerdict,
     quotes,
@@ -1361,12 +1325,13 @@ function execQueryActions(args: Record<string, unknown>, ctx: ToolRunContext) {
       item: lt(a.terms.item, "en"),
       qty: a.terms.qty,
       totalInr: inr(a.terms.total),
-      expires: a.terms.expires,
+      expires: moved(a.terms.expires),
       termsFingerprint: dc.termsHash(a.terms),
       origin: a.origin.href,
     };
   });
   return {
+    ...(ctx.snapshot?.own ? { ownFarm: true } : { sampleFarm: true }),
     actions: rows,
     policy: "Actions require explicit human review and acknowledgement on the Actions page; voice or chat never auto-approves.",
   };
@@ -1420,9 +1385,8 @@ function execExplainPage(args: Record<string, unknown>, ctx: ToolRunContext) {
   return {
     currentRoute: rawRoute,
     routeId: routeDef?.id ?? "unknown",
-    title: i18nEntry?.title ?? regSpec?.title ?? "FarmMargin",
-    intro: i18nEntry?.intro ?? regSpec?.description ?? "",
-    features: routeDef?.features ?? [],
+    title: regSpec?.title ?? i18nEntry?.title ?? "KAIROS",
+    intro: regSpec?.description ?? i18nEntry?.intro ?? "",
     availableControls: regSpec?.controls ?? {},
     activeFarmId: ctx.session.farmId,
     activeSeasonId: ctx.session.seasonId,
@@ -1532,14 +1496,15 @@ function execNavigateAndControl(args: Record<string, unknown>, ctx: ToolRunConte
     }
     patch = normalizedPatch;
   }
+  if (patch?.seasonId === "ssn-own-rabi-2026") patch = { ...patch, seasonId: "ssn-rabi-2026" }; // the name the pages know it by
   if (query) query = keepAllowed(query, target);
   if (patch) patch = keepAllowed(patch, target);
 
   if (route) {
     if (!isAllowedRoute(route)) {
-      return { applied: false, error: `Route "${route}" is not a valid FarmMargin route.` };
+      return { applied: false, error: `Route "${route}" is not a page of KAIROS.` };
     }
-    const label = step_label || `Opened ${ACTION_REGISTRY.find((r) => r.route === route.split("?")[0])?.title ?? "the page"}`;
+    const label = step_label?.slice(0, 110) || `Opened ${ACTION_REGISTRY.find((r) => r.route === route.split("?")[0])?.title ?? "the page"}`;
     ctx.uiActions.push({ type: "navigate", route, query, label });
     pushStep(ctx, label);
     appliedActions.push(label);
@@ -1547,7 +1512,7 @@ function execNavigateAndControl(args: Record<string, unknown>, ctx: ToolRunConte
   }
 
   if (target && patch && Object.keys(patch).length > 0) {
-    const label = !route && step_label ? step_label : `Updated ${target} controls`;
+    const label = !route && step_label ? step_label.slice(0, 110) : `Updated ${target} controls`;
     ctx.uiActions.push({ type: "set_ui_control", target, patch, label });
     pushStep(ctx, label);
     appliedActions.push(label);
@@ -1592,6 +1557,19 @@ const confirmSchema = z.union([
   }),
   confirmItemSchema,
 ]);
+
+/** What each change writes. Anything else the model adds is left out. */
+const WRITES: Record<z.infer<typeof confirmOpEnum>, readonly string[]> = {
+  add_ledger_entry: ["kind", "category", "amountRupees", "description", "date", "vendor"],
+  reverse_ledger_entry: ["entryId", "reason"],
+  add_farm_task: ["title", "fieldId", "due"],
+  complete_farm_task: ["taskId", "status"],
+  add_observation: ["fieldId", "type", "value", "unit", "date", "note"],
+  create_field_draft: ["name", "areaAcres", "crop", "variety", "stage", "irrigation", "soilType", "seasonId"],
+  set_group_intent: ["groupId", "joined", "qty"],
+  update_scheme_fact: ["factKey", "value"],
+  reset_demo_data: [],
+};
 
 const PROPOSAL_TITLES: Record<z.infer<typeof confirmOpEnum>, string> = {
   add_ledger_entry: "Add ledger entry",
@@ -1648,7 +1626,7 @@ function describeProposal({ operation, payload }: z.infer<typeof confirmItemSche
     title: PROPOSAL_TITLES[operation],
     summary:
       operation === "reset_demo_data"
-        ? "All ledger entries, tasks, observations and other changes you made are erased and the sample data comes back. This cannot be undone."
+        ? "Everything they wrote down is erased. This cannot be undone."
         : operation === "reverse_ledger_entry"
           ? "A compensating reversal entry will be posted (original audit history is preserved) when you confirm."
           : "These exact values will be saved when you confirm.",
@@ -1662,11 +1640,43 @@ function queueSingleProposal(item: z.infer<typeof confirmItemSchema>, ctx: ToolR
     return { proposed: false, error: "Maximum of 5 pending confirmations reached for a single turn." };
   }
 
-  const normalizedPayload = { ...item.payload };
-  if ((item.operation === "add_farm_task" || item.operation === "add_observation") && !normalizedPayload.fieldId) {
-    const hint = typeof normalizedPayload.field === "string" ? normalizedPayload.field : undefined;
-    const match = resolveFieldMatch(hint, ctx.snapshot).match;
-    if (match) normalizedPayload.fieldId = match.id;
+  const own = !!ctx.snapshot?.own, today = todayIST(), said: Record<string, string | number | boolean | null> = { ...item.payload };
+  const no = (error: string) => ({ proposed: false, error });
+  if ((item.operation === "add_farm_task" || item.operation === "add_observation")) {
+    const hint = [said.fieldId, said.field].find((x): x is string => typeof x === "string" && !!x.trim());
+    const { all, match } = resolveFieldMatch(hint, ctx.snapshot), open = own ? all : all.filter((f) => f.farmId === "custom" || f.farmId === (ctx.session.farmId || "farm-kothapalli"));
+    if (!open.length) return no("They have no field yet, and a job or a reading belongs to a field. Nothing is on the screen. Say so and offer to open /app/maps, where they can mark one.");
+    // a job without a named field goes to the first one, as in the form on the Jobs page, and the slip shows which; a reading of the wrong field would be a false record
+    const field = match && open.some((f) => f.id === match.id) ? match : open.length === 1 || (!hint && item.operation === "add_farm_task") ? open[0]! : null;
+    if (!field) return no(`Which field? Nothing is on the screen yet. Ask them; their fields: ${open.slice(0, 12).map((f) => f.nameEn).join(", ")}.`);
+    said.fieldId = field.id;
+  }
+  if (said.amountRupees === undefined && said.amount !== undefined) said.amountRupees = said.amount;
+  if (said.description === undefined && said.note !== undefined && item.operation === "add_ledger_entry") said.description = said.note;
+  // the slip shows exactly what a yes will write, so what would not be written does not stand on it
+  const normalizedPayload = Object.fromEntries(Object.entries(said).filter(([k, v]) => v !== null && v !== "" && WRITES[item.operation].includes(k)));
+  const day = item.operation === "add_farm_task" ? "due" : item.operation === "add_ledger_entry" || item.operation === "add_observation" ? "date" : null;
+  if (day) {
+    if (normalizedPayload[day] === undefined) normalizedPayload[day] = today;
+    // the day of the job in the same sentence, set beside the money by mistake
+    if (item.operation === "add_ledger_entry" && String(normalizedPayload.date) > today && ctx.message && !moneyAheadSaid(ctx.message, today)) normalizedPayload.date = today;
+    const v = normalizedPayload[day];
+    if (!isDay(v)) return no(`"${String(v)}" is not a day. Write it as YYYY-MM-DD; today is ${today}.`);
+    if (day === "due" ? v < today : v > today) return no(day === "due" ? `${v} has passed; today is ${today}. Use the coming day they meant.` : `${v} has not come yet; today is ${today}. Only what has happened is written down. Money still to be paid can be a job for that day.`);
+  }
+  if (item.operation === "complete_farm_task") {
+    const jobs = [...(own ? [] : farm.TASKS.map((t) => ({ id: t.id, title: lt(t.title, "en") }))), ...(ctx.snapshot?.localTasks ?? [])], want = String(said.taskId ?? said.title ?? "").trim().toLowerCase();
+    const hits = jobs.filter((t) => t.id.toLowerCase() === want), near = hits.length ? hits : jobs.filter((t) => want.length > 2 && t.title.toLowerCase().includes(want));
+    if (near.length !== 1) return no(jobs.length ? `Which job? Nothing is on the screen yet. Their jobs: ${jobs.slice(-12).map((t) => `${t.id}=${t.title.slice(0, 60)}`).join("; ")}.` : "They have no jobs written down.");
+    normalizedPayload.taskId = near[0]!.id;
+    normalizedPayload.status = said.status === "todo" ? "todo" : "done";
+  }
+  if (item.operation === "add_observation" && !String(normalizedPayload.value ?? "").trim()) return no("The reading itself is missing. Ask for it.");
+  if (item.operation === "add_farm_task" && !String(normalizedPayload.title ?? "").trim()) return no("The job has no name. Ask what is to be done.");
+  if (item.operation === "set_group_intent") {
+    if (own) return no("No buying groups are known for their own farm.");
+    if (!dc.GROUPS.some((g) => g.id === normalizedPayload.groupId)) return no(`Which group? ${dc.GROUPS.map((g) => `${g.id}=${lt(g.title, "en")} (in ${g.unit})`).join("; ")}.`);
+    if (normalizedPayload.joined !== false && !(Number(normalizedPayload.qty) > 0)) return no("How much do they want to buy in the group? Ask.");
   }
 
   if (item.operation === "reverse_ledger_entry") {
@@ -1684,8 +1694,9 @@ function queueSingleProposal(item: z.infer<typeof confirmItemSchema>, ctx: ToolR
   }
   // "I sold ten bags" names no money. A slip for ₹0 looks like a record of a gift: ask for the price instead.
   if (item.operation === "add_ledger_entry") {
-    const rupees = Number(String(normalizedPayload.amountRupees ?? "").replace(/[₹,\s]/g, ""));
-    if (!Number.isFinite(rupees) || rupees <= 0) {
+    const paise = parseRupees(String(normalizedPayload.amountRupees ?? "").replace(/^\s*(?:rs\.?|inr)\s*/i, "").replace(/(\.\d\d)\d+$/, "$1"));
+    if (paise) normalizedPayload.amountRupees = paise / 100;
+    else {
       return { proposed: false, error: "The farmer has not said the amount. Nothing is on the screen. Ask only for the missing price or total in rupees; never guess it and never use 0." };
     }
   }
@@ -1771,11 +1782,7 @@ function execManageMemory(args: Record<string, unknown>, ctx: ToolRunContext) {
 
   const text = typeof args.text === "string" ? args.text.trim().slice(0, 240) : "";
   if (!text) return { ok: false, error: "Memory text is required to save a fact." };
-  const key = (rawKey || text.slice(0, 32))
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 64);
+  const key = factKey(rawKey || text);
   const catParsed = memoryCategorySchema.safeParse(args.category);
   const category: MemoryCategory = catParsed.success ? catParsed.data : "farm_fact";
 
@@ -1785,7 +1792,7 @@ function execManageMemory(args: Record<string, unknown>, ctx: ToolRunContext) {
 }
 
 async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolRunContext) {
-  const summary = typeof args.action_summary === "string" && args.action_summary.trim() ? args.action_summary.trim() : "Updated live map";
+  const summary = typeof args.action_summary === "string" && args.action_summary.trim() ? args.action_summary.trim().slice(0, 110) : "Updated live map";
 
   const cmd: {
     searchQuery?: string;
@@ -1808,7 +1815,7 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
 
   if (typeof args.search_location === "string" && args.search_location.trim()) {
     cmd.searchQuery = args.search_location.trim();
-    const hits = await searchLocations(cmd.searchQuery);
+    const hits = await searchLocations(cmd.searchQuery).catch(() => []);
     searchMatches = hits.slice(0, 3).map((h) => ({
       label: h.label,
       center: h.center,
@@ -1954,7 +1961,8 @@ async function execOperateMapWorkspace(args: Record<string, unknown>, ctx: ToolR
     );
   }
 
-  await Promise.all(tasks);
+  // one source that does not answer takes nothing from the others
+  if ((await Promise.allSettled(tasks)).some((x) => x.status === "rejected")) dataReport.unreachable = "Some readings could not be fetched now. Say so and invent none.";
 
   const notes = [
     notOnMap.length ? `The map cannot draw ${notOnMap.map(layerName).join(", ")}. Say so plainly and give the figures from dataReport in words, or say there are none.` : "",
@@ -2011,11 +2019,16 @@ export async function executeTool(
 ): Promise<string> {
   let args: Record<string, unknown> = {};
   try {
-    args = rawArgs ? (JSON.parse(rawArgs) as Record<string, unknown>) : {};
+    const read: unknown = rawArgs ? JSON.parse(rawArgs) : {};
+    if (read && typeof read === "object" && !Array.isArray(read)) args = read as Record<string, unknown>;
   } catch {
     return JSON.stringify({ error: "Invalid JSON arguments" });
   }
+  // a tool that breaks is a gap in one answer, never the end of the whole question
+  try { return await runTool(name, args, ctx); } catch { return JSON.stringify({ error: "This could not be looked up now. Say so and invent nothing." }); }
+}
 
+async function runTool(name: string, args: Record<string, unknown>, ctx: ToolRunContext): Promise<string> {
   let result: unknown;
   switch (name) {
     case "reported_market_prices": {

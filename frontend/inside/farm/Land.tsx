@@ -1,7 +1,8 @@
 "use client";
 /** Fields in living rows, large: press a field, or its name, to pick it. Also a still picture of one field for lists, where every field is on the same scale. */
 import { useEffect, useRef, useState } from "react";
-import { cutStamps, drawGround, drawPlants, pictures, scrolling, type Farm, type Pictures, type Stamps } from "../desk/farm";
+import { cutStamps, drawGround, drawPlants, paced, pictures, scrolling, type Farm, type Pictures, type Stamps } from "../desk/farm";
+import { isStill } from "../help/Comfort";
 import { Cut } from "../land/Small";
 import { useLand } from "../maps/land";
 import { lay, under, type Bed, type Box } from "./rows";
@@ -21,10 +22,10 @@ export function Land({ beds, signs = [], wind, picked = null, pick, room, classN
   useEffect(() => { live.current.wind = wind; live.current.hot = hot; again.current(); }, [wind, hot]);
   useEffect(() => {
     const el = box.current!, cv = canvas.current!, gd = ground.current!, c = cv.getContext("2d")!, g = gd.getContext("2d")!;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, slow = matchMedia("(pointer: coarse)").matches;
+    const calm = isStill(), slow = matchMedia("(pointer: coarse)").matches, pace = paced(slow); let rest = 15;
     let now: Farm | null = null, stamps: Stamps | null = null, pics: Pictures | null = null, dead = false, laid: string | null | undefined, w = 0, h = 0, raf = 0, last = 0, start = 0, seen = false;
     const paint = (t: number) => { if (!now || !stamps) return; if (laid !== live.current.hot) { laid = live.current.hot; drawGround(g, now, { w, h, hot: laid }, stamps.pics); } drawPlants(c, now, stamps, { w, h, t: calm ? 0 : t / 1000, grow: calm ? 1.6 : Math.min(1.6, (t - start) / 1100), ...live.current }); };
-    const tick = (t: number) => { raf = requestAnimationFrame(tick); if (!stamps || t - last < (slow ? 30 : 15) || (start && t - start > 1900 && scrolling())) return; last = t; start ||= t; paint(t); };
+    const tick = (t: number) => { raf = requestAnimationFrame(tick); if (!stamps || t - last < rest || (start && t - start > 1900 && scrolling())) return; last = t; start ||= t; rest = pace(() => paint(t)); };
     const run = () => { cancelAnimationFrame(raf); if (!seen || document.hidden) return; if (calm) paint(5000); else raf = requestAnimationFrame(tick); };
     again.current = () => { if (calm && seen) paint(5000); };
     let turn = 0; const cut = async () => { if (!pics || !now) return; const mine = ++turn, got = await cutStamps(now, Math.min(2, devicePixelRatio), pics, () => !dead && mine === turn); if (!got) return; stamps = got; laid = undefined; if (calm) paint(5000); };
@@ -51,7 +52,7 @@ export function Land({ beds, signs = [], wind, picked = null, pick, room, classN
       onClick={(e) => { if (!pick || !farm || (e.target as HTMLElement).closest("button")) return; const id = under(farm, ...place(e)); if (id || picked) pick(id); }}>
       <canvas ref={ground} aria-hidden="true" />
       <canvas ref={canvas} aria-hidden="true" />
-      {farm && signs.map((n) => { const f = farm.fields.find((x) => x.id === n.id); return f && <button key={n.id} type="button" className={s.sign} data-tone={n.tone} aria-pressed={picked === n.id} data-under={f.id === "fld-palm" && farm.palms.length ? "" : undefined} style={{ left: f.centre[0], top: f.id === "fld-palm" && farm.palms.length ? f.centre[1] : f.centre[1] - f.top * 0.8 }} onPointerEnter={() => setNear(n.id)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(n.id)} onBlur={() => setNear(null)} onClick={() => pick?.(n.id)}><span><strong>{n.name}</strong><small>{n.fact}</small></span></button>; })}
+      {farm && signs.map((n) => { const f = farm.fields.find((x) => x.id === n.id); return f && <button key={n.id} type="button" className={s.sign} data-tone={n.tone} aria-pressed={picked === n.id} data-under={f.id === "fld-palm" && farm.palms.length ? "" : undefined} style={{ left: f.centre[0], top: f.id === "fld-palm" && farm.palms.length ? f.centre[1] : f.centre[1] - f.top * 0.8 }} onPointerEnter={() => setNear(n.id)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(n.id)} onBlur={() => setNear(null)} onClick={() => pick?.(n.id)}><span><strong><span>{n.name}</span></strong><small>{n.fact}</small></span></button>; })}
     </div>
   );
 }

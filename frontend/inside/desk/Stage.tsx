@@ -110,7 +110,7 @@ const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 function Listen({ text, words }: { text: string; words: { on: string; off: string } }) {
   const [on, setOn] = useState(false);
   const talking = useRef(false);
-  useEffect(() => () => { if (talking.current) speechSynthesis.cancel(); }, []);
+  useEffect(() => { const hush = () => { if (talking.current) speechSynthesis.cancel(); }; addEventListener("pagehide", hush); return () => { removeEventListener("pagehide", hush); hush(); }; }, []);
   const press = () => {
     if (!("speechSynthesis" in window)) return;
     speechSynthesis.cancel();

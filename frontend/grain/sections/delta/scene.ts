@@ -1,5 +1,5 @@
 /** The land in WebGL: one mesh, one draw, one shader. Loaded only when the section is near. */
-import { chip, learnChip, quietContext } from "../../lib/gl";
+import { chip, learnChip, quietContext, turnstile } from "../../lib/gl";
 import { BufferAttribute, BufferGeometry, Color, ClampToEdgeWrapping, DataTexture, GLSL3, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, OrthographicCamera, RawShaderMaterial, RepeatWrapping, RGBAFormat, Scene, SRGBColorSpace, Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer } from "three";
 import type { View } from "./camera";
 import { LAND, SUN } from "./places";
@@ -25,7 +25,7 @@ function land(g: Grid, step: number) {
 }
 
 export async function createLand(canvas: HTMLCanvasElement, data: Data, src: { colour: string; weather: string }, tall: boolean) {
-  const context = await quietContext(canvas, { antialias: !tall, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" }); if (!context) throw new Error("no WebGL2"); learnChip(context);
+  const context = await quietContext(canvas, { antialias: !tall, alpha: false, depth: true, stencil: false, powerPreference: "high-performance" }); if (!context) throw new Error("no WebGL2"); await learnChip();
   const gl = new WebGLRenderer({ canvas, context, antialias: !tall, alpha: false, depth: true, stencil: false }); gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; gl.autoClear = true; gl.setClearColor(HAZE, 1);
   const tidy = <T extends Texture>(t: T, repeat: boolean) => { t.wrapS = t.wrapT = repeat ? RepeatWrapping : ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.flipY = false; t.anisotropy = repeat ? 2 : Math.min(tall ? 4 : 8, gl.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
   const cb = await bitmap(src.colour), col = tidy(new Texture(cb), false); col.colorSpace = SRGBColorSpace; const size = new Vector2(cb.width, cb.height); await pause(); gl.initTexture(col); cb.close(); // the graphics chip has it now: give the 14 MB back
@@ -39,14 +39,16 @@ export async function createLand(canvas: HTMLCanvasElement, data: Data, src: { c
   };
   const geo = land(data.height, tall ? 2 : 1), mat = new RawShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, glslVersion: GLSL3 }), mesh = new Mesh(geo, mat); mesh.frustumCulled = false; const scene = new Scene(); scene.add(mesh); const cam = new OrthographicCamera();
   await gl.compileAsync(scene, cam); // built off screen, or the first sight of the land would wait for it
-  let h = 1, ratio = 1;
+  let h = 1, ratio = 1; const gate = turnstile(gl.getContext() as WebGL2RenderingContext);
   return {
+    /** The last picture is done: ask before drawing another. */
+    free: gate.free,
     /** How many pixels this chip can fill for a whole flight, settled before the land is seen. */
     ratio: (best: number) => Math.min(best, [1.25, 1.15, 1.05, 1, 0.9][Math.min(4, chip.level)]!),
     size(cw: number, ch: number, r: number) { h = ch; ratio = r; gl.setPixelRatio(r); gl.setSize(cw, ch, false); uniforms.uPx.value = Math.max(1, 1.25 * r); },
     draw(v: View, s: Weather, time: number) {
       uniforms.uVP.value.fromArray(v.vp); uniforms.uCam.value.set(...v.pos); uniforms.uTime.value = time; uniforms.uSolid.value = s.solid; uniforms.uTau.value.set(...s.tau); uniforms.uGround.value = s.ground; uniforms.uFront.value = s.front;
-      uniforms.uVeil.value.forEach((u, i) => { const q = s.veils[i]; uniforms.uVeilK.value.setComponent(i, q?.k ?? 0); if (q) u.set(q.x / q.rx, (h - q.y) / q.ry, 1 / (q.rx * ratio), 1 / (q.ry * ratio)); }); gl.render(scene, cam);
+      uniforms.uVeil.value.forEach((u, i) => { const q = s.veils[i]; uniforms.uVeilK.value.setComponent(i, q?.k ?? 0); if (q) u.set(q.x / q.rx, (h - q.y) / q.ry, 1 / (q.rx * ratio), 1 / (q.ry * ratio)); }); gl.render(scene, cam); gate.given();
     },
     dispose() { geo.dispose(); mat.dispose(); [col, dt, wx].forEach((t) => t.dispose()); gl.dispose(); gl.forceContextLoss(); },
   };

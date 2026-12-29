@@ -1,11 +1,11 @@
 /**
  * What the map can be asked for in words, by chat or on a call. The assistant may name forty layers of older maps; this
- * map has four pictures (photo, crops, water, roads), the shape of the land, places, and the farmer's own marked fields.
+ * map has five pictures (latest, photo, crops, water, roads), the shape of the land, places, and the farmer's own marked fields.
  * The server and the page read the same list, so nothing is promised that the page does not do.
  */
 import type { MapCommandRequest } from "./mapControlStore";
 
-export type MapPicture = "photo" | "crops" | "water" | "roads";
+export type MapPicture = "latest" | "photo" | "crops" | "water" | "roads";
 type Command = Partial<{ [K in keyof Omit<MapCommandRequest, "id">]: K extends "enableLayers" | "disableLayers" ? string[] : MapCommandRequest[K] }>;
 export interface MapOrder {
   view?: MapPicture;
@@ -21,7 +21,8 @@ export interface MapOrder {
 }
 
 const PICTURE: Record<string, MapPicture> = {
-  photo: "photo", sat_true_colour: "photo", satellite: "photo", hybrid: "photo",
+  latest: "latest", sat_true_colour: "latest",
+  photo: "photo", satellite: "photo", hybrid: "photo",
   crops: "crops", ndvi: "crops", sat_ndvi: "crops", sat_evi: "crops", sat_savi: "crops", sat_ndre: "crops", agricultural_land: "crops",
   water: "water", surface_water: "water", irrigation_canals: "water",
   roads: "roads", standard: "roads", light: "roads", dark: "roads",

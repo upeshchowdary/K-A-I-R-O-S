@@ -13,7 +13,6 @@ import { useVoice } from "./CallBar";
 import { setTrade, useTrade } from "../trade/store";
 import { fill } from "../words";
 import { ClearSheet } from "./Clear";
-import { Comfort } from "./Comfort";
 import s from "./more.module.css";
 
 export function Settings() {
@@ -28,7 +27,6 @@ export function Settings() {
   const kept = (f: () => void) => { f(); say(t.saved); };
   return (
     <>
-      <Comfort />
       <PageHead title={t.title} note={t.note} />
       <div className={s.settings}>
         <div className={kit.stack}>

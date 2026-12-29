@@ -9,6 +9,16 @@ import type { GeoRing } from "./types";
 const SQM_PER_ACRE = 4046.8564224;
 const SQM_PER_HECTARE = 10000;
 
+/**
+ * Square metres on the earth's true shape (WGS84), the way the farm book's PostGIS and a surveyor's GPS count them.
+ * turf measures on a round ball, which gives 0.35% too much in Andhra Pradesh: a third of a cent on every acre.
+ */
+export function landArea(closedRing: number[][]): number {
+  const lat = closedRing.reduce((a, p) => a + p[1]!, 0) / Math.max(1, closedRing.length);
+  const e2 = 0.00669437999014, w = 1 - e2 * Math.sin((lat * Math.PI) / 180) ** 2;
+  return (turfArea({ type: "Polygon", coordinates: [closedRing] }) * (6378137 ** 2 * (1 - e2))) / (w * w) / 6371008.8 ** 2;
+}
+
 export interface PolygonValidation {
   valid: boolean;
   reason?: string;
@@ -77,7 +87,7 @@ export function validateFieldPolygon(rawCoords: [number, number][]): PolygonVali
     };
   }
 
-  const areaSqm = turfArea(poly);
+  const areaSqm = landArea(closedRing);
   if (!Number.isFinite(areaSqm) || areaSqm < 25) {
     return {
       ...empty,

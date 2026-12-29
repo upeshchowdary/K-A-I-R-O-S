@@ -3,14 +3,15 @@
 import { Ban, Check, ChevronRight, CirclePlus, Globe, ListPlus, Plus, RotateCcw, SlidersHorizontal, Sparkles, Sprout, Undo2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useHydrated } from "@/grain/app/data";
+import { useDemo, useHydrated } from "@/grain/app/data";
 import { daysTo, useToday } from "@/grain/app/now";
-import { growChoices, useGrowAdvice, useGrowOutlook, usePairCheck, useYearPlans } from "@/lib/data/grow";
+import { growChoices, groundOf, useGrowAdvice, useGrowOutlook, usePairCheck, useYearPlans } from "@/lib/data/grow";
 import { yearStart } from "@/lib/grow/sequence";
 import type { Advice, CropId, GrowFacts, PlantPlan, Practice, Suggestion } from "@/lib/grow/types";
 import { addDays } from "@/lib/grow/engine";
 import { Badge, Button, desk, Empty, Field, Ghost, Lined, Note, PageHead, Panel, say, Select } from "../kit";
 import { fill, monthShort, rupee, shortDay } from "../words";
+import { useMarked } from "../land/own";
 import { cropId, saveJob, usePatches } from "./data";
 import { KIND, CropSheet, FactsSheet, HowSheet, Reasons, whenWords } from "./GrowSheets";
 import { keep } from "./kept";
@@ -36,8 +37,8 @@ export function Grow({ field }: { field?: string }) {
   const [facts, setFacts] = useFacts();
   const row = useRef<HTMLDivElement>(null);
   const p = patches.find((x) => x.id === picked) ?? (picked === NEW ? undefined : patches.find((x) => !x.crop) ?? patches[0]);
-  const id = p?.id ?? NEW;
-  const base = useMemo(() => (p ? factsOf(p.field, cropId(p.crop), today) : blank(today)), [p, today]);
+  const id = p?.id ?? NEW, place = useMarked().find((x) => x.id === id);
+  const base = useMemo(() => (p ? factsOf(p.field, cropId(p.crop), today, place && groundOf(place)) : blank(today)), [p, today, place]);
   const mine = facts[id];
   const now = useMemo<GrowFacts>(() => ({ ...base.facts, ...mine?.set }), [base, mine]);
   const { outlook } = useGrowOutlook(now.district);
@@ -47,7 +48,9 @@ export function Grow({ field }: { field?: string }) {
   const best = useMemo(() => { const y = yearStart(advice, today); return choicesAt(advice.facts, y.from, y.previous, addDays(y.from, 365))[0]; }, [advice, today]);
   const old = now.state.kind === "crop" ? now.state.crop : null;
   const tree = !!old && growChoices.cropInfo[old].perennial;
-  const lead = tree ? fill(o.lead.tree, { crop: cropName(old!).toLowerCase() }) : !best ? o.lead.none : `${fill(old ? o.lead.after : o.lead.now, { crop: old ? cropName(best.crop).toLowerCase() : cropName(best.crop), old: old ? cropName(old).toLowerCase() : "" })}${best.money?.marginA2flRs != null && best.money.marginA2flRs > 0 ? ` ${fill(o.lead.money, { money: rupee(best.money.marginA2flRs) })}` : ""}`;
+  // a crop these rules do not know still stands in the field: nothing may be sown over it
+  const strange = p?.crop && !cropId(p.crop) && !mine?.touched.includes("state") ? p.crop : null;
+  const lead = strange ? fill(o.lead.strange, { crop: strange }) : p?.untold && !mine?.touched.includes("state") ? o.lead.untold : tree ? fill(o.lead.tree, { crop: cropName(old!).toLowerCase() }) : !best ? o.lead.none : `${fill(old ? o.lead.after : best.sowFrom > addDays(today, 7) ? o.lead.wait : o.lead.now, { day: shortDay(best.sowFrom), crop: old ? cropName(best.crop).toLowerCase() : cropName(best.crop), old: old ? cropName(old).toLowerCase() : "" })}${best.money?.marginA2flRs != null && best.money.marginA2flRs > 0 ? ` ${fill(o.lead.money, { money: rupee(best.money.marginA2flRs) })}` : ""}`;
   // on a phone the chosen field may stand off to the side
   useEffect(() => { const on = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (on && row.current) row.current.scrollLeft = on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2; }, [id, ready]);
   if (!ready) return <><PageHead title={o.title} back={{ href: "/app/farm", label: o.back }} /><Ghost h="30rem" /></>;
@@ -85,7 +88,8 @@ function Year({ id, advice, today, why }: { id: string; advice: Advice; today: s
   const best = useYearPlans(advice, today)[0];
   const set = (crops: CropId[]) => { const was = years[id]; setYears((y) => ({ ...y, [id]: crops })); return () => setYears((y) => { const z = { ...y }; if (was) z[id] = was; else delete z[id]; return z; }); };
   const crops = steps.map((x) => x.crop), sum = sumYear(steps), top = Math.max(2000, ...choices.map((c) => c.money?.marginA2flRs ?? 0));
-  const jobs = () => { const undo = steps.map((x) => saveJob({ fieldId: id, title: fill(o.jobTitle, { crop: cropName(x.crop).toLowerCase() }), due: x.from < today ? today : x.from })); say(fill(o.jobsDone, { n: undo.length }), () => undo.forEach((u) => u())); };
+  const written = useDemo((x) => x.localTasks), sowings = steps.map((x) => ({ fieldId: id, title: fill(o.jobTitle, { crop: cropName(x.crop).toLowerCase() }), due: x.from < today ? today : x.from })).filter((x) => !written.some((y) => y.fieldId === id && y.title === x.title && y.due === x.due));
+  const jobs = () => { const undo = sowings.map(saveJob); say(fill(o.jobsDone, { n: undo.length }), () => undo.forEach((u) => u())); };
   return (
     <section className={s.stage} aria-labelledby="grow-year">
       <header className={s.head}><div><h2 id="grow-year">{f.state.kind === "crop" ? o.titleAfter : o.title}</h2><p>{o.note}</p></div>
@@ -96,7 +100,7 @@ function Year({ id, advice, today, why }: { id: string; advice: Advice; today: s
         <div><dt>{o.monthsLabel}</dt><dd>{fill(o.months, { n: Math.min(12, sum.months) })}</dd><Lined n={12} size="s" fills={[{ from: 0, to: Math.min(12, sum.months), tone: "#157a4c" }]} /></div>
         <div><dt>{o.water}</dt><dd>{sum.water === null ? o.waterNone : `${sum.water.toLocaleString("en-IN")} mm`}</dd><small>{sum.water === null ? o.waterNoneNote : o.waterNote}</small></div>
         <div><dt>{o.soil}</dt><dd>{sum.pulse ? o.soilGood : o.soilPlain}</dd><small>{sum.pulse ? o.soilNote : o.soilPlainNote}</small></div>
-      </dl><p><span>{o.kept}</span>{id !== NEW && <Button look="plain" icon={ListPlus} onClick={jobs}>{o.jobs}</Button>}</p></motion.div>}</AnimatePresence>
+      </dl><p><span>{o.kept}</span>{id !== NEW && <Button look="plain" icon={sowings.length ? ListPlus : Check} disabled={!sowings.length} onClick={jobs}>{o.jobs}</Button>}</p></motion.div>}</AnimatePresence>
       <div className={s.choose}><h3>{choices.length ? fill(steps.length ? o.next : o.empty, { day: free <= today ? o.now.toLowerCase() : shortDay(free) }) : steps.length ? o.full : o.nothing}</h3>
         {choices.length > 0 && <><ul>{choices.map((c, i) => { const m = c.money?.marginA2flRs ?? null; return (
           <li key={c.crop} data-group={groupOf(c.crop)}>

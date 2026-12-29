@@ -1,7 +1,17 @@
 "use client";
+function once<T>(url: string, ask: object): Promise<T> {
+  return new Promise((ok, no) => { const w = new Worker(new URL("./frames.worker.ts", import.meta.url), { type: "module" }); w.onmessage = (e: MessageEvent<{ b: T | null }>) => { w.terminate(); if (e.data.b) ok(e.data.b); else no(new Error("could not decode " + url)); }; w.onerror = () => { w.terminate(); no(new Error("worker failed")); }; w.postMessage({ ...ask, url: new URL(url, location.href).href }); });
+}
 /** One large picture, fetched and decoded in a worker so the page never waits for it. */
-export function decode(url: string, options?: ImageBitmapOptions): Promise<ImageBitmap> {
-  return new Promise((ok, no) => { const w = new Worker(new URL("./frames.worker.ts", import.meta.url), { type: "module" }); w.onmessage = (e: MessageEvent<{ b: ImageBitmap | null }>) => { w.terminate(); if (e.data.b) ok(e.data.b); else no(new Error("could not decode " + url)); }; w.onerror = () => { w.terminate(); no(new Error("worker failed")); }; w.postMessage({ type: "one", url: new URL(url, location.href).href, options }); });
+export const decode = (url: string, options?: ImageBitmapOptions) => once<ImageBitmap>(url, { type: "one", options });
+/** A very large picture in pieces: only the pieces in sight have to travel to the graphics chip. */
+export interface Pieces { width: number; height: number; cols: number; rows: number; tw: number; th: number; b: ImageBitmap[] }
+export const decodePieces = (url: string, side = 1200) => once<Pieces>(url, { type: "cut", side });
+/** Lays the part of the picture that begins at (sx, sy) over the whole canvas, `q` of its pixels to one of the canvas. Pieces meet on whole pixels. */
+export function lay(x: CanvasRenderingContext2D, p: Pieces, sx: number, sy: number, q: number) {
+  const { width: W, height: H } = x.canvas, edge = (i: number, n: number, t: number, all: number, from: number, end: number) => Math.max(0, Math.min(end, i === 0 ? Math.ceil(-from / q) : i === n ? Math.floor((all - from) / q) : Math.round((i * t - from) / q)));
+  for (let r = 0; r < p.rows; r++) { const y0 = edge(r, p.rows, p.th, p.height, sy, H), y1 = edge(r + 1, p.rows, p.th, p.height, sy, H); if (y1 <= y0) continue;
+    for (let c = 0; c < p.cols; c++) { const x0 = edge(c, p.cols, p.tw, p.width, sx, W), x1 = edge(c + 1, p.cols, p.tw, p.width, sx, W); if (x1 <= x0) continue; x.drawImage(p.b[r * p.cols + c]!, sx + x0 * q - Math.max(0, c * p.tw - 2), sy + y0 * q - Math.max(0, r * p.th - 2), (x1 - x0) * q, (y1 - y0) * q, x0, y0, x1 - x0, y1 - y0); } }
 }
 
 export interface FrameSource { urls: (string | null)[]; alt?: (string | null)[]; keep?: number; onProgress?: (done: number, total: number) => void; onFrame?: () => void }

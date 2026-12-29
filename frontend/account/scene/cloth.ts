@@ -124,10 +124,10 @@ export class Cloth {
 
   /** One screen refresh. False when the picture is finished and nothing moves. */
   frame(now: number): boolean {
-    const g = this.ground, L = this.lens; if (!g || !this.poured) return false; const dt = Math.min(0.05, Math.max(0.004, (now - this.last) / 1000)); this.last = now; this.keep();
+    const g = this.ground, L = this.lens; if (!g || !this.poured) return false; if (!L.free) return true; const dt = Math.min(0.05, Math.max(0.004, (now - this.last) / 1000)); this.last = now; this.keep();
     const a = this.step(dt / 2), live = this.step(dt / 2) || a; if (live || this.dirty) this.refined = 0; else if (this.refined >= 48) return false; if (live) L.pace(now);
     const h = g.h / (2 * TAN) / g.unit, cam = L.camera; cam.position.set(0, 0, h); cam.lookAt(0, 0, 0); cam.near = 0.5; cam.far = h * 1.5; cam.updateProjectionMatrix(); this.dirty = false; this.place(live);
-    const n = live ? L.samples(6) : 8; L.expose(this.scene, { samples: n, shutter: 1, aperture: 0.09, focus: h, each: (m, k) => { Flock.shut.value = m + 0.5; if (live && k % 3) return; const b = halton(k, 3) * 6.283, q = Math.sqrt(halton(k, 2)) * 0.02; this.sun.aim(this.light.sun, this.t.c.set(0, 0, 0), (g.w / g.unit) * 0.5 + 1, h * TAN + 1, 1.5, Math.cos(b) * q, Math.sin(b) * q); this.sun.render(L.renderer, this.shade); } }, this.refined); this.refined += n; if (live) this.refined = 0; return true;
+    const n = live ? L.samples(6) : L.level >= 2 ? 3 : 8; /* a small graphics chip refines a resting picture in short steps, so the next key or the next page is not kept waiting */ L.expose(this.scene, { samples: n, shutter: 1, aperture: 0.09, focus: h, each: (m, k) => { Flock.shut.value = m + 0.5; if (live && k % 3) return; const b = halton(k, 3) * 6.283, q = Math.sqrt(halton(k, 2)) * 0.02; this.sun.aim(this.light.sun, this.t.c.set(0, 0, 0), (g.w / g.unit) * 0.5 + 1, h * TAN + 1, 1.5, Math.cos(b) * q, Math.sin(b) * q); this.sun.render(L.renderer, this.shade); } }, this.refined); this.refined += n; if (live) this.refined = 0; return true;
   }
   get rest() { return !this.awake.some(Boolean); }
   dispose() { this.gone = true; disposeScene(this.scene); disposeScene(this.shade); this.sun.dispose(); this.free?.(); this.lens.dispose(); }

@@ -7,10 +7,14 @@
  */
 import { getLocal } from "@/lib/api/client";
 
-export type Kind = "crops" | "water";
+export type Kind = "latest" | "crops" | "water";
+type Painted = Exclude<Kind, "latest">;
 export type RGB = readonly [number, number, number];
-export interface Square { value: Uint8Array; cover: Uint8Array | null }
+/** `days`: for the latest picture, the three numbers of every second point that lib/maps/latest.ts turns into its day. */
+export interface Square { value: Uint8Array; cover: Uint8Array | null; days?: Uint8ClampedArray }
 export interface Ask { id: number; kind: Kind; at: string; date: string; origin: string }
+/** a square that has left the screen makes way for those that are on it */
+export interface Stop { stop: number }
 export type Answer = { id: number; square: Square; picture: ImageBitmap } | { id: number; wrong: string };
 
 export const SIZE = 256;
@@ -38,7 +42,7 @@ const ramp = (stops: [number, RGB][]) => Array.from({ length: STEPS + 1 }, (_, i
   const mix = (c: 0 | 1 | 2) => Math.round(from[c] + ((to[c] - from[c]) * (t - a)) / (b - a));
   return [mix(0), mix(1), mix(2)];
 });
-export const INK: Record<Kind, RGB[]> = { crops: ramp(CROPS), water: ramp(WATERS) };
+export const INK: Record<Painted, RGB[]> = { crops: ramp(CROPS), water: ramp(WATERS) };
 
 /** Where a colour lies along the ramp it was painted with. */
 function along(stops: RGB[], r: number, g: number, b: number) {
@@ -67,8 +71,18 @@ function nearest(r: number, g: number, b: number) {
   return at;
 }
 
-async function pixels(url: string) {
-  const picture = await createImageBitmap(await (await getLocal(url)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+/** One picture. The service draws it on demand and now and then gives up: one more try, unless the square has left the screen or was refused. */
+async function fetched(url: string, stop?: AbortSignal) {
+  const get = async () => (await getLocal(url, stop, "default")).blob();
+  try { return await get(); } catch (e) {
+    if (stop?.aborted || /: 4\d\d$/.test(String(e))) throw e;
+    await new Promise((r) => setTimeout(r, 1500));
+    if (stop?.aborted) throw e;
+    return get();
+  }
+}
+async function pixels(url: string, stop?: AbortSignal) {
+  const picture = await createImageBitmap(await fetched(url, stop), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
   const paper = typeof OffscreenCanvas === "undefined" ? Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE }) : new OffscreenCanvas(SIZE, SIZE);
   const ctx = paper.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D;
   ctx.drawImage(picture, 0, 0);
@@ -97,7 +111,7 @@ function soften(from: Float32Array, more: boolean) {
 }
 const edge = (x: number) => { const t = Math.min(1, Math.max(0, (x - 0.32) / 0.36)); return t * t * (3 - 2 * t); };
 
-function paint(kind: Kind, s: Square) {
+function paint(kind: Painted, s: Square) {
   const img = new ImageData(SIZE, SIZE);
   const n = s.value.length;
   const wet = kind === "water";
@@ -126,8 +140,23 @@ function paint(kind: Kind, s: Square) {
   return createImageBitmap(img);
 }
 
-export async function make({ kind, at, date, origin }: Omit<Ask, "id">): Promise<{ square: Square; picture: ImageBitmap }> {
-  const ee = (layer: string, when: string) => pixels(`${origin}/api/maps/ee/tiles/${layer}/${at}${when}`);
+/** the latest picture is not measured, only dated */
+const NOTHING = new Uint8Array(0);
+/** Its days are kept at every second point: 20 m apart, in a quarter of the memory. */
+export const DAYS = SIZE / 2;
+function everySecond(px: Uint8ClampedArray) {
+  const from = new Uint32Array(px.buffer, px.byteOffset, SIZE * SIZE), to = new Uint32Array(DAYS * DAYS);
+  for (let y = 0; y < DAYS; y++) for (let x = 0; x < DAYS; x++) to[y * DAYS + x] = from[y * 2 * SIZE + x * 2]!;
+  return new Uint8ClampedArray(to.buffer);
+}
+
+export async function make({ kind, at, date, origin }: Omit<Ask, "id">, stop?: AbortSignal): Promise<{ square: Square; picture: ImageBitmap }> {
+  const ee = (layer: string, when: string) => pixels(`${origin}/api/maps/ee/tiles/${layer}/${at}${when}`, stop);
+  if (kind === "latest") {
+    // the picture and its day come together or not at all: a picture without its day is not shown
+    const [picture, days] = await Promise.all([fetched(`${origin}/api/maps/ee/tiles/latest/${at}?date=${date}`, stop).then((b) => createImageBitmap(b)), ee("latest_days", `?date=${date}`)]);
+    return { square: { value: NOTHING, cover: null, days: everySecond(days) }, picture };
+  }
   let square: Square;
   if (kind === "water") square = { value: read(await ee("surface_water", ""), (r, g, b) => along(EE_WATER, r, g, b)), cover: null };
   else {

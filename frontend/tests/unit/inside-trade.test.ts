@@ -43,7 +43,7 @@ describe("money drawn in lines", () => {
     expect(sums.paidBack(parts, 0).every((p) => p.look === "gone")).toBe(true);
     expect(sums.paidBack(parts, 500).every((p) => p.look === "gone")).toBe(true);
   });
-  it("picks a round worth for a line", () => { expect(sums.lineWorth(8_977)).toBe(200); expect(sums.lineWorth(80_000)).toBe(1000); expect(sums.lineWorth(1_73_100)).toBe(1000); expect(sums.lineWorth(9_00_000)).toBe(5000); });
+  it("picks a round worth for a line", () => { expect(sums.lineWorth(8_977)).toBe(200); expect(sums.lineWorth(80_000)).toBe(1000); expect(sums.lineWorth(1_73_100)).toBe(1000); expect(sums.lineWorth(9_00_000)).toBe(5000); expect(sums.lineWorth(4_00_00_000)).toBe(2_00_000); for (const n of [2_00_00_001, 9_99_99_999, 1_00_00_00_000]) expect(n / sums.lineWorth(n)).toBeLessThanOrEqual(200); });
 });
 
 describe("cash in hand", () => {
@@ -108,7 +108,7 @@ describe("the book", () => {
   it("keeps a mistake as one struck line and out of the totals", () => {
     const rows = sums.pickRows(LEDGER_SEED, {}, all);
     expect(rows.some((e) => e.id === "led-e8d")).toBe(true); expect(rows.some((e) => e.id === "led-e8r")).toBe(false);
-    expect(sums.inAndOut(rows.filter((e) => e.seasonId === "ssn-kharif-2026" && (e.kind === "sale" || e.kind === "expense")))).toEqual({ in: 8_000_000, out: 4_500_000 });
+    expect(sums.inAndOut(rows.filter((e) => e.seasonId === "ssn-kharif-2026" && (e.kind === "sale" || e.kind === "expense")))).toEqual({ in: 8_000_000, out: 4_500_000, open: 0 });
   });
   it("finds by word, name and amount", () => {
     expect(sums.pickRows(LEDGER_SEED, {}, { ...all, q: "diesel" }).length).toBe(2);
@@ -169,4 +169,58 @@ describe("the government's mandi report", () => {
     expect(good).toHaveLength(3); expect(odd.map((m) => m.now)).toEqual([24]);
   });
   it("says names the way people do", () => { expect(mandi.nameOf("paddy-common.mtu-1010", "paddy-common")).toBe("MTU 1010"); expect(mandi.nameOf("paddy-common.paddy", "paddy-common")).toBeNull(); expect(mandi.nameOf("non-faq")).toBe("Below FAQ"); expect(mandi.nameOf(null)).toBeNull(); expect(mandi.middle([3, 1, 2])).toBe(2); expect(mandi.middle([])).toBeNull(); });
+});
+
+describe("typed slips and odd weights", () => {
+  it("never writes minus nothing", async () => { const { rupee } = await import("@/inside/words"); expect([rupee(-0.01), rupee(0), rupee(-0.6), rupee(-1234.5)]).toEqual(["₹0", "₹0", "−₹1", "−₹1,234"]); });
+  it("knows when a sale is too much to be summed exactly, and sums everything below it", () => {
+    expect(sums.fits(99_999_999, 99_999_999_900, "bag")).toBe(false); expect(sums.fits(300_000, 1_000_000, "q")).toBe(true);
+    expect(sums.fits(99_999_999, 99_999_999_900, "all")).toBe(true); expect(sums.saleSum(99_999_999, "bag", 99_999_999_900, "all").gross).toBe(99_999_999_900);
+    expect(() => sums.saleSum(300_000, "bag", 1_000_000, "q")).not.toThrow();
+  });
+  it("keeps half a bag as half a bag", () => {
+    const q = sums.quintals(4550, "bag"); // 45.5 bags
+    expect(q).toBe(34.125); expect(Math.round((q * 400) / 3 * 100) / 100).toBe(45.5 * 100);
+    expect(sums.asTyped(q)).toEqual({ qty: "45.5", unit: "bag" }); expect(sums.asTyped(20)).toEqual({ qty: "20", unit: "q" }); expect(sums.asTyped(sums.quintals(1234, "q"))).toEqual({ qty: "12.34", unit: "q" });
+  });
+  it("says a difference as the difference of the two figures on the page", () => {
+    const bag = (v: number) => v * 0.75;
+    expect(mandi.gapOf(2475, 2441, bag)).toBe(25); // 1,856 against 1,831
+    expect(mandi.gapOf(2441, 2441, bag)).toBe(0); expect(mandi.gapOf(2400, 2441, (v) => v)).toBe(-41);
+  });
+});
+
+describe("what is near a farm", () => {
+  it("is the district of its fields and those beside it", () => {
+    expect(mandi.around(["Srikakulam"])!.sort()).toEqual(["Parvathipuram Manyam", "Srikakulam", "Vizianagaram"]);
+    expect(mandi.around(["Anantapur"])).toContain("Ananthapuramu"); expect(mandi.around(["Srikakulam"])).not.toContain("Guntur");
+  });
+  it("is unknown while no field has said where it lies", () => { expect(mandi.around([])).toBeNull(); expect(mandi.around([null, undefined, "Chennai"])).toBeNull(); });
+});
+
+describe("the book after a slip", () => {
+  beforeEach(() => { useDemo.getState().reset(); resetTrade(); });
+  it("keeps an own plan ahead when its day has passed, and drops a sample one", () => {
+    const old = { basis: "planned" as const, date: "2026-12-20", amount: 500_000 };
+    expect(sums.moneyAhead([entry({ ...old, id: "plan-sale", kind: "sale" }), entry({ ...old, id: "led-p3", kind: "sale" })], FREE, TODAY).map((m) => [m.id, m.day])).toEqual([["plan-sale", TODAY]]);
+  });
+  it("says how much of what is shown has not been paid", () => {
+    const rows = [entry({ kind: "sale", amount: 7_400_000 }), entry({ id: sums.cutOf(ID), amount: 90_000 }), entry({ id: "x", amount: 10_000 })];
+    expect(sums.inAndOut(rows, { [ID]: "2027-01-20", [sums.cutOf(ID)]: "2027-01-20" })).toEqual({ in: 7_400_000, out: 100_000, open: 7_310_000 });
+  });
+  it("counts help that was only applied for nowhere", () => { expect(sums.inAndOut(LEDGER_SEED.filter((e) => e.basis !== "actual")).in).toBe(9_310_000); });
+  it("opens an own farm on the season last written in, so a cost the assistant noted is seen", () => {
+    const rows = [entry({ seasonId: "ssn-kharif-2026", date: "2026-11-02" }), entry({ id: "b", seasonId: "ssn-rabi-2026", date: "2026-12-28" }), entry({ id: "c", seasonId: "ssn-kharif-2026", date: "2027-01-05", basis: "planned" })];
+    expect(sums.lastSeason(rows, true)).toBe("ssn-rabi-2026"); expect(sums.lastSeason(rows, false)).toBeUndefined(); expect(sums.lastSeason([], true)).toBeUndefined();
+  });
+  it("does not lose the whole book to its two thousand and first entry", async () => {
+    const state = { ...JSON.parse(kept.get("kairos-demo")!).state, farmId: "farm-empty", ledger: Array.from({ length: 2001 }, (_, i) => entry({ id: `led-own-${i}` })) };
+    kept.set("kairos-demo", JSON.stringify({ state, version: 4 })); await useDemo.persist.rehydrate();
+    expect(useDemo.getState().farmId).toBe("farm-empty"); expect(useDemo.getState().ledger).toHaveLength(2001);
+  });
+  it("does not lose the whole book to one damaged entry", async () => {
+    const state = { ...JSON.parse(kept.get("kairos-demo")!).state, farmId: "farm-empty", ledger: [entry({ amount: 110.00000000000001 }), { id: "broken", amount: "many" }, entry({ id: "led-own-b" })] };
+    kept.set("kairos-demo", JSON.stringify({ state, version: 4 })); await useDemo.persist.rehydrate();
+    expect(useDemo.getState().farmId).toBe("farm-empty"); expect(useDemo.getState().ledger.map((e) => [e.id, e.amount])).toEqual([[ID, 110], ["led-own-b", 100_000]]);
+  });
 });

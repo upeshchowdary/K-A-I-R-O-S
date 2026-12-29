@@ -11,7 +11,7 @@ import restrictions from "@/data/eye/ppqs_restrictions.json";
 import type { LegalStatus, PesticideReading } from "../types";
 
 type Product = { composition: string; category: string; source_url: string; uses: { crop: string; targets: string }[] };
-type Rule = { chemical: string; also?: string[]; note?: string; hide_uses?: boolean };
+type Rule = { chemical: string; also?: string[]; note?: string; hide_uses?: boolean; crops_banned?: string[]; crops_only?: string[] };
 const PRODUCTS = (uses as { products: Product[] }).products;
 const R = restrictions as unknown as { as_of: string; source_url: string; banned: Rule[]; refused: Rule[]; withdrawn: Rule[]; restricted: Rule[] };
 export const USES_AS_OF = (uses as { as_of: string }).as_of;
@@ -72,25 +72,29 @@ KNOWN = [...new Set(indexed.flatMap((x) => x.c!.actives.map((a) => a.name.toLowe
 const sameActives = (a: Composition, b: Composition) =>
   a.actives.length === b.actives.length && a.actives.every((x) => b.actives.some((y) => canon(y.name) === canon(x.name)));
 
-function legal(c: Composition): { status: LegalStatus; restrictions: PesticideReading["restrictions"]; hideUses: boolean } {
+const CITRUS = /\b(citrus|mandarins?|oranges?|lemons?|limes?|grapefruit|kinnow|mosambi)\b/i;
+const isCrop = (crop: string, name: string) => (name === "citrus" ? CITRUS.test(crop) : new RegExp(`\\b${name}(?:s|es)?\\b`, "i").test(crop.replace(/ground nut/i, "groundnut")));
+function legal(c: Composition): { status: LegalStatus; restrictions: PesticideReading["restrictions"]; hideUses: boolean; allowed: (crop: string) => boolean } {
   const order: [keyof typeof R & ("banned" | "refused" | "withdrawn" | "restricted"), LegalStatus][] = [
     ["banned", "BANNED"], ["refused", "REFUSED_REGISTRATION"], ["withdrawn", "WITHDRAWN"], ["restricted", "RESTRICTED"]];
   const hits: PesticideReading["restrictions"] = [];
-  let status: LegalStatus = "NOT_ON_LIST", hideUses = false;
+  let status: LegalStatus = "NOT_ON_LIST", hideUses = false; const met: Rule[] = [];
   for (const a of c.actives) {
     const n = canon(a.name);
     for (const [list, st] of order) {
       for (const rule of R[list]) {
         const names = [rule.chemical, ...(rule.also ?? [])].map(canon);
         if (names.some((x) => x === n || (x.length > 5 && (n.startsWith(x) || x.startsWith(n))))) {
-          hits.push({ chemical: rule.chemical, status: st, note: rule.note ?? null });
+          met.push(rule); hits.push({ chemical: rule.chemical, status: st, note: rule.note ?? null });
           if (status === "NOT_ON_LIST" || order.findIndex((o) => o[1] === st) < order.findIndex((o) => o[1] === status)) status = st;
           hideUses ||= !!rule.hide_uses;
         }
       }
     }
   }
-  return { status, restrictions: hits, hideUses };
+  // a crop the chemical is banned on is never shown among its uses, though the older list of uses still names it
+  const allowed = (crop: string) => met.every((r) => !r.crops_banned?.some((x) => isCrop(crop, x)) && (!r.crops_only || r.crops_only.some((x) => isCrop(crop, x))));
+  return { status, restrictions: hits, hideUses, allowed };
 }
 
 /** The pesticide answer for a composition read from a label (mirrors the backend describe()). */
@@ -113,7 +117,7 @@ export function describePesticide(text: string | null, opts: { confirmed: boolea
     categories: hit ? [hit.p.category] : [],
     usesStatus: exact ? "MATCHED" : similar ? "STRENGTH_NOT_MATCHED" : "NOT_FOUND",
     // a different strength or formulation is a different registration: its uses are not shown as this product's
-    uses: exact && !lg.hideUses ? exact.p.uses.slice(0, 24) : [],
+    uses: exact && !lg.hideUses ? exact.p.uses.filter((u) => lg.allowed(u.crop)).slice(0, 24) : [],
     usesSourceUrl: hit?.p.source_url ?? null,
     legalStatus: lg.status, restrictions: lg.restrictions,
     expired: opts.expiresOn ? expiredBy(opts.expiresOn) : null,

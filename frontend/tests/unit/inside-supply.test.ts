@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { BLANK, grams, judge, readForm, wholePacks, type Around, type Ask, type Form, type Known } from "../../inside/supply/judge";
-import { cover, groupNow, lineOf } from "../../inside/supply/data";
+import { describe, expect, it, vi } from "vitest";
+import { BLANK, grams, judge, MOST_G, readForm, wholePacks, type Around, type Ask, type Form, type Known } from "../../inside/supply/judge";
+import { cover, groupNow, lineOf, listed } from "../../inside/supply/data";
 import { packOf } from "../../inside/supply/pack";
 import { tell, tidy, weight } from "../../inside/supply/say";
 import { mark, tabOf } from "../../inside/supply/slipdata";
-import { keep, useSupply } from "../../inside/supply/store";
+import { keep, makeSlip, readSupply, useSupply } from "../../inside/supply/store";
 import { GROUPS } from "../../lib/demo/decide";
 import { checkPurchase, SAMPLE_DOCS } from "../../lib/demo/inputs";
 import { PESTICIDE_SAMPLE } from "../../lib/demo/eye";
@@ -135,5 +135,44 @@ describe("what stays on the phone", () => {
   it("starts clean when the saved copy is broken, and undoes one change", async () => {
     localStorage.setItem("kairos-supply", JSON.stringify({ state: { counts: "nonsense" }, version: 1 })); await useSupply.persist.rehydrate(); expect(useSupply.getState().counts).toEqual({});
     const undo = keep("counts", (o) => ({ ...o, "prd-urea": { haveG: 90_000, needG: 135_000, day: "2026-12-25" } })); expect(useSupply.getState().counts["prd-urea"]?.haveG).toBe(90_000); undo(); expect(useSupply.getState().counts).toEqual({});
+  });
+});
+
+describe("figures nobody means", () => {
+  it("a slip of the finger is named, not judged", () => {
+    expect(readForm(form({ size: "999999", unit: "kg", packs: "999" })).wrong.size).toBe("tooMuch");
+    expect(readForm(form({ price: "99999999" })).wrong.price).toBe("priceBig"); expect(readForm(form({ delivery: "99999999" })).wrong.delivery).toBe("priceBig"); expect(readForm(form({ mrp: "99999999" })).wrong.mrp).toBe("priceBig");
+    expect(readForm(form({ need: "999999999" })).wrong.need).toBe("sizeBad"); expect(readForm(form({ size: "100000", unit: "kg" })).wrong.size).toBeUndefined(); expect(grams("100000", "kg")).toBe(MOST_G);
+  });
+  it("a powder in litres and a liquid in kilos are not compared", () => {
+    expect(readForm(form({ unit: "ml" }), false).wrong.size).toBe("kilos"); expect(readForm(form({ unit: "g" }), true).wrong.size).toBe("litres"); expect(readForm(form({ size: "", unit: "ml" }), false).wrong.size).toBe("size");
+    expect(readForm(form({ unit: "ml" })).wrong.size).toBeUndefined(); // nobody knows what it is: a pack read from a photo, or "something else"
+  });
+});
+
+describe("what is kept", () => {
+  it("one line that does not fit never takes the rest with it", () => {
+    const own = { id: "own-1", name: "DAP", kind: "sack", wet: false, haveG: 5000, needG: 9000, day: "2026-12-29" }, quote = { id: "q", productId: "own-1", shop: "Sai", packG: 50_000, price: 135_000, delivery: 0, until: null, sealed: true, credit: false, day: "2026-12-29" };
+    const back = readSupply({ counts: { "prd-urea": { haveG: 1, needG: 2, day: "2026-12-29" }, bad: { haveG: -1 } }, own: [own, { ...own, haveG: "much" }], quotes: [quote, { ...quote, price: 1e20 }], draft: { productId: 7 }, checks: "none" });
+    expect(back.counts).toEqual({ "prd-urea": { haveG: 1, needG: 2, day: "2026-12-29" } }); expect(back.own).toEqual([own]); expect(back.quotes).toEqual([quote]); expect(back.draft).toBeNull(); expect(back.checks).toEqual([]);
+    expect(readSupply(null)).toMatchObject({ own: [], pack: null });
+  });
+  it("a bill's line as long as it can be typed fits into a draft", () => { const f = form({ packs: "1".repeat(80), invoice: "9".repeat(80), price: "3".repeat(80) }); expect(readSupply({ draft: f }).draft).toEqual(f); });
+});
+
+describe("a double tap", () => {
+  it("makes one slip; the same slip made later is a second one", () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); useSupply.setState({ slips: [] });
+    const x = { day: "2026-12-29", from: "quote" as const, href: "/app/inputs/quotes", productId: "prd-urea", name: "Urea", wet: false, shop: "Sai", packG: 45_000, packs: 2, goods: 53_300, delivery: 0, until: null, credit: false, terms: "", open: [] };
+    const id = makeSlip(x); expect(makeSlip({ ...x })).toBe(id); expect(makeSlip({ ...x, packs: 3 })).not.toBe(id); expect(useSupply.getState().slips).toHaveLength(2);
+    vi.advanceTimersByTime(5000); makeSlip({ ...x, packs: 3 }); expect(useSupply.getState().slips).toHaveLength(3); vi.useRealTimers();
+  });
+});
+
+describe("the farmer's own words", () => {
+  const names = { "prd-urea": "Urea", "shelf-potash": "Potash", "shelf-zinc": "Zinc sulphate", "prd-ins-a": "Insecticide A" };
+  it("urea written into the shed is the urea on the list; a like-sounding name, a spray or a can is not", () => {
+    expect(listed({ name: " urea ", kind: "sack" }, names)).toBe("prd-urea");
+    for (const x of [{ name: "Urea plus", kind: "sack" }, { name: "Insecticide A", kind: "pouch" }, { name: "Urea", kind: "can" }] as const) expect(listed(x, names)).toBeUndefined();
   });
 });

@@ -8,7 +8,7 @@ import path from "node:path";
 import { z } from "zod";
 import { assignMarketDistrict, combineReports, marketDay, marketReport, reconcileMarketDay, type MarketReport } from "@/lib/market-report";
 import { cached } from "@/lib/maps/server/cache";
-import { kept, later, peek } from "@/lib/server/keep";
+import { kept, known, peek } from "@/lib/server/keep";
 
 interface Held { at: number; report: MarketReport }
 /** waking up, the provider's own 30 s, and the backend's pause between two questions to it */
@@ -40,12 +40,11 @@ async function read(base: string, day: string): Promise<Held> {
   }
 }
 
-function load(base: string, day: string): Promise<Held> {
-  return kept(key(day), life(day), () => cached(key(day), 60_000, () => read(base, day)).then(
-    (held) => { missed.delete(day); return held; },
-    (e) => { missed.set(day, Date.now()); throw e; },
-  ));
-}
+const reading = (base: string, day: string) => () => cached(key(day), 60_000, () => read(base, day)).then(
+  (held) => { missed.delete(day); return held; },
+  (e) => { missed.set(day, Date.now()); throw e; },
+);
+const load = (base: string, day: string): Promise<Held> => kept(key(day), life(day), reading(base, day));
 
 const snapshotSchema = z.object({ releases: z.record(z.string(), z.object({ at: z.number(), report: z.unknown() })) });
 let snapshot: Map<string, Held> | null = null;
@@ -63,18 +62,18 @@ function atBuild(): Map<string, Held> {
   return snapshot;
 }
 
+const newer = (a: Held | null, b: Held | null) => (a && b ? (a.at >= b.at ? a : b) : a ?? b);
+const isDue = (day: string, h: Held | null) => !h || Date.now() - h.at > life(day) * 1000;
 async function held(day: string): Promise<Held | null> {
-  const stored = await peek<Held>(key(day)), built = atBuild().get(day) ?? null;
-  return stored && built ? (stored.at >= built.at ? stored : built) : stored ?? built;
+  return newer(await peek<Held>(key(day)), atBuild().get(day) ?? null);
 }
 
 /** What is known of a release now. `soon`: a newer reading is due and not in it yet. */
 async function look(base: string, day: string): Promise<{ held: Held | null; soon: boolean }> {
-  const known = await held(day);
-  const due = !known || Date.now() - known.at > life(day) * 1000;
-  const resting = Date.now() - (missed.get(day) ?? 0) < REST;
-  if (due && !resting) later(load(base, day));
-  return { held: known, soon: due && (!!known || !resting) };
+  const built = atBuild().get(day) ?? null, resting = Date.now() - (missed.get(day) ?? 0) < REST;
+  const stored = await known<Held>(key(day), life(day), resting || !isDue(day, built) ? () => Promise.reject(new Error("Not asked now")) : reading(base, day));
+  const best = newer(stored, built), due = isDue(day, best);
+  return { held: best, soon: due && (!!best || !resting) };
 }
 
 const day1 = (day: string, get: (release: string) => Held | null | undefined): MarketReport | null => {

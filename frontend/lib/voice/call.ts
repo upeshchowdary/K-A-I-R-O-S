@@ -7,12 +7,10 @@
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { voiceSpeak, voiceStatus, voiceTranscribe } from "@/lib/api/client";
 import { wav16 } from "./audio";
-import { callLines } from "./lines";
+import { callLines, fillerLine } from "./lines";
 import { prepareVoiceReply, sayVoiceReply, stopVoiceReply, subscribeVoiceReply, voiceReplyActive } from "./playback";
 import { voiceSession } from "./session";
-import { fillerLine, runVoiceTurn } from "./turn";
 import { forgetSpoken, isEcho, rememberSpoken } from "./echo";
-import { cancelActiveAssistantTurn } from "@/lib/assistant/executor";
 import { useAssistant } from "@/lib/assistant/store";
 
 export type CallLang = "te" | "en";
@@ -57,6 +55,11 @@ export const bindCallHost = (next: Host | null) => {
 
 let meter: HTMLElement | null = null;
 export const bindCallMeter = (el: HTMLElement | null) => { meter = el; };
+
+/** What understands a turn and answers it weighs more than the page that shows the button: it is fetched with the first call. */
+type Mind = { answer: typeof import("./turn").runVoiceTurn; stop: typeof import("@/lib/assistant/executor").cancelActiveAssistantTurn };
+let mind: Mind | null = null, coming: Promise<Mind> | null = null;
+const think = () => (coming ??= Promise.all([import("./turn"), import("@/lib/assistant/executor")]).then(([t, e]) => (mind = { answer: t.runVoiceTurn, stop: e.cancelActiveAssistantTurn }), (error) => { coming = null; throw error; }));
 
 /** One audio engine per page; building it on the tap cost about a second. */
 let engine: Promise<AudioContext> | null = null;
@@ -215,7 +218,7 @@ let lastReply = "";
 async function dropCurrentTurn() {
   inflight?.abort(); inflight = null;
   voiceSession.cancelReport();
-  cancelActiveAssistantTurn();
+  mind?.stop();
   stopVoiceReply();
   for (let i = 0; i < 20 && useAssistant.getState().busy; i++) await new Promise(done => setTimeout(done, 25));
   busy = false;
@@ -278,7 +281,7 @@ async function utterance(audio: Blob, early?: Promise<Heard>) {
       patch({ reply: line });
       sayVoiceReply(line, lang, id);
     };
-    const reply = await runVoiceTurn({
+    const reply = await (await think()).answer({
       text, locale: lang, router: host.router, setLocale: host.setLocale,
       onFollowUp: line => {
         if (line === fillerLine(lang)) fillerSpoken = true; else lastReply = line;
@@ -303,35 +306,36 @@ async function utterance(audio: Blob, early?: Promise<Heard>) {
 export async function startCall() {
   if (state.status !== "off") return;
   const token = ++epoch;
-  patch({ status: "connecting", note: "", heard: "", reply: "" });
+  patch({ status: "connecting", note: "", heard: "", reply: "", muted: false }); // a new call hears, however the last one ended
   const replyReady = prepareVoiceReply();
-  let media: MediaStream | undefined;
+  let media: MediaStream | undefined, over = false;
   try {
-    const [context, stream] = await Promise.all([
+    const [context] = await Promise.all([
       audioEngine().then(async ctx => { await ctx.resume(); return ctx; }),
       // Browser gain control and noise suppression squash the first word after silence and
       // hurt recognition; the worker normalises level instead. Echo cancellation stays on.
-      navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: false, autoGainControl: false } }),
+      navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: false, autoGainControl: false } }).then(stream => { if (over) stream.getTracks().forEach(t => t.stop()); else media = stream; }), // kept at once: whatever fails, before or after, the microphone is given back
+      think(),
     ]);
-    media = stream;
     await replyReady;
-    if (token !== epoch) { media.getTracks().forEach(t => t.stop()); return; }
+    if (token !== epoch) { media!.getTracks().forEach(t => t.stop()); return; }
     const node = new AudioWorkletNode(context, "kairos-pcm");
     const silent = context.createGain(); silent.gain.value = 0;
-    const source = context.createMediaStreamSource(media);
+    const source = context.createMediaStreamSource(media!);
     source.connect(node).connect(silent).connect(context.destination);
-    live = { context, media, node, source };
+    live = { context, media: media!, node, source };
     resetTurnTaking(); peak = 0; heardMs = 0; noise = 0.004; busy = false; lastReply = ""; turnSeq = 0; talkEndedAt = 0; wasTalking = false; forgetSpoken();
     node.port.onmessage = (event: MessageEvent<Float32Array | "flushed">) => {
       if (live?.node === node && event.data instanceof Float32Array) onFrame(event.data, context.sampleRate);
     };
-    media.getAudioTracks()[0]?.addEventListener("ended", () => { if (token === epoch) endCall("unavailable"); });
+    media!.getAudioTracks()[0]?.addEventListener("ended", () => { if (token === epoch) endCall("unavailable"); });
     unsubscribePlayback = subscribeVoiceReply(refresh);
     patch({ status: "listening" });
     const lang = state.lang;
     say(callLines[lang].hello, lang);
     void voiceSpeak(fillerLine(lang), lang).catch(() => {}); // the worker keeps it ready
   } catch (error) {
+    over = true;
     media?.getTracks().forEach(t => t.stop());
     if (token === epoch) {
       stopVoiceReply();
@@ -343,7 +347,7 @@ export async function startCall() {
 export function endCall(note: CallNote = "") {
   epoch++;
   inflight?.abort(); inflight = null;
-  cancelActiveAssistantTurn();
+  mind?.stop();
   busy = false; forgetSpoken();
   stopVoiceReply();
   voiceSession.cancelReport();

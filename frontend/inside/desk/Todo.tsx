@@ -8,7 +8,7 @@ import { useDemo } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
 import { useDayJobs, useMoved } from "../today/data";
-import { clock, dayTag, fill, rupee, shortDay } from "../words";
+import { clock, dayTag, fill, isLate, rupee, shortDay } from "../words";
 import { titleOf } from "../trade/sums";
 import { useStock, type Books } from "./data";
 import { HOUR } from "./look";
@@ -34,7 +34,7 @@ export function Todo({ b }: { b: Books }) {
     <Panel id="todo" title={t.title} className={s.w4} flush tools={<Badge tone="plain">{fill(t.count, { n: jobs.length + others.length })}</Badge>}>
       <ul className={s.todo}>
         <AnimatePresence initial={false} mode="popLayout">
-          {jobs.map((j) => <motion.li key={j.id} layout exit={{ opacity: 0, x: 24 }} transition={{ type: "spring", stiffness: 480, damping: 40 }}><button type="button" className={s.tick} aria-label={`${t.done}: ${name(j.id, j.job.title.en)}`} onClick={() => { setTask(j.id, "done"); setLast(j.id); }}><Check size={13} strokeWidth={3} /></button><span><strong>{name(j.id, j.job.title.en)}</strong><small>{j.job.field?.name.en}</small></span><span className={s.due} data-soon={j.when - now < 36 * HOUR || undefined}>{j.when < now - 12 * HOUR ? t.late : dayTag(j.when, now)}<small>{clock(j.when)}</small></span></motion.li>)}
+          {jobs.map((j) => <motion.li key={j.id} layout exit={{ opacity: 0, x: 24 }} transition={{ type: "spring", stiffness: 480, damping: 40 }}><button type="button" className={s.tick} aria-label={`${t.done}: ${name(j.id, j.job.title.en)}`} onClick={() => { setTask(j.id, "done"); setLast(j.id); }}><Check size={13} strokeWidth={3} /></button><span><strong>{name(j.id, j.job.title.en)}</strong><small>{j.job.field?.name.en}</small></span><span className={s.due} data-soon={j.when - now < 36 * HOUR || undefined}>{isLate(j.when, now) ? t.late : dayTag(j.when, now)}<small>{clock(j.when)}</small></span></motion.li>)}
           {others.map((x) => <motion.li key={x.id} layout><span className={s.sign} data-tone={x.tone}><x.icon size={15} /></span><span><strong>{x.title}</strong><small>{x.note}</small></span>{x.when ? <span className={s.due}>{x.when}</span> : <Link href={x.href} className={s.open} aria-label={`${t.check}: ${x.title}`}>{t.check}</Link>}</motion.li>)}
         </AnimatePresence>
         {!jobs.length && !others.length && <li className={s.none}>{t.empty}</li>}

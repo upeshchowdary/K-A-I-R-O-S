@@ -1,10 +1,16 @@
 /** More: notices made from what is really so, settings that do something, and data that is counted, handed over and deleted. */
+import { existsSync, readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Page from "@/app/(grain)/app/more/[section]/page";
+import Help from "@/app/(grain)/app/more/help/page";
+import Home from "@/app/(grain)/app/more/home/page";
+import MyData from "@/app/(grain)/app/more/data/page";
+import News from "@/app/(grain)/app/more/notifications/page";
+import Settings from "@/app/(grain)/app/more/settings/page";
 import { NowProvider } from "@/grain/app/now";
 import { clearAll } from "@/inside/help/Clear";
 import { Comfort, isStill } from "@/inside/help/Comfort";
+import { PAGES as PLACES } from "@/inside/help/places";
 import { useSupply } from "@/inside/supply/store";
 import { useTrade } from "@/inside/trade/store";
 import { useAssistantMemory } from "@/lib/assistant/memory";
@@ -15,7 +21,7 @@ import { I18nProvider } from "@/lib/i18n";
 import { rupees } from "@/lib/format";
 import { useDemo } from "@/lib/store";
 
-vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found"); }, usePathname: () => "/app/more/home", useRouter: () => ({ push() {} }), useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/app/more/home", useRouter: () => ({ push() {} }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/lib/data/live", async (real) => ({ ...(await real<object>()), useLiveWeather: () => ({ data: null, status: "error", reload() {} }), useMarketReport: () => ({ data: null, status: "error", reload() {} }) }));
 HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
@@ -24,7 +30,8 @@ vi.stubGlobal("IntersectionObserver", Seen);
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
 const NOW = Date.parse("2026-12-25T06:00:00Z");
-const open = async (section: string) => render(<NowProvider initial={NOW} still><I18nProvider initial="en">{await Page({ params: Promise.resolve({ section }) })}</I18nProvider></NowProvider>);
+const PAGES = { home: Home, notifications: News, settings: Settings, data: MyData, help: Help };
+const open = async (section: keyof typeof PAGES) => { const Page = PAGES[section]; render(<NowProvider initial={NOW} still><I18nProvider initial="en"><Page /></I18nProvider></NowProvider>); await screen.findByRole("heading", { level: 1 }); };
 const mine = { ...LEDGER_SEED[0]!, id: "led-own-x1", date: "2026-12-25", amount: rupees(500), description: { en: "Rope" } };
 
 beforeEach(async () => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); localStorage.clear(); await clearAll(); useDemo.setState({ fontSize: "normal", motion: null, farmId: "farm-kothapalli", seasonId: "ssn-rabi-2026" }); });
@@ -51,11 +58,12 @@ describe("notices", () => {
 
 describe("settings", () => {
   it("text size and movement are kept and reach the page itself", async () => {
-    await open("settings");
+    await open("settings"); render(<Comfort />); // the frame carries it on every page
     fireEvent.click(screen.getByRole("radio", { name: /^Large/ })); expect(document.documentElement.dataset.font).toBe("large");
     fireEvent.click(screen.getByRole("radio", { name: /^Less movement/ })); expect(useDemo.getState().motion).toBe("reduced"); expect(document.documentElement.dataset.motion).toBe("reduced"); expect(isStill()).toBe(true); cleanup();
     document.documentElement.dataset.font = ""; render(<Comfort />); expect(document.documentElement.dataset.font).toBe("large");
   });
+  it("the frame of every page carries it, not the Settings page alone", () => { expect(readFileSync("inside/Shell.tsx", "utf8")).toContain("<Comfort />"); });
   it("the weight chosen here is the one the money pages use", async () => { await open("settings"); fireEvent.click(screen.getByRole("radio", { name: "Quintals, 100 kg" })); expect(useTrade.getState().unit).toBe("q"); });
   it("another farm brings its own season", async () => { await open("settings"); fireEvent.change(screen.getByRole("combobox", { name: "Which farm" }), { target: { value: "farm-empty" } }); expect(useDemo.getState()).toMatchObject({ farmId: "farm-empty", seasonId: "ssn-own-rabi-2026" }); });
 });
@@ -93,5 +101,5 @@ describe("help and the index", () => {
     await open("home"); const all = screen.getAllByRole("link").length; fireEvent.change(screen.getByRole("searchbox"), { target: { value: "loan" } }); expect(screen.getAllByRole("link").length).toBeLessThan(all); expect(screen.getByRole("link", { name: /^Schemes/ })).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } }); expect(screen.getByText("No page is called that")).toBeTruthy();
   });
-  it("an unknown page is not found", async () => { await expect(open("nothing")).rejects.toThrow("not found"); });
+  it("every page it lists is there", () => { for (const [id, href] of PLACES.flatMap((g) => g.items)) expect(existsSync(`app/(grain)${href}/page.tsx`), id).toBe(true); });
 });

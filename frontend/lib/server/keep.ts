@@ -29,6 +29,19 @@ const YEAR = 365 * 86_400;
 /** What is stored under this key, however old, without loading anything. */
 export const peek = <T>(key: string): Promise<T | null> => kept<T>(key, YEAR, () => Promise.reject(new Error("Nothing stored"))).catch(() => null);
 
+const QUIET = 30; // ms: a stored value, old or not, comes back at once after its reload has started; a missing one waits for the load
+/**
+ * What is stored now, or null; when it is old or missing, `load` runs behind it. Ask this way, never with `peek` and then `kept`: online an old
+ * entry counts as old for every reader, `peek`'s refusal then stands as this request's reload of the key, and the real one is dropped.
+ */
+export async function known<T>(key: string, seconds: number, load: () => Promise<T>): Promise<T | null> {
+  let started = () => {};
+  const missing = new Promise<null>((none) => { started = () => { setTimeout(none, QUIET, null); }; });
+  const value = kept<T>(key, seconds, () => { started(); return load(); });
+  later(value);
+  return Promise.race([value, missing]).catch(() => null);
+}
+
 /** A small file that survives a restart. On Vercel only the temp folder can be written, and it lasts as long as the instance. */
 export const diskFile = (name: string) =>
   process.env.VERCEL ? path.join(tmpdir(), name) : path.join(/*turbopackIgnore: true*/ process.cwd(), ".next", "cache", name);

@@ -4,7 +4,7 @@
  * and time (the wind). Bodies are worked out at the opening and the closing of the shutter; the camera does the rest.
  */
 import { chip } from "../../lib/gl";
-import { Flock, THREE, type GrainAssets, Lens, awnGeometry, disposeScene, grainMaterial, huskGeometry, huskMaterial, atDusk, inAir, inHaze, instances, loadGrain, qmul, qset, random, tints, type Quat } from "../../lib/grains";
+import { Flock, THREE, type GrainAssets, Lens, awnGeometry, disposeScene, grainMaterial, huskGeometry, huskMaterial, atDusk, inAir, inHaze, instances, lighter, loadGrain, qmul, qset, random, tints, type Quat } from "../../lib/grains";
 import { clamp01, mix, ramp, windowed } from "../../lib/stage";
 
 const FOV = 35, TAN = Math.tan((FOV * Math.PI) / 360);
@@ -39,8 +39,8 @@ export class Air {
     this.tile = this.pack(a); this.u.uTile.value = this.tile.texture;
     const grain = (fine: boolean) => grainMaterial(a, { light, place: Flock.place, uniforms, fine, crowd: true });
     const flock = (g: THREE.BufferGeometry, m: THREE.ShaderMaterial, n: number) => { const f = new Flock(g, m, n); this.scene.add(f.mesh); return f; };
-    this.big = flock(a.near, grain(true), 140); this.mid = flock(a.far, grain(false), 500); this.tiny = flock(a.small, grain(false), 1500);
-    this.husks = flock(huskGeometry(), huskMaterial({ light: this.haze, place: Flock.place, uniforms }), 420); this.awns = flock(awnGeometry(), huskMaterial({ light: this.haze, place: Flock.place, uniforms, awn: true }), 160);
+    this.big = flock(a.near, grain(true), 140); if (ph) this.big.mesh.geometry.setIndex(lighter(a.near)); this.mid = flock(a.far, grain(false), 500); this.tiny = flock(a.small, grain(false), 1500);
+    this.husks = flock(ph ? huskGeometry(6, 10) : huskGeometry(), huskMaterial({ light: this.haze, place: Flock.place, uniforms }), 420); this.awns = flock(awnGeometry(), huskMaterial({ light: this.haze, place: Flock.place, uniforms, awn: true }), 160);
     // the throw: nearest first, so grains behind them are never shaded for nothing
     const make = (n: number, d0: number, d1: number, near: boolean) => { for (let i = 0; i < n; i++) {
       const early = rnd() < (near ? 0.12 : 0.05), r = Math.sqrt(rnd()), th = rnd() * 6.283, ax = rnd() - 0.5, ay = rnd() - 0.5, az = rnd() - 0.5, l = Math.hypot(ax, ay, az) || 1;
@@ -105,6 +105,7 @@ export class Air {
 
   /** One screen refresh; false when there was nothing to draw. `sink` is how far the settled heap has gone down, in half heights of the picture. */
   frame(p: number, now: number, sink: number, still = false) {
+    if (p > 0 && p <= 0.95 && !still && !this.lens.free) return true;
     const L = this.lens, u = this.u, dt = Math.min(0.05, Math.max(0, now - this.last) / 1000); this.last = now; if (!this.assets) return false; this.quiet = still; const g = still ? 0.5 : gust(p), wind = this.part === "wind", air = !wind ? 0 : still ? 1 : ramp(p, 0.2, 0.26) * (1 - ramp(p, 0.8, 0.9)); const dp = Math.max(-0.006, Math.min(0.006, p - this.was)); this.was = p;
     if (p > 0.95 || (p <= 0 && !still)) { L.clear(); return false; } L.pace(now); const heavy = !wind && p > 0.04 && p < 0.2; if (heavy !== this.heavy) { this.heavy = heavy; L.settle(); } // the curtain may cost sharpness; the calm after it should not
     const speed = 5 + 13 * g, pulse = 0.75 + 0.9 * g; this.time += dt * pulse; this.flow += dt * speed; const h = this.hand; h.vx *= Math.exp(-dt * 4); h.vy *= Math.exp(-dt * 4);
@@ -119,6 +120,8 @@ export class Air {
     const cover = ramp(c, 0.3, 0.45) * (1 - ramp(c, 0.66, 0.85));
     L.expose(this.scene, { samples: still ? 32 : L.samples(cover > 0.5 ? 6 : 8), shutter: 1, aperture: 0.045, focus: thrown ? 15 : 19, part: mix(1, 0.78, cover), each: (m) => { Flock.shut.value = m + 0.5; const cc = c + m * open; u.uZoom.value = 0.3 + 1.5 * Math.pow(1 - clamp01((cc - 0.2) / 0.45), 2); u.uShift.value = 9 * Math.pow(Math.max(0, c + m * open * 0.5 - 0.62), 2); } }); return true;
   }
+  /** One picture nobody sees, so that the graphics chip has done everything once before the scroll arrives. */
+  rehearse(p: number) { this.frame(p, performance.now(), 0); this.lens.clear(); }
   /** Half the height of the picture at distance d. */
   static half(d: number) { return d * TAN; }
   dispose() { this.gone = true; disposeScene(this.scene); this.tile?.dispose(); this.assets?.dispose(); this.lens.dispose(); }

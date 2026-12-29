@@ -7,17 +7,20 @@ import { useState } from "react";
 import { useToday } from "@/grain/app/now";
 import { usePageControl } from "@/lib/assistant/store";
 import { own as mineWords } from "@/lib/i18n/own";
+import { formatMoney } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { SEASONS, useBooks, type SeasonId } from "../desk/data";
 import { TONE } from "../desk/look";
 import { Badge, Button, ButtonLink, desk, Empty, Facts, Item, kit, Lined, List, Note, PageHead, Panel, say, Spark, Tabs, Tile } from "../kit";
 import { fill, rupee, shortDay } from "../words";
 import { BookAsk, BookMark } from "../help/Book";
+import { useOwnFarm } from "../land/own";
 import { settle } from "./acts";
 import { isSeason, useBook, useCash, useOwed, type Owed } from "./data";
 import { LineField, type Plot } from "./LineField";
 import { Nav } from "./Nav";
-import { lineWorth, paidBack, titleOf } from "./sums";
+import { useTrade } from "./store";
+import { lastSeason, lineWorth, netOf, paidBack, signed, titleOf } from "./sums";
 import s from "./trade.module.css";
 
 const R = (paise: number) => paise / 100;
@@ -25,16 +28,18 @@ const R = (paise: number) => paise / 100;
 export function Money() {
   const { d } = useI18n();
   const t = d.inside.trade.money;
-  const [season, setSeason] = useState<SeasonId>("ssn-kharif-2026");
+  const [chosen, setSeason] = useState<SeasonId | null>(null), own = useOwnFarm();
   const [mode, setMode] = useState<"now" | "end">("now");
-  const b = useBooks(season);
+  const book = useBook(), last = lastSeason(book, own), season = chosen ?? (isSeason(last) ? last : "ssn-kharif-2026"), b = useBooks(season), due = useTrade((x) => x.due);
+  // a sale on credit counts in the season, but nobody should think the money is in the house
+  const away = book.reduce((a, e) => (e.seasonId === season && e.kind === "sale" && e.status === "posted" && due[e.id] ? a + netOf(e, book) : a), 0);
   usePageControl("money", (p) => { if (isSeason(p.seasonId)) setSeason(p.seasonId); if (typeof p.basis === "string") setMode(p.basis === "actual" ? "now" : "end"); });
   const seasons = (name: string) => <Tabs name={name} on={season} set={setSeason} items={SEASONS.map((x) => ({ id: x.id, label: x.name }))} />;
   const answer = !b.sold && !b.spent ? t.none : !b.sold ? fill(t.unsold, { n: rupee(b.spent) }) : b.now >= 0 ? fill(t.yes, { n: rupee(b.now) }) : fill(t.no, { n: rupee(-b.now) });
   return (
     <>
       <div className={s.top}><Nav of="money" /><span className={desk.wideOnly}>{seasons("season")}</span></div>
-      <PageHead title={answer} note={!b.sold && b.spent ? t.unsoldNote : b.sold ? fill(b.loan ? t.sumLoan : t.sum, { sold: rupee(b.sold), spent: rupee(b.spent), loan: rupee(b.loan?.amount ?? 0) }) : t.noneNote}>
+      <PageHead title={answer} note={!b.sold && b.spent ? t.unsoldNote : b.sold ? `${fill(b.loan ? t.sumLoan : t.sum, { sold: rupee(b.sold), spent: rupee(b.spent), loan: rupee(b.loan?.amount ?? 0) })}${away > 0 ? ` ${fill(t.pending, { n: rupee(R(away)) })}` : ""}` : t.noneNote}>
         <BookMark />
         <ButtonLink href={`/app/money/entries/new?kind=expense&season=${season}`} icon={Minus}>{t.cost}</ButtonLink>
         <ButtonLink href={`/app/money/entries/new?kind=sale&season=${season}`} look="main" icon={Plus}>{t.sale}</ButtonLink>
@@ -62,12 +67,13 @@ function Where({ season, mode, setMode }: { season: SeasonId; mode: "now" | "end
   const unit = lineWorth(Math.max(b.sold + b.planSold, b.spent + b.planSpent));
   const plots: Plot[] = paidBack(parts, sold).map((p) => ({ ...p, name: t.short[p.id] ?? p.id }));
   if (left > 0) plots.push({ id: "kept", name: t.short.kept!, value: left, sure: Math.max(0, b.now), look: "kept" });
+  if (!b.sold && !b.spent && !b.planSold && !b.planSpent) return null; // the head of the page has said it, with both buttons
   const name = (id: string) => (id === "kept" ? t.kept : names[id] ?? id);
   const worth = (id: string) => (id === "kept" ? left : parts.find((p) => p.id === id)?.value ?? 0);
   const rows = [...parts.map((p) => ({ id: p.id, value: p.value })), { id: "kept", value: left }];
   const behind = (id: string) => book.filter((e) => e.seasonId === season && e.status === "posted" && (all || e.basis === "actual") && (id === "kept" ? e.kind === "sale" : e.kind === "expense" && e.category === id));
   return (
-    <Panel id="where" title={sold > 0 ? t.where.title : t.where.spentTitle} className={desk.w12} note={sold > 0 ? fill(left >= 0 ? t.where.lead : t.where.loss, { n: Math.round((Math.abs(left) / sold) * 100), end: all ? t.where.then : "" }) : t.where.unsold}
+    <Panel id="where" title={sold > 0 ? t.where.title : t.where.spentTitle} className={desk.w12} note={sold > 0 ? fill(left >= 0 ? t.where.lead : t.where.loss, { n: Math.round((Math.abs(left) / sold) * 100), end: all ? t.where.then : "" }) : spent > 0 ? t.where.unsold : undefined}
       tools={<Tabs name={t.where.title} on={mode} set={setMode} items={(["now", "end"] as const).map((id) => ({ id, label: t.where.modes[id] }))} />}>
       {!plots.length ? <Empty icon={NotebookPen} title={t.none} note={t.noneNote}><ButtonLink href="/app/money/entries/new?kind=expense" look="main" icon={Plus}>{t.cost}</ButtonLink></Empty> : (
         <div className={s.where}>
@@ -103,15 +109,16 @@ function Owing() {
   const covered = (id: string) => (cash.steps.find((p) => p.id === id)?.left ?? 0) >= 0;
   const done = (o: Owed) => say(fill(o.out ? t.paidSaid : t.cameSaid, { n: rupee(R(o.paise)) }), settle(o.id));
   const out = owed.filter((o) => o.out), come = owed.filter((o) => !o.out);
-  const sum = (rows: Owed[]) => rows.reduce((a, o) => a + o.paise, 0);
+  // help that was only applied for is shown, and counted nowhere
+  const sum = (rows: Owed[]) => rows.reduce((a, o) => (o.kind === "help" ? a : a + o.paise), 0), pay = sum(out), get = sum(come);
   const row = (o: Owed) => {
     const g = SIGN[o.kind], mine = o.kind === "bill" || o.kind === "buyer";
     return <li key={o.id} className={s.owe}><Tile icon={g.icon} tint={g.tint} /><span><strong>{o.what}</strong><small data-late={o.days < 0 || undefined}>{o.kind === "help" ? t.help : when(o, t)}{o.who && `, ${o.who}`}</small></span><b>{rupee(R(o.paise))}{o.kind === "loan" && <Badge tone={covered(o.id) ? "good" : "bad"}>{covered(o.id) ? t.covered : t.uncovered}</Badge>}</b>{mine && <Button onClick={() => done(o)}>{o.out ? t.paid : t.came}</Button>}</li>;
   };
   return (
-    <Panel id="owed" title={t.title} note={out.length || come.length ? fill(t.lead, { out: rupee(R(sum(out))), come: rupee(R(sum(come))) }) : t.none} flush>
-      {out.length > 0 && <><h3 className={s.group}>{t.out}<span>{rupee(R(sum(out)))}</span></h3><ul>{out.map(row)}</ul></>}
-      {come.length > 0 && <><h3 className={s.group}>{t.come}<span>{rupee(R(sum(come)))}</span></h3><ul>{come.map(row)}</ul></>}
+    <Panel id="owed" title={t.title} note={fill(pay && get ? t.lead : pay ? t.leadOut : get ? t.leadCome : t.none, { out: rupee(R(pay)), come: rupee(R(get)) })} flush>
+      {out.length > 0 && <><h3 className={s.group}>{t.out}<span>{rupee(R(pay))}</span></h3><ul>{out.map(row)}</ul></>}
+      {come.length > 0 && <><h3 className={s.group}>{t.come}{get > 0 && <span>{rupee(R(get))}</span>}</h3><ul>{come.map(row)}</ul></>}
       <Link className={s.foot} href="/app/money/cashflow">{t.more}<ArrowRight size={16} aria-hidden="true" /></Link>
     </Panel>
   );
@@ -125,7 +132,7 @@ function Cash() {
   return (
     <Panel id="cash" title={t.title}>
       <div className={s.cash}><strong>{rupee(R(c.inHand))}</strong><Spark values={[c.inHand, ...c.steps.map((p) => p.left)]} stairs w={150} h={44} tone={TONE.cash} /></div>
-      <p className={s.quiet}>{c.inHand < 0 ? t.over : c.low.left < c.inHand ? fill(t.low, { n: rupee(R(c.low.left)), day: shortDay(c.low.day) }) : t.up}</p>
+      <p className={s.quiet}>{c.inHand < 0 ? t.over : c.low.left < c.inHand ? fill(c.steps.at(-1)!.left > c.low.left ? t.low : t.falls, { n: rupee(R(c.low.left)), day: shortDay(c.low.day) }) : t.up}</p>
       <Link className={s.more} href="/app/money/cashflow">{t.more}<ArrowRight size={16} aria-hidden="true" /></Link>
     </Panel>
   );
@@ -138,7 +145,7 @@ function Bills({ season }: { season: SeasonId }) {
   if (!b.bills.all) return null;
   const miss = b.bills.all - b.bills.have;
   return (
-    <Panel id="bills" title={t.title} note={miss ? fill(miss === 1 ? t.one : t.lead, { n: miss, all: b.bills.all }) : t.all}>
+    <Panel id="bills" title={t.title} note={miss ? fill(b.bills.all === 1 ? t.lone : miss === 1 ? t.one : t.lead, { n: miss, all: b.bills.all }) : t.all}>
       <span className={s.lines} style={{ maxWidth: `${b.bills.all * 1.05}rem` }}><Lined n={b.bills.all} size="l" fills={[{ from: 0, to: b.bills.have, tone: TONE.profit }, { from: b.bills.have, to: b.bills.all, tone: "#f3d3a4" }]} /></span>
       {miss > 0 && <Link className={s.more} href="/app/money/ledger?show=nobill">{t.more}<ArrowRight size={16} aria-hidden="true" /></Link>}
     </Panel>
@@ -153,7 +160,7 @@ function Latest({ season }: { season: SeasonId }) {
   if (!rows.length) return null;
   return (
     <Panel id="latest" title={t.title} flush tools={<ButtonLink look="plain" href="/app/money/ledger">{t.more}</ButtonLink>}>
-      <List>{rows.map((e) => { const open = due.find((o) => o.id === e.id); return <Item key={e.id} icon={e.kind === "sale" ? TrendingUp : FileText} tint={e.kind === "sale" ? "blue" : "amber"} title={titleOf(e)} note={`${shortDay(e.date)}, ${e.kind === "sale" ? t.sale : names[e.category] ?? e.category}`} end={`${e.kind === "sale" ? "+" : "−"}${rupee(R(e.amount))}`} endNote={open ? t.unpaid : e.proof === "verified-receipt" ? t.bill : t.noBill} href={`/app/money/ledger?entry=${e.id}`} />; })}</List>
+      <List>{rows.map((e) => { const open = due.find((o) => o.id === e.id); return <Item key={e.id} icon={e.kind === "sale" ? TrendingUp : FileText} tint={e.kind === "sale" ? "blue" : "amber"} title={titleOf(e)} note={`${shortDay(e.date)}, ${e.kind === "sale" ? t.sale : names[e.category] ?? e.category}`} end={`${e.kind === "sale" ? "+" : ""}${formatMoney(signed(e))}`} endNote={open ? t.unpaid : e.proof === "verified-receipt" ? t.bill : t.noBill} href={`/app/money/ledger?entry=${e.id}`} />; })}</List>
     </Panel>
   );
 }

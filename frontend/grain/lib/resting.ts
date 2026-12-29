@@ -29,3 +29,35 @@ export function aimFor(from: number, want: number, all: number[], vh: number, fr
     to = at = next;
   }
 }
+/**
+ * The same question for a page that is on its way (`going`): nothing the hand asks for is thrown away. Pixels asked for beyond the last moment, where a stretch to be
+ * read freely begins, are added to it, no further than the end of that stretch. A stretch that is left stops at its end first. Null: the page stands and nothing is ahead, scroll as usual.
+ */
+export function reach(from: number, want: number, all: number[], vh: number, free: Free, going: boolean): number | null {
+  const dir = Math.sign(want), aim = aimFor(from, want, all, vh, free); if (!dir) return null;
+  const base = aim ?? from, left = Math.abs(want) - Math.abs(base - from), open = free.find(([a, b]) => (dir > 0 ? base >= a - 3 && base < b - 3 : base > a + 3 && base <= b + 3));
+  if (aim !== null && (!open || left <= 0)) return aim;
+  const end = open && open[dir > 0 ? 1 : 0], past = end !== undefined && left >= Math.abs(end - base); if (past) return end;
+  return aim !== null || going ? base + dir * left : null;
+}
+/**
+ * Tells a new push from the rest of the last one. A wheel turns in single notches; a touch pad sends a long run of ever smaller steps after the fingers have left it.
+ * New is what comes after a pause, or a run that had died down and swells again.
+ */
+export function pushes(pause = 90) {
+  let last = -1e9, peak = 0, low = 0;
+  return (now: number, size: number) => {
+    const fresh = now - last > pause || (low < peak * 0.5 && size > 8 && size > low * 1.9); last = now;
+    if (fresh || size >= peak) { peak = low = size; } else low = Math.min(low, size);
+    return fresh;
+  };
+}
+/** How tightly a way of this length is held: a long one takes a little longer, a short one is brisk. */
+const hold = (leg: number, vh: number) => Math.min(8, Math.max(5.4, 8.3 - (leg / vh) * 1.25));
+/** The speed a glide of `way` pixels may set off with. Any faster and it would swing past its end and come back. */
+export const setOff = (way: number, speed: number, vh: number) => (Math.sign(speed) === Math.sign(way) ? Math.sign(way) * Math.min(Math.abs(speed), hold(Math.abs(way), vh) * Math.abs(way)) : 0);
+/** One frame of the glide: a weight on a spring damped just enough never to swing past. It tightens on the way (`leg` is the whole way), so the page arrives instead of creeping in. */
+export function glide(x: number, v: number, to: number, leg: number, vh: number, dt: number): [x: number, v: number] {
+  const left = Math.min(1, Math.abs(x - to) / Math.max(1, leg)), s = hold(leg, vh) * (1 + (1 - left) ** 2), d = x - to, k = v + s * d, e = Math.exp(-s * dt);
+  return [to + (d + k * dt) * e, (v - s * k * dt) * e];
+}

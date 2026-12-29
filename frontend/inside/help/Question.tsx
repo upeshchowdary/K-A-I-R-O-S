@@ -8,6 +8,7 @@ import { lt } from "@/lib/demo/types";
 import { useI18n } from "@/lib/i18n";
 import { answerKeys, applies, isAnswered, isPrivate, isUnsure, parseAnswer, QUESTIONS } from "@/lib/schemes/facts";
 import { UNSURE, type Answers, type Question } from "@/lib/schemes/types";
+import { shutSheet } from "../supply/say";
 import { fill } from "../words";
 import s from "./schemes.module.css";
 
@@ -108,7 +109,7 @@ export function FactsSheet({ sheet, close }: { sheet: AnswerSheet; close: () => 
   const text = useAnswerText();
   const [open, setOpen] = useState<Question | null>(null);
   const rows = saidSoFar(sheet.answers);
-  const clear = () => { const old = sheet.answers; sheet.clear(); say(t.cleared, () => sheet.save(old)); };
+  const clear = () => { const old = sheet.answers; sheet.clear(); say(t.cleared, () => sheet.save(old)); shutSheet(); }; // the way back lies on the page, under an open sheet nobody could press it
   return (
     <Drawer title={t.title} note={rows.length ? t.note : t.empty} close={close}>
       {rows.length > 0 && <ul className={s.facts}>{rows.map((q) => <li key={q.id}><button id={`fact-${q.id}`} type="button" aria-haspopup="dialog" onClick={() => setOpen(q)}><span><small>{lt(q.ask, locale)}</small><strong>{secret(q) ? <><Lock size={13} strokeWidth={2.4} aria-hidden="true" />{t.private}</> : text(q, sheet.answers)}</strong></span><Pencil size={15} aria-hidden="true" /><span className="sr">{t.change}</span></button></li>)}</ul>}

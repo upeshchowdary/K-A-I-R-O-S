@@ -21,14 +21,22 @@ export function dayNamed(text: string, today: string): string | null {
   return found.size === 1 ? [...found][0]! : null;
 }
 
+const PARTS = /\b(?:and|then|also)\b|[,;]|\.\s/i;
 const MONEY = /₹|\b(?:rs|rupees?|spent|paid|pay|expense|cost|sold|sale|bought)\b/i;
 /** "500 rupees labour today and remind me to weed on Monday": each thing takes the day of its own part of the sentence. */
 function dayOfPart(p: ConfirmationProposal, message: string, today: string): string | null {
   if (DATED.test(message)) return null;
-  const parts = message.split(/\b(?:and|then|also)\b|[,;]|\.\s/i), money = p.operation === "add_ledger_entry";
+  const parts = message.split(PARTS), money = p.operation === "add_ledger_entry";
   const days = new Set(parts.filter((x) => MONEY.test(x) === money).map((x) => dayNamed(x, today)).filter((x) => x !== null));
   return days.size === 1 ? [...days][0]! : null;
 }
+
+const JOB = /\b(?:remind(?:er)?|task|job|to-?do)\b/i;
+/** "Add 1200 for diesel, and a weeding task due 16 January": the part about money, and the part about a job. */
+export const moneyPart = (message: string) => message.split(PARTS).find((x) => MONEY.test(x) && /\d/.test(x) && !JOB.test(x))?.trim() ?? null;
+export const jobPart = (message: string) => message.split(PARTS).find((x) => JOB.test(x))?.trim() ?? null;
+/** Whether the words about the money themselves speak of a day to come. If they do not, a coming day beside the money was meant for something else. */
+export function moneyAheadSaid(message: string, today: string): boolean { const part = moneyPart(message); if (!part) return true; const day = dayNamed(part, today); return DATED.test(part) || (day !== null && day > today); }
 
 /** A job takes the day that lies ahead, an entry or a reading the day that has come. Anything else keeps what the assistant wrote. */
 export function withNamedDay(p: ConfirmationProposal, message: string, today: string): ConfirmationProposal {

@@ -9,7 +9,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { useFields } from "@/lib/data";
 import { todayIST } from "@/lib/data/grow";
-import { useDemo } from "@/lib/store";
+import { BARE, useDemo } from "@/lib/store";
 import { cleanAnswers, type SampleLand } from "@/lib/schemes/facts";
 import { evaluate, evaluateAll, questionQueue, schemeById, SOURCES } from "@/lib/schemes/engine";
 import type { NextQuestion, SchemeResult } from "@/lib/schemes/engine";
@@ -48,7 +48,8 @@ export function useAnswers(): AnswerSheet {
   const raw = st.schemeFacts._known;
   const answers = useMemo(() => cleanAnswers(raw), [raw]);
   const acres = useMemo(() => Math.round((fields ?? []).reduce((a, f) => a + f.areaAcres, 0) * 100) / 100, [fields]);
-  const sample = useMemo(() => (acres > 0 ? { acres } : null), [acres]);
+  const mine = st.farmId === BARE.farmId; // land marked on the map may be rented: on their own farm the farmer is asked, not guessed at
+  const sample = useMemo(() => (acres > 0 && !mine ? { acres } : null), [acres, mine]);
   const write = (next: Answers) => {
     const kept = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined)) as Record<string, string | boolean>;
     st.set("schemeFacts", { ...st.schemeFacts, _known: kept });

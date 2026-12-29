@@ -9,7 +9,7 @@
 import { useMemo } from "react";
 import { LEDGER_SEED } from "@/lib/demo/money";
 import { catalog, useFarm, useSeasons } from "@/lib/data"; import { useLiveWeather, useMarketReport } from "@/lib/data/live"; import { DEFAULT_POINT, type LiveWeather } from "@/lib/weather"; import { useDemo, useHydrated } from "@/lib/store";
-import { findSprayWindow, sprayOkHours } from "@/lib/maps/agro"; import type { FarmTask, Field, LedgerEntry, Season, Observation, IndexObservation } from "@/lib/demo/types"; import type { MarketReport } from "@/lib/market-report"; import { bookSeason, OWN, useMarked, useOwnFarm, useOwnFields, usePlaces } from "@/inside/land/own"; import { asReadings, useLooks } from "@/inside/land/seen"; import { addDays, daysTo, useToday } from "./now";
+import { findSprayWindow, sprayOkHours } from "@/lib/maps/agro"; import type { FarmTask, Field, LedgerEntry, Season, Observation, IndexObservation } from "@/lib/demo/types"; import type { MarketReport } from "@/lib/market-report"; import { bookSeason, OWN, useMarked, useOwnFarm, useOwnFields, usePlaces } from "@/inside/land/own"; import { asReadings, useLooks } from "@/inside/land/seen"; import { addDays, daysTo, useNow, useToday } from "./now";
 
 export const SAMPLE_DAY = "2026-12-06";
 export type Kind = "live" | "sample" | "estimate" | "none";
@@ -49,7 +49,7 @@ export function useHere(): { lat: number; lon: number; name: string | null; own:
 export const near = ([lng, lat]: [number, number]) => ({ lat: Math.round(lat * 100) / 100, lon: Math.round(lng * 100) / 100 });
 export function useWeather(atLat?: number, atLon?: number): Weather {
   const here = useHere(), lat = atLat ?? here.lat, lon = atLon ?? here.lon;
-  const w = useLiveWeather(lat, lon); const live = w.data; const hours = useMemo(() => (live?.hourly ?? []).map((h) => ({ time: h.time.slice(0, 16), tempC: h.tempC, rainMm: h.rainMm, rainProbPct: h.rainProb, windKmh: h.windKmh ?? null })), [live]); const at = live?.current.time.slice(0, 16) ?? "";
+  const w = useLiveWeather(lat, lon); const live = w.data; const hours = useMemo(() => (live?.hourly ?? []).map((h) => ({ time: h.time.slice(0, 16), tempC: h.tempC, rainMm: h.rainMm, rainProbPct: h.rainProb, windKmh: h.windKmh ?? null })), [live]); const hour = new Date(useNow().getTime() + 19_800_000).toISOString().slice(0, 13) + ":00", read = live?.current.time.slice(0, 16) ?? "", at = read > hour ? read : hour; /* a forecast read hours ago, off line, must not offer hours that are gone */
   return { ...w, spray: useMemo(() => findSprayWindow(hours, at), [hours, at]), ok: useMemo(() => sprayOkHours(hours, at), [hours, at]), from: { kind: w.data ? "live" : "none", name: "Open-Meteo", at: w.data?.current.time } };
 }
 export type PriceRow = MarketReport["rows"][number];

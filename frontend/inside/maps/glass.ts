@@ -2,20 +2,26 @@
 import type { Map as MLMap, RasterTileSource, StyleSpecification } from "maplibre-gl";
 import { applyDetail, applyTerrain, swapToFallbackDem } from "@/features/atlas/engine/overlays";
 import { closest } from "@/features/atlas/engine/near";
-import { PHOTO_LAYERS } from "@/features/atlas/engine/sources";
+import { imageryTileSize, PHOTO_LAYERS } from "@/features/atlas/engine/sources";
 import { ANCHOR, applyView, buildAtlasStyle, setLabelsVisible } from "@/features/atlas/engine/style";
 import { DEEPEST, teach } from "./ground";
 import { POWER } from "./lens";
 
-export type View = "photo" | "crops" | "water" | "roads";
-export const VIEWS: View[] = ["photo", "crops", "water", "roads"];
+export type View = "latest" | "photo" | "crops" | "water" | "roads";
+export const VIEWS: View[] = ["latest", "photo", "crops", "water", "roads"];
+/** the views that are a picture of their own over the photograph, and take a moment to come */
+export type Drawn = "latest" | "crops" | "water";
+export const isDrawn = (v: string | undefined): v is Drawn => v === "latest" || v === "crops" || v === "water";
+/** Further out than this the latest picture is not drawn: a whole state in one square takes the satellite service too long. */
+export const LATEST_FROM = 7;
+export type Loads = Record<Drawn, Load>;
 export type Load = "wait" | "ready" | "failed";
 export const RELIEF = 1;
 
 /** Under a painted view the photograph steps back, so that the paint is what the eye reads. */
-const PHOTO: Record<Exclude<View, "roads">, [saturation: number, darkest: number, lightest: number, contrast: number]> = { photo: [0.14, 0, 1, 0.06], crops: [-0.8, 0.1, 1, 0.38], water: [-1, 0, 0.9, 0.12] };
+const PHOTO: Record<Exclude<View, "roads">, [saturation: number, darkest: number, lightest: number, contrast: number]> = { latest: [0.14, 0, 1, 0.06], photo: [0.14, 0, 1, 0.06], crops: [-0.8, 0.1, 1, 0.38], water: [-1, 0, 0.9, 0.12] };
 const CREDIT = "Contains modified Copernicus Sentinel data, processed in Google Earth Engine";
-const cropTiles = (date: string) => `ground://crops/{z}/{x}/{y}?date=${date}`;
+const dated = (id: "latest" | "crops", date: string) => `ground://${id}/{z}/{x}/{y}?date=${date}`;
 
 /** The drawn map in the colours of the app: pale ground, and roads that can be seen from an arm's length. */
 const DRAWN: Record<string, Record<string, string>> = {
@@ -36,13 +42,14 @@ export class GlassMap {
   /** the view on the glass now; it can trail the one asked for while pictures load */
   on: View = "photo";
   private tilted = false;
+  private asleep = false;
   private roads: string[] = [];
   private turn = 0;
   private iris: Animation | null = null;
-  private bad = { crops: 0, water: 0 };
-  readonly load: { crops: Load; water: Load } = { crops: "wait", water: "wait" };
+  private bad = { latest: 0, crops: 0, water: 0 };
+  readonly load: Loads = { latest: "wait", crops: "wait", water: "wait" };
 
-  constructor(ml: typeof import("maplibre-gl"), private readonly ground: MLMap, private readonly live: HTMLElement, private readonly old: HTMLCanvasElement, private readonly o: { still: boolean; date: string; onLoad: (view: "crops" | "water", is: Load) => void; onReady: () => void }) {
+  constructor(ml: typeof import("maplibre-gl"), private readonly ground: MLMap, private readonly live: HTMLElement, private readonly old: HTMLCanvasElement, private readonly o: { still: boolean; date: string; onLoad: (view: Drawn, is: Load) => void; onReady: () => void }) {
     teach(ml);
     this.m = new ml.Map({
       container: live,
@@ -56,6 +63,8 @@ export class GlassMap {
       center: ground.getCenter(),
       zoom: ground.getZoom(),
       canvasContextAttributes: { antialias: true },
+      // a square brought back from here must still have its numbers (KEEP in ground.ts)
+      maxTileCacheSize: 60,
     });
     this.m.getCanvas().setAttribute("aria-hidden", "true");
     this.m.getCanvas().tabIndex = -1;
@@ -66,11 +75,11 @@ export class GlassMap {
     this.m.on("error", (e) => {
       const id = (e as unknown as { sourceId?: string }).sourceId;
       if ((id === "dem" || id === "dem-terrain") && !e.error?.message?.includes("AbortError")) swapToFallbackDem(this.m, this.tilted, RELIEF);
-      if (id === "crops" || id === "water") { this.bad[id]++; if (this.bad[id] > 2 && this.load[id] === "wait") this.tell(id, "failed"); }
+      if (isDrawn(id)) { this.bad[id]++; if (this.bad[id] > 2 && this.load[id] === "wait") this.tell(id, "failed"); }
     });
     this.m.on("sourcedata", (e) => {
-      const id = e.sourceId as "crops" | "water";
-      if ((id === "crops" || id === "water") && e.tile && this.load[id] !== "ready" && this.m.isSourceLoaded(id) && !this.bad[id]) this.tell(id, "ready");
+      const id = e.sourceId;
+      if (isDrawn(id) && e.tile && this.load[id] !== "ready" && this.m.isSourceLoaded(id) && !this.bad[id]) this.tell(id, "ready");
     });
     this.m.once("style.load", () => {
       this.roads = this.m.getStyle().layers.map((l) => l.id).filter((id) => id.startsWith("map-road-") && !id.endsWith("-casing"));
@@ -80,16 +89,18 @@ export class GlassMap {
     // the lens may appear as soon as the photograph is in it; the slower pictures follow
     this.m.once("load", () => { this.tilt(!!ground.getTerrain()); applyDetail(this.m); this.addPictures(); this.o.onReady(); });
   }
-  private tell(id: "crops" | "water", is: Load) { this.load[id] = is; this.o.onLoad(id, is); }
+  private tell(id: Drawn, is: Load) { this.load[id] = is; this.o.onLoad(id, is); }
   /** The square under the lens is here: no need to wait for the ones outside it. */
-  came(id: "crops" | "water") { if (this.load[id] !== "ready") this.tell(id, "ready"); }
+  came(id: Drawn) { if (this.load[id] !== "ready") this.tell(id, "ready"); }
 
   private addPictures() {
     const m = this.m;
-    // both pictures load now and wait unseen, so changing the view is instant
-    const layer = (id: string) => m.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0, "raster-fade-duration": 260 } }, ANCHOR.raster);
-    m.addSource("crops", { type: "raster", tiles: [cropTiles(this.o.date)], tileSize: 256, minzoom: 7, maxzoom: DEEPEST, attribution: CREDIT });
+    // only the latest picture loads unseen. Greenness and Water are asked for when somebody opens them: the satellite service gives a small free allowance (owner, 2026-12-29)
+    const layer = (id: string) => m.addLayer({ id, type: "raster", source: id, layout: { visibility: id === "latest" ? "visible" : "none" }, paint: { "raster-opacity": 0, "raster-fade-duration": 260 } }, ANCHOR.raster);
+    m.addSource("latest", { type: "raster", tiles: [dated("latest", this.o.date)], tileSize: imageryTileSize(), minzoom: LATEST_FROM + 1, maxzoom: DEEPEST, attribution: CREDIT });
+    m.addSource("crops", { type: "raster", tiles: [dated("crops", this.o.date)], tileSize: 256, minzoom: 7, maxzoom: DEEPEST, attribution: CREDIT });
     m.addSource("water", { type: "raster", tiles: ["ground://water/{z}/{x}/{y}"], tileSize: 256, minzoom: 7, maxzoom: DEEPEST });
+    layer("latest");
     layer("crops");
     // dusk over the land, so that water is the only light
     m.addLayer({ id: "dusk", type: "background", layout: { visibility: "none" }, paint: { "background-color": "#0b2436", "background-opacity": 0.52 } }, ANCHOR.raster);
@@ -98,17 +109,25 @@ export class GlassMap {
     m.addLayer({ id: "canals", type: "line", source: "omt", "source-layer": "waterway", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#6cc6ff", "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 0.8, 14, 2, 18, 9] } }, ANCHOR.raster);
   }
 
+  /** The view somebody chose: its picture starts to load, and one that was left before it had come stops. What is still on the glass goes when the next view opens (dress). */
+  choose(view: View) { for (const id of ["crops", "water"] as const) if (id !== view && id !== this.on && this.m.getLayer(id)) this.m.setLayoutProperty(id, "visibility", "none"); if (isDrawn(view)) this.wake(view); }
+  private wake(id: Drawn) { if (this.m.getLayer(id) && this.m.getLayoutProperty(id, "visibility") === "none") this.m.setLayoutProperty(id, "visibility", "visible"); }
+
   setDate(date: string) {
     if (date === this.o.date) return;
     this.o.date = date;
-    (this.m.getSource("crops") as RasterTileSource | undefined)?.setTiles([cropTiles(date)]);
+    for (const id of ["latest", "crops"] as const) (this.m.getSource(id) as RasterTileSource | undefined)?.setTiles([dated(id, date)]);
   }
 
   /** When its heights arrive, the ground lifts itself without saying that it moved. */
   private risen = () => { if (this.tilted && Math.abs(this.ground.getCenterElevation() - this.height) > 0.5) this.follow(); };
   private height = 0;
 
+  /** While nobody can see the lens it is not drawn; it catches up when it is seen again. */
+  sleep(on: boolean) { if (on === this.asleep) return; this.asleep = on; if (!on) this.follow(); }
+
   private follow = () => {
+    if (this.asleep) return;
     const g = this.ground;
     this.height = g.getCenterElevation();
     this.settle();
@@ -119,13 +138,16 @@ export class GlassMap {
 
   /** Puts the layers of one view in place, at once. */
   private dress(view: View) {
-    const m = this.m;
+    const m = this.m, was = this.on;
     this.on = view;
     const drawn = view === "roads";
     applyView(m, drawn ? "map" : "satellite", { buildings3d: drawn && this.tilted, threeD: this.tilted });
     setLabelsVisible(m, drawn);
     if (!drawn) (["raster-saturation", "raster-brightness-min", "raster-brightness-max", "raster-contrast"] as const).forEach((k, i) => PHOTO_LAYERS.forEach((id) => m.setPaintProperty(id, k, PHOTO[view][i])));
     if (!m.getLayer("crops")) return;
+    // left again: a layer that cannot be seen would still fetch squares with every move
+    if ((was === "crops" || was === "water") && was !== view) m.setLayoutProperty(was, "visibility", "none");
+    m.setPaintProperty("latest", "raster-opacity", view === "latest" ? 1 : 0);
     m.setPaintProperty("crops", "raster-opacity", view === "crops" ? 0.64 : 0);
     m.setPaintProperty("water", "raster-opacity", view === "water" ? 1 : 0);
     for (const id of ["dusk", "canals"]) m.setLayoutProperty(id, "visibility", view === "water" ? "visible" : "none");

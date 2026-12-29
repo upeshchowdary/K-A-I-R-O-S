@@ -108,13 +108,15 @@ test.describe("a farmer's day", () => {
     expect([...found, ...new Set(bad)]).toEqual([]);
   });
 
-  test("on their own farm, sample worries are called sample", async ({ page }) => {
+  test("on their own farm, no worry of the sample farm shows, not for a moment", async ({ page }) => {
     await withField(page);
     await page.goto("/app/today");
     await expect(page.locator("main").getByText("River field").first()).toBeVisible();
-    const rows = page.getByRole("region", { name: "After that" }).getByRole("listitem").filter({ hasText: /short|Bill missing|Loan of/ });
-    await expect(rows.first()).toBeVisible();
-    for (const row of await rows.all()) await expect(row).toContainText("Sample farm");
+    await page.addInitScript(() => { const seen: string[] = []; (window as unknown as { seen: string[] }).seen = seen; const look = () => { const m = document.querySelector("main"); if (m && getComputedStyle(m).visibility !== "hidden" && /Insecticide A|Loan of/.test(m.innerText)) seen.push(location.pathname); requestAnimationFrame(look); }; look(); });
+    for (const path of ["/app/today", "/app/inputs"]) {
+      await page.goto(path); await page.waitForTimeout(3000);
+      expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+    }
   });
 
   test("writes a cost, finds it in the book, and takes it back", async ({ page }) => {

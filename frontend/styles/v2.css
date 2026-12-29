@@ -26,7 +26,7 @@
 .v2-display { margin: 0; font: 560 clamp(48px, min(6.4vw, 11.5vh), 120px)/0.94 var(--font-display); letter-spacing: -0.055em; color: var(--ink); }
 .v2-hero .v2-lede { max-width: 40ch; }
 .v2-steps { position: absolute; z-index: 3; left: max(var(--pad), calc((100vw - var(--content-max)) / 2 + var(--pad))); top: 50%; translate: 0 -50%; width: min(460px, 36vw); margin: 0; padding: 0; list-style: none; }
-.v2-step { position: absolute; left: 0; right: 0; top: 0; translate: 0 -50%; opacity: 0; transform: translateY(24px); transition: opacity 500ms var(--ease-out), transform 800ms var(--ease-expo); pointer-events: none; }
+.v2-step { position: absolute; left: 0; right: 0; top: 0; translate: 0 -50%; opacity: 0; transform: translateY(24px); transition: opacity 320ms var(--ease-out), transform 520ms var(--ease-expo); pointer-events: none; }
 .v2-step[data-on] { opacity: 1; transform: none; }
 .v2-step-n { display: block; margin-bottom: 18px; font: 540 14px var(--font-ui); color: var(--paddy); font-variant-numeric: tabular-nums; }
 .v2-step-t { margin: 0; font: 560 clamp(34px, 3.4vw, 56px)/1 var(--font-display); letter-spacing: -0.045em; }
@@ -42,8 +42,10 @@
 .dt { position: relative; width: 100%; height: 100%; }
 .dt canvas { display: block; }
 .dt-fallback { width: 100%; height: 100%; object-fit: contain; padding: 12vh 4vw; }
+.dt-names { position: absolute; z-index: 2; inset: 0; pointer-events: none; } .dt-label { position: absolute; left: 0; top: 0; }
+@media (max-width: 760px) { .dt-label:first-child span { margin-bottom: 1.9rem; } } /* the barrage lies close to the town: on a phone one name would cover the other */
 .dt-label span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: var(--ink); font: 540 12.5px var(--font-ui); white-space: nowrap; pointer-events: none;
-  box-shadow: 0 1px 2px rgba(11, 12, 11, 0.08), 0 8px 20px -8px rgba(11, 12, 11, 0.3); opacity: var(--l, 0); transform: translateY(calc((1 - var(--l, 0)) * 8px)); backdrop-filter: blur(10px); }
+  box-shadow: 0 1px 2px rgba(11, 12, 11, 0.08), 0 8px 20px -8px rgba(11, 12, 11, 0.3); opacity: var(--l, 0); transform: translateY(calc((1 - var(--l, 0)) * 8px)); }
 .dt-label span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--paddy); }
 html:not([data-motion="full"]) .v2-hero { height: auto; }
 html:not([data-motion="full"]) .v2-hero-stage { position: relative; height: auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px; padding: calc(var(--header-total) + 64px) max(var(--pad), calc((100vw - var(--content-max)) / 2 + var(--pad))) 64px; }
@@ -86,8 +88,9 @@ html:not([data-motion="full"]) .dt-label span { --l: 1; }
 .v2-panel-h { margin: clamp(12px, 2.4vh, 24px) 0 clamp(10px, 1.6vh, 16px); font: 560 clamp(44px, min(5.6vw, 10vh), 96px)/0.94 var(--font-display); letter-spacing: -0.055em; }
 .v2-panel-lede { margin: 0 0 clamp(16px, 3vh, 30px); max-width: 36ch; font-size: 17px; line-height: 1.5; color: var(--ink-muted); }
 .v2-panel-list { list-style: none; margin: auto 0 0; padding: 0; border-top: 1px solid var(--border); }
-.v2-panel-list a { display: flex; align-items: center; gap: 14px; min-height: clamp(44px, 6.2vh, 54px); border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: 16px; font-weight: 520; transition: padding 480ms var(--ease-expo), color 180ms; }
-.v2-panel-list a:hover { padding-left: 8px; color: var(--paddy); }
+.v2-panel-list a { display: flex; align-items: center; gap: 14px; min-height: clamp(44px, 6.2vh, 54px); border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: 16px; font-weight: 520; transition: color 180ms; }
+.v2-panel-list a > .v2-pl-name { transition: transform 280ms var(--ease-expo); } .v2-panel-list a:hover > .v2-pl-name { transform: translateX(8px); }
+.v2-panel-list a:hover { color: var(--paddy); }
 .v2-panel-list a:hover .v2-go { transform: translate(3px, -3px); }
 .v2-code { width: 38px; font: 520 12.5px var(--font-ui); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .v2-pl-name { flex: 1; }
@@ -108,12 +111,12 @@ html:not([data-motion="full"]) .dt-label span { --l: 1; }
 .v2-index-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 48px; }
 .v2-note { margin: 0; max-width: 32ch; font: 450 14px/1.5 var(--font-ui); color: var(--ink-muted); }
 .v2-ix { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
-.v2-ix-row { display: grid; grid-template-columns: 56px minmax(220px, 1.1fr) minmax(0, 1.6fr) 110px 24px; align-items: center; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--border); color: var(--ink); text-decoration: none; transition: padding 520ms var(--ease-expo), color 180ms; }
+.v2-ix-row { display: grid; grid-template-columns: 56px minmax(220px, 1.1fr) minmax(0, 1.6fr) 110px 24px; align-items: center; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--border); color: var(--ink); text-decoration: none; transition: color 180ms; } .v2-ix-row > :not(.v2-go) { transition: transform 280ms var(--ease-expo), color 180ms; }
 .v2-ix-n { font: 520 13px var(--font-ui); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .v2-ix-name { font: 560 clamp(24px, 2.2vw, 34px)/1.05 var(--font-display); letter-spacing: -0.035em; transition: color 180ms; }
 .v2-ix-desc { font-size: 15px; line-height: 1.5; color: var(--ink-muted); }
 .v2-ix-g { font: 520 13px var(--font-ui); color: var(--ink-muted); }
-.v2-ix-row:hover { padding-left: 12px; padding-right: 4px; }
+.v2-ix-row:hover > :not(.v2-go) { transform: translateX(12px); }
 .v2-ix-row:hover .v2-ix-name { color: var(--paddy); }
 .v2-ix-row:hover .v2-go { transform: translate(3px, -3px); }
 .v2-preview { position: fixed; left: 0; top: 0; z-index: 30; width: 320px; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; pointer-events: none; opacity: 0; scale: 0.86; transition: opacity 280ms var(--ease-out), scale 520ms var(--ease-expo); box-shadow: 0 30px 60px -24px rgba(11, 12, 11, 0.4); }

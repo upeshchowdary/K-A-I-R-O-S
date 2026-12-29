@@ -1,14 +1,18 @@
 "use client";
 /** A voice call that goes with you from page to page. The bar stands under the header; the call itself lives outside React (lib/voice/call). */
 import { Mic, MicOff, Phone, PhoneOff, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Button } from "@/inside/kit";
 import { useAssistant } from "@/lib/assistant/store";
 import { useI18n } from "@/lib/i18n";
 import { bindCallHost, bindCallMeter, callState, clearCallNote, endCall, serverCallState, setCallLang, setCallMuted, startCall, subscribeCall, voiceAvailable, type CallLang } from "@/lib/voice/call";
-import { Slips, slipsOf, stateOf } from "./Slip";
+import { slipsOf, stateOf } from "./slips";
 import s from "./call.module.css";
+
+/** Only on a call that asks for a yes. */
+const Slips = dynamic(() => import("./Slip").then((m) => m.Slips), { ssr: false });
 
 export const useCall = () => useSyncExternalStore(subscribeCall, callState, serverCallState);
 /** Whether calls work here at all. Asked once; until the answer is yes there is no button that does nothing. */
@@ -25,7 +29,7 @@ export function CallButton({ round, named }: { round?: boolean; named?: boolean 
   const call = useCall(), voice = useVoice(), on = call.status !== "off";
   if (!voice) return null;
   const press = () => (on ? endCall() : void startCall());
-  if (round) return <button type="button" className={s.round} data-on={on || undefined} data-named={named || undefined} aria-label={on ? t.end : t.callLabel} title={on ? t.end : t.callLabel} onClick={press}>{on ? <PhoneOff size={20} aria-hidden="true" /> : <Phone size={20} aria-hidden="true" />}{named && <span>{on ? t.end : t.call}</span>}</button>;
+  if (round) return <button type="button" className={s.round} data-on={on || undefined} data-named={named || undefined} data-tour={named ? "call" : undefined} aria-label={on ? t.end : t.callLabel} title={on ? t.end : t.callLabel} onClick={press}>{on ? <PhoneOff size={20} aria-hidden="true" /> : <Phone size={20} aria-hidden="true" />}{named && <span>{on ? t.end : t.call}</span>}</button>;
   return <Button icon={on ? PhoneOff : Phone} look={on ? "danger" : "soft"} title={on ? t.end : t.callLabel} onClick={press}>{on ? t.end : t.call}</Button>;
 }
 

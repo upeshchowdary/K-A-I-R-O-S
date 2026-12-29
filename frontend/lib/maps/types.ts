@@ -95,6 +95,12 @@ export interface SearchPlaceResult {
   inAgriculturalCoverage: boolean;
 }
 
+/** What /api/maps/weather says about one place. */
+export interface PlaceWeather {
+  elevationM: number | null;
+  current: { time: string; tempC: number | null; humidityPct: number | null; precipitationMm: number | null; windKmh: number | null; windDirDeg: number | null; windGustKmh: number | null };
+}
+
 export interface GroundwaterStation {
   stationCode: string;
   stationName: string;

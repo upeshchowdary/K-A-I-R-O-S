@@ -31,13 +31,13 @@ export function Market() {
   useNear(root);
   // The row grows out of the ground once, from the first day to the last.
   useEffect(() => {
-    if (still) return; const f = field.current; if (!f) return; const st = [...f.querySelectorAll("img")]; gsap.set(st, { yPercent: 60 });
+    if (still) return; const f = field.current; if (!f) return; const st = [...f.querySelectorAll<HTMLElement>("[data-x]")]; gsap.set(st, { yPercent: 60, force3D: true }); /* the stalk with its colours is one finished sheet that moves; moving the picture inside it would colour it anew on every frame */
     const io = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) return; io.disconnect(); gsap.to(st, { yPercent: 0, duration: 1.3, ease: "power3.out", stagger: 0.024, clearProps: "transform" }); }, { threshold: 0.3 });
     io.observe(f); return () => { io.disconnect(); gsap.killTweensOf(st); gsap.set(st, { clearProps: "transform" }); };
   }, [still]);
 
   // Stalks give way to the hand and swing back.
-  const lean = (px: number | null) => { if (still) return; field.current?.querySelectorAll<HTMLElement>("[data-x]").forEach((e) => { const d = px === null ? 999 : +e.dataset.x! - px, k = Math.max(0, 1 - Math.abs(d) / 150); e.style.rotate = `${(Math.sign(d || 1) * 5.5 * k * k * Math.min(1, Math.abs(d) / 18)).toFixed(2)}deg`; }); };
+  const lean = (px: number | null) => { if (still) return; field.current?.querySelectorAll<HTMLElement>("[data-x]").forEach((e) => { const d = px === null ? 999 : +e.dataset.x! - px, k = Math.max(0, 1 - Math.abs(d) / 150); if (!k && !e.style.rotate) return; if (!k) { e.style.rotate = ""; return; } e.style.rotate = `${(Math.sign(d || 1) * 5.5 * k * k * Math.min(1, Math.abs(d) / 18)).toFixed(2)}deg`; }); };
   const move = (clientX: number) => { const r = box.current!.getBoundingClientRect(), px = ((clientX - r.left) / r.width) * W; lean(px); setAt(Math.round(((px - IN) / (W - 2 * IN)) * (days.length - 1))); };
   const step = (v: number) => { const dir = v >= pick.i ? 1 : -1; let k = v; while (days[k] && !days[k]!.open) k += dir; if (days[k]) setAt(k); };
 
@@ -62,8 +62,8 @@ export function Market() {
                 <img src={`/grain/market/stalk-${k}.webp`} width={t.w} height={t.h} alt="" loading="lazy" draggable={false} />
               </span>); })}
           </div>
-          <span className={s.dot} aria-hidden="true" style={{ left: `${(pick.x / W) * 100}%`, top: `${(y(pick.rupees) / H) * 100}%` }} />
-          <span className={s.now} style={{ left: `${(pick.x / W) * 100}%` }} data-side={pick.i < 4 ? "l" : pick.i > days.length - 5 ? "r" : undefined}><b>{day(pick.date)}</b> {rupee(pick.rupees)} a quintal</span>
+          <span className={s.at} aria-hidden="true" style={{ transform: `translate(${(pick.x / W) * 100}%, ${(y(pick.rupees) / H) * 100}%)` }}><i className={s.dot} /></span>
+          <span className={s.at} style={{ transform: `translateX(${(pick.x / W) * 100}%)` }}><span className={s.now} data-side={pick.i < 4 ? "l" : pick.i > days.length - 5 ? "r" : undefined}><b>{day(pick.date)}</b> {rupee(pick.rupees)} a quintal</span></span>
         </div>
         <div className={s.marks} aria-hidden="true">{marks.map((r) => <span key={r} className="g-num" style={{ top: `${(y(r) / H) * 100}%` }}>{rupee(r)}</span>)}</div>
         <input type="range" min={0} max={days.length - 1} value={pick.i} aria-label="Selling day" aria-valuetext={`${day(pick.date)}, ${rupee(pick.rupees)} a quintal`} onChange={(e) => step(+e.target.value)} />

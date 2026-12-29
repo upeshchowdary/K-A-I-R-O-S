@@ -12,6 +12,7 @@ import { localJson } from "@/lib/api/client";
 import type { ImageryInfo } from "@/app/api/maps/imagery/route";
 import { useI18n } from "@/lib/i18n";
 import { wetness } from "../desk/wet";
+import { isStill } from "../help/Comfort";
 import { Tabs } from "../desk/parts";
 import type { Land } from "../maps/land";
 import { dayTag, fill, istMs, shortDay } from "../words";
@@ -35,7 +36,7 @@ interface Props {
   children?: React.ReactNode;
 }
 interface Laid { w: number; tall: boolean; signs: SignAt[]; tags: { id: string; x: number; y: number; w: number; m: number; px: number; land: string }[] }
-const still = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const still = () => typeof matchMedia !== "undefined" && isStill();
 const month = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 const never = () => () => {};
 
@@ -87,7 +88,7 @@ export function LandView({ lands, signs = [], picked = null, focus = null, pick,
         <canvas ref={canvas} aria-hidden="true" />
         {plan && !focus && plan.signs.map((q) => { const n = signs.find((x) => x.id === q.id); return n && (
           <button key={n.id} type="button" className={s.sign} data-tone={n.tone} data-on={q.on || undefined} data-shut={(q.shut && hot !== n.id) || undefined} aria-pressed={picked === n.id} aria-label={`${n.name}. ${n.fact}`} style={{ left: q.x, top: q.y, "--stem": `${q.stem}px` } as CSSProperties}
-            onPointerEnter={(e) => { if (e.pointerType === "mouse") setNear(n.id); }} onPointerLeave={() => setNear(null)} onFocus={() => setNear(n.id)} onBlur={() => setNear(null)} onClick={() => pick?.(n.id)}><span><strong>{n.name}</strong><small>{n.fact}</small></span></button>); })}
+            onPointerEnter={(e) => { if (e.pointerType === "mouse") setNear(n.id); }} onPointerLeave={() => setNear(null)} onFocus={() => setNear(n.id)} onBlur={() => setNear(null)} onClick={() => pick?.(n.id)}><span><strong><span>{n.name}</span></strong><small>{n.fact}</small></span></button>); })}
         {plan && plan.tags.map((q) => <Tag key={q.id} at={q} land={q.land} full={tags && !focus} />)}
         <AnimatePresence>{state.waiting && <motion.p key="wait" className={s.wait} role="status" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.6 } }} exit={{ opacity: 0 }}>{t.waiting}</motion.p>}</AnimatePresence>
       </div>
@@ -107,7 +108,7 @@ function lay(pieces: Piece[], size: { w: number; h: number }, room: Box, signs: 
   }
   const spots = pack(pieces.map((p) => p.box), room, { gap: tall ? 16 : 30, head: signs.length ? (tall ? 44 : 66) : 12, foot: tags ? (tall ? 68 : 62) : 34, least: tall ? 128 : 176, most: 9 });
   pieces.forEach((p, i) => { const q = spots[i]!; for (const f of p.fields) at.set(f.id, { tx: q.x - p.box.x * q.k, ty: q.y - p.box.y * q.k, k: q.k }); });
-  const wide = (n: Sign) => Math.min(size.w - 12, tall ? n.name.length * 7.3 + 36 : Math.max(n.name.length * 7.9 + 44, n.fact.length * 6.5 + 28));
+  const wide = (n: Sign) => Math.min(size.w - 12, 240 /* .sign's widest */, tall ? n.name.length * 7.3 + 36 : Math.max(n.name.length * 7.9 + 44, n.fact.length * 6.5 + 28));
   const boxes = pieces.flatMap((p, i) => p.fields.map((f) => { const q = spots[i]!; return { id: f.id, x: q.x + (f.box.x - p.box.x) * q.k, y: q.y + (f.box.y - p.box.y) * q.k, w: f.box.w * q.k, h: f.box.h * q.k }; }));
   const stood = pieces.flatMap((p, i) => p.fields.flatMap((f) => { const n = signs.find((x) => x.id === f.id), q = spots[i]!; if (!n) return []; const b = boxOf(f.ring); return [{ id: f.id, x: q.x + (b.x + b.w / 2 - p.box.x) * q.k, y: q.y + (b.y - p.box.y) * q.k + Math.min(16, b.h * q.k * 0.3), w: wide(n), h: tall ? 28 : 46, own: boxes.find((o) => o.id === f.id), others: boxes.filter((o) => o.id !== f.id) }]; }));
   return { w: size.w, tall, at, signs: placeSigns(stood, size), tags: pieces.map((p, i) => { const q = spots[i]!; return bar(p.id, p.fields[0]!.id, q.x + q.w / 2, q.y + q.h + 10, Math.max(tall ? 128 : 176, q.w), q.k); }) };

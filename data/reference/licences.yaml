@@ -112,6 +112,17 @@ sources:
     usage_limits: "photon.komoot.io: 'please be fair - extensive usage will be throttled.' README: 'There are no guarantees for availability of the demo server'. Atlas debounces typing 280 ms and caches each query 10 min on the server."
     evidence: [https://photon.komoot.io/, https://github.com/komoot/photon]
     accessed: "2026-12-23"
+  - source_ids: [atlas_google_photorealistic_3d]
+    dataset: Google Photorealistic 3D Tiles through Cesium ion (asset 2275207), shown by the 3D button on Maps
+    licence: Google Maps Platform terms and Cesium ion Terms of Service
+    owner_acceptance: PENDING  # the owner chose Cesium ion on 2026-12-29; opening the account is where its terms are accepted
+    attribution: "Google Maps logo, Cesium ion logo and the names Google sends with the tiles, all visible in 3D"
+    redistribution: "Google policies: do not 'pre-fetch, index, store, or cache any Content'; 'don't trace or digitize features from satellite imagery'; no 'Image analysis' or 'Machine interpretation'."
+    usage_limits: "Cesium ion Community: 'Evaluation Only', 'Individual use only', 1,000 Google Photorealistic 3D Tiles a month; past a limit 'Cesium may invoice'. Commercial: $149 a month."
+    open_items:
+      - "Whether the free plan may serve a site open to the public is not settled by the pages read. Ask Cesium, or take a paid plan, before many people use the site."
+    evidence: [https://developers.google.com/maps/documentation/tile/policies, https://cesium.com/legal/terms-of-service/, https://cesium.com/platform/cesium-ion/pricing/]
+    accessed: "2026-12-29"
   - source_ids: [atlas_esri_world_imagery]
     dataset: Esri World Imagery basemap (server.arcgisonline.com, item 10df2279f9684e4a9f6a7f08febac2a9)
     licence: Esri Master License Agreement  # item licenseInfo: "This work is licensed under the Esri Master License Agreement."

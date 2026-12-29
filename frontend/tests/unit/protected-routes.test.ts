@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { ROUTES, PRIMARY_NAV, FEATURE_ENTRY, hrefFor } from "@/lib/route-map";
+import { ROUTES, type RouteDef, PRIMARY_NAV, FEATURE_ENTRY, hrefFor } from "@/lib/route-map";
 
 const APP_DIR = path.resolve(__dirname, "../../app");
 
@@ -28,7 +28,8 @@ describe("protected routes (OV-00)", () => {
     expect(ROUTES.some((r) => r.path === p)).toBe(true);
   });
 
-  it.each(ROUTES.map((r) => [r.id, r.path] as const))("%s (%s) has a page file", (_id, p) => {
+  // the pages under More have a folder each instead of one template, so that each brings only its own code
+  it.each((ROUTES as readonly RouteDef[]).flatMap((r) => (r.id === "moreSection" ? r.seeded! : [r.path])))("%s has a page file", (p) => {
     expect(pageFilesFor(p)).toHaveLength(1);
   });
 

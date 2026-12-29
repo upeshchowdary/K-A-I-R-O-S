@@ -13,14 +13,20 @@ export const maps = {
   findFail: "Search did not answer. Try again.",
 
   views: "What the lens shows",
-  view: { photo: "Photo", crops: "Greenness", water: "Water", roads: "Roads" },
+  view: { latest: "Latest", photo: "Photo", crops: "Greenness", water: "Water", roads: "Roads" },
   whole: "Whole map",
   back: "Back to lens",
   lowGreen: "Sparse", highGreen: "Dense", rareWater: "Rare", frequentWater: "Frequent",
 
   /** left of the strip: when the picture was taken, then what it is */
   taken: {
-    photo: "Photo from space",
+    latest: "Latest clear satellite picture",
+    latestFar: "Come closer to see the latest picture",
+    latestNone: "No clear picture here in the last {n} days",
+    latestFailed: "The latest picture did not load. This is the older photo.",
+    tooCloudy: "{day} was too cloudy here",
+    someCloud: "{n}% cloud around here",
+    photo: "Sharp photo, not the latest",
     crops: "Sentinel-2 greenness mosaic",
     cropsLately: "The last 30 days",
     water: "Surface water history",
@@ -28,11 +34,14 @@ export const maps = {
     roads: "Roads and names",
     roadsFrom: "OpenStreetMap",
     unknown: "Date not recorded",
+    outside: "This picture covers the south of India only",
   },
 
   lens: "Lens. Move it with the arrow keys. Press Enter to read about the ground under it.",
   /** what lies under the middle of the lens */
   under: {
+    latest: "Latest picture",
+    none: "No clear picture", outside: "Not drawn here", far: "Come closer",
     photo: "Real colours",
     wait: "Reading the ground",
     failed: "This picture did not load",
@@ -46,6 +55,8 @@ export const maps = {
 
   me: "Show where I am",
   tilt: "3D",
+  /** Google's 3D world, under the 3D button */
+  world: { coming: "Sharper 3D is on its way", name: "3D by Google Maps", day: "Google does not say which day", by: "3D: {names}", lens: "Lens:" },
   tiltLabel: "Show 3D terrain", flatLabel: "Return to overhead view",
   zoomIn: "Closer",
   zoomOut: "Further",
@@ -68,7 +79,7 @@ export const maps = {
   dry: "Dry, wind {n} km/h",
   rain: "Rain, wind {n} km/h",
   soil: "Soil",
-  well: "Water",
+  well: "Groundwater",
   wellDeep: "{n} m down",
   wellFrom: "Well {km} km away, {month}",
   height: "Height",
@@ -85,9 +96,10 @@ export const maps = {
 
   eachAcre: "Each line is {n}",
   field: {
-    mark: "Mark my field", mine: "My field", nth: "Field {n}", fields: "My fields", tap: "Tap each corner", first: "Tap the first corner on the photo, or stand on it.", more: "{n} more to go.", round: "{n} m around. Drag a corner to move it.",
-    stand: "Corner where I stand", undo: "Undo", again: "Start again", stop: "Stop marking", save: "Save", name: "Name of the field", close: "Close", saved: "{name} saved on this phone, {area}", rough: "Your place is only known within {n} m. Wait a moment, or tap the photo.",
+    mark: "Mark my field", mine: "My field", nth: "Field {n}", fields: "My fields", tap: "Tap each corner", where: "Find your village first", closer: "Search for it above, or tap the map to come closer.", first: "Tap the first corner on the photo, or stand on it.", more: "{n} more to go.", round: "{n} m around. Drag a corner to move it.",
+    stand: "Corner where I stand", undo: "Undo", again: "Start again", stop: "Stop marking", save: "Save", name: "Name of the field", close: "Close", saved: "{name} saved, {area}", rough: "Your place is only known within {n} m. Wait a moment, or tap the photo.",
     acre: "{n} acre", acres: "{n} acres", cent: "{n} cent", cents: "{n} cents",
+    twice: "This corner is marked already. Walk to the next one, then press again.",
     wrong: { few: "Three corners at least.", cross: "The edges cross each other. Drag a corner.", small: "That is too small to be a field.", big: "That is far too large for one field." },
     seen: "How green this field has been", from: "Last clear satellite picture, {day}. Shown over the last 90 days.", is: { strong: "Strong crop", growing: "Growing crop", thin: "Thin crop", bare: "Bare or just sown" }, up: "Greener than last time", down: "Paler than last time", same: "The same as last time",
     cloudy: "No clear picture of this field in the last 90 days.", failed: "The satellite service did not answer.", retry: "Try again", rename: "Rename", remove: "Remove", gone: "{name} removed",

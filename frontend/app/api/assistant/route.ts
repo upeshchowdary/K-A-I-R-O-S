@@ -16,7 +16,9 @@ import {
 } from "@/lib/assistant/types";
 
 import { sayGrow, weekAhead } from "@/lib/assistant/server/grow-facts";
+import { guardDose } from "@/lib/assistant/server/dose-guard";
 import { asksForDose, type knowledgeFacts } from "@/lib/assistant/server/knowledge-facts";
+import { jobPart, moneyPart } from "@/lib/assistant/day";
 import { honestMap } from "@/lib/assistant/server/map-claims";
 import { datePrices, pricesRead, rightWeekdays } from "@/lib/assistant/server/price-day";
 import { marketDay } from "@/lib/market-report";
@@ -28,7 +30,7 @@ import { refused } from "@/lib/server-guard";
 import { ACTION_REGISTRY } from "@/lib/assistant/registry";
 import { voiceCrop } from "@/lib/voice/market";
 import { POST as quickCommand } from "@/app/api/voice/command/route";
-import { buildTypedSystemPrompt, buildVoiceSystemPrompt, guardSpokenClaims, keepFarmerWords, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
+import { buildTypedSystemPrompt, buildVoiceSystemPrompt, claimsSaved, guardSpokenClaims, keepFarmerWords, transcriptHints, voiceTools } from "@/lib/assistant/server/voice-brain";
 
 const VOICE_TOOLS = voiceTools(ASSISTANT_TOOLS);
 
@@ -72,6 +74,12 @@ function doneReply(ctx: ToolRunContext, locale: "en" | "te" | "hi"): string | un
 /** Only a short order can be answered with "done": a question, or a list of things, needs the model's own words. */
 const isPlainOrder = (message: string) => message.length <= 90 && !/\?|\b(?:what|how|why|which|when|who|whose|should|can|could|is|are|will|do|does|tell|explain|compare|then|also|and)\b/i.test(message) && !/[\u0C00-\u0C7F]/.test(message);
 
+/** What the browser has kept from earlier turns: too long is cut, not refused, or every later question of that chat would be refused too. */
+const short = (most: number) => z.string().transform((x) => x.slice(0, most));
+/** The newest of a long list. A farmer of many seasons must still be able to ask. */
+const newest = <T extends z.ZodType>(item: T, most: number) => z.array(item).transform((x) => x.slice(-most));
+const cashView = z.object({ end: z.number(), low: z.number(), lowDay: z.string().max(10), outDay: z.string().max(10).nullable() });
+
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(2000),
   voice: z.boolean().optional(),
@@ -86,65 +94,68 @@ const requestSchema = z.object({
     .max(16)
     .default([]),
   context: z.object({
-    currentRoute: z.string().max(200).default("/app/today"),
+    currentRoute: short(200).default("/app/today"),
     locale: z.enum(["en", "te", "hi"]).default("en"),
     farmId: z.string().max(64).default("farm-kothapalli"),
     seasonId: z.string().max(64).default("ssn-rabi-2026"),
-    lastState: z.string().max(80).optional(),
-    lastDistrict: z.string().max(80).optional(),
-    lastMarketId: z.string().max(80).optional(),
-    lastCrop: z.string().max(80).optional(),
-    lastVariety: z.string().max(80).optional(),
-    lastGrade: z.string().max(80).optional(),
-    lastFieldId: z.string().max(80).optional(),
+    lastState: short(80).optional(),
+    lastDistrict: short(80).optional(),
+    lastMarketId: short(80).optional(),
+    lastCrop: short(80).optional(),
+    lastVariety: short(80).optional(),
+    lastGrade: short(80).optional(),
+    lastFieldId: short(80).optional(),
     lastWeatherPoint: z
-      .object({ lat: z.number(), lon: z.number(), label: z.string().max(80) })
+      .object({ lat: z.number(), lon: z.number(), label: short(80) })
       .optional(),
-    lastOperation: z.string().max(120).optional(),
-    lastResultSummary: z.string().max(500).optional(),
+    lastOperation: short(120).optional(),
+    lastResultSummary: short(500).optional(),
   }),
   snapshot: z
     .object({
       own: z.boolean().optional(),
-      shed: z.array(z.object({ name: z.string().max(60), haveKg: z.number(), needKg: z.number() })).max(40).optional(),
+      shed: z.array(z.object({ id: z.string().max(64).optional(), name: short(60), haveKg: z.number(), needKg: z.number(), comingKg: z.number().optional() })).max(40).optional(),
+      groups: z.array(z.object({ id: z.string().max(64), joined: z.boolean(), mine: z.number(), total: z.number().nullable(), least: z.number(), ready: z.boolean().nullable(), costPaise: z.number().nullable() })).max(20).optional(),
+      cash: z.object({ inHand: z.number().nullable(), plan: cashView, late: cashView.nullable() }).optional(),
+      here: z.object({ lat: z.number(), lon: z.number(), name: z.string().max(80).nullable() }).optional(),
+      movedJobs: z.record(z.string(), z.string().max(10)).optional(),
       ledgerCount: z.number().int().nonnegative(),
       customFields: z
         .array(
           z.object({
             id: z.string(),
-            name: z.string(),
+            name: short(80),
             areaAcres: z.number(),
             crop: z.string().nullable(),
             stage: z.string(),
             seasonId: z.string(),
           }),
         )
-        .max(50),
-      localTasks: z
-        .array(
-          z.object({
-            id: z.string(),
-            fieldId: z.string(),
-            title: z.string(),
-            due: z.string(),
-            status: z.string(),
-          }),
-        )
         .max(100),
+      localTasks: newest(
+        z.object({
+          id: z.string(),
+          fieldId: z.string(),
+          title: z.string(),
+          due: z.string(),
+          status: z.string(),
+        }),
+        300,
+      ),
       taskStatus: z.record(z.string(), z.enum(["todo", "done", "snoozed"])),
-      observations: z
-        .array(
-          z.object({
-            id: z.string(),
-            fieldId: z.string(),
-            date: z.string(),
-            type: z.string(),
-            value: z.string(),
-            unit: z.string(),
-            note: z.string().optional(),
-          }),
-        )
-        .max(100),
+      observations: newest(
+        z.object({
+          id: z.string(),
+          fieldId: z.string(),
+          date: z.string(),
+          type: z.string(),
+          value: z.string(),
+          unit: z.string(),
+          note: z.string().optional(),
+        }),
+        300,
+      ),
+      // the whole book, so that a total is a total
       localLedger: z
         .array(
           z.object({
@@ -157,15 +168,16 @@ const requestSchema = z.object({
             amount: z.number(),
             status: z.string(),
             description: z.string(),
+            proof: z.string().optional(),
           }),
         )
-        .max(500),
+        .max(5000),
       schemeFacts: z.record(z.string(), z.union([z.string(), z.boolean()])),
       groupMember: z.record(
         z.string(),
         z.object({ joined: z.boolean(), qtyKg: z.number(), revision: z.number() }),
       ),
-      bookmarks: z.array(z.string()).max(100),
+      bookmarks: newest(z.string(), 200),
       actionStates: z.record(z.string(), z.string()),
       seasonNotes: z
         .record(
@@ -226,7 +238,7 @@ const requestSchema = z.object({
   attachment: z
     .object({
       kind: z.enum(["photo", "document"]),
-      name: z.string().max(120),
+      name: short(120),
     })
     .optional(),
 });
@@ -248,8 +260,14 @@ function sanitizeReply(raw: string): string {
     .replace(/[\u4E00-\u9FFF]+/g, "")
     .replace(/[\u00A0\u2009\u202F]/g, " ")
     .replace(/\u2011/g, "-")
-    .replace(/\*\*/g, "")
-    .replace(/^#{1,4}\s+/gm, "")
+    .replace(/\s*[([](?:(?:field|entry|task|job)?\s*(?:id)?\s*[:=]?\s*)?(?:land|fld|led|tsk|ltask|lobs|mkt|grp|ssn|act)-[\w-]+[)\]]/gi, "") // our own short names say nothing to a farmer
+    .replace(/\*\*|__|`+/g, "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/!?\[([^\]\n]+)\]\([^)\s]*\)/g, "$1") // a link in words: the page's own buttons go to pages
+    .replace(/^\s*(?:[-*_]\s*){3,}$/gm, "")
+    .replace(/^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/gm, "")
+    .replace(/^\s*\|(.+)\|\s*$/gm, (_, row: string) => `- ${row.split("|").map((x) => x.trim()).filter(Boolean).join(", ")}`)
+    .replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=[\s).,;:!?]|$)/gm, "$1$2")
     .replace(/[^\S\r\n]{2,}/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -284,6 +302,13 @@ function buildPlan(ctx: ToolRunContext): TaskPlanItem[] {
     });
   }
   return items;
+}
+
+/** The half of "add 1200 for diesel, and remind me to weed on Monday" that has no slip yet, in the farmer's words. */
+function leftOut(message: string, ctx: ToolRunContext): string | null {
+  const has = (op: string) => !!ctx.confirmations?.some((c) => c.operation === op), money = moneyPart(message), job = jobPart(message);
+  if (!money || !job || has("add_ledger_entry") === has("add_farm_task")) return null;
+  return has("add_farm_task") ? `add_ledger_entry for: ${money}` : `add_farm_task for: ${job}`;
 }
 
 export async function GET(): Promise<Response> {
@@ -358,6 +383,7 @@ export async function POST(request: Request): Promise<Response> {
 
   // 2. Build tool context and initial message list
   const ctx: ToolRunContext = {
+    message,
     session: context,
     snapshot,
     memory,
@@ -373,7 +399,7 @@ export async function POST(request: Request): Promise<Response> {
   // Spoken turns: pin the reply language to what they just said (history may be in the other one).
   const hints = voice ? [transcriptHints(message), `[Reply in ${replyLocale === "te" ? "Telugu" : "English"}]`].filter(Boolean).join(" ") : `[Reply in ${replyLocale === "te" ? "Telugu" : replyLocale === "hi" ? "Hindi" : "English"}]`;
   const userPrompt = attachment
-    ? `${message}\n[Attached ${attachment.kind}: ${attachment.name}. Note: image bytes stay local on the device; do not diagnose crop disease or invent OCR values — guide to /app/inputs/documents for receipt/label review or /app/farm/fields for observation.]`
+    ? `${message}\n[Attached ${attachment.kind}, named "${attachment.name.replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim()}". You cannot see it: only its name was sent. Say so, invent nothing about it, and offer /app/eye for a leaf or a pack, or /app/inputs/documents for a bill.]`
     : hints ? `${message}\n${hints}` : message;
 
   const formattedHistory: GroqMessage[] = history.slice(-14).map((m) => ({
@@ -384,8 +410,8 @@ export async function POST(request: Request): Promise<Response> {
   // Both brains are compact: a free key allows 8,000 tokens a minute, and a chat is more than one question.
   const messages: GroqMessage[] = [
     voice
-      ? { role: "system", content: buildVoiceSystemPrompt(context, memory) }
-      : { role: "system", content: buildTypedSystemPrompt(context, memory, weekAhead()) },
+      ? { role: "system", content: buildVoiceSystemPrompt(context, memory, snapshot) }
+      : { role: "system", content: buildTypedSystemPrompt(context, memory, weekAhead(), snapshot) },
     ...formattedHistory.slice(-10),
     { role: "user", content: userPrompt },
   ];
@@ -396,6 +422,8 @@ export async function POST(request: Request): Promise<Response> {
   let finalReply = "";
   const toolNames: string[] = [];
   let asked = false; // for the right language, once
+  let failedWrite = false; // a slip was refused for a reason the farmer must hear, such as a missing price
+  let nudged = false; // two things in one sentence and one slip: the other is asked for, once
   let unsaid = false; // a tool refused, or has something that must be told in words
   let lastPriceArgs: string | undefined;
   let lastSupplyArgs: string | undefined;
@@ -466,10 +494,16 @@ export async function POST(request: Request): Promise<Response> {
     fallbackUsed = fallbackUsed || completion.fallbackUsed;
 
     const msg = completion.message;
-    const toolCalls = msg.tool_calls ?? [];
+    const toolCalls = (msg.tool_calls ?? []).slice(0, 8); // every call that is sent back must have its result beside it
 
     // Answered without looking anything up, though the library or the scheme rules cover it: look it
     // up here and let the model answer again from that.
+    const missing = toolCalls.length === 0 && useTools && !nudged && !failedWrite ? leftOut(message, ctx) : null;
+    if (missing) {
+      nudged = true;
+      messages.push({ role: "assistant", content: msg.content || "One is ready." }, { role: "user", content: `One part is not on the screen yet. Now call propose_consequential_action with ${missing}` });
+      continue;
+    }
     const need = toolCalls.length === 0 && useTools && !toolNames.length && !attachment ? factsNeeded(message) : null;
     if (need) {
       const args = JSON.stringify(need), id = `facts-${step}`;
@@ -506,7 +540,7 @@ export async function POST(request: Request): Promise<Response> {
     });
 
     let failed = false;
-    for (const tc of toolCalls.slice(0, 8)) {
+    for (const tc of toolCalls) {
       toolNames.push(tc.function.name);
       if (tc.function.name === "reported_market_prices") lastPriceArgs = tc.function.arguments;
       if (tc.function.name === "supply_outlook") lastSupplyArgs = tc.function.arguments;
@@ -514,7 +548,7 @@ export async function POST(request: Request): Promise<Response> {
       const toolOutput = await executeTool(tc.function.name, tc.function.arguments, ctx);
       toolMs[tc.function.name] = (toolMs[tc.function.name] ?? 0) + Date.now() - toolStarted;
       // a refusal, or something that must be said in words, cannot be answered with "it's on screen now"
-      if (/"(?:error|mustSay)"\s*:/.test(toolOutput)) failed = true;
+      if (/"(?:error|mustSay)"\s*:/.test(toolOutput)) { failed = true; if (tc.function.name === "propose_consequential_action") failedWrite = true; }
       messages.push({
         role: "tool",
         tool_call_id: tc.id,
@@ -525,7 +559,7 @@ export async function POST(request: Request): Promise<Response> {
     unsaid ||= failed;
     // A turn that only changed the screen, proposed a write or saved a memory needs no
     // second model call to say so: answer at once, in fixed words that cannot overclaim.
-    const said = failed ? undefined : voice ? screenOnlyReply(toolCalls, replyLocale, ctx) : isPlainOrder(message) && screenOnlyReply(toolCalls, replyLocale, ctx) ? doneReply(ctx, replyLocale) : undefined;
+    const said = failed || (!nudged && leftOut(message, ctx)) ? undefined : voice ? screenOnlyReply(toolCalls, replyLocale, ctx) : isPlainOrder(message) && screenOnlyReply(toolCalls, replyLocale, ctx) ? doneReply(ctx, replyLocale) : undefined;
     if (said) { finalReply = said; break; }
   }
 
@@ -549,14 +583,17 @@ export async function POST(request: Request): Promise<Response> {
   if (replyLocale === "en") finalReply = honestMap(finalReply, messages.filter((m) => m.role === "tool").map((m) => m.content ?? ""));
   if (voice) finalReply = keepFarmerWords(finalReply, message);
   const waiting = ctx.confirmations?.length || (ctx.confirmation ? 1 : 0);
-  if (voice) finalReply = guardSpokenClaims(finalReply, replyLocale, waiting);
+  const remembered = !!ctx.memoryMutations?.length; // "I've saved that" is true of what it was told to remember
+  if (voice) { if (waiting || !remembered) finalReply = guardSpokenClaims(finalReply, replyLocale, waiting); }
   // typed: "added" while a slip still waits for a yes is untrue, whatever else the sentence says
   else if (waiting && guardSpokenClaims(finalReply, replyLocale, waiting) !== finalReply) finalReply = doneReply(ctx, replyLocale) ?? finalReply;
+  // and with no slip at all nothing was written, whatever the model believes
+  else if (!waiting && !remembered && !ctx.uiActions.length && claimsSaved(finalReply)) finalReply = guardSpokenClaims(finalReply, replyLocale, 0);
   // A reply about government schemes or farm practice leaves only if every figure, plant, product and
   // place in it is in this turn's data and it promises nothing. Otherwise the page's own words go out.
   if (finalReply) {
     const results = messages.filter((m) => m.role === "tool").map((m) => m.content ?? "");
-    let support = [message, ...history.filter((m) => m.role === "user").map((m) => m.content), ...results].join("\n");
+    let support = [message, ...(memory?.facts ?? []).map((f) => f.text), ...history.filter((m) => m.role === "user").map((m) => m.content), ...results].join("\n");
     const best = messages.filter((m) => m.role === "tool" && m.name === "query_knowledge_and_schemes").map((m) => {
       try { return (JSON.parse(m.content ?? "") as { knowledge?: ReturnType<typeof knowledgeFacts> }).knowledge?.best ?? null; } catch { return null; }
     }).filter((b) => b !== null).at(-1) ?? null;
@@ -604,6 +641,9 @@ export async function POST(request: Request): Promise<Response> {
     finalReply = [fixed, finalReply].filter(Boolean).join("\n\n");
     if (scheme.ids.length && (scheme.replaced || results.some((r) => /"schemeRules"/.test(r)))) ctx.cards.push(...schemeCards(scheme.ids, snapshot?.schemeFacts).slice(0, Math.max(0, 4 - ctx.cards.length)));
   }
+  // the model's own door in the face, often beside a card on something else: say what can be asked instead
+  if (!voice && replyLocale === "en" && /^i(?:.m| am) (?:really |very )?sorry,? but i can(?:.t|not) (?:help|assist) (?:you )?with (?:that|this)(?: request)?\.?$/i.test(finalReply)) { if (!asksForDose(message)) finalReply = "I can't help with that one. Ask me about prices, weather, your fields, your money, farm practices or government schemes. For your health, ask a doctor."; ctx.cards = []; }
+  if (finalReply) finalReply = guardDose({ reply: finalReply, message, results: messages.filter((m) => m.role === "tool").map((m) => m.content ?? ""), locale: replyLocale });
   if (!finalReply && voice) {
     finalReply = replyLocale === "te"
       ? ctx.confirmations?.length || ctx.confirmation ? "సరేనండి, స్క్రీన్ మీద పెట్టా. ఒకసారి చూసి ఓకే నొక్కండి." : ctx.uiActions.length ? "సరేనండి, స్క్రీన్ మీద చూపిస్తున్నా." : "క్షమించండి, సరిగ్గా అర్థం కాలేదు. ఇంకోసారి చెప్తారా?"

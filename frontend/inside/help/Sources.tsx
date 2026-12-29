@@ -13,6 +13,7 @@ import { SUPPORT } from "@/lib/demo/support";
 import { formatMoney } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { readOn, SCHEMES } from "@/lib/schemes/engine";
+import { useOwnFarm } from "../land/own";
 import { clock, dayIst, fill, shortDay } from "../words";
 import s from "./sources.module.css";
 
@@ -24,7 +25,7 @@ const OLDEST = SCHEMES.map((x) => readOn(x)).sort()[0]!;
 
 export function Sources() {
   const { d, locale } = useI18n();
-  const t = d.inside.help.more.sources;
+  const t = d.inside.help.more.sources, own = useOwnFarm();
   const sky = useSatellite(), hours = useHours(), mandi = usePrices(), now = useNow().getTime();
   const again = () => { hours.reload(); mandi.reload(); sky.reload(); say(t.reading); };
   usePageControl("system", (patch) => { if (patch.probe === true) again(); });
@@ -57,7 +58,7 @@ export function Sources() {
         <Button look="main" icon={RefreshCw} onClick={again} disabled={hours.status === "loading" || mandi.status === "loading"}>{t.again}</Button>
       </PageHead>
       <div className={s.grid}>
-        {(Object.keys(groups) as Kind[]).map((k) => (
+        {(Object.keys(groups) as Kind[]).filter((k) => k !== "sample" || !own).map((k) => (
           <Panel key={k} id={k} title={t.kinds[k][0]!} tools={<i className={s.sure} data-kind={k} aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <b key={i} data-on={i < SURE[k] || undefined} />)}</i>} note={t.kinds[k][1]} className={s[k]}>
             <ul className={s.rows}>{groups[k].map((r) => (
               <li key={r.name}>

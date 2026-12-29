@@ -24,6 +24,7 @@ export function blow(list: Letter[], out: number, inn: number, t: number, wind: 
     // the reader's hand stirs the air
     const hx = hand.x - left - l.x - x, hy = hand.y - top - l.y - y, near = Math.exp(-(hx * hx + hy * hy) / (W * W * 0.011)), hv = Math.hypot(hand.vx, hand.vy); if (near * hv > 0.004) { x += hand.vx * near * 46; y -= hand.vy * near * 40; rx += hand.vy * near * 60; ry += hand.vx * near * 70; rz += hand.vx * near * 10; }
     const at = o < 0.004 ? "gone" : v === 0 && Math.abs(rx) + Math.abs(ry) + Math.abs(x) < 0.02 ? "" : `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateZ(${rz.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg)`;
-    if (at === l.shown && at !== "") { if (at === "gone") return; } l.shown = at; l.el.style.transform = at === "gone" ? "translate3d(0,-300vh,0)" : at; l.el.style.opacity = at === "gone" ? "0" : o.toFixed(3); l.sharp.style.opacity = (1 - blur).toFixed(3); l.soft.style.opacity = blur.toFixed(3);
+    // fading is done on the two looks themselves: on the letter around them it would be a picture of its own, every frame
+    const gone = at === "gone", a = gone ? "0" : (o * (1 - blur)).toFixed(3), b = gone ? "0" : (o * blur).toFixed(3), key = `${at} ${a} ${b}`; if (key === l.shown) return; l.shown = key; l.el.style.transform = gone ? "translate3d(0,-300vh,0)" : at; l.sharp.style.opacity = a; l.soft.style.opacity = b;
   }); return n;
 }

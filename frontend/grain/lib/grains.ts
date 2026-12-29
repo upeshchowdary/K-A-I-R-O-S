@@ -13,7 +13,7 @@ import {
   Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Camera, type IUniform, type Object3D, type Texture,
 } from "three";
 
-import { chip, learnChip, quietContext } from "./gl";
+import { chip, learnChip, quietContext, turnstile } from "./gl";
 export * as THREE from "three";
 
 /** Sun direction in screen space (right, up, toward the reader). It is the film's own sun: 33 degrees high, from the upper left. */
@@ -29,6 +29,13 @@ function mesh(buf: ArrayBuffer) {
   const [n = 0, m = 0] = new Uint32Array(buf, 0, 2); const g = new BufferGeometry(); let o = 8;
   for (const [name, size] of [["position", 3], ["normal", 3], ["uv", 2]] as const) { g.setAttribute(name, new BufferAttribute(new Float32Array(buf, o, n * size), size)); o += n * size * 4; }
   g.setIndex(new BufferAttribute(new Uint16Array(buf, o, m), 1)); return g;
+}
+
+/** A lighter weave over the points of the near mesh, every other meridian and ring: a quarter of the work, for grain on the move. The surface keeps its fine normals; at rest the full mesh returns. */
+export function lighter(g: BufferGeometry) {
+  const idx: number[] = [], flip = g.getIndex()!.array[0]! !== 0;
+  for (let r = 0; r < 34; r += 2) for (let c = 0; c < 28; c += 2) { const i = r * 29 + c, d = i + 58, q = [i, i + 2, d + 2, i, d + 2, d]; idx.push(...(flip ? q.reverse() : q)); }
+  return new BufferAttribute(new Uint16Array(idx), 1);
 }
 
 /** Every fourth meridian of the near mesh and nine of its rings. */
@@ -276,9 +283,14 @@ export class Lens {
   /** Back to the best this chip can keep up with. */
   settle() { this.level = Math.max(0, chip.level - 1); }
   private pass: WebGLRenderTarget; private sum: WebGLRenderTarget; private quad: Mesh; private quadScene = new Scene(); private add: ShaderMaterial; private show: ShaderMaterial; private ortho = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  /** Nothing is drawn: an empty sheet over the whole screen still costs the graphics chip as much as a full one, so it is taken away. */
+  private blank = true;
+  private gate: ReturnType<typeof turnstile>;
+  /** The last picture is done: ask before drawing another. */
+  get free() { return this.gate.free(); }
   private deep: boolean; private late = 0; private seen = 0; private last = 0;
   private constructor(canvas: HTMLCanvasElement, renderer: WebGLRenderer, private maxRatio: number) {
-    this.canvas = canvas; this.renderer = renderer; renderer.outputColorSpace = LinearSRGBColorSpace; renderer.toneMapping = NoToneMapping; renderer.autoClear = false; renderer.setClearColor(0, 0);
+    this.canvas = canvas; this.renderer = renderer; this.gate = turnstile(renderer.getContext() as WebGL2RenderingContext); renderer.outputColorSpace = LinearSRGBColorSpace; renderer.toneMapping = NoToneMapping; renderer.autoClear = false; renderer.setClearColor(0, 0);
     const deep = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
     this.deep = deep; this.pass = new WebGLRenderTarget(1, 1, { type: UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
     this.sum = new WebGLRenderTarget(1, 1, { type: deep ? HalfFloatType : UnsignedByteType, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false, depthBuffer: false });
@@ -288,8 +300,8 @@ export class Lens {
   }
   /** Null when the browser has no WebGL2: the page keeps its text and pictures. */
   static async open(host: HTMLElement, maxRatio = 1.25): Promise<Lens | null> {
-    const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
-    try { const context = await quietContext(c, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); if (!context) return null; learnChip(context); const r = new WebGLRenderer({ canvas: c, context, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
+    const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden";
+    try { const context = await quietContext(c, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); if (!context) return null; await learnChip(); const r = new WebGLRenderer({ canvas: c, context, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
   }
   /** Build the graphics programs while the scene is still off screen, without stopping the page; they would otherwise be built on the first frame. */
   async warm(scene: Scene) { const r = this.renderer; r.setRenderTarget(this.pass); const a = r.compileAsync(scene, this.camera); r.setRenderTarget(this.sum); const b = r.compileAsync(this.quadScene, this.ortho); r.setRenderTarget(null); await Promise.all([a, b]);
@@ -310,7 +322,7 @@ export class Lens {
   samples(best: number) { return Math.max(3, Math.round(best * [1, 0.8, 0.65, 0.5, 0.4][this.level]!)); }
   /** Average `samples` exposures of the scene and show them. `from` continues an earlier exposure of the same still picture. */
   expose(scene: Scene, o: Exposure, from = 0) {
-    if (!this.deep) from = 0;
+    if (!this.deep) from = 0; if (this.blank) { this.blank = false; this.canvas.style.visibility = "visible"; }
     const r = this.renderer, cam = this.camera, n = o.samples, part = (o.still ? 1 : [1, 0.85, 0.7, 0.55, 0.45][this.level]!) * (o.part ?? 1), W = Math.round(this.pass.width * part), H = Math.round(this.pass.height * part), px = cam.position.x, py = cam.position.y; const perUnit = o.focus ? H / (2 * Math.tan((cam.fov * Math.PI) / 360) * o.focus) : 0;
     this.pass.viewport.set(0, 0, W, H); this.sum.viewport.set(0, 0, W, H); this.add.uniforms.uPart!.value = this.show.uniforms.uPart!.value = W / this.pass.width;
     r.setRenderTarget(this.sum); if (!from) r.clear(true, false, false);
@@ -321,10 +333,10 @@ export class Lens {
       r.setRenderTarget(this.pass); r.clear(true, true, false); r.render(scene, cam);
       this.add.uniforms.uW!.value = this.deep ? 1 : 1 / n; this.blit(this.add, this.sum);
     }
-    cam.position.x = px; cam.position.y = py; cam.clearViewOffset(); this.show.uniforms.uW!.value = this.deep ? 1 / (from + n) : 1; this.blit(this.show, null);
+    cam.position.x = px; cam.position.y = py; cam.clearViewOffset(); this.show.uniforms.uW!.value = this.deep ? 1 / (from + n) : 1; this.blit(this.show, null); this.gate.given();
   }
   private blit(m: ShaderMaterial, to: WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.quadScene, this.ortho); }
-  clear() { this.renderer.setRenderTarget(null); this.renderer.clear(true, false, false); }
+  clear() { if (this.blank) return; this.blank = true; this.canvas.style.visibility = "hidden"; this.renderer.setRenderTarget(null); this.renderer.clear(true, false, false); }
   dispose() { this.pass.dispose(); this.sum.dispose(); this.add.dispose(); this.show.dispose(); this.quad.geometry.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.canvas.remove(); }
 }
 

@@ -13,7 +13,7 @@ const idOf = (x: unknown) => (isObj(x) && typeof x.id === "string" ? x.id : type
 const listed = (x: unknown): x is unknown[] => Array.isArray(x) && x.every((e) => idOf(e) !== null) && new Set(x.map(idOf)).size === x.length;
 
 /** Lists the pages refuse when they grow longer than this (lib/store, inside/supply/store, inside/trade/store). One entry too many would make the page drop the whole list. */
-const LONGEST: Record<string, number> = { ledger: 2000, own: 40, checks: 60, quotes: 60, mine: 40, slips: 40, mandis: 12, jobs: 30, episodes: 15 };
+const LONGEST: Record<string, number> = { own: 40, checks: 60, quotes: 60, mine: 40, slips: 40, mandis: 12, jobs: 30, episodes: 15 };
 
 function lists(was: unknown[], mine: unknown[], theirs: unknown[], most: number): unknown[] {
   const at = (l: unknown[]) => new Map(l.map((x) => [idOf(x)!, x])), w = at(was), m = at(mine), t = at(theirs), out: unknown[] = [];

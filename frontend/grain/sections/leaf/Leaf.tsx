@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { LEAF_SAMPLES } from "@/lib/demo/eye";
-import { Frames, decode } from "@/grain/lib/frames";
-import { filmRatio, clamp01, gsap, mix, ramp, useNear, useStage, useStill, useUpright } from "@/grain/lib/stage";
+import { Frames, decodePieces, lay, type Pieces } from "@/grain/lib/frames";
+import { filmRatio, clamp01, gsap, mix, ramp, settle, useNear, useStage, useStill, useUpright } from "@/grain/lib/stage";
 import { STOPS, read, type Reading } from "./look";
 import s from "./leaf.module.css";
 
@@ -32,8 +32,8 @@ export function Leaf() {
   useEffect(() => { let dead = false; const i = new Image(); map.current = null; i.onload = () => { if (dead) return; const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext("2d", { willReadFrequently: true })!; x.drawImage(i, 0, 0); map.current = x.getImageData(0, 0, c.width, c.height); st.current.dirty = true; }; i.src = `/grain/leaf/look-${set}.png`; return () => { dead = true; }; }, [set]);
 
   useEffect(() => {
-    const box = pin.current, cv = canvas.current, ph = phone.current, img = inner.current; const pen = img?.getContext("2d", { alpha: false, willReadFrequently: true }) ?? null; if (!box || !ph || !img || !pen) return; let big: ImageBitmap | null = null, dead = false; const k = st.current; const ctx = cv?.getContext("2d", { alpha: false }) ?? null; let film: Frames | null = null; const z = ZOOM[set]; const stops = STOPS[set]; let was: Reading | "" = "";
-    const io = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) return; io.disconnect(); if (plate.current) plate.current.loading = "eager"; void decode(`/grain/leaf/plate-${set}.avif`).then((b) => { if (dead) b.close(); else { big = b; k.dirty = true; } }, () => {}); if (!film && !still) { film = new Frames({ urls: Array.from({ length: N }, (_, i) => frame(set, i)), keep: small ? 3 : 5, onFrame: () => { k.dirty = true; } }); } }, { rootMargin: "200% 0px" }); io.observe(root.current!);
+    const box = pin.current, cv = canvas.current, ph = phone.current, img = inner.current; const pen = img?.getContext("2d", { alpha: false }) ?? null; if (!box || !ph || !img || !pen) return; let big: Pieces | null = null, open = false, dead = false; const k = st.current; const ctx = cv?.getContext("2d", { alpha: false }) ?? null; let film: Frames | null = null; const z = ZOOM[set]; const stops = STOPS[set]; let was: Reading | "" = "";
+    const io = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) return; io.disconnect(); if (plate.current) plate.current.loading = "eager"; void decodePieces(`/grain/leaf/plate-${set}.avif`).then((b) => { if (dead) b.b.forEach((g) => g.close()); else { big = b; k.dirty = true; } }, () => {}); if (!film && !still) { film = new Frames({ urls: Array.from({ length: N }, (_, i) => frame(set, i)), keep: small ? 3 : 5, onFrame: () => { k.dirty = true; } }); } }, { rootMargin: "200% 0px" }); io.observe(root.current!);
     let W = 1, H = 1, pw = 1, phh = 1, iw = 1, ih = 1, ox = 0, oy = 0;
     const size = () => { W = box.clientWidth; H = box.clientHeight; pw = ph.offsetWidth; phh = ph.offsetHeight; const a = small ? 2304 / 4096 : 4608 / 2880, sc = Math.max(W / a, H); ih = sc; iw = sc * a; ox = Math.max(W - iw, Math.min((W - iw) / 2, W - pw * 0.62 - stops.at(-1)![0] * iw)); oy = small ? (H - ih) / 2 : Math.max(H - ih, Math.min(0, H / 2 - ((stops[0]![1] + stops.at(-1)![1]) / 2) * ih)); /* both leaves are near the middle, so the phone over them is never cut off */ if (plate.current) plate.current.style.objectPosition = `${ox}px ${oy}px`; const dp = Math.min(devicePixelRatio, 2); img.width = Math.round(pw * 0.818 * dp); img.height = Math.round(phh * 0.9 * dp); if (cv) { const d = small ? filmRatio(W, H, 864, 1536) : filmRatio(W, H, 1920, 1200); cv.width = Math.round(W * d); cv.height = Math.round(H * d); } k.dirty = true; };
     const ro = new ResizeObserver(size); ro.observe(box); size();
@@ -41,11 +41,11 @@ export function Leaf() {
     const move = (e: PointerEvent) => { if (k.p < 0.5 && !still) return; if (e.pointerType !== "mouse" && !(e.buttons & 1)) return; if (e.pointerType === "mouse" && performance.now() - k.rolled < 350) return; /* a hand that only turns the wheel is not taking the phone */ k.heldAt = k.p; const [x, y] = at(e); k.held = true; k.tx = x; k.ty = y; k.dirty = true; };
     const key = (e: KeyboardEvent) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); k.held = true; k.tx = clamp01(k.tx + d[0]! * 0.04); k.ty = clamp01(k.ty + d[1]! * 0.05); k.dirty = true; };
     box.addEventListener("pointermove", move); box.addEventListener("pointerdown", move); ph.addEventListener("keydown", key);
-    const tick = () => {
-      if (!k.on && !still) return; const p = still ? 1 : k.p; let busy = false; const open = p > 0 || still; if (!still) { box.style.opacity = open ? "1" : "0"; box.style.pointerEvents = p > 0.3 ? "auto" : "none"; }
-      const to = clamp01((p - FILM[0]) / (FILM[1] - FILM[0])) * (N - 1), d = to - k.f; k.f = Math.abs(d) < 0.02 ? to : k.f + d * 0.5; if (k.f !== to) busy = true;
+    const tick = (_: number, ms: number) => {
+      if (!k.on && !still) return; const p = still ? 1 : k.p; let busy = false; if (!still && (k.dirty || open !== p > 0)) { open = p > 0; box.style.opacity = open ? "1" : "0"; box.style.pointerEvents = p > 0.3 ? "auto" : "none"; }
+      const to = clamp01((p - FILM[0]) / (FILM[1] - FILM[0])) * (N - 1), d = to - k.f; k.f = Math.abs(d) < 0.02 ? to : k.f + d * settle(ms, 14); if (k.f !== to) busy = true;
       if (!k.held && !still) { const q = clamp01((p - 0.50) / 0.42) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(q)), t = ramp(q - i, 0.34, 0.80), a = stops[i]!, b = stops[i + 1]!; k.tx = (ox + mix(a[0], b[0], t) * iw) / W; k.ty = (oy + mix(a[1], b[1], t) * ih) / H; }
-      const dx = k.tx - k.x, dy = k.ty - k.y; if (Math.abs(dx) + Math.abs(dy) > 0.0004) { k.x += dx * 0.13; k.y += dy * 0.13; busy = true; }
+      const dx = k.tx - k.x, dy = k.ty - k.y; if (Math.abs(dx) + Math.abs(dy) > 0.0004) { const follow = settle(ms, 55); k.x += dx * follow; k.y += dy * follow; busy = true; }
       if (!k.dirty && !busy) return; k.dirty = busy;
       if (film && ctx && cv && p < FILM[1] + 0.05) { film.seek(k.f); const g = film.near(k.f); if (g) { const zc = Math.max(cv.width / g.b.width, cv.height / g.b.height), w = g.b.width * zc, h = g.b.height * zc; ctx.drawImage(g.b, (ox / W) * cv.width, small ? (cv.height - h) / 2 : (oy / H) * cv.height, w, h); } }
       if (cv) cv.style.opacity = still ? "0" : (1 - ramp(p, FILM[1] - 0.015, FILM[1] + 0.02)).toFixed(3);
@@ -55,13 +55,13 @@ export function Leaf() {
       // the phone comes in from below, lies flat over the crop, and what is under its middle fills its screen
       const inn = still ? 1 : ramp(p, PHONE[0], PHONE[1]); const cx = k.x * W, cy = mix(H + phh * 0.62, k.y * H, inn), turn = mix(16, 0, inn) + (still ? 0 : dx * 26);
       const px = inn === 1 ? Math.max(pw * 0.42, Math.min(cx, W - pw * 0.55)) : cx, py = inn === 1 ? Math.max(phh * 0.3, Math.min(cy, H - phh * (small ? 0.53 : 0.36))) : cy; /* it never leaves the picture */ ph.style.transform = `translate3d(${(px - pw / 2).toFixed(1)}px,${(py - phh / 2).toFixed(1)}px,0) rotate(${turn.toFixed(2)}deg)`; ph.style.visibility = inn > 0 ? "visible" : "hidden";
-      const u = (cx - ox) / iw, v = (cy - oy) / ih; // only what is under the glass is drawn, so a phone never has to hold the whole picture in its graphics chip
-      if (big && inn > 0) { const q = big.width / (iw * z), w = pw * 0.818 * q, h = phh * 0.9 * q; pen.fillStyle = "#070d06"; pen.fillRect(0, 0, img.width, img.height); pen.imageSmoothingQuality = "high"; pen.drawImage(big, u * big.width - w * 0.5, v * big.height - h * 0.39, w, h, 0, 0, img.width, img.height); }
+      const u = (cx - ox) / iw, v = (cy - oy) / ih; // only what is under the glass is drawn, from the pieces it lies on: a phone never has to hold the whole picture in its graphics chip
+      if (big && inn > 0) { const q = (big.width / (iw * z)) * ((pw * 0.818) / img.width); pen.fillStyle = "#070d06"; pen.fillRect(0, 0, img.width, img.height); pen.imageSmoothingQuality = busy ? "low" : "high"; lay(pen, big, u * big.width - img.width * q * 0.5, v * big.height - img.height * q * 0.39, q); }
       if (words.current && !still) { const o = ramp(p, 0.40, 0.47); words.current.style.opacity = o.toFixed(3); words.current.style.transform = `translate3d(0,${(28 * (1 - o)).toFixed(1)}px,0)`; }
       const r = map.current && inn > 0.9 ? read(map.current, u, v, set) : null; if (r && r !== was) { was = r; setSays(r); }
     };
     gsap.ticker.add(tick);
-    return () => { dead = true; big?.close(); gsap.ticker.remove(tick); io.disconnect(); ro.disconnect(); film?.dispose(); box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", move); ph.removeEventListener("keydown", key); };
+    return () => { dead = true; big?.b.forEach((g) => g.close()); gsap.ticker.remove(tick); io.disconnect(); ro.disconnect(); film?.dispose(); box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", move); ph.removeEventListener("keydown", key); };
   }, [still, small, set]);
 
   const now = SAYS[says]; const src = frame(set, N - 1);                                     // the ground; the large plate is only ever read by the phone

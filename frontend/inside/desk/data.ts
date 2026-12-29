@@ -2,14 +2,16 @@
 /** Every figure on the dashboard. The farm, its money and its stock are samples; the weather is live. Connecting the backend changes only this file. */
 import { useMemo } from "react";
 import { moveDay, useMoney, usePrices, useShift, useWeather } from "@/grain/app/data";
-import { addDays, daysTo, useToday } from "@/grain/app/now";
+import { addDays, daysTo, useNow, useToday } from "@/grain/app/now";
 import { BIDS, HARVEST_CONTEXT, HARVEST_OPTIONS, netProceeds } from "@/lib/demo/markets";
 import { CASH_OPENING, COST_CATEGORIES } from "@/lib/demo/money";
 import { BAG_KG, SUPPORT, SUPPORT_SALE } from "@/lib/demo/support";
 import type { LedgerEntry } from "@/lib/demo/types";
-import { bookSeason, useOwnFarm } from "../land/own";
+import { bookSeason, useMarked, useOwnFarm } from "../land/own";
 import { cheapest, useShed, useShops } from "../supply/data";
+import { around, NEAR, splitOdd } from "../trade/mandi";
 import { tabOf, useSlips } from "../supply/slipdata";
+import { hourStart } from "../words";
 import { wetness, type Wet } from "./wet";
 
 export type SeasonId = "ssn-kharif-2026" | "ssn-rabi-2026";
@@ -106,7 +108,7 @@ export function useWays() {
     const offer = moveDay(BIDS["mkt-tenali"]?.[0]?.validTo.slice(0, 10) ?? "9999-12-31", shift);
     // the government centre buys only dry grain: the weight that leaves with the water is part of the sum
     const wet = HARVEST_CONTEXT.moisturePct, dry = SUPPORT.maxMoisturePct;
-    const lossDry = Math.max(0, 1 - (100 - wet) / (100 - dry)), q = Math.round(HARVEST_CONTEXT.expectedQ * (1 - lossDry) * 100) / 100, gross = Math.round(q * R(SUPPORT.common)), cost = R(SUPPORT_SALE.transport) + R(SUPPORT_SALE.drying);
+    const lossDry = Math.max(0, 1 - (100 - wet) / (100 - dry)), q = Math.round(HARVEST_CONTEXT.expectedQ * (1 - lossDry) * 100) / 100, gross = R(Math.round(q * SUPPORT.common)), cost = R(SUPPORT_SALE.transport) + R(SUPPORT_SALE.drying);
     const govt = { id: "govt", day: addDays(moveDay(HARVEST_CONTEXT.window[0], shift), SUPPORT_SALE.daysAfterHarvest), price: R(SUPPORT.common), kept: gross - cost, cost, gross, quintal: q, loss: Math.round(lossDry * 1000) / 10, basis: "support", parts: [{ id: "transport", value: R(SUPPORT_SALE.transport) }, { id: "drying", value: R(SUPPORT_SALE.drying) }] };
     return [govt, ...HARVEST_OPTIONS.map((o) => {
     const n = netProceeds(o);
@@ -123,8 +125,8 @@ export function useWaiting() {
 }
 
 export function useHours() {
-  const w = useWeather();
-  return useMemo(() => ({ status: w.status, reload: w.reload, now: w.data?.current ?? null, window: w.spray, hours: (w.data?.hourly ?? []).slice(0, 48).map((h, i) => ({ t: Date.parse(h.time), temp: h.tempC, rain: h.rainProb, cloud: h.cloudPct ?? null, wind: h.windKmh ?? null, ok: !!w.ok[i] })) }), [w]);
+  const w = useWeather(), from = hourStart(useNow().getTime());
+  return useMemo(() => ({ status: w.status, reload: w.reload, now: w.data?.current ?? null, window: w.spray, hours: (w.data?.hourly ?? []).slice(0, 48).map((h, i) => ({ t: Date.parse(h.time), temp: h.tempC, rain: h.rainProb, cloud: h.cloudPct ?? null, wind: h.windKmh ?? null, ok: !!w.ok[i] })).filter((h) => h.t >= from) }), [w, from]);
 }
 
 export { wetness };
@@ -134,30 +136,35 @@ export function useDaysAhead() {
   const w = useWeather();
   const today = useToday();
   return useMemo(() => {
-    const days = (w.data?.days ?? []).filter((d) => d.date >= today).slice(0, 10).map((d) => ({ day: d.date, max: d.tMax, min: d.tMin, mm: d.rainMm ?? 0, chance: d.rainProb ?? null, wet: wetness(d.rainMm ?? 0) }));
+    const days = (w.data?.days ?? []).flatMap((d) => (d.date >= today && d.rainMm !== null ? [{ day: d.date, max: d.tMax, min: d.tMin, mm: d.rainMm, chance: d.rainProb ?? null, wet: wetness(d.rainMm) }] : [])).slice(0, 10); // a day whose rain is not known is not a dry day
     const first = days.findIndex((d) => d.wet);
     return { days, dry: first < 0 ? days.length : first, rain: first < 0 ? null : days[first]!, lastDry: first > 0 ? days[first - 1]!.day : null };
   }, [w.data, today]);
 }
 
-/** The districts round the farm, whose mandis a hired tractor can reach. */
-const NEAR = ["Guntur", "Bapatla", "Palnadu", "Krishna", "NTR", "Eluru"];
+/** The districts round the farm, whose mandis a hired tractor can reach. Null on an own farm until a field says where it lies: then nothing may be called near. */
+export function useNear(): string[] | null {
+  const own = useOwnFarm(), lands = useMarked();
+  return useMemo(() => (own ? around(lands.map((l) => l.place?.district)) : NEAR), [own, lands]);
+}
 export interface MandiPrice { id: string; name: string; district: string; day: string; low: number; now: number; high: number }
-/** Today's paddy prices from the government's own mandi report, a mandi once, its newest day first and then its best grade. Rupees a quintal. */
+/** Today's paddy prices from the government's own mandi report, a mandi once, its newest day first and then its best grade. Rupees a quintal.
+ *  `all`: the mandis near the farm, or the whole state (`state`) while nobody knows where the farm is (`near` false). */
 export function useLivePaddy() {
-  const m = usePrices();
+  const m = usePrices(), near = useNear();
   return useMemo(() => {
     const by = new Map<string, MandiPrice>();
     for (const r of m.rows) {
       const day = r.reportedDay ?? m.data?.day;
-      if (!r.crop.startsWith("paddy") || !NEAR.includes(r.district) || !day) continue;
+      if (!r.crop.startsWith("paddy") || !day) continue;
       const [low, now, high] = [r.min, r.modal, r.max].map(Number) as [number, number, number];
       if (![low, now, high].every((v) => Number.isFinite(v) && v > 0)) continue;
       const old = by.get(r.id);
       if (old && (old.day > day || (old.day === day && old.now >= now))) continue;
       by.set(r.id, { id: r.id, name: r.market.replace(/ APMC$/, "").replace(/\s*\(.*$/, ""), district: r.district, day, low: Math.min(low, now), now, high: Math.max(high, now) });
     }
-    const all = [...by.values()].sort((a, b) => b.now - a.now || a.name.localeCompare(b.name));
-    return { all, status: m.status, reload: m.reload, day: all.reduce((d, r) => (r.day > d ? r.day : d), "") };
-  }, [m]);
+    // a slip of the pen may not lead the page
+    const state = splitOdd([...by.values()]).good.sort((a, b) => b.now - a.now || a.name.localeCompare(b.name)), all = near ? state.filter((r) => near.includes(r.district)) : state;
+    return { all, state, near: !!near, status: m.status, reload: m.reload, day: all.reduce((d, r) => (r.day > d ? r.day : d), "") };
+  }, [m, near]);
 }

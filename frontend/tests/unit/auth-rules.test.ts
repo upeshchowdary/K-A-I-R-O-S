@@ -10,7 +10,7 @@ import { siteUrl } from "@/lib/auth/server";
 const URL_ = "http://localhost:3500", MAIL = "ravi@example.com", PASS = "blue canal gate"; let sent: Letter[], db: DatabaseSync, call: (path: string, body?: object, cookie?: string) => Promise<Response>;
 const code = () => sent.at(-1)?.code ?? "";
 beforeEach(async () => {
-  sent = []; db = new DatabaseSync(":memory:"); const o = { ...authOptions({ url: URL_, secret: "s".repeat(40), database: db as BetterAuthOptions["database"], send: async (l) => { sent.push(l); } }), rateLimit: { enabled: false } }; await (await getMigrations(o)).runMigrations(); const a = betterAuth(o);
+  sent = []; db = new DatabaseSync(":memory:"); const o = { ...authOptions({ url: URL_, secret: "s".repeat(40), database: db as BetterAuthOptions["database"], google: { clientId: "id", clientSecret: "secret" }, send: async (l) => { sent.push(l); } }), rateLimit: { enabled: false } }; await (await getMigrations(o)).runMigrations(); const a = betterAuth(o);
   call = (path, body, cookie) => a.handler(new Request(`${URL_}/api/auth${path}`, { method: body ? "POST" : "GET", headers: { origin: URL_, "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: body && JSON.stringify(body) }));
 });
 const cookie = (r: Response) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "), who = async (c: string) => (await (await call("/get-session", undefined, c)).json()) as { user: { email: string } } | null;
@@ -39,8 +39,46 @@ describe("accounts: the rules", () => {
     for (const good of [PASS, "seven buffaloes", "9848022338", "passion fruit", "Indian Ocean"]) expect(tooCommon(good, MAIL), good).toBe(false);
   });
   it("keeps a name of a sensible length and no photo address", async () => { await call("/sign-up/email", { name: "r".repeat(5000), email: MAIL, password: PASS, image: "https://x.example/p.jpg" }); expect(db.prepare("select length(name) n, image from user").get()).toMatchObject({ n: 80, image: null }); });
-  it("gives a signed-in browser no more doors than the site uses", async () => { const c = cookie(await join()); for (const p of ["/update-user", "/change-email", "/change-password", "/delete-user", "/link-social", "/unlink-account", "/get-access-token", "/verify-password"]) expect((await call(p, { name: "x", password: PASS, newPassword: "seven buffaloes", currentPassword: PASS, provider: "google", providerId: "credential" }, c)).status, p).toBe(404); for (const p of ["/list-sessions", "/list-accounts"]) expect((await call(p, undefined, c)).status, p).toBe(404); });
+  it("gives a signed-in browser no more doors than the site uses", async () => { const c = cookie(await join()); for (const p of ["/update-user", "/change-email", "/change-password", "/link-social", "/unlink-account", "/get-access-token", "/verify-password"]) expect((await call(p, { name: "x", password: PASS, newPassword: "seven buffaloes", currentPassword: PASS, provider: "google", providerId: "credential" }, c)).status, p).toBe(404); for (const p of ["/list-sessions", "/delete-user/callback?token=x"]) expect((await call(p, undefined, c)).status, p).toBe(404); });
+  it("stops somebody who tries passwords, but never those who only open pages from the same network", async () => {
+    const mem = new DatabaseSync(":memory:"), o = authOptions({ url: URL_, secret: "s".repeat(40), database: mem as BetterAuthOptions["database"], send: async () => {} }); await (await getMigrations(o)).runMigrations(); const a = betterAuth(o);
+    const go = (path: string, body?: object) => a.handler(new Request(`${URL_}/api/auth${path}`, { method: body ? "POST" : "GET", headers: { origin: URL_, "content-type": "application/json", "x-forwarded-for": "49.37.1.1" }, body: body && JSON.stringify(body) }));
+    for (let k = 0; k < 150; k++) expect((await go("/get-session")).status).toBe(200); const tries: number[] = []; for (let k = 0; k < 21; k++) tries.push((await go("/sign-in/email", { email: MAIL, password: "a guess here" })).status); expect(tries.slice(0, 20).every((x) => x === 401)).toBe(true); expect(tries[20]).toBe(429);
+  }, 30_000);
+  it("deletes an account only for its own password, and leaves nothing of it behind", async () => {
+    const c = cookie(await join()), other = await call("/sign-up/email", { name: "sita", email: "sita@example.com", password: PASS }), rows = () => ["user", "session", "account", "verification"].map((t) => (db.prepare(`select count(*) n from ${t}`).get() as { n: number }).n);
+    await call("/email-otp/request-password-reset", { email: MAIL }); expect((await call("/delete-user", {})).status).toBe(401);
+    for (const [body, code] of [[{}, "PASSWORD_REQUIRED"], [{ password: "" }, "PASSWORD_REQUIRED"], [{ token: "x" }, "PASSWORD_REQUIRED"], [{ password: "not this one" }, "INVALID_PASSWORD"]] as const) { const r = await call("/delete-user", body, c); expect(r.status).toBe(400); expect(((await r.json()) as { code: string }).code).toBe(code); }
+    expect(await who(c)).not.toBeNull(); expect((await call("/delete-user", { password: PASS }, c)).status).toBe(200); expect(await who(c)).toBeNull(); expect((await signIn(PASS)).status).toBe(401); expect(rows()).toEqual([1, 1, 1, 0]); expect((await who(cookie(other)))?.user.email).toBe("sita@example.com"); expect((await join()).status).toBe(200);
+  });
+  it("without a password, only a sign-in of the last ten minutes may delete the account", async () => {
+    const c = cookie(await join()); db.prepare("update account set providerId = 'google', password = null").run(); const at = (ms: number) => db.prepare("update session set createdAt = ?").run(new Date(Date.now() - ms).toISOString());
+    at(11 * 60_000); const r = await call("/delete-user", {}, c); expect(r.status).toBe(400); expect(((await r.json()) as { code: string }).code).toBe("SESSION_EXPIRED"); expect(await who(c)).not.toBeNull(); at(60_000); expect((await call("/delete-user", {}, c)).status).toBe(200); expect(await who(c)).toBeNull();
+  });
   it("asks for at least eight characters", async () => { expect((await call("/sign-up/email", { name: "r", email: MAIL, password: "short" })).status).toBe(400); });
+});
+
+describe("accounts: continue with Google", () => {
+  // the whole way to Google and back; only Google's own answer is made up here
+  const b64 = (x: object) => Buffer.from(JSON.stringify(x)).toString("base64url");
+  const google = async (email = MAIL, verified = true, sub = "g-1") => {
+    vi.stubGlobal("fetch", async () => Response.json({ access_token: "a", token_type: "Bearer", expires_in: 3600, id_token: `${b64({ alg: "RS256" })}.${b64({ sub, email, email_verified: verified, name: "Ravi K" })}.x` }));
+    const out = await call("/sign-in/social", { provider: "google", callbackURL: "/opening?to=%2Fapp%2Ftoday", errorCallbackURL: "/sign-in?to=%2Fapp%2Fmaps" }), state = new URL(((await out.json()) as { url: string }).url).searchParams.get("state");
+    const back = await call(`/callback/google?code=c&state=${state}`, undefined, cookie(out)); return { to: back.headers.get("location") ?? "", c: cookie(back) };
+  };
+  const count = (t: string) => (db.prepare(`select count(*) n from ${t}`).get() as { n: number }).n, finish = (c: string, password = "seven buffaloes", name = "ravi") => call("/google/finish", { name, password }, c);
+  afterEach(() => vi.unstubAllGlobals());
+  it("opens an account made with a password at once, the same account", async () => { const id = ((await (await join()).json()) as { user: { id: string } }).user.id, g = await google(); expect(g.to).toBe("/opening?to=%2Fapp%2Ftoday"); expect((await who(g.c)) as unknown).toMatchObject({ user: { id, email: MAIL, name: "ravi" } }); expect(count("user")).toBe(1); expect((await google()).to).toContain("/opening"); });
+  it("shuts out whoever opened that account without proving the email", async () => { const stranger = cookie(await join()), g = await google(); expect(await who(stranger)).toBeNull(); expect((await signIn(PASS)).status).toBe(401); expect(await who(g.c)).not.toBeNull(); });
+  it("leaves the password and the other devices alone once the email was proved", async () => { await join(); await call("/email-otp/request-password-reset", { email: MAIL }); await call("/email-otp/reset-password", { email: MAIL, otp: code(), password: "seven buffaloes" }); const other = cookie(await signIn("seven buffaloes")); expect((await google()).to).toContain("/opening"); expect(await who(other)).not.toBeNull(); expect((await signIn("seven buffaloes")).status).toBe(200); });
+  it("asks somebody new for a username and a password first, and only then makes the account", async () => {
+    const g = await google(); expect(g.to).toContain("/sign-in?to=%2Fapp%2Fmaps&error=new_here"); expect(count("user")).toBe(0); expect(g.c).not.toContain(MAIL); expect(await (await call("/google/waiting", undefined, g.c)).json()).toEqual({ email: MAIL, name: "Ravi K" });
+    for (const [p, n, want] of [["short", "ravi", "PASSWORD_TOO_SHORT"], ["password1", "ravi", "PASSWORD_TOO_COMMON"], ["seven buffaloes", " ", "NAME_REQUIRED"]] as const) { const r = await finish(g.c, p, n); expect(r.status).toBe(400); expect(((await r.json()) as { code: string }).code).toBe(want); } expect(count("user")).toBe(0);
+    const r = await finish(g.c); expect(r.status).toBe(200); expect((await who(cookie(r))) as unknown).toMatchObject({ user: { email: MAIL, name: "ravi", emailVerified: true } }); expect((await signIn("seven buffaloes")).status).toBe(200);
+    expect((await google()).to).toContain("/opening"); expect((await signIn("seven buffaloes")).status).toBe(200); expect([count("user"), count("account")]).toEqual([1, 2]); expect((await finish(g.c)).status).toBe(422);
+  });
+  it("makes no account without Google's word, or with a changed one", async () => { const g = await google(); for (const c of ["", g.c.replace(/(google_join=.{40})./, (m, a: string) => a + (m.endsWith("A") ? "B" : "A"))]) { const r = await finish(c); expect(r.status).toBe(400); expect(((await r.json()) as { code: string }).code).toBe("GOOGLE_TOO_LATE"); } expect(count("user")).toBe(0); });
+  it("does not believe an email Google itself has not checked", async () => { const mine = cookie(await join()); expect((await google(MAIL, false)).to).toContain("error="); expect((await google("new@example.com", false)).to).toContain("error=email_not_verified"); expect(await who(mine)).not.toBeNull(); expect((await signIn(PASS)).status).toBe(200); expect(count("user")).toBe(1); });
 });
 
 describe("accounts: where they may run", () => {

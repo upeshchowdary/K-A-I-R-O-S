@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { fill, rupee } from "../words";
 import { useStock, useWaiting, type Books } from "./data";
 import { useOwnFarm } from "../land/own";
+import { beyond } from "../trade/sums";
 import { Tile } from "./icons";
 import { TONE } from "./look";
 import { Badge, Legend, Lined, Panel, Tabs } from "./parts";
@@ -25,7 +26,7 @@ export function Bridge({ b }: { b: Books }) {
   const top = Math.max(sold, spent, 1);
   const low = Math.min(0, profit);
   // every line is worth the same round sum; the row of lines is the farm's money, counted
-  const unit = [1000, 2000, 5000, 10000, 20000, 50000].find((u) => (top - low) / u <= 90) ?? 100000;
+  const unit = [1000, 2000, 5000, 10000, 20000, 50000, 100000].find((u) => (top - low) / u <= 90) ?? beyond(top - low, 90);
   const lines = Math.ceil((top - low) / unit);
   const rows = [{ id: "sold", name: t.sold, value: sold, from: 0, to: sold, tone: TONE.sold as string }, ...parts.map((p, i) => { const before = sold - parts.slice(0, i).reduce((a, x) => a + x.value, 0); return { id: p.id, name: t.parts[p.id]!, value: -p.value, from: before - p.value, to: before, tone: TONE.spent as string }; }), { id: "profit", name: t.profit, value: profit, from: Math.min(0, profit), to: Math.max(0, profit), tone: profit < 0 ? TONE.loss : TONE.profit }];
   return (

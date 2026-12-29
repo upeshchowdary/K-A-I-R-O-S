@@ -179,14 +179,25 @@ export interface SessionContext {
   lastResultSummary?: string;
 }
 
+/** Paise. `late`: the largest planned sale is paid 35 days after its day. */
+export interface CashView { end: number; low: number; lowDay: string; outDay: string | null }
+
 export interface ClientSnapshot {
   /** the farm is the visitor's own: nothing of the sample farm may be told as theirs */
   own?: boolean;
-  /** what they wrote down in their shed */
-  shed?: { name: string; haveKg: number; needKg: number }[];
+  /** what stands in the shed, as the Inputs page counts it */
+  shed?: { id?: string; name: string; haveKg: number; needKg: number; comingKg?: number }[];
+  /** the sample farm's part in the buying groups, as the Groups page counts it */
+  groups?: { id: string; joined: boolean; mine: number; total: number | null; least: number; ready: boolean | null; costPaise: number | null }[];
+  /** the cash of the coming weeks, as the Cash flow page counts it; `inHand` is null where nobody has counted the cash */
+  cash?: { inHand: number | null; plan: CashView; late: CashView | null };
+  /** where the weather on their pages is for: about a kilometre around their fields, and the name of the place */
+  here?: { lat: number; lon: number; name: string | null };
   ledgerCount: number;
   customFields: { id: string; name: string; areaAcres: number; crop: string | null; stage: string; seasonId: string }[];
   localTasks: { id: string; fieldId: string; title: string; due: string; status: string }[];
+  /** jobs that were put off, with the day each now stands on */
+  movedJobs?: Record<string, string>;
   taskStatus: Record<string, "todo" | "done" | "snoozed">;
   observations: { id: string; fieldId: string; date: string; type: string; value: string; unit: string; note?: string }[];
   localLedger: {
@@ -199,6 +210,7 @@ export interface ClientSnapshot {
     amount: number;
     status: string;
     description: string;
+    proof?: string;
   }[];
   schemeFacts: Record<string, string | boolean>;
   groupMember: Record<string, { joined: boolean; qtyKg: number; revision: number }>;

@@ -1,5 +1,5 @@
 "use client";
-/** The card for one tapped place: its name, three facts, two things to do. */
+/** The card for one tapped place: its name, four facts, two things to do. */
 import NumberFlow from "@number-flow/react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
@@ -30,14 +30,13 @@ export function Spot({ at, facts, phone, box, onMark, onClose }: { at: Point; fa
         {facts.area && !facts.busy.name && <p>{facts.area}</p>}
       </header>
       <div className={s.air}>
-        <p className={s.temp}><Late busy={facts.busy.weather && facts.temp === null} wide="5rem">{facts.temp === null ? <span className={s.none}>{t.missing}</span> : <NumberFlow value={Math.round(facts.temp)} suffix="°" />}</Late></p>
+        <p className={s.temp}><Late busy={facts.busy.weather} wide="5rem">{facts.temp === null ? <span className={s.none}>{t.missing}</span> : <NumberFlow value={Math.round(facts.temp)} suffix="°" />}</Late></p>
         <p>{facts.temp === null ? t.weather : sky ?? t.weather}</p>
       </div>
       <dl>
         <Row name={t.soil} busy={facts.busy.soil} is={facts.soil ?? t.missing} none={!facts.soil} />
-        {facts.well
-          ? <Row name={t.well} busy={facts.busy.water} is={fill(t.wellDeep, { n: n(facts.well.depth) })} note={fill(t.wellFrom, { km: facts.well.km, month: facts.well.month })} />
-          : <Row name={t.height} busy={facts.busy.water} is={facts.height === null ? t.missing : fill(t.heightAt, { n: n(facts.height) })} none={facts.height === null} />}
+        <Row name={t.well} busy={facts.busy.water} is={facts.well ? fill(t.wellDeep, { n: n(facts.well.depth) }) : t.missing} note={facts.well ? fill(t.wellFrom, { km: facts.well.km, month: facts.well.month }) : undefined} none={!facts.well} />
+        <Row name={t.height} busy={facts.busy.height} is={facts.height === null ? t.missing : fill(t.heightAt, { n: n(facts.height) })} none={facts.height === null} />
       </dl>
       <div className={s.acts}>
         <Pill onClick={onMark}>{t.save}</Pill>

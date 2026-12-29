@@ -3,9 +3,11 @@
 import { Download } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { useState, type ReactNode } from "react";
+import { useMoney } from "@/grain/app/data";
 import { useNow } from "@/grain/app/now";
 import { csvCell } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useOwnFarm } from "../land/own";
 import { fullDay } from "../words";
 import { Days, Look } from "./Ahead";
 import { useCash } from "../trade/data";
@@ -33,16 +35,19 @@ export function Home() {
   const { d } = useI18n();
   const t = d.inside.desk, g = d.inside.stage;
   const now = useNow().getTime();
-  const [season, setSeason] = useState<SeasonId>("ssn-kharif-2026");
+  const own = useOwnFarm(), money = useMoney();
+  // on an own farm the money opens on the season that was written in last
+  const latest = own ? money.filter((e) => e.basis === "actual" && SEASONS.some((x) => x.id === e.seasonId)).sort((x, y) => y.date.localeCompare(x.date))[0]?.seasonId as SeasonId | undefined : undefined;
+  const main = latest ?? "ssn-kharif-2026", [chosen, setSeason] = useState<SeasonId | null>(null), season = chosen ?? main;
   const [measure, setMeasure] = useState<Measure>("profit");
   const [unit, setUnit] = useState<Unit>("bag");
   const [field, setField] = useState<string | null>(null);
   const cash = useCash();
-  const farm = withCash(useBooks("ssn-kharif-2026"), cash);
+  const farm = withCash(useBooks(main), cash);
   const b = withCash(useBooks(season), cash);
   const ripe = useFieldStates().find((f) => f.state === "ready" && !f.mown)?.name ?? null;
   const save = () => {
-    const rows = [[t.entries.date, t.entries.what, t.entries.type, t.entries.proof, t.entries.amount], ...b.entries.map((e) => [e.day, e.what, e.kind === "sale" ? t.entries.sale : t.costs.parts[e.category] ?? e.category, e.bill ? t.entries.bill : t.entries.told, String(e.amount)])];
+    const rows = [[t.entries.date, t.entries.what, t.entries.type, t.entries.proof, t.entries.amount], ...b.entries.map((e) => [e.day, e.what, e.kind === "sale" ? t.entries.sale : t.costs.parts[e.category] ?? e.category, e.bill ? t.entries.bill : t.entries.told, e.amount /* a number: as text the minus sign would be guarded against formulas */])];
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\n")], { type: "text/csv" }));
     a.download = `kairos-${SEASONS.find((x) => x.id === season)!.name.replace(/\W+/g, "-").toLowerCase()}.csv`;

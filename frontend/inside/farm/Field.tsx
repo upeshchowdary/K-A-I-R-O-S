@@ -13,8 +13,8 @@ import type { IndexObservation } from "@/lib/demo/types";
 import { useHours } from "../desk/data";
 import { T, TONE } from "../desk/look";
 import { Badge, Button, ButtonLink, desk, Empty, Facts, Ghost, Item, Lined, Lines, List, Note, PageHead, Panel, say, Tabs } from "../kit";
-import { clock, dayTag, fill, shortDay } from "../words";
-import { readingOf, removeNote, TONES, usePatches, useSeasonLines, useWork, type Patch, type ReadingId } from "./data";
+import { clock, dayTag, fill, isLate, shortDay } from "../words";
+import { cropId, readingOf, removeNote, TONES, usePatches, useSeasonLines, useWork, type Patch, type ReadingId } from "./data";
 import { FieldForm, JobForm, NoteForm, useOwn } from "./forms";
 import { howGreen } from "../desk/FieldTable";
 import { LandView } from "../land/LandView";
@@ -41,7 +41,7 @@ export function FieldPage({ id, tab: first, tell }: { id: string; tab?: string; 
 }
 
 function Full({ p, first, tell }: { p: Patch; first: Tab; tell: boolean }) {
-  const { t, land, low, day } = useSay();
+  const { t, land, day } = useSay();
   const o = t.one;
   const router = useRouter();
   const own = useOwn(p.id);
@@ -87,7 +87,6 @@ function Full({ p, first, tell }: { p: Patch; first: Tab; tell: boolean }) {
       {form?.what === "note" && <NoteForm fieldId={p.id} kind={form.kind} close={() => setForm(null)} />}
       {form?.what === "job" && <JobForm fieldId={p.id} close={() => setForm(null)} />}
       {form?.what === "field" && own && <FieldForm old={own} close={() => setForm(null)} gone={() => router.push("/app/farm/fields")} />}
-      <span className="sr">{low(p.name)}</span>
     </>
   );
 }
@@ -107,7 +106,7 @@ function answer(p: Patch, t: ReturnType<typeof useSay>["t"], day: (d: string | n
 }
 
 function Overview({ p, open, go }: { p: Patch; open: (f: Form) => void; go: (t: Tab) => void }) {
-  const { t, land, job, reading, day, low } = useSay();
+  const { t, land, job, reading, day } = useSay();
   const o = t.one;
   const now = useNow().getTime();
   const setTask = useDemo((x) => x.setTask);
@@ -121,7 +120,7 @@ function Overview({ p, open, go }: { p: Patch; open: (f: Form) => void; go: (t: 
           <ul className={s.jobs}><AnimatePresence initial={false} mode="popLayout">{jobs.map((j) => { const w = job(j.job); return (
             <motion.li key={j.id} layout exit={{ opacity: 0, x: 24 }} transition={{ type: "spring", stiffness: 480, damping: 40 }}>
               <button type="button" className={f.tick} aria-label={fill(t.home.finish, { job: w.short })} onClick={() => { setTask(j.id, "done"); say(fill(t.home.didIt, { job: w.short }), () => setTask(j.id, "todo")); }}><Check size={13} strokeWidth={3} aria-hidden="true" /></button>
-              <span><strong>{w.title}</strong><small>{w.why}</small></span><span className={f.due}>{j.when < now - 12 * 3_600_000 ? t.home.late : dayTag(j.when, now)}<small>{clock(j.when)}</small></span>
+              <span><strong>{w.title}</strong><small>{w.why}</small></span><span className={f.due}>{isLate(j.when, now) ? t.home.late : dayTag(j.when, now)}<small>{clock(j.when)}</small></span>
             </motion.li>); })}</AnimatePresence>{!jobs.length && <li className={s.none}>{o.jobs.none}</li>}</ul>
           <Link className={f.more} href="/app/farm/tasks">{o.jobs.open}<ArrowRight size={16} aria-hidden="true" /></Link>
         </Panel>
@@ -141,7 +140,6 @@ function Overview({ p, open, go }: { p: Patch; open: (f: Form) => void; go: (t: 
           <Item icon={MapIcon} tint="blue" title={shaped(p.id) || p.marked ? o.go.map : o.mark} note={o.go.mapNote} href={p.marked ? `/app/maps?selected=${p.id}` : `/app/maps${p.own ? `?mark=${p.id}` : ""}`} />
         </List></Panel>
       </div>
-      <span className="sr">{low(p.name)}</span>
     </div>
   );
 }
@@ -188,7 +186,7 @@ function Soil({ p, open }: { p: Patch; open: (f: Form) => void }) {
         <Panel id="here-water" title={h.water} note={water[0] ? fill(h.waterNow, { n: water[0].value, day: day(water[0].date) }) : undefined} tools={<Button look="plain" icon={Plus} onClick={() => open({ what: "note", kind: "water" })}>{h.add}</Button>}>
           {water.length ? <><ul className={s.depths}>{water.map((n) => <li key={n.id}><span>{day(n.date)}</span><Lined n={top} fills={[{ from: 0, to: parseFloat(n.value) || 0, tone: TONE.sold }]} /><strong>{n.value} cm</strong></li>)}</ul><p className={s.unit}>{h.waterLine}</p></> : <Empty icon={Droplets} title={h.waterNone} note={t.readings.water.hint}><Button look="main" onClick={() => open({ what: "note", kind: "water" })}>{h.add}</Button></Empty>}
         </Panel>
-        {p.crop === "Paddy" && <Note tone="info" icon={BookOpen}><strong>{h.save}.</strong> {h.saveNote} <Link className={s.link} href="/app/knowledge/kn-awd-irrigation">{h.read}</Link></Note>}
+        {cropId(p.crop) === "paddy" && <Note tone="info" icon={BookOpen}><strong>{h.save}.</strong> {h.saveNote} <Link className={s.link} href="/app/knowledge/kn-awd-irrigation">{h.read}</Link></Note>}
       </div>
       <Panel id="here-soil" title={h.soil} className={desk.w5} tools={soil.length && !mine.length ? <Badge tone="plain">{t.sample}</Badge> : undefined}>
         {soil.length ? <ul className={s.soils}>{soil.map((x) => <li key={x.id}><p><strong>{h.names[x.property.en] ?? x.property.en}</strong><b>{x.value}{x.unit ? (x.unit === "%" ? "%" : ` ${x.unit}`) : ""}</b></p><small>{h.tell[x.property.en]}</small><small>{h.kinds[x.kind]}, {day(mine.length ? x.date : moveDay(x.date, shift))}. {x.depthCm === "surface" ? h.surface : fill(h.depth, { n: x.depthCm })}.{x.kind === "coarse-estimate" ? ` ${h.estimate}` : ""}</small></li>)}</ul> : <Empty icon={Sprout} title={h.none} note={h.noneNote} />}

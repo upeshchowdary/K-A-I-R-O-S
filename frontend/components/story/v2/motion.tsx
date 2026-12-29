@@ -112,10 +112,11 @@ export function Tilt({ children, className = "" }: { children: ReactNode; classN
     if (!el || pref !== "full") return;
     const inner = el.firstElementChild as HTMLElement | null;
     if (!inner) return;
-    const float = gsap.to(inner, { y: -14, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: -1 });
+    const float = gsap.to(inner, { y: -14, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: -1, paused: true });
+    const seen = new IntersectionObserver(([e]) => { if (e?.isIntersecting) float.play(); else float.pause(); }); seen.observe(el); // it floats only while somebody can see it
     if (!window.matchMedia("(pointer: fine)").matches) {
       const turn = gsap.fromTo(inner, { rotationY: -14, rotationX: 8 }, { rotationY: 14, rotationX: -8, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.5 } });
-      return () => { turn.scrollTrigger?.kill(); turn.kill(); float.kill(); gsap.set(inner, { clearProps: "transform" }); };
+      return () => { seen.disconnect(); turn.scrollTrigger?.kill(); turn.kill(); float.kill(); gsap.set(inner, { clearProps: "transform" }); };
     }
     const rx = gsap.quickTo(inner, "rotationX", { duration: 0.9, ease: "power3.out" });
     const ry = gsap.quickTo(inner, "rotationY", { duration: 0.9, ease: "power3.out" });
@@ -127,7 +128,7 @@ export function Tilt({ children, className = "" }: { children: ReactNode; classN
     const leave = () => { rx(0); ry(0); };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerleave", leave);
-    return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); float.kill(); gsap.set(inner, { clearProps: "transform" }); };
+    return () => { seen.disconnect(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); float.kill(); gsap.set(inner, { clearProps: "transform" }); };
   }, [pref]);
   return <div ref={ref} className={`tilt ${className}`}><div className="tilt-in">{children}</div></div>;
 }
@@ -144,8 +145,9 @@ export function useCursorPreview() {
     const x = gsap.quickTo(el, "x", { duration: 0.55, ease: "power3.out" });
     const y = gsap.quickTo(el, "y", { duration: 0.55, ease: "power3.out" });
     const r = gsap.quickTo(el, "rotation", { duration: 0.8, ease: "power3.out" });
-    let lx = 0;
-    const move = (e: PointerEvent) => { x(e.clientX + 28); y(e.clientY - 120); r(Math.max(-4, Math.min(4, (e.clientX - lx) * 0.25))); lx = e.clientX; };
+    let lx = 0, on = false;
+    // it follows the hand only while it shows, and appears where the hand is
+    const move = (e: PointerEvent) => { const now = el.dataset.on !== undefined, px = e.clientX + 28, py = e.clientY - 120; if (now) { if (on) { x(px); y(py); r(Math.max(-4, Math.min(4, (e.clientX - lx) * 0.25))); } else { x(px, px); y(py, py); } } on = now; lx = e.clientX; };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
   }, [enabled]);
@@ -155,8 +157,9 @@ export function useCursorPreview() {
 /** Ensures ScrollTrigger measures after fonts and images settle (Bodoni swaps in after first paint). */
 export function useRefreshOnFonts() {
   useEffect(() => {
-    document.fonts?.ready.then(() => ScrollTrigger.refresh());
-    const t = window.setTimeout(() => ScrollTrigger.refresh(), 1200);
+    // `true`: never in the middle of a scroll, it waits for the end of it
+    document.fonts?.ready.then(() => ScrollTrigger.refresh(true));
+    const t = window.setTimeout(() => ScrollTrigger.refresh(true), 1200);
     return () => clearTimeout(t);
   }, []);
 }
@@ -184,14 +187,11 @@ export function useTouchMotion() {
       if (!stack) return;
       const panels = Array.from(stack.children) as HTMLElement[];
       // measured live: a sticky panel's position cannot be cached
-      const sink = () => panels.forEach((p, i) => {
-        const inner = p.firstElementChild as HTMLElement | null, next = panels[i + 1];
-        if (!inner || !next || getComputedStyle(p).position !== "sticky") return;
-        const h = inner.offsetHeight;
-        const covered = gsap.utils.clamp(0, 1, (h - (next.getBoundingClientRect().top - p.getBoundingClientRect().top)) / h);
-        gsap.set(inner, { scale: 1 - covered * 0.08 });
-      });
-      ScrollTrigger.create({ trigger: stack, start: "top bottom", end: "bottom top", onUpdate: sink, onRefresh: sink });
+      const inners = panels.map((p) => p.firstElementChild as HTMLElement | null); let stuck: boolean[] = [], heights: number[] = [];
+      // first every place is read, then every panel is set: turn and turn about, the browser lays the page out again for each
+      const sink = () => { const tops = panels.map((p, i) => (stuck[i] || stuck[i - 1] ? p.getBoundingClientRect().top : 0)); inners.forEach((inner, i) => { const h = heights[i]!; if (inner && panels[i + 1] && stuck[i]) gsap.set(inner, { scale: 1 - gsap.utils.clamp(0, 1, (h - (tops[i + 1]! - tops[i]!)) / h) * 0.08 }); }); };
+      const size = () => { stuck = panels.map((p) => getComputedStyle(p).position === "sticky"); heights = inners.map((n) => n?.offsetHeight || 1); sink(); };
+      ScrollTrigger.create({ trigger: stack, start: "top bottom", end: "bottom top", onUpdate: sink, onRefresh: size });
     });
     return () => ctx.revert();
   }, [pref]);

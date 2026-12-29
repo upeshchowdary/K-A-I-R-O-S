@@ -37,6 +37,7 @@
 @media (max-width: 899px) { .v2 .v2-ix-row { grid-template-columns: 1fr 20px; } .v2 .v2-ix-row .v2-ix-desc { grid-column: 1 / 2; } .v2 .v2-ix-row .v2-go { grid-column: 2; } .v2 .v2-plate { margin-right: calc(var(--edge) * -1); height: 20rem; border-radius: var(--r) 0 0 0; } .v2 .v2-plate img { width: 170%; max-width: none; } }
 /* the opening: four lines at most, both buttons on the first screen, and the land beside the words, never under them */
 .v2 .v2-display { font-size: clamp(2.75rem, min(5.6vw, 10.6vh), 5.75rem); } .v2 .v2-hero-copy { max-width: min(41rem, 36vw); }
+@media (min-width: 1241px) { .v2 .v2-hero-stage .v2-hero-land { width: min(70vw, 1400px); } }
 @media (min-width: 900px) and (max-width: 1240px) { .v2 .v2-hero-stage .v2-hero-land { width: 66vw; right: -9vw; } .v2 .v2-hero-copy { max-width: 36vw; } .v2 .v2-hero .v2-lede { max-width: 28ch; } .v2 .v2-steps { width: 30vw; } }
 @media (max-width: 899px) { .v2 .v2-display { font-size: clamp(2.5rem, 11vw, 4rem); } .v2 .v2-hero-copy { max-width: none; } }
 @media (max-width: 480px) and (max-height: 780px) { .v2 .v2-hero-stage .v2-hero-land { height: 50svh; } }

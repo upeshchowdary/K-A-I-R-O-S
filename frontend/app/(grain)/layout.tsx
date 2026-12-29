@@ -2,9 +2,14 @@ import type { Metadata, Viewport } from "next";
 import "@/grain/styles/type.css";
 import "@/grain/styles/base.css";
 import "@/grain/styles/moves.css";
+import { SHARE, SITE } from "@/lib/site";
 import { Wake } from "./Wake";
 
+/** The farm and account pages are nobody else's business: only a page that says so (lib/site.ts) is listed by search engines. */
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
+  applicationName: "KAIROS",
+  openGraph: { siteName: "KAIROS", images: SHARE },
   title: "KAIROS: what is one grain of paddy worth?",
   description: "Live weather, satellite maps, mandi prices and a farm's own records in one place, for farmers in Andhra Pradesh.",
   robots: { index: false, follow: false },

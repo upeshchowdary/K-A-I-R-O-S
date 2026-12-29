@@ -11,6 +11,8 @@ import { cached } from "./cache";
 import { readMapEnv } from "./env";
 import { reverseDistrictLookup } from "./geo";
 
+const WRIS_WAIT = 12_000;
+const HOUR = 3_600_000, SOON = 2 * 60_000;
 let indiaWrisAgent: https.Agent | null = null;
 function getIndiaWrisAgent(): https.Agent {
   if (indiaWrisAgent) return indiaWrisAgent;
@@ -38,7 +40,8 @@ function postIndiaWrisJson(urlStr: string): Promise<{ statusCode: number; data?:
         method: "POST",
         agent: getIndiaWrisAgent(),
         headers: { Accept: "application/json", "Content-Length": "0" },
-        timeout: 14_000,
+        // the whole answer, not only its first word: this service often accepts a question and then says nothing
+        signal: AbortSignal.timeout(WRIS_WAIT),
       },
       (res) => {
         const chunks: Buffer[] = [];
@@ -53,9 +56,6 @@ function postIndiaWrisJson(urlStr: string): Promise<{ statusCode: number; data?:
         });
       }
     );
-    req.on("timeout", () => {
-      req.destroy(new Error("India-WRIS request timeout"));
-    });
     req.on("error", reject);
     req.end();
   });
@@ -97,14 +97,14 @@ export async function fetchGroundwaterStations(opts: {
   const candidateDistricts = [...new Set([...(apSpec?.wrisDistricts ?? (cleanDist ? [cleanDist] : [])), ...neighbours])];
   const key = `gw:${state.toLowerCase()}:${candidateDistricts.join(",").toLowerCase()}`;
 
-  const baseStations = await cached(key, 6 * 3600_000, async () => {
+  const { stations: baseStations } = await cached(key, (x) => (x.silent ? SOON : 6 * HOUR), async () => {
     const end = new Date();
     const start = new Date(end.getTime() - 730 * 86_400_000);
     const startStr = start.toISOString().slice(0, 10);
     const endStr = end.toISOString().slice(0, 10);
 
-    const rows: Record<string, unknown>[] = [];
-    for (const candidateDist of candidateDistricts) {
+    // all districts at once: one after another they took more than a minute when the service was slow
+    const answers = await Promise.all(candidateDistricts.map(async (candidateDist): Promise<Record<string, unknown>[] | null> => {
       const url = new URL("https://indiawris.gov.in/Dataset/Ground%20Water%20Level");
       url.searchParams.set("stateName", state);
       url.searchParams.set("districtName", candidateDist);
@@ -116,15 +116,13 @@ export async function fetchGroundwaterStations(opts: {
       url.searchParams.set("size", "400");
       try {
         const res = await postIndiaWrisJson(url.toString());
-        if (Array.isArray(res.data)) {
-          for (const item of res.data) {
-            if (item && typeof item === "object") rows.push(item as Record<string, unknown>);
-          }
-        }
+        if (res.statusCode >= 500) return null;
+        return Array.isArray(res.data) ? res.data.filter((item): item is Record<string, unknown> => !!item && typeof item === "object") : [];
       } catch {
-        // Try next parent/alias district cleanly.
+        return null;
       }
-    }
+    }));
+    const rows = answers.flatMap((a) => a ?? []);
 
     const byCode = new Map<
       string,
@@ -168,7 +166,7 @@ export async function fetchGroundwaterStations(opts: {
       }
     }
 
-    return [...byCode.values()].map((st) => {
+    const stations = [...byCode.values()].map((st) => {
       const sorted = st.readings.sort((a, b) => a.date.localeCompare(b.date)).slice(-24);
       const latest = sorted.at(-1) ?? null;
       // Compare with the reading closest to one year earlier (same season), never across seasons.
@@ -205,6 +203,7 @@ export async function fetchGroundwaterStations(opts: {
         history: sorted,
       };
     });
+    return { stations, silent: answers.some((a) => a === null) };
   });
 
   const stations = baseStations
@@ -426,7 +425,8 @@ export async function fetchAirQuality(lon: number, lat: number): Promise<{
 
 export async function fetchSoilProfile(lon: number, lat: number): Promise<SoilProfile> {
   const key = `soil:${lon.toFixed(3)},${lat.toFixed(3)}`;
-  return cached(key, 6 * 3600_000, async () => {
+  // an empty answer is most often a service that was busy: it must not stand for six hours
+  return cached(key, (x) => (x.textureClass || x.phWater !== null ? 6 * HOUR : SOON), async () => {
     const sgUrl =
       `https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${lon.toFixed(4)}&lat=${lat.toFixed(4)}` +
       `&property=soc&property=phh2o&property=sand&property=silt&property=clay&property=bdod&property=cec&depth=0-5cm&value=mean`;

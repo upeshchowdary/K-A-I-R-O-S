@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import BANS from "@/data/eye/ppqs_restrictions.json";
+import USES from "@/data/eye/ppqs_major_uses.json";
 import { describePesticide, parseComposition, registeredFor } from "@/lib/eye/server/reference";
 import { describeFertilizer, parseGrade } from "@/lib/eye/fertilizers";
 
@@ -15,6 +17,14 @@ describe("pesticide label -> government lists", () => {
     expect(r.usesStatus).toBe("MATCHED");
     expect(r.uses.some((u) => /rice|paddy/i.test(u.crop) && /blast/i.test(u.targets))).toBe(true);
     expect(r.legalStatus).toBe("NOT_ON_LIST");
+  });
+  it("never shows a crop among the uses that the same chemical is banned on", () => {
+    const crops = (x: string) => describePesticide(x, { confirmed: true }).uses.map((u) => u.crop).join(", ");
+    const chlor = crops("Chlorpyriphos 20% EC"); expect(chlor).toMatch(/Cotton/); expect(chlor).not.toMatch(/\bber\b|citrus|tobacco/i);
+    for (const { composition } of USES.products) {
+      const r = describePesticide(composition, { confirmed: true });
+      for (const x of r.restrictions) for (const name of BANS.restricted.find((y) => y.chemical === x.chemical)?.crops_banned ?? []) expect(r.uses.filter((u) => new RegExp(`\\b${name}s?\\b`, "i").test(u.crop)), `${composition}: ${name}`).toEqual([]);
+    }
   });
   it("reads real label spellings: dotted codes and variant active names", () => {
     expect(describePesticide("TRICYCLAZOLE 75% W.P.", { confirmed: false }).usesStatus).toBe("MATCHED");

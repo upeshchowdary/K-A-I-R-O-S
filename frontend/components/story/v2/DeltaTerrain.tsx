@@ -7,12 +7,11 @@
  * names. The land rises from flat when it first appears; the pointer adds a small parallax. Renders only while
  * on screen and only with full motion; otherwise a still frame. No WebGL → the satellite photo.
  */
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import { useMotion } from "@/components/layout/Prefs";
-import { useHydrated } from "@/lib/store";
+import { chip, learnChip } from "@/grain/lib/gl";
 
 /** The two pictures laid on the land: as fine as it is drawn, and no finer. */
 const SIZE = typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches ? 900 : 1500;
@@ -83,6 +82,7 @@ float sunlit(vec3 p, vec2 uv) {
   for (int i = 1; i < 34; i++) {
     float t = 0.008 + float(i) * float(i) * 0.00105; vec2 q = uv + dir * t;
     if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;
+    if (p.z + 0.006 + t * climb - uExag * uRise > 0.5 * (t * 0.09 + 0.004)) break; // above the highest hill nothing further on can stand in the way
     open = min(open, 0.5 + (p.z + 0.006 + t * climb - ground(q)) / (t * 0.09 + 0.004));
   }
   return smoothstep(0.0, 1.0, clamp(open, 0.0, 1.0));
@@ -128,7 +128,11 @@ const SHADOW_VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Pos
 
 export const RELIEF_LABELS: [string, number, number][] = [["Vijayawada", 80.635, 16.522], ["Krishna River", 80.575, 16.478], ["Mangalagiri hill", 80.565, 16.432], ["Prakasam Barrage", 80.6045, 16.507]];
 
-function Land({ progress, live, labels }: { progress: MutableRefObject<number>; live: boolean; labels: boolean }) {
+/** Where each name stands on the land. */
+const NAMED = RELIEF_LABELS.map(([, lon, lat]) => { const [x, y] = at(lon, lat); return new THREE.Vector3(x, y, 0.16); });
+const spot = new THREE.Vector3();
+
+function Land({ progress, live, names }: { progress: MutableRefObject<number>; live: boolean; names: RefObject<HTMLDivElement | null> }) {
   const [rgb, ndvi, height, ao] = useLoader(THREE.TextureLoader, [`/story/v2/land-rgb-${SIZE}.avif`, `/story/v2/land-ndvi-${SIZE}.avif`, "/story/v2/delta-height.png", "/story/v2/delta-ao.webp"]);
   const group = useRef<THREE.Group>(null);
   const pointer = useRef<[number, number]>([0, 0]);
@@ -137,15 +141,16 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
   const mat = useRef<THREE.ShaderMaterial>(null);
   const shadow = useRef<THREE.ShaderMaterial>(null);
   const geom = useMemo(() => slab(), []);
-  const labelRoot = useRef<HTMLDivElement | null>(null);
+  const [begun] = useState(live); // the land rises once, when it is first seen; leaving the screen and coming back must not build it anew
   const uniforms = useMemo(() => {
-    for (const t of [rgb, ndvi, height, ao]) { if (!t) continue; t.anisotropy = 8; t.needsUpdate = true; }
+    // the heights are read some forty times for every point of the picture, and always larger than they are: fine filtering would show nothing and cost most of the frame
+    for (const t of [rgb, ndvi, height, ao]) { if (!t) continue; const plain = t === height; t.anisotropy = plain ? 1 : 8; if (plain) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; }
     return {
-      uRgb: { value: rgb }, uNdvi: { value: ndvi }, uHeight: { value: height }, uAo: { value: ao }, uExag: { value: 0.2 }, uBase: { value: 0.09 }, uRise: { value: live ? 0 : 1 },
+      uRgb: { value: rgb }, uNdvi: { value: ndvi }, uHeight: { value: height }, uAo: { value: ao }, uExag: { value: 0.2 }, uBase: { value: 0.09 }, uRise: { value: begun ? 0 : 1 },
       uSweep: { value: 0 }, uNdviMix: { value: 0 }, uContour: { value: 1 }, uTexel: { value: new THREE.Vector2(1 / 512, 1 / 427) },
       uSun: { value: new THREE.Vector3(-0.8, -0.36, 0.28).normalize() }, uKey: { value: new THREE.Vector3() }, uFill: { value: new THREE.Vector3() }, uSize: { value: new THREE.Vector2(W, H) },
     };
-  }, [rgb, ndvi, height, ao, live]);
+  }, [rgb, ndvi, height, ao, begun]);
   const shadowUniforms = useMemo(() => ({ uOpacity: { value: 1 } }), []);
 
   useEffect(() => {
@@ -160,13 +165,19 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
     return () => window.removeEventListener("pointermove", move);
   }, [gl, invalidate]);
 
-  const smooth = useRef({ p: 0, x: 0, y: 0 });
+  // Drawn when something moves: the scroll, the hand, the land rising. At rest it sways so slowly that twenty pictures a second show all of it.
+  useEffect(() => {
+    if (!live) return; const wake = () => invalidate(); wake(); addEventListener("scroll", wake, { passive: true }); const sway = setInterval(() => { if (!document.hidden) invalidate(); }, 50);
+    return () => { removeEventListener("scroll", wake); clearInterval(sway); };
+  }, [live, invalidate]);
+
+  const smooth = useRef({ p: 0, x: 0, y: 0, l: -1 });
   useFrame((state, dt) => {
     const g = group.current;
     if (!g) return;
-    const k = live ? Math.min(1, dt * 4) : 1;
+    const k = live ? 1 - Math.exp(-dt * 4) : 1;
     const s = smooth.current;
-    s.p += (progress.current - s.p) * k;
+    s.p += (progress.current - s.p) * (live ? 1 - Math.exp(-dt * 13) : 1); // the scroll is smooth already; the land comes to rest with it, not after it
     s.x += (pointer.current[0] - s.x) * k;
     s.y += (pointer.current[1] - s.y) * k;
     const t = live ? state.clock.elapsedTime : 0;
@@ -194,7 +205,13 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
       u.uNdviMix!.value = clamp01((p - 0.52) / 0.18);
     }
     if (shadow.current) shadow.current.uniforms.uOpacity!.value = rise;
-    if (labelRoot.current) labelRoot.current.style.setProperty("--l", String(labels ? clamp01((p - 0.74) / 0.1) : 0));
+    // the names are ordinary words above the picture, moved to their places on the land
+    const l = +clamp01((p - 0.74) / 0.1).toFixed(3), root = names.current;
+    if (root && l !== s.l) { s.l = l; root.style.setProperty("--l", String(l)); }
+    if (root && (l > 0 || !live)) {
+      g.updateWorldMatrix(true, false); state.camera.updateMatrixWorld();
+      NAMED.forEach((v, i) => { spot.copy(v).applyMatrix4(g.matrixWorld).project(state.camera); (root.children[i] as HTMLElement).style.transform = `translate3d(${(((spot.x + 1) / 2) * state.size.width).toFixed(1)}px, ${(((1 - spot.y) / 2) * state.size.height).toFixed(1)}px, 0) translate(-50%, -50%)`; });
+    }
     if (live && (Math.abs(progress.current - s.p) + Math.abs(pointer.current[0] - s.x) + Math.abs(pointer.current[1] - s.y) > 0.0004 || rise < 1)) invalidate();
   });
 
@@ -207,31 +224,25 @@ function Land({ progress, live, labels }: { progress: MutableRefObject<number>; 
         <planeGeometry args={[W * 1.22, H * 1.26]} />
         <shaderMaterial ref={shadow} vertexShader={SHADOW_VERT} fragmentShader={SHADOW_FRAG} uniforms={shadowUniforms} transparent depthWrite={false} />
       </mesh>
-      {labels && RELIEF_LABELS.map(([name, lon, lat], i) => {
-        const [x, y] = at(lon, lat);
-        return (
-          <Html key={name} position={[x, y, 0.16]} center zIndexRange={[2, 0]} className="dt-label" aria-hidden>
-            <span ref={i === 0 ? (n) => { labelRoot.current = n?.closest(".dt") as HTMLDivElement | null; } : undefined}>{name}</span>
-          </Html>
-        );
-      })}
     </group>
   );
 }
 
+let able: boolean | null = null;
 function hasWebGL(): boolean {
   if (new URLSearchParams(location.search).get("nowebgl") === "1") return false;
+  if (able !== null) return able; // asked once: every question opens a graphics context
   try {
-    return !!document.createElement("canvas").getContext("webgl2");
+    const c = document.createElement("canvas").getContext("webgl2"); able = !!c; c?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
-    return false;
+    able = false;
   }
+  return able;
 }
 
 export function DeltaTerrain({ progress, className = "", fallbackAlt, labels = true }: { progress: MutableRefObject<number>; className?: string; fallbackAlt: string; labels?: boolean }) {
   const pref = useMotion();
-  const hydrated = useHydrated();
-  const host = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null), names = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const el = host.current;
@@ -240,15 +251,16 @@ export function DeltaTerrain({ progress, className = "", fallbackAlt, labels = t
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const gl = hydrated && pref !== "off" && hasWebGL();
+  const gl = pref !== "off" && hasWebGL();
   const live = pref === "full" && visible;
   return (
     <div ref={host} className={`dt ${className}`}>
-      {gl ? (
-        <Canvas dpr={[1, window.matchMedia("(pointer: coarse)").matches ? 1.5 : 2]} camera={{ position: [0, 0, 8.6], fov: 30 }} frameloop={live ? "always" : "demand"} gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}>
-          <Land progress={progress} live={live} labels={labels} />
+      {gl ? <>
+        <Canvas dpr={[1, window.matchMedia("(pointer: coarse)").matches ? 1.5 : 2]} camera={{ position: [0, 0, 8.6], fov: 30 }} frameloop="demand" onCreated={({ setDpr }) => { void learnChip().then(() => { if (chip.level >= 2) setDpr(Math.min(devicePixelRatio || 1, 1.25)); }); }} gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}>
+          <Land progress={progress} live={live} names={names} />
         </Canvas>
-      ) : (
+        {labels && <div ref={names} className="dt-names" aria-hidden="true">{RELIEF_LABELS.map(([name]) => <div key={name} className="dt-label"><span>{name}</span></div>)}</div>}
+      </> : (
         // eslint-disable-next-line @next/next/no-img-element
         <img src="/story/v2/land-rgb-900.avif" alt={fallbackAlt} className="dt-fallback" />
       )}

@@ -1,5 +1,5 @@
 "use client";
-/** Text size and movement, for the whole inside. Mount <Comfort /> once in the frame; give MotionConfig what useStill() says. */
+/** Text size and movement, for the whole inside. Shell.tsx mounts <Comfort /> once and gives MotionConfig what useStill() says. */
 import { useEffect, useSyncExternalStore } from "react";
 import { useDemo } from "@/lib/store";
 import "./comfort.css";

@@ -16,7 +16,8 @@
 .talk { top: max(24vh, calc(var(--head) + 2.75vh + 6.4rem)); font-size: clamp(3rem, min(7.6vw, 13.5vh), 9rem); max-width: 9.4em; text-wrap: balance; font-weight: 330; font-stretch: 108%; letter-spacing: -.045em; line-height: 1.0; color: var(--ink-2); transform-style: preserve-3d; }
 .word { display: inline-block; white-space: nowrap; transform-style: preserve-3d; }
 .letter { position: relative; display: inline-block; will-change: transform; }
-.letter > span { display: block; }
+/* both looks of a letter are kept ready; only how much of each shows changes, and that costs no new drawing */
+.letter > span { display: block; will-change: opacity; }
 .soft { position: absolute; inset: 0; opacity: 0; color: transparent; text-shadow: 0 0 .055em currentColor, 0 0 .09em rgb(70 86 99 / .8); }
 .fact { top: 45vh; will-change: transform, opacity; }
 .rounds > li:last-child .fact { top: 38vh; }

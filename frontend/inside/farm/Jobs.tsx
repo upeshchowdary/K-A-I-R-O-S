@@ -12,7 +12,7 @@ import { Badge, Button, Drawer, Empty, Field, Ghost, Input, kit, PageHead, Panel
 import { clock, dayIst, dayWord, fill, shortDay } from "../words";
 import { moveJob, removeJob, useWork } from "./data";
 import { JobForm } from "./forms";
-import { byDay, needsDry } from "./sums";
+import { byDay, goodDay, needsDry } from "./sums";
 import { useSay } from "./words";
 import f from "./farm.module.css";
 import s from "./jobs.module.css";
@@ -128,7 +128,7 @@ function Move({ j, days, sky, put, close }: { j: Row; days: string[]; sky: (d: s
     <Drawer title={o.moveTitle} note={w.title} close={close}>
       <div ref={box}>
         <ul className={s.pick}>{days.map((d, i) => { const x = sky(d), here = dayIst(j.when) === d, poor = x?.wet && x.wet !== "drops" && needsDry(w.title); return <li key={d}><button type="button" disabled={here} onClick={() => go(d)}><span><strong>{i === 0 ? o.groups.today : i === 1 ? o.groups.tomorrow : week(d)}</strong><small>{shortDay(d)}</small></span>{here ? <Badge tone="good">{o.now}</Badge> : <em data-wet={x?.wet ? "" : undefined} data-bad={poor || undefined}>{x ? <><SkyIcon wet={x.wet} />{x.wet ? o.wet[x.wet] : o.dry}</> : o.noWeather}</em>}<ArrowRight size={16} aria-hidden="true" /></button></li>; })}</ul>
-        <form className={`${kit.form} ${s.other}`} noValidate onSubmit={(e) => { e.preventDefault(); if (!day || day < days[0]!) setBad(o.past); else go(day); }}>
+        <form className={`${kit.form} ${s.other}`} noValidate onSubmit={(e) => { e.preventDefault(); if (!day || day < days[0]!) setBad(o.past); else if (!goodDay(day, days[0]!, addDays(days[0]!, 1096))) setBad(t.job.far); else go(day); }}>
           <Field label={o.other} error={bad}>{(a) => <Input {...a} type="date" min={days[0]} value={day} onChange={(e) => { setDay(e.target.value); setBad(""); }} />}</Field>
           <Button type="submit">{o.otherSet}</Button>
         </form>

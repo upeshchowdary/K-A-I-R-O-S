@@ -33,8 +33,8 @@ export function CashFlow() {
   const loan = c.steps.find((p) => p.kind === "loan-repayment"), gone = c.steps.find((p) => p.left < 0);
   const safe = sale ? mostLate(plain.inHand, plain.steps, sale.id, MOST) : null;
   const r = (paise: number) => rupee(paise / 100);
-  const answer = c.inHand < 0 ? t.over : loan ? (loan.left < 0 ? fill(t.no, { day: shortDay(loan.day), short: r(-loan.left) }) : fill(t.yes, { day: shortDay(loan.day) })) : gone ? fill(t.out, { day: shortDay(gone.day) }) : fill(t.lasts, { n: r(c.low.left) });
-  const note = c.inHand < 0 ? fill(t.overNote, { n: r(-c.inHand) }) : loan ? (loan.left < 0 ? fill(t.noNote, { loan: r(-loan.paise), low: shortDay(gone?.day ?? loan.day) }) : fill(t.yesNote, { left: r(loan.left), low: shortDay(c.low.day), n: r(c.low.left) })) : gone ? fill(t.outNote, { short: r(-gone.left) }) : fill(t.lastsNote, { low: shortDay(c.low.day) });
+  const answer = c.inHand < 0 ? t.over : !c.steps.length ? fill(t.still, { n: r(c.inHand) }) : loan ? (loan.left < 0 ? fill(t.no, { day: shortDay(loan.day), short: r(-loan.left) }) : fill(t.yes, { day: shortDay(loan.day) })) : gone ? fill(t.out, { day: shortDay(gone.day) }) : fill(t.lasts, { n: r(c.low.left) });
+  const note = c.inHand < 0 ? fill(t.overNote, { n: r(-c.inHand) }) : !c.steps.length ? undefined : loan ? (loan.left < 0 ? fill(t.noNote, { loan: r(-loan.paise), low: shortDay(gone?.day ?? loan.day) }) : fill(t.yesNote, { left: r(loan.left), low: shortDay(c.low.day), n: r(c.low.left) })) : gone ? fill(t.outNote, { short: r(-gone.left) }) : fill(t.lastsNote, { low: shortDay(c.low.day) });
 
   // held a few days past the last payment, and never narrower while the slider moves back
   const last = Math.max(...[...plain.steps, ...c.steps].map((p) => T(p.day)), T(c.today)) + 5 * DAY;
@@ -42,7 +42,7 @@ export function CashFlow() {
   const now = [{ day: c.today, left: c.inHand }, ...[...new Set(c.steps.map((p) => p.day))].map((day) => ({ day, left: c.steps.findLast((p) => p.day === day)!.left }))];
   const series = [...(days ? [{ id: "before", tone: "#b9c8bf", stairs: true, dash: true, points: line(plain.steps) }] : []), { id: "cash", tone: TONE.cash, stairs: true, area: true, under: TONE.loss, points: line(c.steps) }];
   const what = (day: string) => c.steps.filter((p) => p.day === day).map((p) => `${p.what} ${p.paise > 0 ? "+" : ""}${r(p.paise)}`);
-  const words = `${answer} ${note}`;
+  const words = `${answer} ${note ?? ""}`;
   const chart = (bare: boolean) => (
     <Lines bare={bare} label={words} series={bare ? series.map((q) => ({ ...q, tone: q.id === "cash" ? "#d6f3e1" : "rgb(255 255 255 / .4)", under: "#ff9d7a" })) : series} from={T(c.today)} to={last} ticks={dates(T(c.today), last, shortDay)} format={short} marks={now.map((p) => T(p.day))} zero height={bare ? 190 : 290} right={bare ? 8 : 18}
       tip={bare ? undefined : (i) => <><strong>{r(now[i]!.left)}</strong><p>{shortDay(now[i]!.day)}</p>{what(now[i]!.day).map((x) => <p key={x}>{x}</p>)}</>}
@@ -52,12 +52,16 @@ export function CashFlow() {
       }} />
   );
   const slider = (dark: boolean) => sale && <Late days={days} set={setDays} safe={safe} sale={sale} dark={dark} />;
+  const hand = <Panel id="hand" title={t.inHand}><p className={s.big}>{r(c.inHand)}</p><p className={s.quiet}>{c.counted ? fill(t.counted, { day: shortDay(isoDay(c.counted)) }) : t.sampleCount}</p><Button className={s.count} icon={Coins} onClick={() => setCounting(true)}>{c.counted ? t.countAgain : t.count}</Button></Panel>;
   const state = (m: Move) => (own(m.id) ? t.mine : m.basis === "committed" ? t.promised : t.planned);
+  /** What is left after it is said only when the cash has been counted. */
+  const row = (p: (typeof c.steps)[number], left: boolean) => <Item key={p.id} icon={p.kind === "loan-repayment" ? Landmark : p.paise > 0 ? ArrowDownLeft : ArrowUpRight} tint={left && p.left < 0 ? "red" : p.paise > 0 ? "blue" : "amber"} title={p.what} note={`${shortDay(p.day)}, ${p.id === sale?.id && days ? fill(t.moved, { day: shortDay(sale.day) }) : state(p).toLowerCase()}`} end={`${p.paise > 0 ? "+" : ""}${r(p.paise)}`} endNote={left && <span className={s.left} data-bad={p.left < 0 || undefined}>{fill(t.left, { n: r(p.left) })}</span>} href={`/app/money/ledger?entry=${p.id}`} />;
   return (
     <>
       <Nav of="money" />
       <PageHead title={c.unknown ? mineWords.cash.lead : answer} note={c.unknown ? mineWords.cash.leadNote : note}>{c.unknown && <Button look="main" icon={Coins} onClick={() => setCounting(true)}>{mineWords.cash.count}</Button>}</PageHead>
-      {c.steps.length === 0 ? <Panel id="none" title={t.chart}><Empty icon={CalendarX} title={t.nothing} note={t.nothingNote}><ButtonLink look="main" href="/app/money/entries/new?kind=sale">{d.inside.trade.money.sale}</ButtonLink></Empty></Panel> : <>
+      {c.steps.length === 0 ? <div className={kit.grid}><Panel id="none" title={t.chart} className={c.unknown ? desk.w12 : desk.w8}><Empty icon={CalendarX} title={t.nothing} note={t.nothingNote}><ButtonLink look="main" href="/app/money/entries/new?kind=sale">{d.inside.trade.money.sale}</ButtonLink></Empty></Panel>{!c.unknown && <div className={desk.w4}>{hand}</div>}</div>
+        : c.unknown ? <Panel id="list" title={t.list} note={mineWords.cash.coming} flush><List label={t.list}>{c.steps.map((p) => row(p, false))}</List></Panel> : <>
         <section className={desk.hero} aria-label={t.chart}>
           <div className={desk.heroTop}><h2>{loan ? fill(t.after, { day: shortDay(loan.day) }) : t.lowestDay}</h2></div>
           <strong className={desk.huge}><Money value={(loan?.left ?? c.low.left) / 100} /></strong>
@@ -70,14 +74,14 @@ export function CashFlow() {
             {slider(false)}
           </Panel>
           <div className={`${desk.w4} ${kit.stack}`}>
-            <Panel id="hand" title={t.inHand}><p className={s.big}>{r(c.inHand)}</p><p className={s.quiet}>{c.counted ? fill(t.counted, { day: shortDay(isoDay(c.counted)) }) : c.unknown ? mineWords.cash.start : t.sampleCount}</p><Button className={s.count} icon={Coins} onClick={() => setCounting(true)}>{c.counted ? t.countAgain : t.count}</Button></Panel>
+            {hand}
             <div ref={facts}><Panel id="facts" title={t.facts.title}><ul className={s.facts}>{guess?.qty && <li>{fill(t.facts.sale, { q: guess.qty.toLocaleString("en-IN"), price: r(guess.amount / guess.qty) })}</li>}<li>{t.facts.help}</li><li>{t.facts.late}</li><li>{t.facts.first}</li></ul></Panel></div>
             <div className={s.links}><ButtonLink icon={Store} href="/app/markets/harvest">{t.sell}</ButtonLink><ButtonLink icon={Calculator} href="/app/farm/scenarios">{t.plans}</ButtonLink></div>
           </div>
           <Panel id="list" title={t.list} note={t.listNote} className={desk.w12} flush>
             <List label={t.list}>
               <Item icon={Wallet} tint="green" title={t.start} note={shortDay(c.today)} end={r(c.inHand)} />
-              {c.steps.map((p) => <Item key={p.id} icon={p.kind === "loan-repayment" ? Landmark : p.paise > 0 ? ArrowDownLeft : ArrowUpRight} tint={p.left < 0 ? "red" : p.paise > 0 ? "blue" : "amber"} title={p.what} note={`${shortDay(p.day)}, ${p.id === sale?.id && days ? fill(t.moved, { day: shortDay(sale.day) }) : state(p).toLowerCase()}`} end={`${p.paise > 0 ? "+" : ""}${r(p.paise)}`} endNote={<span className={s.left} data-bad={p.left < 0 || undefined}>{fill(t.left, { n: r(p.left) })}</span>} href={`/app/money/ledger?entry=${p.id}`} />)}
+              {c.steps.map((p) => row(p, true))}
             </List>
           </Panel>
         </div>

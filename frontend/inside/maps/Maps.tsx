@@ -12,7 +12,6 @@ import { applyDetail, applyTerrain } from "@/features/atlas/engine/overlays";
 import { useAtlasMap } from "@/features/atlas/engine/useAtlasMap";
 import { LocationPuck } from "@/features/atlas/location/puck";
 import { useLiveLocation, type LocateError } from "@/features/atlas/location/useLiveLocation";
-import turfArea from "@turf/area";
 import { dayIN, useNow } from "@/grain/app/now";
 import { catalog, useDemo } from "@/grain/app/data";
 import { localJson } from "@/lib/api/client";
@@ -22,20 +21,24 @@ import { fieldMeant, orderOf, orderOfPage, type MapOrder } from "@/lib/maps/orde
 import type { SearchPlaceResult } from "@/lib/maps/types";
 import { useI18n } from "@/lib/i18n";
 import { AP_DISTRICTS } from "@/lib/maps/apRegistry";
+import { inSouth } from "@/lib/maps/latest";
+import { landArea, measureDistanceMeters } from "@/lib/maps/geometry";
 import { hasWebGL } from "@/lib/maps/webgl";
 import { MapPinned, SquarePen } from "lucide-react";
 import { Button, Lined, say } from "../kit";
 import { FieldCard, Marking, useArea, useCorners, useOutlines, type Drawing } from "./Mark";
-import { boxOf, readLand, useLand, within } from "./land";
+import { boxOf, readLand, useLand, withCorner, within } from "./land";
 import { Glass, Pill } from "../ui";
 import { fill } from "../words";
-import { useFacts, useTaken, type Point } from "./data";
+import type { Pass } from "@/lib/maps/latest";
+import { inFull, useFacts, useTaken, type Point } from "./data";
 import { Find, type Goal } from "./Find";
-import { GlassMap, RELIEF, VIEWS, type Load, type View } from "./glass";
-import { cropAt, sharesIn, waterAt, type Share } from "./ground";
+import { GlassMap, isDrawn, LATEST_FROM, RELIEF, VIEWS, type Loads, type View } from "./glass";
+import { cropAt, forget, passAt, sharesIn, waterAt, type Share } from "./ground";
 import { Sign } from "./icons";
 import { Lens } from "./lens";
 import { Spot } from "./Spot";
+import { useWorld } from "./world";
 import s from "./maps.module.css";
 
 type Under = keyof ReturnType<typeof useI18n>["d"]["inside"]["maps"]["under"];
@@ -55,6 +58,8 @@ export function Maps() {
   return <Land key={tries} onAgain={() => setTries((n) => n + 1)} />;
 }
 
+/** Corners can be told apart from here on. */
+const MARK_FROM = 13.5;
 /** All of Andhra Pradesh, from its districts. */
 const STATE = boxOf(AP_DISTRICTS.flatMap(({ bbox: [west, south, east, north] }): Point[] => [[west, south], [east, north]]));
 
@@ -76,6 +81,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
   const tag = useRef<HTMLParagraphElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
+  const fieldCard = useRef<HTMLElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const lens = useRef<Lens | null>(null);
   const glass = useRef<GlassMap | null>(null);
@@ -90,10 +96,12 @@ function Land({ onAgain }: { onAgain: () => void }) {
   /** the corners of the field being marked; null when nobody is marking */
   const [ring, setRing] = useState<Point[] | null>(null);
   const [drawing, setDrawing] = useState<Drawing | null>(null);
+  /** the shape before each change, for Undo: a moved corner goes back to where it was */
+  const [past, setPast] = useState<Point[][]>([]);
   const [field, setField] = useState<string | null>(null);
   const fields = useLand();
   const area = useArea();
-  const [load, setLoad] = useState<{ crops: Load; water: Load }>({ crops: "wait", water: "wait" });
+  const [load, setLoad] = useState<Loads>({ latest: "wait", crops: "wait", water: "wait" });
   const [reading, setReading] = useState<Reading>({ is: "wait" });
   /** what the whole circle of the lens holds, and how much land that is */
   const [under, setUnder] = useState<{ acres: number; parts: Share[] } | null>(null);
@@ -108,7 +116,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
   /* The ground: the engine's own map, quieter, and opened on the farmer's field when there is one. */
   const open = useCallback((at: Point) => { setField(null); setSpot(at); loadFacts(at); }, [loadFacts]);
   const tap = useRef<(at: Point) => void>(open);
-  useEffect(() => { tap.current = (at) => { if (ring) { setRing([...ring, at]); return; } const own = fields.find((f) => within(f.ring, at)); if (own) { setSpot(null); setField(own.id); } else open(at); }; });
+  const redraw = (next: Point[]) => { if (ring) setPast([...past, ring]); setRing(next); };
   const missed = useRef(0);
   const seen = useRef(false);
   const { mapRef, map, ml, failed, move } = useAtlasMap(base, mounted && canDraw, "satellite", {
@@ -117,6 +125,14 @@ function Land({ onAgain }: { onAgain: () => void }) {
     onTileError: (id) => { if (id === "imagery" && !seen.current && ++missed.current > 3) setBlind(true); },
     terrain: () => ({ on: tilted, exaggeration: RELIEF }),
   });
+  useEffect(() => { tap.current = (at) => { if (ring) {
+    // a tap on a corner, or the second half of a double tap, is not one more corner
+    const m = mapRef.current, p = m?.project(at);
+    me.release(); // the ground stays under the finger: it no longer follows the phone
+    // from far away a finger covers a whole village: the first taps come closer
+    if (m && m.getZoom() < MARK_FROM && !drawing?.again) { m.easeTo({ center: at, zoom: Math.min(16.6, m.getZoom() + 3), duration: still ? 0 : 900, essential: true }); return; }
+    if (m && p && ring.some((c) => { const q = m.project(c); return Math.hypot(p.x - q.x, p.y - q.y) < 14; })) return;
+    redraw(drawing?.again && ring.length > 2 ? withCorner(ring, at) : [...ring, at]); return; } const own = fields.find((f) => within(f.ring, at)); if (own) { setSpot(null); setField(own.id); } else open(at); }; });
   useEffect(() => {
     if (!mounted || !canDraw) return;
     let raf = 0;
@@ -125,7 +141,9 @@ function Land({ onAgain }: { onAgain: () => void }) {
       if (!m) { raf = requestAnimationFrame(first); return; }
       // until the phone says where it is, or when it may not: the farmer's own field, else the whole state
       const own = readLand()[0];
-      m.fitBounds(own ? boxOf(own.ring) : STATE, { padding: own ? 90 : 24, maxZoom: 16.4, duration: 0 });
+      // the field lies in the free ground above the strip, where the lens is
+      const { clientWidth: w, clientHeight: h } = m.getContainer(), small = w < 700;
+      m.fitBounds(own ? boxOf(own.ring) : STATE, { padding: own ? { top: h * 0.14, bottom: h * (small ? 0.4 : 0.26), left: w * 0.12, right: w * (small ? 0.12 : 0.08) } : 24, maxZoom: 16.4, duration: 0 });
       m.once("style.load", () => quiet(m));
       closest(m);
       m.on("sourcedata", (e) => { if (e.sourceId === "imagery" && e.tile?.state === "loaded") { seen.current = true; setBlind(false); } });
@@ -135,9 +153,16 @@ function Land({ onAgain }: { onAgain: () => void }) {
     return () => { cancelAnimationFrame(raf); clearTimeout(wait); };
   }, [mounted, canDraw, mapRef, still]);
 
+  /* 3D is Google's world, drawn under this map. Google allows nobody to trace on its pictures, so a field is marked on the photograph. */
+  const world = useWorld(map, tilted && !ring, still);
+  /** the world is sharper than the photograph: the lens would only show less, so it steps aside until another picture is chosen */
+  const bare = world.here && view === "photo";
   const day = dayIN(now);
   const [photoPoint, setPhotoPoint] = useState<Point | null>(null);
-  const [when, what] = useTaken(view, whole ? move.center : photoPoint ?? move.center, move.zoom, day, t.taken);
+  /** which day the latest picture was taken, under the lens or in the middle of the whole map */
+  const [pass, setPass] = useState<Pass | null | undefined>(undefined);
+  const far = view === "latest" && move.zoom < LATEST_FROM, outside = isDrawn(view) && (whole ? !inSouth(...move.center) : reading.is === "outside");
+  const [when, what, note] = useTaken(view, whole ? move.center : photoPoint ?? move.center, move.zoom, day, pass, outside ? "outside" : far ? "far" : load.latest === "failed" ? "failed" : "", t.taken);
 
   /* What lies under the middle of the lens. Read from the map itself, at most ten times a second. */
   const latest = useRef({ view, load, day: "", whole });
@@ -153,7 +178,15 @@ function Land({ onAgain }: { onAgain: () => void }) {
       const lng = Number(at.lng.toFixed(4)), lat = Number(at.lat.toFixed(4));
       setPhotoPoint((p) => p?.[0] === lng && p[1] === lat ? p : [lng, lat]);
     }
+    if (view === "latest") {
+      const c = latest.current.whole ? m.getCenter() : at, next = passAt(c.lng, c.lat, day);
+      if (next !== undefined) g.came("latest");
+      setPass((p) => (p?.day === next?.day && p?.cloudPct === next?.cloudPct && p?.cloudy === next?.cloudy && (p === null) === (next === null) ? p : next));
+    }
     const read = (): Reading => {
+      if (isDrawn(view) && !inSouth(at.lng, at.lat)) return { is: "outside" };
+      if (view === "latest" && m.getZoom() < LATEST_FROM) return { is: "far" };
+      if (view === "latest") { const p = passAt(at.lng, at.lat, day); return { is: p === null ? "none" : p && g.on === "latest" ? "latest" : load.latest === "failed" ? "failed" : "wait" }; }
       if (view === "photo") return { is: "photo" };
       if (view === "roads") return g.on === "roads" ? { is: ROAD[g.lineAt(l.x, l.y, "road") ?? ""] ?? "noroad" } : { is: "wait" };
       const found = view === "crops" ? cropAt(at.lng, at.lat, day) : waterAt(at.lng, at.lat);
@@ -166,14 +199,14 @@ function Land({ onAgain }: { onAgain: () => void }) {
     };
     const next = read();
     setReading((r) => (r.is === next.is && r.ink === next.ink ? r : next));
-    if ((view === "crops" || view === "water") && g.on === view && !latest.current.whole) {
+    if ((view === "crops" || view === "water") && g.on === view && !latest.current.whole && inSouth(at.lng, at.lat)) {
       const ring: Point[] = Array.from({ length: 48 }, (_, i) => {
         const angle = 2 * Math.PI * i / 48;
         return m.unproject([l.x + l.seen * Math.cos(angle), l.y + l.seen * Math.sin(angle)]).toArray();
       });
       const parts = sharesIn(view, ring, day);
       ring.push(ring[0]!);
-      const acres = turfArea({ type: "Polygon", coordinates: [ring] }) / 4046.8564224;
+      const acres = landArea(ring) / 4046.8564224;
       setUnder(parts ? { acres, parts } : null);
     } else setUnder(null);
   }, [mapRef]);
@@ -197,7 +230,9 @@ function Land({ onAgain }: { onAgain: () => void }) {
     applyDetail(map);
   }, [map, ml, day, still, lookSoon]);
   useEffect(() => { if (day) glass.current?.setDate(day); }, [day]);
-  useEffect(() => () => { glass.current?.remove(); glass.current = null; }, [map]);
+  useEffect(() => { if (lensReady) glass.current?.choose(view); }, [view, lensReady]);
+  useEffect(() => { glass.current?.sleep(bare); }, [bare, lensReady]);
+  useEffect(() => () => { glass.current?.remove(); glass.current = null; forget(); }, [map]);
 
   useEffect(() => {
     const l = new Lens({ glass: glassBox.current!, view: viewBox.current!, rim: rim.current!, tag: tag.current! }, still, lookSoon);
@@ -226,18 +261,27 @@ function Land({ onAgain }: { onAgain: () => void }) {
     const l = lens.current;
     const f = frame.current;
     if (!l || !f) return;
-    const below = f.clientHeight - (strip.current?.offsetTop ?? f.clientHeight) + 58;
-    const above = phone ? 76 : 78; // the bar and the search lie there
-    const c = card.current;
+    const below = f.clientHeight - (strip.current?.offsetTop ?? f.clientHeight) + (phone ? 88 : 58);
+    // the bar and the search lie there; on a phone lying on its side the lens stands beside them
+    const low = f.clientHeight < 420, above = low ? 8 : phone ? 76 : 78;
+    const c = field ? fieldCard.current : card.current;
     const beside = (!!spot || !!field) && !phone;
-    const hit = beside && !!c && c.offsetTop + c.offsetHeight + 12 > (rail.current?.offsetTop ?? Infinity);
-    setClash(hit);
-    l.setRoom({ top: above, left: phone ? 12 : 318, right: beside ? (hit ? 452 : 392) : phone ? 12 : 84, bottom: phone && field ? 500 : spot && phone ? (c?.offsetHeight ?? 320) + 58 : below });
+    const fit = () => {
+      const hit = beside && !!c && c.offsetTop + c.offsetHeight + 12 > (rail.current?.offsetTop ?? Infinity);
+      setClash(hit);
+      l.setRoom({ top: above, left: low ? 370 : phone ? 12 : 318, right: beside ? (hit ? 452 : 392) : phone ? 12 : 84, bottom: phone && (spot || field) ? (c?.offsetHeight ?? 320) + 107 : below });
+    };
+    fit();
+    if (!c) return;
+    // the card grows while its answers arrive
+    const eye = new ResizeObserver(fit);
+    eye.observe(c);
+    return () => eye.disconnect();
   }, [spot, field, phone, map, facts, over]);
 
   /* Views. Inside the lens the new one opens from the middle; over the whole map it opens from the strip. */
   // until its picture is here, or when it never came, the lens simply shows the photograph
-  const wanted = (view === "crops" || view === "water") && load[view] !== "ready" ? (load[view] === "failed" ? "photo" : null) : view;
+  const wanted = far ? "photo" : isDrawn(view) && load[view] !== "ready" ? (load[view] === "failed" ? "photo" : null) : view;
   useEffect(() => {
     const l = lens.current;
     const g = glass.current;
@@ -285,27 +329,38 @@ function Land({ onAgain }: { onAgain: () => void }) {
   useWhereIAm({ map, ml, glass, me, label: t.you, still, ready: lensReady, say: (text) => setToast({ text }), words: t.place, onGo: bring });
   useEffect(() => { if (!toast) return; const x = setTimeout(() => setToast(null), 6000); return () => clearTimeout(x); }, [toast]);
 
-  useOutlines(map, glass, load.crops, ring ?? NONE);
+  useOutlines(map, glass, lensReady, ring ?? NONE);
   const corner = useCallback((r: Point[]) => setRing(r), []);
-  useCorners(map, ml, ring ?? NONE, corner);
+  useCorners(map, ml, ring ?? NONE, corner, () => { if (ring) setPast([...past, ring]); });
+  // two quick corners are two corners, not a step closer
+  const marking = !!ring;
+  useEffect(() => { if (!map || !marking) return; map.doubleClickZoom.disable(); return () => { map.doubleClickZoom.enable(); }; }, [map, marking]);
   /** The address asked for this once; it is not asked for again after a reload. */
-  const settle = () => { setRing(null); setDrawing(null); if (location.search) history.replaceState(history.state, "", location.pathname); };
+  const settle = () => { setRing(null); setPast([]); setDrawing(null); if (location.search) history.replaceState(history.state, "", location.pathname); };
   /** The corners of a marked field, ready to be dragged. */
-  const reshape = (id: string) => { const f = fields.find((x) => x.id === id); if (!f) return; setSpot(null); setField(null); if (whole) spread(false); setDrawing({ id: f.id, name: f.name, again: true }); setRing(f.ring); const cam = mapRef.current?.cameraForBounds(boxOf(f.ring), { padding: { top: 110, left: 60, right: 60, bottom: phone ? 300 : 230 }, maxZoom: 18.2 }); if (cam) mapRef.current?.easeTo({ ...cam, duration: still ? 0 : 1000, essential: true }); };
+  const reshape = (id: string) => { const f = fields.find((x) => x.id === id); if (!f) return; me.release(); setSpot(null); setField(null); if (whole) spread(false); setDrawing({ id: f.id, name: f.name, again: true }); setPast([]); setRing(f.ring); const cam = mapRef.current?.cameraForBounds(boxOf(f.ring), { padding: { top: phone ? 84 : 110, left: 60, right: 60, bottom: phone ? Math.min(440, (frame.current?.clientHeight ?? 700) * 0.66) : 230 }, maxZoom: 18.2 }); if (cam) mapRef.current?.easeTo({ ...cam, duration: still ? 0 : 1000, essential: true }); };
   const mark = (at?: Point, first?: string) => {
     const f = first ? useDemo.getState().customFields.find((x) => x.id === first) : undefined;
     setDrawing(f ? { id: f.id, name: f.name.en, again: false, about: { crop: f.crop?.en ?? null, variety: f.variety?.en ?? "", planted: f.transplantDate ?? "", water: f.irrigation.en } } : null);
-    setSpot(null); setField(null); setRing([]); if (whole) spread(false); const m = mapRef.current; if (m && (at || m.getZoom() < 15.4)) m.easeTo({ ...(at ? { center: at } : {}), zoom: Math.max(16.6, m.getZoom()), duration: still ? 0 : 1200, essential: true }); };
+    setSpot(null); setField(null); setPast([]); setRing([]); if (whole) spread(false); const m = mapRef.current;
+    if (me.mode !== "locating") me.release();
+    // with the whole state in view there is no village to come closer to: where the farmer stands, or else they find it first
+    const wide = !!m && m.getZoom() < 11, to = at ?? (wide && me.fix ? [me.fix.lon, me.fix.lat] as Point : undefined);
+    if (m && (to || (!wide && m.getZoom() < 15.4))) m.easeTo({ ...(to ? { center: to, offset: [0, phone ? -m.getContainer().clientHeight * 0.18 : 0] } : {}), zoom: Math.max(16.6, m.getZoom()), duration: still ? 0 : 1200, essential: true }); };
   // a corner where the farmer stands: only from a good reading, never from a guess of half a kilometre
   const [asked, setAsked] = useState(false);
+  useEffect(() => { if (!asked || !me.error) return; const x = setTimeout(() => setAsked(false), 0); return () => clearTimeout(x); }, [asked, me.error]);
   const stand = () => { setAsked(true); if (me.mode === "off") void me.locate(); };
   useEffect(() => {
     if (!asked || !me.fix || !ring) return;
     const { lon, lat, accuracyM } = me.fix;
-    const x = setTimeout(() => { setAsked(false); if (accuracyM > 25) { say(fill(t.field.rough, { n: Math.round(accuracyM) })); return; } setRing((r) => (r ? [...r, [lon, lat]] : r)); mapRef.current?.easeTo({ center: [lon, lat], zoom: 17.5, duration: still ? 0 : 900 }); }, 0);
+    const x = setTimeout(() => { setAsked(false); if (accuracyM > 25) { say(fill(t.field.rough, { n: Math.round(accuracyM) })); return; }
+      // pressed twice, or the phone still gives the last good place: that corner is there already
+      if (ring.some((c) => measureDistanceMeters([c, [lon, lat]]) < 2)) { say(t.field.twice); return; }
+      setPast((p) => [...p, ring]); setRing([...ring, [lon, lat]]); mapRef.current?.easeTo({ center: [lon, lat], zoom: 17.5, duration: still ? 0 : 900 }); }, 0);
     return () => clearTimeout(x);
   }, [asked, me.fix, ring, t, mapRef, still]);
-  const go = (id: string) => { const f = fields.find((x) => x.id === id); if (!f) return; setSpot(null); setField(id); const cam = mapRef.current?.cameraForBounds(boxOf(f.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.flyTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1800, essential: true }); bring(); };
+  const go = (id: string) => { const f = fields.find((x) => x.id === id); if (!f) return; me.release(); setSpot(null); setField(id); const cam = mapRef.current?.cameraForBounds(boxOf(f.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.flyTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1800, essential: true }); bring(); };
   const shown = fields.find((f) => f.id === field);
 
   /* What is asked in the chat or on a call happens on this map, and what cannot is said here too. */
@@ -336,7 +391,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
   useEffect(() => { if (!map || !address) return; const q = new URLSearchParams(address), again = q.get("reshape") && q.get("selected"), first = q.get("mark"), x = setTimeout(() => { if (again) begins.current.reshape(again); else if (first) begins.current.mark(undefined, first); else void does.current(orderOfPage(Object.fromEntries(q), begins.current.nameOfField)); }, 0); return () => clearTimeout(x); }, [map, address]);
   // "is there groundwater here" needs a here: the place to about a kilometre, and nothing of the farmer's own fields
   const tellPlace = useMapControl((x) => x.setTelemetry);
-  useEffect(() => { tellPlace({ center: [Math.round(move.center[0] * 100) / 100, Math.round(move.center[1] * 100) / 100], zoom: Math.round(move.zoom), baseStyle: view === "roads" ? "standard" : "satellite", activeLayers: view === "crops" ? ["sat_ndvi"] : view === "water" ? ["surface_water"] : [], selectedField: null }); }, [move, view, tellPlace]);
+  useEffect(() => { tellPlace({ center: [Math.round(move.center[0] * 100) / 100, Math.round(move.center[1] * 100) / 100], zoom: Math.round(move.zoom), baseStyle: view === "roads" ? "standard" : "satellite", activeLayers: view === "latest" ? ["sat_true_colour"] : view === "crops" ? ["sat_ndvi"] : view === "water" ? ["surface_water"] : [], selectedField: null }); }, [move, view, tellPlace]);
 
 
   /* The hand on the lens: drag to move it, tap to read the ground under the finger, two fingers to come closer. */
@@ -415,15 +470,15 @@ function Land({ onAgain }: { onAgain: () => void }) {
   return (
     <div className={s.page}>
       <h1 className="sr">{t.page}</h1>
-      <section ref={frame} className={s.frame} data-here={!!map || undefined} data-pale={pale || undefined} data-clash={clash || undefined} data-sheet={((!!spot || !!shown) && phone) || undefined} data-marking={!!ring || undefined} aria-label={t.frame}>
+      <section ref={frame} className={s.frame} data-here={!!map || undefined} data-pale={pale || undefined} data-bare={bare || undefined} data-clash={clash || undefined} data-sheet={((!!spot || !!shown) && phone) || undefined} data-marking={!!ring || undefined} aria-label={t.frame}>
         <div ref={base} className={s.ground} />
         <div className={s.shade} />
 
         <div ref={glassBox} className={s.glass}>
           <div ref={viewBox} className={s.view}><canvas ref={old} className={s.old} /><div ref={live} className={s.live} /></div>
         </div>
-        <button ref={rim} type="button" className={s.rim} aria-label={t.lens} disabled={whole || broken} {...hold}><i /></button>
-        <p ref={tag} className={s.tag} role="status">{reading.ink && <i style={{ background: reading.ink }} />}{t.under[reading.is]}</p>
+        <button ref={rim} type="button" className={s.rim} aria-label={t.lens} disabled={whole || broken || bare} {...hold}><i /></button>
+        <p ref={tag} className={s.tag} role="status">{reading.ink && <i style={{ background: reading.ink }} />}{reading.is === "latest" && pass && !whole ? inFull(pass.day) : t.under[reading.is]}</p>
 
         {!broken && (
           <>
@@ -437,12 +492,12 @@ function Land({ onAgain }: { onAgain: () => void }) {
                 <button type="button" aria-label={t.zoomOut} onClick={() => map?.easeTo({ zoom: map.getZoom() - 1, duration: still ? 0 : 420 })}><Sign name="minus" /></button>
               </div>
             </div>
-            <p className={s.credit}>{view === "roads" ? null : <>© Esri, Vantor{view === "crops" && ", Copernicus"}{view === "water" && ", EC JRC"}</>}{(view === "roads" || view === "water") && <>{view === "water" && " "}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></>}</p>
+            <p className={s.credit} data-world={world.here || undefined}>{world.here && <Whose names={fill(t.world.by, { names: world.credit })} />}{view === "roads" || bare ? null : <>{world.here && `${t.world.lens} `}© Esri, Vantor{(view === "latest" || view === "crops") && ", Copernicus"}{view === "water" && ", EC JRC"}</>}{(view === "roads" || view === "water") && <>{view === "water" && " "}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></>}</p>
             <div ref={strip} className={s.strip}>
               <div className={s.taken}><small className={s.position} role="status">
                 {me.fix ? fill(t.positionAccuracy, { n: me.fix.accuracyM }) : me.error ? t.place[me.error] : t.locating}
-              </small><strong>{when || "\u00a0"}</strong><span>{what}</span>
-                {(view === "crops" || view === "water") && load[view] === "ready" &&
+              </small><strong>{bare ? t.world.name : when || "\u00a0"}</strong><span>{bare ? t.world.day : what}</span>{(world.coming || (note && !bare)) && <small className={s.why}>{world.coming ? t.world.coming : note}</small>}
+                {(view === "crops" || view === "water") && load[view] === "ready" && !outside &&
                   <small className={s.legend} data-view={view}>
                     {view === "crops" ? t.lowGreen : t.rareWater}<i aria-hidden="true" />
                     {view === "crops" ? t.highGreen : t.frequentWater}
@@ -452,7 +507,7 @@ function Land({ onAgain }: { onAgain: () => void }) {
                 <legend className="sr">{t.views}</legend>
                 {VIEWS.map((v) => <label key={v} data-on={v === view || undefined}>{v === view && <motion.span layoutId="view" className={s.thumb} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}<input type="radio" name="view" value={v} checked={v === view} onChange={() => setView(v)} /><span>{t.view[v]}</span></label>)}
               </fieldset>
-              <Glass className={s.whole} aria-pressed={whole} onClick={() => spread(!whole)}>{whole ? t.back : t.whole}</Glass>
+              {!bare && <Glass className={s.whole} aria-pressed={whole} onClick={() => spread(!whole)}>{whole ? t.back : t.whole}</Glass>}
             </div>
           </>
         )}
@@ -465,13 +520,19 @@ function Land({ onAgain }: { onAgain: () => void }) {
           </motion.aside>
         )}</AnimatePresence>
         <AnimatePresence>{spot && !broken && <Spot key="spot" box={card} at={spot} facts={facts} phone={phone} onMark={() => mark(spot)} onClose={() => { setSpot(null); rim.current?.focus({ preventScroll: true }); }} />}</AnimatePresence>
-        <AnimatePresence>{ring && !broken && <Marking key={drawing?.id ?? "mark"} old={drawing} ring={ring} set={setRing} stand={stand} close={settle} done={(l, undo) => { settle(); setField(l.id); const cam = mapRef.current?.cameraForBounds(boxOf(l.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.easeTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1100 }); lens.current?.aim((frame.current?.clientWidth ?? 0) * (phone ? 0.5 : 0.46), (frame.current?.clientHeight ?? 0) * (phone ? 0.24 : 0.45)); say(undo ? fill(own.shapeSaved, { area: area(l.acres) }) : fill(t.field.saved, { name: l.name, area: area(l.acres) }), undo); }} />}{shown && !ring && !broken && <FieldCard key={shown.id} field={shown} shape={() => reshape(shown.id)} close={() => setField(null)} />}</AnimatePresence>
+        <AnimatePresence>{ring && !broken && <Marking key={drawing?.id ?? "mark"} old={drawing} ring={ring} far={!drawing?.again && move.zoom < MARK_FROM} undo={past.length ? () => { setRing(past.at(-1)!); setPast(past.slice(0, -1)); } : undefined} clear={() => redraw([])} stand={stand} close={settle} done={(l, undo) => { settle(); setField(l.id); const cam = mapRef.current?.cameraForBounds(boxOf(l.ring), { padding: phone ? 70 : 170, maxZoom: 17.5 }); if (cam) mapRef.current?.easeTo({ ...cam, offset: phone ? [0, -190] : [-120, 0], duration: still ? 0 : 1100 }); lens.current?.aim((frame.current?.clientWidth ?? 0) * (phone ? 0.5 : 0.46), (frame.current?.clientHeight ?? 0) * (phone ? 0.24 : 0.45)); say(undo ? fill(own.shapeSaved, { area: area(l.acres) }) : fill(t.field.saved, { name: l.name, area: area(l.acres) }), undo); }} />}{shown && !ring && !broken && <FieldCard key={shown.id} box={fieldCard} field={shown} shape={() => reshape(shown.id)} close={() => setField(null)} />}</AnimatePresence>
         <AnimatePresence>{toast && <motion.div key={toast.text} className={s.toast} role="status" initial={{ opacity: 0, y: -14, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%" }} exit={{ opacity: 0, y: -10, x: "-50%" }}>{toast.text}{toast.undo && <button type="button" onClick={toast.undo}>{t.undo}</button>}</motion.div>}</AnimatePresence>
         {broken && <div className={s.sorry} role="alert"><h2>{canDraw ? t.failed : t.noWebgl}</h2><p>{canDraw ? t.failedNote : t.noWebglNote}</p><Pill quiet onClick={onAgain}>{t.again}</Pill></div>}
         {!map && !broken && <p className="sr" role="status">{t.loading}</p>}
       </section>
     </div>
   );
+}
+
+/** Google and Cesium ask for their marks and the names of the picture's owners wherever the 3D world is seen. */
+function Whose({ names }: { names: string }) {
+  /* eslint-disable @next/next/no-img-element -- two tiny marks, shown as they were given */
+  return <><img src="/maps/google.png" alt="Google Maps" width={98} height={18} /><img src="/maps/cesium-ion.png" alt="Cesium ion" width={138} height={28} /><span>{names}</span></>;
 }
 
 /** The ground is the background here: no names, no roads, colours held back so that white reads on it. */

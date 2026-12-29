@@ -18,6 +18,8 @@ export interface YearPlan { steps: YearStep[]; score: number; why: LText[]; cove
 
 const HORIZON = 365;
 const PREP_DAYS = 7;
+/** Days a field may lie empty before the next look: from January a rain-fed one waits for June. */
+export const WAITS = [0, 30, 60, 90, 120, 150, 180];
 const en = (s: string): LText => ({ en: s });
 
 /** the day this field is next free, and the crop it leaves behind */
@@ -40,8 +42,8 @@ export function yearPlans(f: GrowFacts, from: string, previous: CropId | undefin
   const end = addDays(from, HORIZON);
   const memo = new Map<string, PlantPlan[]>();
   const options = (date: string, prev: CropId | undefined): { plans: PlantPlan[]; fallow: number } => {
-    // try the date itself, then after a fallow of one or two months
-    for (const wait of [0, 30, 60, 90]) {
+    // try the date itself, then after a longer and longer fallow
+    for (const wait of WAITS) {
       const d = addDays(date, wait);
       if (d > addDays(end, -60)) break;
       const key = `${d}|${prev ?? ""}`;

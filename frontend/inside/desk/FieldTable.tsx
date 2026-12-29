@@ -6,10 +6,10 @@ import { useFields, useHealth, useJobs, useNotes } from "@/grain/app/data";
 import { daysTo, useNow, useToday } from "@/grain/app/now";
 import { useI18n } from "@/lib/i18n";
 import { useFieldRows } from "../board/data";
-import { LONG } from "../farm/sums";
+import { longOf } from "../farm/sums";
 import { useMarked } from "../land/own";
 import { useLooks } from "../land/seen";
-import { dayTag, fill, shortDay } from "../words";
+import { dayTag, fill, landOf, shortDay } from "../words";
 import { CropTile } from "./icons";
 import { T, TONE } from "./look";
 import { Badge, Drawer, Lined, Lines, Panel, Row, slide, Spark, useSort } from "./parts";
@@ -32,7 +32,7 @@ export function useFieldStates() {
     const cloudy = !!last && (f.marked ? daysTo(last.date, today) > BLIND_DAYS : seen.at(-1)!.value == null);
     const values = seen.flatMap((h) => (h.value == null ? [] : [h.value]));
     const by = values.length > 1 ? values.at(-1)! - values.at(-2)! : null;
-    const long = LONG[variety] ?? 110, clear = values.slice(-2);
+    const long = longOf(variety), clear = values.slice(-2);
     // two clear pictures in a row that show little green on a crop that should cover the ground by now
     const thin = f.marked && !!f.crop && f.day !== null && f.day >= 40 && f.day < long * 0.85 && clear.length > 1 && clear.every((v) => v < 0.3);
     // a ripe crop that stood green and is bare now has most likely been cut
@@ -44,33 +44,32 @@ export function useFieldStates() {
 
 export function FieldDrawer({ id, close }: { id: string; close: () => void }) {
   const { d } = useI18n();
-  const t = d.inside.desk.fields;
   const one = useFieldStates().find((f) => f.id === id);
   if (!one) return null;
-  return <Drawer title={one.name} note={[one.crop, one.variety, fill(t.acre, { n: one.acres })].filter(Boolean).join(", ")} close={close}><Detail id={one.id} seen={one.seen.map((h) => ({ x: T(h.date), day: h.date, y: h.value == null ? null : Math.round(h.value * 100) }))} /></Drawer>;
+  return <Drawer title={one.name} note={[one.crop, one.variety, landOf(d.inside.farm.units, one.acres)].filter(Boolean).join(", ")} close={close}><Detail id={one.id} seen={one.seen.map((h) => ({ x: T(h.date), day: h.date, y: h.value == null ? null : Math.round(h.value * 100) }))} /></Drawer>;
 }
 
 export function FieldTable({ open }: { open: (id: string) => void }) {
   const { d } = useI18n();
   const t = d.inside.desk.fields;
   const g = d.inside.stage.green, l = d.inside.land;
-  const now = useNow().getTime();
-  const rows = useFieldStates();
+  const now = useNow().getTime(), size = (n: number) => landOf(d.inside.farm.units, n);
+  const rows = useFieldStates(), growing = rows.filter((f) => f.crop).length;
   const { sorted, th } = useSort(rows, { field: (f) => f.name, crop: (f) => f.crop, stage: (f) => f.grown, next: (f) => f.next?.when ?? null, state: (f) => Object.keys(STATES).indexOf(f.state) }, { by: "next", down: false });
   const look = rows.filter((f) => f.state === "look").map((f) => f.name.toLowerCase());
   return (
-    <Panel id="fields" title={t.title} note={fill(t.lead, { n: rows.filter((f) => f.crop).length, look: look.length ? fill(t.look, { names: look.join(", ") }) : rows.some((f) => f.crop) ? t.allGood : "" })} flush>
+    <Panel id="fields" title={t.title} note={!growing ? t.leadNone : fill(growing === 1 ? t.leadOne : t.lead, { n: growing, look: look.length ? fill(look.length === 1 ? t.look : t.lookMany, { names: look.join(", ") }) : t.allGood })} flush>
       <div className={`${s.scroll} ${s.wideOnly}`}><table className={s.table}><thead><tr>{th("field", t.field)}{th("stage", t.stage)}<th scope="col">{t.green}</th>{th("next", t.next)}{th("state", t.state)}</tr></thead>
         <tbody>{sorted.map((f) => (
           <Row key={f.id} {...slide} data-press="" onClick={() => open(f.id)}>
-            <th scope="row"><span className={s.who}><CropTile state={f.state} /><span><button type="button">{f.name}</button><small>{[fill(t.acre, { n: f.acres }), f.variety].filter(Boolean).join(", ")}</small></span></span></th>
+            <th scope="row"><span className={s.who}><CropTile state={f.state} /><span><button type="button">{f.name}</button><small>{[size(f.acres), f.variety].filter(Boolean).join(", ")}</small></span></span></th>
             <td>{f.grown !== null ? <span className={s.stage}><Lined n={f.long / 5} size="s" fills={[{ from: 0, to: (f.grown * f.long) / 5, tone: f.state === "ready" ? "#d99a28" : TONE.profit }]} />{fill(t.day, { n: f.day! })}</span> : "–"}</td>
-            <td><span className={s.green}>{f.values.length > 1 && <Spark values={f.values} w={54} h={24} />}<span>{f.last ? g[f.trend] : ""}<small>{f.last ? fill(f.cloudy ? t.cloudy : t.seen, { day: shortDay(f.last.date) }) : f.sky ? l.health[f.sky === "seen" ? "cloudy" : f.sky] : t.unseen}</small></span></span></td>
+            <td><span className={s.green}>{f.values.length > 1 && <Spark values={f.values} w={54} h={24} />}<span>{f.last ? g[f.trend] : ""}<small>{f.last ? fill(f.cloudy ? t.cloudy : t.seen, { day: shortDay(f.last.date) }) : f.sky ? l.health[f.sky === "seen" ? "cloudy" : f.sky] : f.seen.length ? t.unseen : d.inside.farm.home.unshaped}</small></span></span></td>
             <td>{f.next ? <>{d.inside.jobs[f.next.id]?.short ?? f.next.title}<small>{dayTag(f.next.when, now)}</small></> : <span className={s.quiet}>{t.nothing}</span>}</td>
             <td><Badge tone={STATES[f.state]}>{t.states[f.state]}</Badge></td>
           </Row>
         ))}</tbody></table></div>
-      <ul className={`${s.list} ${s.phoneOnly}`}>{rows.map((f) => <li key={f.id}><button type="button" onClick={() => open(f.id)}><CropTile state={f.state} /><span><strong>{f.name}</strong><small>{f.crop && f.day !== null ? fill(t.short, { n: f.acres, d: f.day }) : fill(t.acre, { n: f.acres })}</small></span><span><Badge tone={STATES[f.state]}>{t.states[f.state]}</Badge></span></button></li>)}</ul>
+      <ul className={`${s.list} ${s.phoneOnly}`}>{rows.map((f) => <li key={f.id}><button type="button" onClick={() => open(f.id)}><CropTile state={f.state} /><span><strong>{f.name}</strong><small>{f.crop && f.day !== null ? `${size(f.acres)}, ${fill(t.day, { n: f.day }).toLowerCase()}` : size(f.acres)}</small></span><span><Badge tone={STATES[f.state]}>{t.states[f.state]}</Badge></span></button></li>)}</ul>
     </Panel>
   );
 }

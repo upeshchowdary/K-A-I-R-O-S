@@ -11,7 +11,7 @@ import Lenis from "lenis";
 import { motion } from "motion/react";
 import { Check, Loader2 } from "lucide-react";
 import { useMotion } from "@/components/layout/Prefs";
-import { holdLenis } from "@/grain/lib/stage";
+import { frameTime, holdLenis } from "@/grain/lib/stage";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -162,10 +162,10 @@ export function SmoothScroll() {
   useEffect(() => {
     if (pref !== "full") return;
     if (typeof window === "undefined" || !window.matchMedia("(pointer: fine)").matches) return;
-    const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 1, smoothWheel: true, autoRaf: false });
+    const lenis = new Lenis({ lerp: 0.14, wheelMultiplier: 1, smoothWheel: true, autoRaf: false });
     holdLenis(lenis);
     lenis.on("scroll", ScrollTrigger.update);
-    const tick = (time: number) => lenis.raf(time * 1000);
+    const tick = () => lenis.raf(frameTime());
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
     return () => {

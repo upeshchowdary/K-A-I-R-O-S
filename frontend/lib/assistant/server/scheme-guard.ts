@@ -37,11 +37,17 @@ export const namedSchemes = (text: string): string[] => NAMES.filter(([, re]) =>
  * (seen live: "plant basil and marigold" for chilli thrips, while the library has a card on it), so
  * the server looks it up itself when the model did not.
  */
+/** About the person, not about farming: what it was told to remember answers this. "How do I keep thrips off my variety" is still a question for the library. */
+const ABOUT_ME = /\bwho(?:'s| is| are| was)?\s+my\b|\bdo i (?:prefer|like|sell|use|want|trust)\b|\b(?:did|have) i (?:tell|told|say|said|ask)\b|\b(?:do|can) you remember\b|\bremember about me\b|\bknow about me\b|\bwhat(?:'s| is| are|) my (?:\w+ )?(?:name|buyers?|variety|goal|plan|village|preferences?|shop|trader)\b|\bwhich (?:\w+ )?(?:is|are) my\b/i;
+const PROBLEM = /\b(?:how|why|stop|control|cure|protect|prevent|disease|pests?|insects?|spray|yellow|spots?|dying)\b/i;
+export const aboutMe = (message: string) => ABOUT_ME.test(message.replaceAll("’", "'")) && !PROBLEM.test(message);
+
 export function factsNeeded(message: string): { kind: "knowledge" | "schemes"; topic: string } | null {
   if (namedSchemes(message).length || /\b(?:government|govt|sarkari)\b.{0,40}\b(?:schemes?|help|subsid)|\bschemes?\b.{0,30}\b(?:for me|fit|eligible|apply)\b|పథకాలు|సబ్సిడీ/iu.test(message)) return { kind: "schemes", topic: message };
+  if (aboutMe(message)) return null;
   const topic = withoutDose(message);
   // prices, selling and the farm's own money have their own tools; and a bare "stop" is no question
-  if (/\b(?:price|rate|sell|selling|mandi|spend|spent|profit|expense|earn(?:ed)?)\b/i.test(message)) return null;
+  if (/\b(?:price|rate|sell|selling|mandi|spend|spent|pay|paid|bought|profit|expense|earn(?:ed)?)\b/i.test(message)) return null;
   // "turn on the groundwater layer" is about the map, not about drying chilli off the ground
   if (/\b(?:maps?|layers?|satellite|3d)\b/i.test(message)) return null;
   const u = understand(topic);

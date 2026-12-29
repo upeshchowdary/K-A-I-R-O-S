@@ -1,12 +1,12 @@
 "use client";
 /** The figures behind the business half of Today. Sample farm now; the backend later changes only this file. */
 import { useMemo } from "react";
-import { moveDay, useFields, useHealth, useJobs, useMoney, useNotes, useShift, useWeather } from "@/grain/app/data";
+import { moveDay, useFields, useHealth, useMoney, useNotes, useShift, useWeather } from "@/grain/app/data";
 import { daysTo, useToday } from "@/grain/app/now";
 import { HARVEST_CONTEXT, HARVEST_OPTIONS, MARKETS, netProceeds, priceSeries } from "@/lib/demo/markets";
 import { COST_CATEGORIES, margin } from "@/lib/demo/money";
 import type { LedgerEntry } from "@/lib/demo/types";
-import { useMoved } from "../today/data";
+import { useDayJobs, useMoved } from "../today/data";
 
 const SEASON = "ssn-kharif-2026";
 const R = (paise: number) => paise / 100;
@@ -59,14 +59,14 @@ export function useFieldRows() {
   const fields = useFields();
   const health = useHealth();
   const notes = useNotes();
-  const jobs = useJobs();
   const [moved] = useMoved();
+  const jobs = useDayJobs(moved);
   const today = useToday();
   return useMemo(() => fields.map((f) => {
     const seen = health.filter((h) => h.fieldId === f.id && h.index === "NDVI").sort((a, b) => a.date.localeCompare(b.date));
     const note = notes.find((n) => n.fieldId === f.id && !notes.some((x) => x.correctionOf === n.id));
-    return { id: f.id, name: f.name.en, acres: f.areaAcres, marked: !!f.ring, untold: !!f.untold, crop: f.crop?.en ?? null, stage: f.stage, day: f.transplantDate ? daysTo(f.transplantDate, today) : null, seen: seen.map((h) => ({ day: h.date, value: h.value ?? null })), last: note ? { kind: note.type.en, value: `${note.value}${note.unit === "%" ? "%" : note.unit ? ` ${note.unit}` : ""}` } : null, next: (() => { const j = jobs.find((x) => x.fieldId === f.id && x.status !== "done"); return j ? { id: j.id, title: j.title.en, when: moved[j.id] ?? Date.parse(j.due.slice(0, 10) + "T06:00:00+05:30") } : null; })() };
-  }), [fields, health, notes, jobs, moved, today]);
+    return { id: f.id, name: f.name.en, acres: f.areaAcres, marked: !!f.ring, untold: !!f.untold, crop: f.crop?.en ?? null, stage: f.stage, day: f.transplantDate ?? f.sowDate ? daysTo((f.transplantDate ?? f.sowDate)!, today) : null, seen: seen.map((h) => ({ day: h.date, value: h.value ?? null })), last: note ? { kind: note.type.en, value: `${note.value}${note.unit === "%" ? "%" : note.unit ? ` ${note.unit}` : ""}` } : null, next: (() => { const j = jobs.find((x) => x.job.fieldId === f.id); return j ? { id: j.id, title: j.job.title.en, when: j.when } : null; })() };
+  }), [fields, health, notes, jobs, today]);
 }
 
 export function useWeekAhead() {

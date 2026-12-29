@@ -16,6 +16,7 @@ import { NextResponse } from "next/server";
 import { refused } from "@/lib/server-guard";
 import { askVision, isBusy, visionConfigured, within, type Vision } from "./vision";
 import { fertilizerReading, pesticideReading } from "@/lib/eye/server/pack";
+import { isPhoto } from "@/lib/eye/quality";
 import type { EyeKind, EyeReading, Quality } from "@/lib/eye/types";
 import { classifyLeaf } from "@/lib/eye/server/m04";
 import { m04On, riceLeaf, riceOf, singleLeaf, STRONG, twoLeaf } from "@/lib/eye/server/leaf";
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
   try { quality = { ...quality, ...JSON.parse(String(form.get("quality") ?? "{}")) }; } catch { /* keep default */ }
 
   const bytes = Buffer.from(await photo.arrayBuffer());
+  if (!isPhoto(bytes)) return NextResponse.json({ error: "bad_photo" }, { status: 400 });
   let v: Vision;
   try { v = await within(left() - 35_000, askVision(bytes)); }
   catch (e) {

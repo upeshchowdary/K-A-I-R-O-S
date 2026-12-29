@@ -102,6 +102,13 @@ const SEED = {
 /** A farm of their own with nothing in it: how an account starts, and what "Delete everything" leaves in one. */
 export const BARE = { onboarded: true, farmId: "farm-empty", seasonId: "ssn-own-rabi-2026", ledger: [] as LedgerEntry[], groupMember: {}, customConsents: [] as BackendConsentEntry[] };
 
+const entrySchema = z.object({ id: z.string(), amount: z.number().int().refine(Number.isSafeInteger) }).passthrough();
+/** One damaged entry must not cost a farmer the whole book: a fraction of a paisa is rounded, an entry that cannot be read is left out. */
+function mended(persisted: unknown): unknown {
+  const p = persisted as { ledger?: unknown } | null;
+  if (!p || !Array.isArray(p.ledger)) return persisted;
+  return { ...p, ledger: p.ledger.map((e) => (e && typeof e.amount === "number" ? { ...e, amount: Math.round(e.amount) } : e)).filter((e) => entrySchema.safeParse(e).success) };
+}
 /** Structural validation of persisted state; anything else → seed. */
 const persistedSchema = z.object({
   onboarded: z.boolean(),
@@ -110,7 +117,7 @@ const persistedSchema = z.object({
   motion: z.enum(["full", "reduced", "off"]).nullable(),
   quality: z.enum(["auto", "light", "high"]),
   fontSize: z.enum(["normal", "large"]),
-  ledger: z.array(z.object({ id: z.string(), amount: z.number().int().refine(Number.isSafeInteger) }).passthrough()).max(2000),
+  ledger: z.array(entrySchema), // no longest length: one entry too many would swap a farmer's whole book for the sample's
   taskStatus: z.record(z.string(), z.enum(["todo", "done", "snoozed"])),
 }).passthrough();
 
@@ -167,11 +174,13 @@ export const useDemo = create<DemoState>()(
       version: VERSION,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as Partial<DemoState>,
-      migrate: (persisted) => {
+      migrate: (raw) => {
+        const persisted = mended(raw);
         const ok = persistedSchema.safeParse(persisted);
         return (ok.success ? { ...SEED, ...(persisted as Partial<DemoState>) } : SEED) as unknown as DemoState;
       },
-      merge: (persisted, current) => {
+      merge: (raw, current) => {
+        const persisted = mended(raw);
         const ok = persistedSchema.safeParse(persisted);
         return ok.success ? { ...current, ...(persisted as Partial<DemoState>) } : current;
       },

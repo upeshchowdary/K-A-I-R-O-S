@@ -1,5 +1,5 @@
 /** Draws the take from `table.ts` with real grains over the photograph of the sheet. */
-import { Flock, THREE, type LightSet, Lens, SunMap, depthMaterial, disposeScene, grainMaterial, halton, instances, loadGrain, onSheet, random, tints } from "../../lib/grains";
+import { Flock, THREE, type LightSet, Lens, SunMap, depthMaterial, disposeScene, grainMaterial, halton, instances, lighter, loadGrain, onSheet, random, tints } from "../../lib/grains";
 import { clamp01, mix, ramp } from "../../lib/stage";
 import { rehearse, type Plan, type Take } from "./table";
 
@@ -16,6 +16,8 @@ const pose = (): Pose => ({ x: 0, y: 0, z: 0, yaw: 0, size: 1, air: false, q: ne
 
 export class Table {
   private light: LightSet = onSheet(); private scene = new THREE.Scene(); private shade = new THREE.Scene(); private sun = new SunMap(1536); private grains: Flock | null = null; private tint = new Float32Array(0); private touch: THREE.InstancedMesh | null = null; private fallen: THREE.InstancedMesh | null = null;
+  /** The full weave of a grain, and the light one it wears while it moves on a small graphics chip. */
+  private weave: { full: THREE.BufferAttribute; light: THREE.BufferAttribute } | null = null;
   private take: Take | null = null; private layout: Layout | null = null; private free: (() => void) | null = null; private lift = new Float32Array(16); private wantLift = -1; private key = ""; private refined = 0; private sharp = false; private last = 0; private was = 0; private gone = false;
   private start: { x: number; y: number; at: number; ax: THREE.Vector3; turn: number; wob: number }[] = []; private size = new Float32Array(0); private tilt = new Float32Array(0);
   constructor(private lens: Lens) { lens.camera.fov = FOV; }
@@ -23,7 +25,7 @@ export class Table {
   async load(n: number) {
     const a = await loadGrain(); if (this.gone) { a.dispose(); return; }
     const rnd = random(7); this.tint = tints(n, rnd); const uniforms = { uShut: Flock.shut }; this.size = Float32Array.from({ length: n }, () => 0.93 + rnd() * 0.15); this.tilt = Float32Array.from({ length: n }, () => (rnd() - 0.5) * 0.07);
-    this.grains = new Flock(a.near, grainMaterial(a, { light: this.light, place: Flock.place, uniforms, fine: true, stains: true, shadow: this.sun, ground: 0 }), n); this.scene.add(this.grains.mesh);
+    this.grains = new Flock(a.near, grainMaterial(a, { light: this.light, place: Flock.place, uniforms, fine: true, stains: true, shadow: this.sun, ground: 0 }), n); this.scene.add(this.grains.mesh); this.weave = { full: a.near.getIndex()!, light: lighter(a.near) };
     // the sun sees the same bodies in a lighter mesh
     const dark = instances(a.far, depthMaterial(Flock.place, uniforms), n, {}); for (const k of ["aP", "aV", "aQ", "aR"]) dark.geometry.setAttribute(k, this.grains.mesh.geometry.getAttribute(k)); this.shade.add(dark);
     // the sheet itself is the photograph underneath; here it only takes shadow, and only near a grain. Every patch lies at one
@@ -76,11 +78,12 @@ export class Table {
 
   /** One screen refresh. Draws only when something moved; a still picture is exposed longer until it is clean, then left alone. */
   frame(p: number, now: number) {
-    const l = this.layout, L = this.lens; if (!l || !this.grains) return false; const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; let moving = false;
+    const l = this.layout, L = this.lens; if (!l || !this.grains) return false; if (!L.free) return true; const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; let moving = false;
     for (let r = 0; r < 16; r++) { const to = r === this.wantLift + 1 && this.wantLift >= 0 ? 1 : 0, v = this.lift[r]!; if (Math.abs(to - v) > 0.002) { this.lift[r] = v + (to - v) * (1 - Math.exp(-dt * 11)); moving = true; } else this.lift[r] = to; }
     const v = this.view(p), key = `${p.toFixed(5)} ${L.width} ${L.height} ${L.level}`; const same = key === this.key && !moving; if (same && this.refined >= 56) return false; if (!same && this.refined === 0 && L.pace(now)) this.key = "";
     const cam = L.camera, h = L.height / (2 * Math.tan((FOV * Math.PI) / 360)) / l.unit; cam.position.set(v.x / l.unit, v.y / l.unit, h / v.scale); cam.lookAt(cam.position.x, cam.position.y, 0); cam.near = 0.2; cam.far = h * 2; cam.updateProjectionMatrix();
-    const n = same ? 8 : L.samples(p < 0.17 ? 8 : 6), from = same && this.sharp ? this.refined : 0, step = Math.max(-0.012, Math.min(0.012, p - this.was)); this.was = p; this.key = key; const hx = (L.width / l.unit / v.scale) * 0.5 + 1, hy = (L.height / l.unit / v.scale) * 0.5 + 1, c = new Vector3(cam.position.x, cam.position.y, 0);
+    const small = L.level >= 2, web = small && !same ? this.weave!.light : this.weave!.full, geo = this.grains.mesh.geometry; if (geo.getIndex() !== web) geo.setIndex(web);
+    const n = same ? (small ? 3 : 8) /* short steps: a picture still being refined must not keep the next scroll waiting */ : L.samples(p < 0.17 ? 8 : 6), from = same && this.sharp ? this.refined : 0, step = Math.max(-0.012, Math.min(0.012, p - this.was)); this.was = p; this.key = key; const hx = (L.width / l.unit / v.scale) * 0.5 + 1, hy = (L.height / l.unit / v.scale) * 0.5 + 1, c = new Vector3(cam.position.x, cam.position.y, 0);
     const live = step !== 0 && !same; this.sharp = !live; this.place(live ? p - step * 0.78 : p, live ? p - step * 0.22 : p);
     L.expose(this.scene, { samples: n, still: same, shutter: 1, aperture: 0.05, focus: h / v.scale - 0.1, each: (m, k) => { Flock.shut.value = m + 0.5; if (!same && k % 4) return; /* moving: two looks from the sun are enough */ const a = halton(k, 3) * 6.283, q = Math.sqrt(halton(k, 2)) * 0.017; this.sun.aim(this.light.sun, c, hx, hy, 1.5, Math.cos(a) * q, Math.sin(a) * q); this.sun.render(L.renderer, this.shade); } }, from);
     this.refined = from + n; return true;

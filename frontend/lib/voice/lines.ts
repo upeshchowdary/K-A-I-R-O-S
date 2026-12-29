@@ -19,3 +19,5 @@ export const callLines = {
     bye: "Okay, bye for now.",
   },
 } as const;
+/** Said while a longer answer is being worked out. */
+export const fillerLine = (lang: "te" | "en" | "hi") => lang === "te" ? "ఒక్క నిమిషం అండి, చూస్తున్నా." : "Give me a sec, checking.";

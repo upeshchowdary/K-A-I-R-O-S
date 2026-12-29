@@ -9,10 +9,12 @@ import { useSize } from "../charts/kit";
 import { useBooks, type SeasonId } from "../desk/data";
 import { TONE } from "../desk/look";
 import { Area, Badge, Button, ButtonLink, desk, Drawer, Empty, Facts, Field, Ghost, Input, Item, kit, Lined, List, Note, PageHead, Panel, say, Stepper, Tabs, type Tint } from "../kit";
+import { useOwnFarm } from "../land/own";
 import { dayIst, fill, monthShort, rupee, shortDay } from "../words";
-import { CUT_AT, saveSeason, useSeasonLines, useSeasonMoney, useWork, type SeasonLine } from "./data";
+import { cropId, CUT_AT, saveSeason, useSeasonLines, useSeasonMoney, useWork, type SeasonLine } from "./data";
 import { NoteForm } from "./forms";
 import { useChosen, usePlans } from "./plan-data";
+import { goodDay } from "./sums";
 import { cap, useSay } from "./words";
 
 import s from "./season.module.css";
@@ -139,12 +141,12 @@ function Strip({ x, things, today }: { x: SeasonLine; things: Thing[]; today: st
 function Calendar({ x, all, today }: { x: SeasonLine; all: Thing[]; today: string }) {
   const { t, land, low } = useSay();
   const o = t.season.calendar;
-  const cuts = x.fields.filter((f) => f.harvest && f.harvest >= today && f.state !== "ready").map((f): Thing & { icon: LucideIcon } => ({ id: `cut-${f.id}`, day: f.harvest!, kind: "job", title: fill(o.cutField, { name: low(f.name) }), note: o.cutNote, href: `/app/farm/fields/${f.id}`, icon: Wheat }));
+  const cuts = x.fields.filter((f) => f.harvest && f.harvest >= today && f.state !== "ready").map((f): Thing & { icon: LucideIcon } => ({ id: `cut-${f.id}`, day: f.harvest!, kind: "job", title: fill(o.cutField, { name: low(f.name) }), note: cropId(f.crop) === "paddy" ? o.cutNote : o.cutNoteOther, href: `/app/farm/fields/${f.id}`, icon: Wheat }));
   const ahead = [...all.filter((y) => y.open), ...cuts].sort((a, b) => a.day.localeCompare(b.day));
   return (
     <>
       <Panel id="season-ahead" title={o.ahead} flush>{ahead.length ? <List>{ahead.map((y) => <Item key={y.id} icon={"icon" in y ? (y as { icon: LucideIcon }).icon : signOf(y).icon} tint={"icon" in y ? "amber" : signOf(y).tint} title={y.title} note={y.note ?? cap(t.season.planned)} end={y.day < today ? t.home.late : shortDay(y.day)} endNote={y.amount !== undefined ? rupee(y.amount) : undefined} href={y.href} />)}</List> : <Empty icon={CalendarRange} title={o.none} note={o.noneNote}><ButtonLink href="/app/farm/tasks">{t.home.allJobs}</ButtonLink></Empty>}</Panel>
-      <Panel id="season-fields" title={o.fields} flush>{x.fields.length ? <ul className={s.fields}>{x.fields.map((f) => <li key={f.id}><Link href={`/app/farm/fields/${f.id}`}><span><strong>{f.name}</strong><small>{[land(f.acres), f.crop ? f.variety || f.crop : t.states.rest].join(", ")}</small></span>{f.grown !== null && f.day !== null ? <span className={s.grow}><Lined n={f.long / 5} fills={[{ from: 0, to: (f.grown * f.long) / 5, tone: f.state === "ready" ? "#d99a28" : TONE.profit }]} /></span> : <span className={s.grow} />}<span className={s.left}>{f.harvest ? (f.harvest <= today ? t.home.dueNow : fill(t.home.dueIn, { n: daysTo(today, f.harvest) })) : t.stages[f.stage]}</span><ChevronRight size={17} aria-hidden="true" /></Link></li>)}</ul> : <p className={s.pad}>{o.noFields}</p>}</Panel>
+      <Panel id="season-fields" title={o.fields} flush>{x.fields.length ? <ul className={s.fields}>{x.fields.map((f) => <li key={f.id}><Link href={`/app/farm/fields/${f.id}`}><span><strong>{f.name}</strong><small>{[land(f.acres), f.crop ? f.variety || f.crop : f.untold ? "" : t.states.rest].filter(Boolean).join(", ")}</small></span>{f.grown !== null && f.day !== null ? <span className={s.grow}><Lined n={f.long / 5} fills={[{ from: 0, to: (f.grown * f.long) / 5, tone: f.state === "ready" ? "#d99a28" : TONE.profit }]} /></span> : <span className={s.grow} />}<span className={s.left}>{f.harvest ? (f.harvest <= today ? t.home.dueNow : fill(t.home.dueIn, { n: daysTo(today, f.harvest) })) : t.stages[f.stage]}</span><ChevronRight size={17} aria-hidden="true" /></Link></li>)}</ul> : <p className={s.pad}>{o.noFields}</p>}</Panel>
     </>
   );
 }
@@ -180,11 +182,11 @@ function Own({ x, edit }: { x: SeasonLine; edit?: () => void }) {
 function Money({ id }: { id: SeasonId }) {
   const { t } = useSay();
   const o = t.season.money;
-  const b = useBooks(id);
+  const b = useBooks(id), own = useOwnFarm();
   const top = Math.max(b.sold, b.spent, 1), n = Math.max(10, Math.ceil(top / 1000));
   return (
     <div className={`${desk.w4} ${desk.stack} ${s.stack}`}>
-      <Panel id="season-money" title={o.title} tools={<Badge tone="plain">{t.sample}</Badge>}>
+      <Panel id="season-money" title={o.title} tools={own ? undefined : <Badge tone="plain">{t.sample}</Badge>}>
         {b.sold || b.spent ? <dl className={s.sums}>{([["sold", b.sold, TONE.sold], ["spent", b.spent, TONE.spent]] as const).filter(([, v]) => v > 0).map(([k, v, tone]) => <div key={k}><dt>{o[k]}</dt><dd>{rupee(v)}</dd><Lined n={n} fills={[{ from: 0, to: v / 1000, tone }]} /></div>)}<div data-total=""><dt>{b.now < 0 ? o.back : o.left}</dt><dd>{rupee(Math.abs(b.now))}</dd></div></dl> : <p className={s.nothing}>{o.none}</p>}
       </Panel>
       <Panel id="season-go" title={t.one.go.title} flush><List><Item icon={IndianRupee} tint="blue" title={o.all} href="/app/money/ledger" /><Item icon={Package} tint="amber" title={o.stock} href="/app/inputs" /><Item icon={Calculator} tint="green" title={o.plans} href="/app/farm/scenarios" /></List></Panel>
@@ -200,17 +202,19 @@ function Change({ x, close }: { x: SeasonLine; close: () => void }) {
   const [aim, setAim] = useState(Number(was?.targetMoisture) || CUT_AT);
   const [words, setWords] = useState(was?.note ?? "");
   const [bad, setBad] = useState("");
-  const form = useRef<HTMLFormElement>(null);
+  const form = useRef<HTMLFormElement>(null), sent = useRef(false);
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!day || day >= x.end) { setBad(o.beganBad); return; }
+    if (sent.current) return;
+    if (!goodDay(day, addDays(x.end, -366), addDays(x.end, -1))) { setBad(o.beganBad); return; }
+    sent.current = true;
     say(o.saved, saveSeason(x.id, { sowDate: day, targetMoisture: String(aim), note: words.trim().slice(0, 280) || undefined }));
     form.current?.closest("dialog")?.querySelector<HTMLButtonElement>("header button")?.click();
   };
   return (
     <Drawer title={o.title} note={x.name.en} close={close}>
       <form ref={form} className={kit.form} onSubmit={save} noValidate>
-        <Field label={o.began} hint={o.beganHint} error={bad}>{(a) => <Input {...a} type="date" value={day} max={addDays(x.end, -1)} onChange={(e) => setDay(e.target.value)} />}</Field>
+        <Field label={o.began} hint={o.beganHint} error={bad}>{(a) => <Input {...a} type="date" value={day} min={addDays(x.end, -366)} max={addDays(x.end, -1)} onChange={(e) => setDay(e.target.value)} />}</Field>
         <Field label={o.aim} hint={o.aimHint}>{() => <Stepper label={o.aim} value={aim} set={setAim} min={14} max={26} unit="%" />}</Field>
         <Field label={o.words} hint={o.wordsHint} optional>{(a) => <Area {...a} rows={4} maxLength={280} value={words} onChange={(e) => setWords(e.target.value)} />}</Field>
         <Button type="submit" look="main" big>{o.save}</Button>

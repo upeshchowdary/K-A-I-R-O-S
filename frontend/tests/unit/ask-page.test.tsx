@@ -94,6 +94,13 @@ describe("asking", () => {
     const s = useDemo.getState(); s.set("observations", [{ id: "o", fieldId: "fld-east", date: "2026-12-25", type: "Water", value: "4", unit: "cm" }]);
     await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
   });
+  it("the slip shows the paise that are written, and two taps write once", async () => {
+    answer({ confirmations: [{ ...diesel, payload: { ...diesel.payload, amountRupees: 1200.5 } }] }); show(<AskPage />); await ask("Add 1200.50 diesel");
+    expect(screen.getByRole("region", { name: "Write this in the money book?" }).textContent).toContain("₹1,200.50");
+    const yes = screen.getByRole("button", { name: "Yes, save it" }); fireEvent.click(yes); fireEvent.click(yes);
+    expect(useDemo.getState().ledger.slice(LEDGER_SEED.length)).toMatchObject([{ amount: 120050 }]);
+  });
+  it("an answer without a word is said to be none", async () => { answer({ reply: " " }); show(<AskPage />); await ask("Will it rain?"); expect(screen.getByText(/could not finish/)).toBeTruthy(); expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy(); });
   it("a no saves nothing", async () => {
     answer({ confirmations: [diesel] }); show(<AskPage />); await ask("Add 1200 diesel");
     fireEvent.click(screen.getByRole("button", { name: "No" }));
@@ -155,9 +162,9 @@ describe("calling", () => {
   it("says why a call could not start", () => {
     line.state = { ...line.state, note: "micBlocked" }; show(<CallBar />); expect(screen.getByRole("alert").textContent).toContain("may not use the microphone"); fireEvent.click(screen.getByRole("button", { name: "Close" })); expect(line.clear).toHaveBeenCalled();
   });
-  it("a spoken request to write something still waits for a yes on the bar", () => {
+  it("a spoken request to write something still waits for a yes on the bar", async () => {
     useAssistant.setState({ messages: [{ id: "k", who: "kairos", text: "Check it.", createdAt: "", state: "done", confirmations: [diesel], confirmationStatuses: { c1: "pending" } }] });
     line.state = { ...line.state, status: "listening" }; show(<CallBar />);
-    expect(useDemo.getState().ledger).toHaveLength(LEDGER_SEED.length); fireEvent.click(screen.getByRole("button", { name: "Confirm" })); expect(useDemo.getState().ledger).toHaveLength(LEDGER_SEED.length + 1);
+    expect(useDemo.getState().ledger).toHaveLength(LEDGER_SEED.length); fireEvent.click(await screen.findByRole("button", { name: "Confirm" })); expect(useDemo.getState().ledger).toHaveLength(LEDGER_SEED.length + 1);
   });
 });

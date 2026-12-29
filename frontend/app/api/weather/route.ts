@@ -6,8 +6,10 @@ import { AP_BOUNDS, DEFAULT_POINT, normaliseAlerts, normaliseForecast, normalise
 
 const GDACS = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC,FL,DR&country=India";
 
-async function get(url: string, revalidate: number): Promise<unknown> {
-  const res = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(20_000) });
+/** The forecast is worth waiting for. Warnings, other models and the airport come with it only if they are quick: slow ones must not hold it back. */
+const MAIN_MS = 15_000, SIDE_MS = 6_000;
+async function get(url: string, revalidate: number, ms = SIDE_MS): Promise<unknown> {
+  const res = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(ms) });
   if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}`);
   return res.json();
 }
@@ -29,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const { forecast, models } = openMeteoUrls(lat, lon);
   const metar = `https://aviationweather.gov/api/data/metar?ids=${STATION.id}&format=json&hours=3`;
-  const [main, compare, events, station] = await Promise.allSettled([get(forecast, 900), get(models, 3600), get(GDACS, 1800), get(metar, 600)]);
+  const [main, compare, events, station] = await Promise.allSettled([get(forecast, 900, MAIN_MS), get(models, 3600), get(GDACS, 1800, 10_000), get(metar, 600)]);
   const side: Pick<LiveWeather, "models" | "modelsOk" | "alerts" | "alertsOk" | "station"> = { models: [], modelsOk: false, alerts: [], alertsOk: false, station: null };
   if (station.status === "fulfilled") try { side.station = normaliseStation(station.value, { lat, lon }, new Date()); } catch {}
   // A failed side source is reported as unavailable, never as "no alerts".

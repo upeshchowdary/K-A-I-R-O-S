@@ -26,10 +26,11 @@
 .field span { position: absolute; bottom: 0; transform-origin: 18% 100%; transition: rotate .7s var(--out); }
 .field img { width: 100%; height: auto; filter: sepia(.22) saturate(1.08) brightness(1.06); }
 .field span[data-on] img { filter: saturate(1.5) brightness(.9) contrast(1.22); }
-/* the chosen price, marked where it is read */
-.dot { position: absolute; z-index: 3; width: .9rem; height: .9rem; border: 3px solid var(--ink); border-radius: 50%; background: #fff; translate: -50% -50%; transition: left .35s var(--out), top .35s var(--out); }
+/* the chosen price, marked where it is read. What moves is a clear sheet as large as the row, by a share of its own size: nothing has to be laid out again on the way */
+.at { position: absolute; z-index: 3; inset: 0; pointer-events: none; transition: transform .35s var(--out); } .at + .at { z-index: 4; }
+.dot { position: absolute; left: 0; top: 0; width: .9rem; height: .9rem; border: 3px solid var(--ink); border-radius: 50%; background: #fff; translate: -50% -50%; }
 /* the chosen day, on the same white label the crops carry */
-.now { position: absolute; z-index: 4; bottom: 1.15rem; transform: translate(-50%, 0); padding: .55rem .9rem .6rem; border-radius: var(--r); background: #fff; white-space: nowrap; font-size: 1.0625rem; font-variant-numeric: tabular-nums; transition: left .35s var(--out); }
+.now { position: absolute; left: 0; bottom: 1.15rem; transform: translate(-50%, 0); padding: .55rem .9rem .6rem; border-radius: var(--r); background: #fff; white-space: nowrap; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
 .now b { font-weight: 600; margin-right: .35rem; }
 .now[data-side="l"] { transform: none; } .now[data-side="r"] { transform: translate(-100%, 0); }
 .plot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }

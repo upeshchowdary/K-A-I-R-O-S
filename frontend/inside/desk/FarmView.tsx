@@ -1,7 +1,8 @@
 "use client";
 /** The canvas behind the farm in rows, and the names that stand over it. A name opens its field. */
 import { useEffect, useRef, useState } from "react";
-import { cutStamps, drawGround, drawPlants, layFarm, pictures, scrolling, type Farm, type Pictures, type Plot, type Stamps } from "./farm";
+import { isStill } from "../help/Comfort";
+import { cutStamps, drawGround, drawPlants, layFarm, paced, pictures, scrolling, type Farm, type Pictures, type Plot, type Stamps } from "./farm";
 import s from "./stage.module.css";
 
 export interface Name { id: string; name: string; fact: string; tone: "good" | "warn" | "info" | "plain" }
@@ -16,10 +17,10 @@ export function FarmView({ plots, names, wind, open }: { plots: Plot[]; names: N
   useEffect(() => { live.current.wind = wind; live.current.hot = hot; }, [wind, hot]);
   useEffect(() => {
     const el = box.current!, cv = canvas.current!, gd = ground.current!, c = cv.getContext("2d")!, g = gd.getContext("2d")!;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, slow = matchMedia("(pointer: coarse)").matches;
+    const calm = isStill(), slow = matchMedia("(pointer: coarse)").matches, pace = paced(slow); let rest = 15;
     let lay: Farm | null = null, stamps: Stamps | null = null, pics: Pictures | null = null, dead = false, laid: string | null | undefined, w = 0, h = 0, raf = 0, last = 0, start = 0, seen = false;
     const paint = (now: number) => { if (!lay || !stamps) return; if (laid !== live.current.hot) { laid = live.current.hot; drawGround(g, lay, { w, h, hot: laid }, stamps.pics); } drawPlants(c, lay, stamps, { w, h, t: calm ? 0 : now / 1000, grow: calm ? 1 : Math.min(1.6, (now - start) / 1100), ...live.current }); };
-    const tick = (now: number) => { raf = requestAnimationFrame(tick); if (!stamps || now - last < (slow ? 30 : 15) || (start && now - start > 1900 && scrolling())) return; last = now; start ||= now; paint(now); };
+    const tick = (now: number) => { raf = requestAnimationFrame(tick); if (!stamps || now - last < rest || (start && now - start > 1900 && scrolling())) return; last = now; start ||= now; rest = pace(() => paint(now)); };
     const run = () => { cancelAnimationFrame(raf); if (seen && !document.hidden) { if (calm) { start = 1; if (lay) paint(5000); } else raf = requestAnimationFrame(tick); } };
     // the last drawing stays until the new plants are cut
     let turn = 0; const cut = async () => { if (!pics || !lay) return; const mine = ++turn, on = lay, got = await cutStamps(on, Math.min(2, devicePixelRatio), pics, () => !dead && mine === turn); if (!got) return; stamps = got; laid = undefined; if (calm) paint(5000); };

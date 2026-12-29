@@ -471,10 +471,10 @@ export function plantPlans(f: GrowFacts, start: string, previous?: CropId, block
     // missing water data must not be an advantage: an unknown cover takes the average penalty
     const dryPenalty = f.waterSure === "assured" ? 0 : coverPct != null ? ((100 - coverPct) / 100) * 1.5 : 0.75;
     const base = (c.use === "pulse" ? 0.8 : 0) + (c.water === "low" ? 0.4 : 0) + (major ? 1.5 : 0) + (tested ? EVIDENCE_WEIGHT[tested.practice.evidence] * 0.4 : 0) - dryPenalty;
-    const score = Math.round((base + fit.length * 1.1 - cautions.length * 1.2 + (s.from === start ? 0.5 : 0)) * 10) / 10;
     const money = moneyFor(id, season, { irrigated: !(f.water === "rainfed" || f.waterSure === "none"), ky: agro?.ky ?? null, dryCoverPct });
     if (money?.marginA2flRs != null && money.marginA2flRs < 0) cautions.push(minus("At the support price and the state's average yield it does not cover its paid-out cost: grow it only if your yield or price is well above average."));
     if (money?.dryYearCutPct != null && money.dryYearCutPct >= 10) cautions.push(minus(`In a dry year expect about ${money.dryYearCutPct}% less grain here (FAO yield response to water).`));
+    const score = Math.round((base + fit.length * 1.1 - cautions.length * 1.2 + (s.from === start ? 0.5 : 0)) * 10) / 10;
     const varieties = varietiesFor(id, season).slice(0, 4).map((v) => ({ name: v.name, days: v.days, notes: v.notes }));
     plans.push({ crop: id, score, sowFrom: s.from, sowTo, harvestBy, fit, cautions, with: tested, traitPair, climate, money, varieties });
   }

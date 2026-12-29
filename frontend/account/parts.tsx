@@ -39,7 +39,7 @@ export const Wrong = ({ children }: { children?: string }) => <div role="alert" 
 
 export function Google({ to, wrong }: { to: string; wrong: (m: string) => void }) {
   const { ways } = useRoom(), [busy, setBusy] = useState(false); if (!ways.google) return null;
-  const go = async () => { if (busy) return; setBusy(true); const { error } = await auth.signIn.social({ provider: "google", callbackURL: `/opening?to=${encodeURIComponent(to)}`, errorCallbackURL: "/sign-in" }).catch(() => ({ error: { status: 0 } })); if (error) { setBusy(false); wrong(reason(error)); } };
+  const go = async () => { if (busy) return; setBusy(true); const { error } = await auth.signIn.social({ provider: "google", callbackURL: `/opening?to=${encodeURIComponent(to)}`, errorCallbackURL: `/sign-in?to=${encodeURIComponent(to)}` }).catch(() => ({ error: { status: 0 } })); if (error) { setBusy(false); wrong(reason(error)); } };
   return (
     <>
       <button type="button" className={s.google} onClick={go} aria-disabled={busy || undefined}>

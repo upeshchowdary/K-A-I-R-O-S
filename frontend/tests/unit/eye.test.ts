@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GATE, greenShare, judge, laplacianVariance, mean, toGrey } from "@/lib/eye/quality";
+import { GATE, greenShare, isPhoto, judge, laplacianVariance, mean, toGrey } from "@/lib/eye/quality";
 import { gradeLabel, nutrientKg } from "@/lib/eye/fert";
 import { routeDemo } from "@/lib/data/eye";
 import { EYE_SAMPLES, LEAF_SAMPLES, PESTICIDE_SAMPLE } from "@/lib/demo/eye";
@@ -66,4 +66,10 @@ describe("Eye samples never give a dose", () => {
     expect(EYE_SAMPLES.length).toBeGreaterThan(5);
     for (const s of EYE_SAMPLES.filter((x) => x.kind === "leaf")) expect(LEAF_SAMPLES[s.id]).toBeDefined();
   });
+});
+
+it("a file is a photo by its first bytes, not by its name", () => {
+  const of = (...x: number[]) => new Uint8Array([...x, ...new Array(12).fill(0)]), text = (s: string) => new TextEncoder().encode(s);
+  expect(isPhoto(of(0xff, 0xd8, 0xff, 0xe0))).toBe(true); expect(isPhoto(of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))).toBe(true); expect(isPhoto(text("RIFF1234WEBPVP8 "))).toBe(true);
+  for (const x of ["<html><script>", "%PDF-1.7 and more", "RIFF1234WAVEfmt ", ""]) expect(isPhoto(text(x))).toBe(false);
 });

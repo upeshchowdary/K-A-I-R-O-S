@@ -12,6 +12,12 @@ export const GATE = { minSide: 320, minSharpness: 40, minLuma: 40, maxLuma: 228 
 /** long side of the copy that is uploaded or read; enough for a 320 px model input and for label text */
 export const UPLOAD_LONG_SIDE = 1600;
 
+/** The first bytes of a JPEG, PNG or WebP. A file is what its bytes say, not what it was called: anything else is not sent to a reading service. */
+export function isPhoto(b: Uint8Array): boolean {
+  const at = (i: number, ...x: number[]) => x.every((v, k) => b[i + k] === v);
+  return at(0, 0xff, 0xd8, 0xff) || at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a) || (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50));
+}
+
 /** Rec. 601 luma of RGBA pixels -> grey array. */
 export function toGrey(rgba: Uint8ClampedArray, w: number, h: number): Float32Array {
   const g = new Float32Array(w * h);

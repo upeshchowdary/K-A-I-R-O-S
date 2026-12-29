@@ -1,17 +1,27 @@
+import { passOf, type Pass } from "@/lib/maps/latest";
 import type { Point } from "./data";
 import { boxOf, within } from "./land";
 /** What the satellites measured under the map: brought in square by square, and read out in words. */
-import { HOUSES, INK, make, NONE, SIZE, STEPS, WATER, type Answer, type Ask, type Kind, type RGB, type Square } from "./squares";
+import { DAYS, HOUSES, INK, make, NONE, SIZE, STEPS, WATER, type Answer, type Ask, type Kind, type RGB, type Square, type Stop } from "./squares";
 
 /** The satellite sees 10 m squares. Closer than this level there is nothing more to fetch. */
 export const DEEPEST = 14;
-const KEEP = 180;
-const squares = new Map<string, Square>();
+/** How many of each stay readable. More than a large, fine screen shows of one picture: a square in view must never lose its words. */
+const KEEP: Record<Kind, number> = { latest: 220, crops: 120, water: 120 };
+const squares: Record<Kind, Map<string, Square>> = { latest: new Map(), crops: new Map(), water: new Map() };
+/** The page with the map is gone: its numbers go too. */
+export const forget = () => Object.values(squares).forEach((x) => x.clear());
 
 /** The worker, or `null` where the browser has none: then the page does the work itself. */
 let hand: Worker | null | undefined;
 const waiting = new Map<number, { ok: (r: { square: Square; picture: ImageBitmap }) => void; no: (e: Error) => void }>();
 let count = 0;
+/** Without work for half a minute it is ended; the next question starts a new one. */
+let rest: ReturnType<typeof setTimeout> | undefined;
+function resting() {
+  clearTimeout(rest);
+  if (!waiting.size) rest = setTimeout(() => { if (waiting.size) return; hand?.terminate(); hand = undefined; }, 30_000);
+}
 function worker() {
   if (hand !== undefined) return hand;
   hand = null;
@@ -21,15 +31,17 @@ function worker() {
     const who = waiting.get(data.id);
     waiting.delete(data.id);
     if ("wrong" in data) who?.no(new Error(data.wrong)); else who?.ok(data);
+    resting();
   };
   w.onerror = () => { hand = null; waiting.forEach((x) => x.no(new Error("worker stopped"))); waiting.clear(); };
   return (hand = w);
 }
 /** One square, read and painted. Also used to cut single fields out of it (../land/photo.ts). */
-export function bring(ask: Omit<Ask, "id">) {
+export function bring(ask: Omit<Ask, "id">, stop?: AbortSignal) {
+  clearTimeout(rest);
   const w = worker();
-  if (!w) return make(ask);
-  return new Promise<{ square: Square; picture: ImageBitmap }>((ok, no) => { const id = ++count; waiting.set(id, { ok, no }); w.postMessage({ id, ...ask } satisfies Ask); });
+  if (!w) return make(ask, stop);
+  return new Promise<{ square: Square; picture: ImageBitmap }>((ok, no) => { const id = ++count; waiting.set(id, { ok, no }); w.postMessage({ id, ...ask } satisfies Ask); stop?.addEventListener("abort", () => { if (waiting.delete(id)) { w.postMessage({ stop: id } satisfies Stop); resting(); no(new DOMException("left the screen", "AbortError")); } }, { once: true }); });
 }
 
 /** Lets MapLibre ask for ground://crops/14/11874/7436?date=2026-12-10 */
@@ -37,25 +49,38 @@ let known = false;
 export function teach(ml: typeof import("maplibre-gl")) {
   if (known) return;
   known = true;
-  ml.addProtocol("ground", async ({ url }) => {
+  ml.addProtocol("ground", async ({ url }, gone) => {
     const u = new URL(url);
     const kind = u.host as Kind;
     const at = u.pathname.slice(1);
     const date = u.searchParams.get("date") ?? "";
-    const { square, picture } = await bring({ kind, at, date, origin: location.origin });
-    squares.set(`${kind}/${at}?${date}`, square);
-    if (squares.size > KEEP) squares.delete(squares.keys().next().value!);
+    const { square, picture } = await bring({ kind, at, date, origin: location.origin }, gone.signal);
+    const kept = squares[kind], key = `${at}?${date}`;
+    kept.delete(key); kept.set(key, square);
+    if (kept.size > KEEP[kind]) kept.delete(kept.keys().next().value!);
     return { data: picture };
   });
 }
 
+/** The day of the latest picture at a point. Undefined while it is on its way, null where every pass was too cloudy. */
+export function passAt(lng: number, lat: number, date: string): Pass | null | undefined {
+  for (let z = DEEPEST; z > 5; z--) {
+    const n = 2 ** z, x = ((lng + 180) / 360) * n, y = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
+    const days = squares.latest.get(`${z}/${Math.floor(x)}/${Math.floor(y)}?${date}`)?.days;
+    if (!days) continue;
+    const i = (Math.floor((y % 1) * DAYS) * DAYS + Math.floor((x % 1) * DAYS)) * 4;
+    return days[i + 3]! < 128 ? null : passOf(date, days[i]!, days[i + 1]!, days[i + 2]!);
+  }
+  return undefined;
+}
+
 /** The value at a point, averaged over 30 m so that one odd square does not decide. */
-function valueAt(kind: Kind, lng: number, lat: number, date: string) {
+function valueAt(kind: Exclude<Kind, "latest">, lng: number, lat: number, date: string) {
   for (let z = DEEPEST; z > 5; z--) {
     const n = 2 ** z;
     const x = ((lng + 180) / 360) * n;
     const y = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
-    const s = squares.get(`${kind}/${z}/${Math.floor(x)}/${Math.floor(y)}?${date}`);
+    const s = squares[kind].get(`${z}/${Math.floor(x)}/${Math.floor(y)}?${date}`);
     if (!s) continue;
     const px = Math.floor((x % 1) * SIZE);
     const py = Math.floor((y % 1) * SIZE);

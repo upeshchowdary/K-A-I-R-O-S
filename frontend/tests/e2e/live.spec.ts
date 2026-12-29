@@ -18,6 +18,7 @@ test("a failed weather source says so and shows no numbers", async ({ page }) =>
 });
 
 test("live pages do not scroll sideways", async ({ page }) => {
+  test.setTimeout(90_000); // the test browser draws the map without a graphics chip
   for (const path of ["/app/maps?mode=live", "/app/farm/weather", "/app/today"]) {
     await page.goto(path);
     await page.waitForTimeout(3000);

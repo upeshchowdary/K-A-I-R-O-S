@@ -9,12 +9,14 @@ import { marketDay } from "@/lib/market-report";
 /** Next's data cache, as its guide describes it: old values are returned while the loader runs behind, a loader that throws stores nothing. */
 const store = new Map<string, { at: number; body: string }>();
 const behind: Promise<unknown>[] = [];
+/** Online the store itself says "old", to every reader whatever time it allows, and a request reloads a key only once: with the loader of its first reader. */
+let online: Set<string> | null = null;
 vi.mock("next/cache", () => ({
   unstable_cache: (load: () => Promise<unknown>, [key]: string[], { revalidate }: { revalidate: number }) => async () => {
     const id = `${load}-${key}`, hit = store.get(id);
     const fill = async () => { const v = await load(); store.set(id, { at: Date.now(), body: JSON.stringify(v) }); return v; };
     if (!hit) return fill();
-    if (Date.now() - hit.at > revalidate * 1000) behind.push(fill().catch(() => {}));
+    if (online ? Date.now() - hit.at > 900_000 && !online.has(id) : Date.now() - hit.at > revalidate * 1000) { online?.add(id); behind.push(fill().catch(() => {})); }
     return JSON.parse(hit.body);
   },
 }));
@@ -36,7 +38,7 @@ async function fresh() { vi.resetModules(); return import("@/lib/market-report-s
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "prices-"));
   vi.spyOn(process, "cwd").mockReturnValue(dir);
-  store.clear(); behind.length = 0; after.mockReset(); net.mockReset(); net.mockImplementation(answering);
+  store.clear(); behind.length = 0; online = null; after.mockReset(); net.mockReset(); net.mockImplementation(answering);
   vi.stubGlobal("fetch", net);
   vi.stubEnv("KAIROS_PRICES_URL", BASE); vi.stubEnv("VERCEL", ""); vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
 });
@@ -116,6 +118,15 @@ describe("the latest report", () => {
     store.set("kairos-prices:v1:last", { at: 1, body: JSON.stringify({ ...report(marketDay(9)), rows: [{ ...row("1800"), reportedDay: marketDay(9) }] }) });
     net.mockImplementation(() => new Promise(() => {}));
     expect(await (await fresh()).latestMarketReport()).toMatchObject({ day: marketDay(9), older: true, rows: [{ modal: "1800" }] });
+  });
+  it("online too, the visit that finds old prices brings the new ones", async () => {
+    const at = Date.now() - 20 * 3_600_000;
+    for (const d of [0, 1, 2, 3].map((n) => marketDay(n))) hold(d, at, report(d, "1900"));
+    hold("current", at, report(marketDay(1), "1900"));
+    online = new Set(); expect(await (await fresh()).latestMarketReport()).toMatchObject({ older: true, rows: [{ modal: "1900" }] });
+    await settle(); await Promise.all(behind);
+    online = new Set(); const next = await (await fresh()).latestMarketReport();
+    expect(next.rows[0]!.modal).toBe("2000"); expect(next.older).toBeUndefined();
   });
   it("on Vercel, holds the function open for the loading", async () => {
     vi.stubEnv("VERCEL", "1");

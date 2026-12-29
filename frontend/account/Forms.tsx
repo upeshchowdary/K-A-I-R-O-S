@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { auth, safeTo } from "@/lib/auth/client";
 import { endDemo, startDemo } from "@/lib/auth/demo";
-import { enterDemo, moveIn } from "@/lib/mine/device";
+import { enterDemo, moveIn, newInDemo } from "@/lib/mine/device";
 import { account as t } from "@/lib/i18n/account";
 import { Code } from "./Code";
 import { clean, greeting, isEmail, strength, type Strength } from "./judge";
@@ -13,6 +13,7 @@ import s from "./account.module.css";
 
 /** Signed in: the wind takes the grain, then the farm opens. A real page load, so the styles of these pages stay behind. */
 function useOpen(to?: string) { const { say, leave } = useRoom(); return async (hello = false, demo = false, user?: string) => {
+  if (demo) newInDemo();
   // whose things lie in this browser is settled before the farm opens; if that fails, the farm page tries again and says so
   const ready = demo ? enterDemo() : (user ? Promise.resolve(user) : auth.getSession().then((r) => r.data?.user.id)).then((id) => (id ? moveIn(id) : false)); if (demo) startDemo(); else endDemo();
   if (hello) { say(t.words.done); await new Promise((r) => setTimeout(r, 900)); } await ready.catch(() => {}); await leave(); location.assign(safeTo(to)); }; }
@@ -28,10 +29,12 @@ function Demo({ to }: { to?: string }) {
   return <div className={s.demo}><button type="button" aria-disabled={busy || undefined} onClick={() => { if (busy) return; setBusy(true); void open(true, true); }}>{busy ? t.demo.busy : t.demo.go}</button><p>{t.demo.note}</p></div>;
 }
 const Closed = ({ to }: { to?: string }) => <div className={s.form}><h1>{t.none.h}</h1><p className={s.note}>{t.none.note}</p><Demo to={to} /></div>;
+/** A real page load, so the styles of these pages stay behind. */
+const Privacy = () => <p className={s.other}><a href="/privacy">{t.privacy}</a></p>;
 const goes = (path: string, to?: string) => (to ? `${path}?to=${encodeURIComponent(to)}` : path);
 
 export function SignIn({ to, failed }: { to?: string; failed?: string }) {
-  const { ways, say, jolt, email, setEmail } = useRoom(), open = useOpen(to), [secret, setSecret] = useState(""), [busy, setBusy] = useState(false), [bad, setBad] = useState<{ email?: string; secret?: string }>({}), [wrong, setWrong] = useState(failed ? (failed === "account_not_linked" ? (ways.mail === "none" ? t.wrong.linkNoMail : t.wrong.link) : t.wrong.google) : ""), mailBox = useRef<HTMLInputElement>(null), secretBox = useRef<HTMLInputElement>(null);
+  const { ways, say, jolt, email, setEmail } = useRoom(), open = useOpen(to), [secret, setSecret] = useState(""), [busy, setBusy] = useState(false), [bad, setBad] = useState<{ email?: string; secret?: string }>({}), [wrong, setWrong] = useState(failed ? t.wrong.google : ""), mailBox = useRef<HTMLInputElement>(null), secretBox = useRef<HTMLInputElement>(null);
   useEffect(() => { say(t.words.in); }, [say]);
   if (!ways.open) return <Closed to={to} />;
   const go = async (e: FormEvent) => {
@@ -48,6 +51,7 @@ export function SignIn({ to, failed }: { to?: string; failed?: string }) {
       <Wrong>{wrong}</Wrong><Go busy={busy} label={t.in.go} doing={t.in.busy} />
       <Demo to={to} />
       <p className={s.other}>{t.in.other} <Link href={goes("/sign-up", to)}>{t.in.otherGo}</Link></p>
+      <Privacy />
     </form>
   );
 }
@@ -58,24 +62,26 @@ function useSaidStrength(secret: string, about: string[], quiet: string[]) {
   useEffect(() => { say(how ? t.words[how] : still.split(" ")); }, [how, say, still]); return how;
 }
 
-export function SignUp({ to }: { to?: string }) {
-  const { ways, jolt, email, setEmail } = useRoom(), open = useOpen(to), [name, setName] = useState(""), [secret, setSecret] = useState(""), [busy, setBusy] = useState(false), [bad, setBad] = useState<{ name?: string; email?: string; secret?: string }>({}), [wrong, setWrong] = useState("");
+/** `google`: somebody new whom Google has just named, so the email is known and proved; null when that was too long ago. */
+export function SignUp({ to, google }: { to?: string; google?: { email: string; name: string } | null }) {
+  const { ways, jolt, email: typed, setEmail } = useRoom(), email = google?.email ?? typed, open = useOpen(to), [name, setName] = useState(google?.name ?? ""), [secret, setSecret] = useState(""), [busy, setBusy] = useState(false), [bad, setBad] = useState<{ name?: string; email?: string; secret?: string }>({}), [wrong, setWrong] = useState(google === null ? t.wrong.GOOGLE_TOO_LATE : "");
   const nameBox = useRef<HTMLInputElement>(null), mailBox = useRef<HTMLInputElement>(null), secretBox = useRef<HTMLInputElement>(null);
   if (!ways.open) return <Closed to={to} />;
   const go = async (e: FormEvent) => {
     e.preventDefault(); if (busy) return; setWrong(""); const b = { name: name.trim() ? undefined : t.wrong.name, email: isEmail(email) ? undefined : t.wrong.email, secret: secret.length >= 8 ? undefined : t.wrong.short }; setBad(b); const first = (["name", "email", "secret"] as const).find((k) => b[k]); if (first) { jolt(); hop({ name: nameBox, email: mailBox, secret: secretBox }[first].current); return; }
-    setBusy(true); const err = await ask(auth.signUp.email({ name: name.trim(), email: clean(email), password: secret })); if (!err) { void open(true); return; } setBusy(false); setWrong(reason(err)); jolt();
+    setBusy(true); const err = await ask<{ error: { code?: string; status?: number } | null }>(google ? auth.$fetch("/google/finish", { method: "POST", body: { name: name.trim(), password: secret } }) : auth.signUp.email({ name: name.trim(), email: clean(email), password: secret })); if (!err) { void open(true); return; } setBusy(false); setWrong(reason(err)); jolt();
   };
   return (
     <form className={s.form} noValidate onSubmit={go}>
       <Mood secret={secret} about={[name, email]} />
-      <h1>{t.up.h}</h1><p className={s.note}>{t.up.note}</p>
-      <Google to={safeTo(to)} wrong={setWrong} />
+      <h1>{google ? t.join.h : t.up.h}</h1><p className={s.note}>{google ? t.join.note.replace("{x}", google.email) : t.up.note}</p>
+      {google ? <input className="g-sr" type="email" name="email" autoComplete="username" value={google.email} readOnly tabIndex={-1} aria-hidden="true" /> : <Google to={safeTo(to)} wrong={setWrong} />}
       <Line ref={nameBox} label={t.name} name="name" autoComplete="nickname" autoCapitalize="none" maxLength={40} value={name} set={(v) => { setName(v); setBad((b) => ({ ...b, name: undefined })); }} bad={bad.name} />
-      <EmailLine ref={mailBox} value={email} set={(v) => { setEmail(v); setBad((b) => ({ ...b, email: undefined })); }} bad={bad.email} />
+      {!google && <EmailLine ref={mailBox} value={email} set={(v) => { setEmail(v); setBad((b) => ({ ...b, email: undefined })); }} bad={bad.email} />}
       <SecretLine ref={secretBox} fresh value={secret} set={(v) => { setSecret(v); setBad((b) => ({ ...b, secret: undefined })); }} bad={bad.secret} how={secret ? strength(secret, [name, email]) : null} />
       <Wrong>{wrong}</Wrong><Go busy={busy} label={t.up.go} doing={t.up.busy} />
-      <p className={s.other}>{t.up.other} <Link href={goes("/sign-in", to)}>{t.up.otherGo}</Link></p>
+      <p className={s.other}>{google ? t.join.other : t.up.other} <Link href={goes("/sign-in", to)}>{google ? t.join.otherGo : t.up.otherGo}</Link></p>
+      <Privacy />
     </form>
   );
 }

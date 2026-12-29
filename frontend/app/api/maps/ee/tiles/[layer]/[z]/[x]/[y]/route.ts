@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
+import { SOUTH } from "@/lib/maps/latest";
+import { refused } from "@/lib/server-guard";
 import { EE_DATED_LAYERS, EE_LAYERS, fetchEeTile, type EeLayer } from "@/lib/maps/server/earthengine";
 
 export const runtime = "nodejs";
 
 /** The map draws the south of India at zoom 7 to 14. Every other tile would only spend the free allowance. */
-const MOST_ZOOM = 15, BOX = { west: 74, south: 10, east: 88, north: 22 };
+const MOST_ZOOM = 15;
 const inSouth = (z: number, x: number, y: number) => {
   const n = 2 ** z, lon = (v: number) => (v / n) * 360 - 180, lat = (v: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * v) / n))) * 180) / Math.PI;
-  return lon(x + 1) > BOX.west && lon(x) < BOX.east && lat(y) > BOX.south && lat(y + 1) < BOX.north;
+  return lon(x + 1) > SOUTH.west && lon(x) < SOUTH.east && lat(y) > SOUTH.south && lat(y + 1) < SOUTH.north;
 };
 /** one clear dot: the map reads it as "no data here", not as a failure */
 const NOTHING = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=", "base64");
@@ -15,6 +17,9 @@ const NOTHING = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0l
 type Params = { layer: string; z: string; x: string; y: string };
 
 export async function GET(req: Request, ctx: { params: Promise<Params> }) {
+  // a screen of one view is about forty squares; one village may share one address on the mobile network
+  const no = refused(req, "squares", 900);
+  if (no) return no;
   const { layer, z: zs, x: xs, y: ys } = await ctx.params;
   if (!EE_LAYERS.has(layer as EeLayer)) {
     return NextResponse.json({ error: "Unknown layer" }, { status: 404 });
@@ -54,6 +59,7 @@ export async function GET(req: Request, ctx: { params: Promise<Params> }) {
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Earth Engine tile failed";
-    return NextResponse.json({ error: msg }, { status: /not configured/i.test(msg) ? 503 : 502 });
+    console.warn("earth engine:", msg); // it may name the project or the key file: for the owner, not for the visitor
+    return NextResponse.json({ error: "The crop map is not available now." }, { status: /not configured/i.test(msg) ? 503 : 502 });
   }
 }

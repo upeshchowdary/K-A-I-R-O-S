@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { drawnAt, type Citation } from "@/lib/maps/photo-day";
 import { cached } from "@/lib/maps/server/cache";
 
 export const runtime = "nodejs";
@@ -16,6 +17,7 @@ export interface ImageryInfo {
   provider: string | null;
 }
 
+const NOTHING: ImageryInfo = { date: null, resolutionM: null, accuracyM: null, product: null, provider: null };
 const CITATIONS = "https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/4/query";
 
 /**
@@ -26,12 +28,14 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const lat = Number(searchParams.get("lat"));
   const lon = Number(searchParams.get("lon"));
-  const z = Math.max(0, Math.min(19, Math.round(Number(searchParams.get("z") ?? 17))));
+  const z = Math.max(0, Math.min(19, Math.round(Number(searchParams.get("z") ?? 17)) || 0));
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) {
     return NextResponse.json({ error: "Valid lat and lon required" }, { status: 400 });
   }
-  const key = `imagery:${lat.toFixed(4)},${lon.toFixed(4)}:${z}`;
-  const info = await cached<ImageryInfo | null>(key, 6 * 3600_000, async () => {
+  const enlarged = searchParams.get("enlarged") === "1";
+  const key = `imagery:${lat.toFixed(4)},${lon.toFixed(4)}:${z}:${enlarged}`;
+  // null: Esri did not answer. That is asked again soon, and never kept as "no date".
+  const info = await cached<ImageryInfo | null>(key, (x) => (x ? 6 * 3600_000 : 60_000), async () => {
     const q = new URLSearchParams({
       geometry: `${lon},${lat}`,
       geometryType: "esriGeometryPoint",
@@ -45,13 +49,11 @@ export async function GET(req: Request) {
       const res = await fetch(`${CITATIONS}?${q}`, { signal: AbortSignal.timeout(8000) });
       if (!res.ok) return null;
       const body = (await res.json()) as {
-        features?: { attributes: { SRC_DATE: number | null; SRC_RES: number | null; SRC_ACC: number | null; NICE_NAME: string | null; NICE_DESC: string | null; MinMapLevel: number; MaxMapLevel: number } }[];
+        features?: { attributes: Citation }[];
       };
-      // the photograph actually drawn at this zoom is the one whose level range holds it; prefer the finest
-      const hits = (body.features ?? []).map((f) => f.attributes).filter((a) => a.MinMapLevel <= z && z <= a.MaxMapLevel);
-      hits.sort((a, b) => (a.SRC_RES ?? 99) - (b.SRC_RES ?? 99));
-      const a = hits[0];
-      if (!a) return null;
+      if (!body.features) return null;
+      const a = drawnAt(body.features.map((f) => f.attributes), z, enlarged);
+      if (!a) return NOTHING;
       const d = a.SRC_DATE ? String(a.SRC_DATE) : null;
       return {
         date: d && d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null,
@@ -64,5 +66,5 @@ export async function GET(req: Request) {
       return null;
     }
   });
-  return NextResponse.json(info ?? { date: null, resolutionM: null, accuracyM: null, product: null, provider: null }, { headers: { "cache-control": "public, max-age=3600" } });
+  return NextResponse.json(info ?? NOTHING, { headers: { "cache-control": info ? "public, max-age=3600, s-maxage=86400" : "no-store" } });
 }

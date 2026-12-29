@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { z } from "zod";
+import { factKey } from "./key";
 import {
   memoryCategorySchema,
   type EpisodeSummary,
@@ -34,15 +35,6 @@ const persistedMemorySchema = z.object({
   episodes: z.array(episodeSchema).max(15),
 });
 
-function normalizeKey(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 64);
-}
-
 interface AssistantMemoryState {
   facts: MemoryFact[];
   episodes: EpisodeSummary[];
@@ -68,7 +60,7 @@ export const useAssistantMemory = create<AssistantMemoryState>()(
     (set, get) => ({
       ...INITIAL_MEMORY,
       upsertFact: (input) => {
-        const key = normalizeKey(input.key || input.text.slice(0, 32));
+        const key = factKey(input.key || input.text);
         const text = input.text.trim().slice(0, 240);
         if (!key || !text) return;
         const now = new Date().toISOString();
@@ -94,7 +86,7 @@ export const useAssistantMemory = create<AssistantMemoryState>()(
         set({ facts: [updated, ...rest].slice(0, 40) });
       },
       removeFact: (idOrKey) => {
-        const norm = normalizeKey(idOrKey);
+        const norm = factKey(idOrKey);
         set({
           facts: get().facts.filter((f) => f.id !== idOrKey && f.key !== norm && f.key !== idOrKey),
         });

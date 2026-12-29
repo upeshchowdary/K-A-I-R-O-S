@@ -69,6 +69,3 @@ export const DEM_FALLBACK = {
 
 /** English first (the deferred Telugu/Hindi pass will add a script-aware stack); then the romanised name, then local. */
 export const NAME = ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]] as const;
-
-export const DEFAULT_CENTER: [number, number] = [80.62, 16.46];
-export const DEFAULT_ZOOM = 11;

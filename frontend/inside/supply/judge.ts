@@ -90,26 +90,32 @@ export function grams(size: string, unit: SizeUnit): number | null {
   const n = unit === "kg" || unit === "l" ? Number(a) * 1000 + Number(b.padEnd(3, "0")) : b ? NaN : Number(a);
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
+/** More than any farm buys at once: 100 tonnes, one crore rupees. Beyond it a figure is a slip of the finger. */
+export const MOST_G = 1e8, MOST_PAISE = 1e9;
 export const wholePacks = (s: string): number | null => (/^[1-9]\d{0,2}$/.test(s.trim()) ? Number(s) : null);
 /** A month as the browser gives it, 2027-03, or nothing. */
 export const monthOr = (s: string): string | null => (/^20\d{2}-(0[1-9]|1[0-2])$/.test(s) ? s : null);
 
 export type Slip = "product" | "other" | "size" | "packs" | "price" | "delivery" | "mrp" | "expires" | "need";
 /** Reads the form. Every mistake is named; `ask` never turns a blank into a zero. */
-export function readForm(f: Form): { ask: Ask; needG: number | null; wrong: Partial<Record<Slip, string>> } {
+export function readForm(f: Form, /** the product is a liquid; undefined when nobody knows */ liquid?: boolean): { ask: Ask; needG: number | null; wrong: Partial<Record<Slip, string>> } {
   const wrong: Partial<Record<Slip, string>> = {};
   if (!f.productId) wrong.product = "product";
   if (f.productId === "other" && f.other.trim().length < 2) wrong.other = "other";
   const packG = grams(f.size, f.unit), packs = wholePacks(f.packs);
   if (packG === null) wrong.size = f.size.trim() ? "sizeBad" : "size";
   if (packs === null) wrong.packs = "packs";
+  if (packG !== null && packG * (packs ?? 1) > MOST_G) wrong.size = "tooMuch";
+  // a kilo and a litre are never held against each other
+  else if (packG !== null && liquid !== undefined && liquid !== (f.unit === "ml" || f.unit === "l")) wrong.size = liquid ? "litres" : "kilos";
   const amount = (s: string) => (s.trim() === "" ? null : parseRupees(s));
   const price = f.noPrice ? null : amount(f.price), delivery = amount(f.delivery), mrp = amount(f.mrp);
   if (!f.noPrice) { if (f.price.trim() === "") wrong.price = "price"; else if (price === null) wrong.price = "priceBad"; else if (price === 0) wrong.price = "priceZero"; }
   if (delivery === null && !f.noPrice) wrong.delivery = f.delivery.trim() === "" ? "delivery" : "priceBad";
   if (f.mrp.trim() !== "" && (mrp === null || mrp === 0)) wrong.mrp = "priceBad";
+  for (const [k, p] of [["price", price], ["delivery", f.noPrice ? null : delivery], ["mrp", mrp]] as const) if (p !== null && p > MOST_PAISE) wrong[k] = "priceBig";
   if (f.expires.trim() !== "" && monthOr(f.expires) === null) wrong.expires = "expires";
   const needG = f.need.trim() === "" ? null : grams(f.need, f.unit);
-  if (f.need.trim() !== "" && needG === null) wrong.need = "sizeBad";
+  if (f.need.trim() !== "" && needG === null) wrong.need = "sizeBad"; else if (needG !== null && needG > MOST_G) wrong.need = "tooMuch";
   return { ask: { packG, packs, price: price || null, delivery, mrp: mrp || null, expires: monthOr(f.expires), credit: f.credit }, needG, wrong };
 }

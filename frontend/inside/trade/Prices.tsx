@@ -10,12 +10,13 @@ import { useI18n } from "@/lib/i18n";
 import { apDistrictNames, canonicalDistrict, marketDay } from "@/lib/market-report";
 import { voiceCrop } from "@/lib/voice/market";
 import { useYardPrices } from "../board/data";
-import { perBag, support } from "../desk/data";
+import { perBag, support, useNear } from "../desk/data";
 import { Badge, Button, ButtonLink, desk, Empty, Facts, Item, kit, List, Note, PageHead, Panel, Search, Select, Stepper, Tabs, useSort } from "../kit";
+import { useOwnFarm } from "../land/own";
 import { clock, fill, rupee, shortDay } from "../words";
 import { useLoad } from "./data";
 import { useReport } from "./last";
-import { mandisFrom, middle, nameOf, splitOdd, wanted, type Filters, type Mandi } from "./mandi";
+import { above, gapOf, mandisFrom, middle, nameOf, splitOdd, wanted, type Filters, type Mandi } from "./mandi";
 import { Nav } from "./Nav";
 import { PriceField } from "./PriceField";
 import { setTrade, useTrade } from "./store";
@@ -44,7 +45,7 @@ function Board({ place, crop, day: first }: { place: string; crop: string; day: 
   const [more, setMore] = useState(false);
   const { mine, flip } = useStars();
   const unit = useTrade((x) => x.unit);
-  const { report, old, status, slow, reload } = useReport(day);
+  const { report, old, status, slow, reload } = useReport(day), near = useNear();
   usePageControl("markets", (p) => {
     if (typeof p.day === "string") setDay(p.day === "latest" ? "latest" : inRange(p.day));
     setF((o) => ({
@@ -62,25 +63,25 @@ function Board({ place, crop, day: first }: { place: string; crop: string; day: 
   const rows = report?.rows ?? [], paddy = f.crop === "paddy" || f.crop.startsWith("paddy");
   const inBags = paddy && unit === "bag", u = inBags ? t.perBag : t.perQ;
   const money = (v: number) => rupee(inBags ? perBag(v) : v);
-  const found = mandisFrom(rows.filter((r) => wanted(r, f)), report?.day ?? "").filter((m) => !only || mine.includes(m.id));
+  const found = mandisFrom(rows.filter((r) => wanted(r, f, near ?? [])), report?.day ?? "").filter((m) => !only || mine.includes(m.id));
   const { good, odd } = splitOdd(found);
   const best = good.at(-1), one = good.find((m) => m.id === picked) ?? best;
-  const over = good.filter((m) => m.now > support.price).length, mid = middle(good.map((m) => m.now));
+  const over = good.filter((m) => above(m.now, support.price)).length, mid = middle(good.map((m) => m.now));
   const where = f.place === "near" ? t.where.near : f.place === "all" ? t.where.all : fill(t.where.one, { name: f.place });
   const what = f.crop === "paddy" ? t.paddy : nameOf(f.crop) ?? f.crop;
-  const names = (field: "variety" | "grade") => [...new Set(rows.filter((r) => wanted(r, { ...f, variety: "", grade: "" })).flatMap((r) => (r[field] ? [r[field]!] : [])))].map((id) => ({ id, name: nameOf(id, field === "variety" ? f.crop === "paddy" ? "paddy-common" : f.crop : undefined) ?? t.unnamed })).sort((a, b) => a.name.localeCompare(b.name));
+  const names = (field: "variety" | "grade") => [...new Set(rows.filter((r) => wanted(r, { ...f, variety: "", grade: "" }, near ?? [])).flatMap((r) => (r[field] ? [r[field]!] : [])))].map((id) => ({ id, name: nameOf(id, field === "variety" ? f.crop === "paddy" ? "paddy-common" : f.crop : undefined) ?? t.unnamed })).sort((a, b) => a.name.localeCompare(b.name));
   const crops = [...new Set(rows.map((r) => r.crop).filter((c) => !c.startsWith("paddy")))].map((id) => ({ id, name: nameOf(id)! })).sort((a, b) => a.name.localeCompare(b.name));
   const option = (list: { id: string; name: string }[], v: string) => <>{v && !list.some((x) => x.id === v) && <option value={v}>{nameOf(v) ?? v}</option>}{list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</>;
   const change = (p: Partial<Filters>) => { setF((o) => ({ ...o, ...p })); setPicked(null); };
   const read = report ? Date.parse(report.checked) : 0;
   const title = best ? fill(good.length === 1 ? t.leadOne : t.lead, { what, price: money(best.now), unit: u, name: best.name, where }) : report ? fill(t.quiet, { what: what.toLowerCase(), where }) : status === "error" ? t.down : t.wait;
-  const note = best ? `${paddy ? fill(over ? t.over : t.under, { n: over, m: good.length, price: money(support.price) }) : fill(t.many, { n: good.length })} ${mid !== null && good.length > 2 ? fill(t.mid, { price: money(mid) }) : ""}` : report ? t.quietNote : status === "error" ? t.downNote : slow ? t.slow : t.waitNote;
+  const note = best ? `${paddy ? fill(good.length === 1 ? (over ? t.overAll : t.underOne) : over === 1 ? t.overOne : over ? t.over : t.under, { n: over, m: good.length, price: money(support.price) }) : fill(t.many, { n: good.length })} ${mid !== null && good.length > 2 ? fill(t.mid, { price: money(mid) }) : ""}` : report ? t.quietNote : status === "error" ? t.downNote : slow ? t.slow : t.waitNote;
   return (
     <>
       <div className={s.top}><Nav of="markets" />{paddy && <span className={desk.wideOnly}><Units /></span>}</div>
       <div className={s.lead}><PageHead title={title} note={note}>{paddy && <ButtonLink look="main" icon={Scale} href={sell(one)}>{t.compare}</ButtonLink>}</PageHead></div>
       <div className={s.filters} data-more={more || !!(f.variety || f.grade || only || day !== "latest") || undefined}>
-        <Pick label={t.place} value={f.place} set={(x) => change({ place: x })}><option value="all">{t.places.all}</option><option value="near">{t.places.near}</option>{apDistrictNames.map((n) => <option key={n} value={n}>{n}</option>)}</Pick>
+        <Pick label={t.place} value={f.place} set={(x) => change({ place: x })}><option value="all">{t.places.all}</option>{near && <option value="near">{t.places.near}</option>}{apDistrictNames.map((n) => <option key={n} value={n}>{n}</option>)}</Pick>
         <Pick label={t.crop} value={f.crop} set={(x) => change({ crop: x, variety: "", grade: "" })}><option value="paddy">{t.paddy}</option>{option(crops, f.crop === "paddy" ? "" : f.crop)}</Pick>
         <button type="button" className={s.moreOf} aria-expanded={more} aria-label={t.more} onClick={() => setMore(!more)}><SlidersHorizontal size={19} aria-hidden="true" /></button>
         <Pick label={t.variety} value={f.variety} set={(x) => change({ variety: x })}><option value="">{t.every}</option>{option(names("variety"), f.variety)}</Pick>
@@ -102,7 +103,7 @@ function Board({ place, crop, day: first }: { place: string; crop: string; day: 
           </div>
         )}
         <footer className={s.source}>
-          <p>{fill(t.source, { day: report.coverage ? `${shortDay(report.coverage.from)} to ${shortDay(report.coverage.to)}` : shortDay(report.day), time: `${shortDay(new Date(read + 198e5).toISOString().slice(0, 10))}, ${clock(read)}` })}{report.rejected > 0 && ` ${fill(t.rejected, { n: report.rejected })}`}{!!report.disagreements && ` ${fill(t.disagree, { n: report.disagreements })}`} {paddy && t.fine} <button type="button" className={s.link} onClick={reload}><RefreshCw size={13} aria-hidden="true" />{t.refresh}</button></p>
+          <p>{fill(t.source, { day: report.coverage ? `${shortDay(report.coverage.from)} to ${shortDay(report.day)}` : shortDay(report.day), time: `${shortDay(new Date(read + 198e5).toISOString().slice(0, 10))}, ${clock(read)}` })}{report.rejected > 0 && ` ${fill(t.rejected, { n: report.rejected })}`}{!!report.disagreements && ` ${fill(t.disagree, { n: report.disagreements })}`} {paddy && t.fine} <button type="button" className={s.link} onClick={reload}><RefreshCw size={13} aria-hidden="true" />{t.refresh}</button></p>
           <p>{t.links.map((x) => <a key={x.href} href={x.href} target="_blank" rel="noreferrer">{x.name}</a>)}</p>
         </footer>
       </>}
@@ -123,13 +124,13 @@ function One({ m, money, unit, paddy, starred, flip }: { m: Mandi; money: (v: nu
   const { d } = useI18n();
   const t = d.inside.trade.prices.one;
   const { bags } = useLoad();
-  const by = m.now - support.price;
+  const inBags = useTrade((x) => x.unit) === "bag", by = gapOf(m.now, support.price, (v) => (inBags ? perBag(v) : v));
   return (
     <Panel id="one" title={m.name} note={fill(t.at, { district: m.district, day: shortDay(m.day) })} className={desk.w4} tools={<StarButton on={starred} name={m.name} flip={flip} />}>
       <p className={s.price}><strong>{money(m.now)}</strong><span>{unit}</span></p>
-      {paddy && <Badge tone={by > 0 ? "good" : by < 0 ? "warn" : "plain"}>{fill(by > 0 ? t.above : by < 0 ? t.below : t.same, { n: money(Math.abs(by)) })}</Badge>}
+      {paddy && <Badge tone={by > 0 ? "good" : by < 0 ? "warn" : "plain"}>{fill(by > 0 ? t.above : by < 0 ? t.below : t.same, { n: rupee(Math.abs(by)) })}</Badge>}
       <Facts rows={[[t.range, m.low === m.high ? t.oneRange : `${money(m.low)} to ${money(m.high)}`], [t.kind, [nameOf(m.variety, m.crop) ?? d.inside.trade.prices.unnamed, nameOf(m.grade)].filter(Boolean).join(", ")]]} />
-      {paddy && <div className={s.bags}><p><span>{t.bags}</span><Stepper label={t.bags} value={bags} set={(n) => setTrade({ bags: n })} min={1} max={2000} step={5} unit={t.bagUnit} /></p><p><span>{t.gross}</span><strong>{rupee(perBag(m.now) * bags)}</strong></p><small>{t.grossNote}</small></div>}
+      {paddy && <div className={s.bags}><p><span>{t.bags}</span><Stepper label={t.bags} value={bags} set={(n) => setTrade({ bags: n })} min={1} max={3000} step={5} unit={bags === 1 ? t.bagOne : t.bagUnit} /></p>{bags > 0 && <p><span>{t.gross}</span><strong>{rupee(perBag(m.now) * bags)}</strong></p>}<small>{t.grossNote}</small></div>}
       <Link className={desk.go} href={`/app/markets/${encodeURIComponent(m.id)}?day=${m.day}`}>{t.open}<ArrowRight size={16} aria-hidden="true" /></Link>
       {paddy && <span className={`${desk.phoneOnly} ${s.also}`}><ButtonLink icon={Scale} href={sell(m)}>{d.inside.trade.prices.compare}</ButtonLink></span>}
     </Panel>
@@ -149,7 +150,8 @@ function All({ rows, odd, money, paddy, unit, find, setFind, mine, flip, pick }:
   const hit = rows.filter((m) => !words || `${m.name} ${m.district} ${nameOf(m.variety, m.crop) ?? ""}`.toLowerCase().includes(words));
   const { sorted, th } = useSort(hit, { name: (m) => m.name, what: (m) => nameOf(m.variety, m.crop) ?? "", price: (m) => (odd.includes(m) ? null : m.now), by: (m) => (odd.includes(m) ? null : m.now - support.price), day: (m) => m.day }, { by: "price", down: true });
   const shown = sorted.slice(0, most);
-  const by = (m: Mandi) => { const v = m.now - support.price; return odd.includes(m) ? <Badge tone="warn">{t.odd}</Badge> : v === 0 ? <span className={desk.quiet}>{t.same}</span> : <span className={v > 0 ? desk.up : desk.down}>{v > 0 ? "+" : ""}{v > 0 ? money(v) : `−${money(-v)}`}</span>; };
+  const inBags = useTrade((x) => x.unit) === "bag";
+  const by = (m: Mandi) => { const v = gapOf(m.now, support.price, (x) => (inBags ? perBag(x) : x)); return odd.includes(m) ? <Badge tone="warn">{t.odd}</Badge> : v === 0 ? <span className={desk.quiet}>{t.same}</span> : <span className={v > 0 ? desk.up : desk.down}>{v > 0 ? "+" : ""}{rupee(v)}</span>; };
   const kind = (m: Mandi) => [nameOf(m.variety, m.crop) ?? t.unnamed, nameOf(m.grade)].filter(Boolean).join(", ");
   const href = (m: Mandi) => `/app/markets/${encodeURIComponent(m.id)}?day=${m.day}`;
   return (
@@ -176,13 +178,13 @@ function Waiting({ slow }: { slow: boolean }) {
 function Down({ reload, day, latest }: { reload: () => void; day: string; latest: () => void }) {
   const { d } = useI18n();
   const t = d.inside.trade.prices;
-  const yards = useYardPrices();
+  const yards = useYardPrices(), own = useOwnFarm();
   return (
     <div className={kit.grid}>
       <Panel id="down" title={t.fieldTitle} className={desk.w8}><Empty icon={CloudOff} title={t.down} note={t.downNote}><Button look="main" icon={RefreshCw} onClick={reload}>{t.again}</Button>{day !== "latest" && <Button look="plain" onClick={latest}>{t.toNewest}</Button>}</Empty></Panel>
       <div className={`${desk.w4} ${kit.stack}`}>
         <Panel id="govt" title={t.govtTitle}><p className={s.price}><strong>{rupee(perBag(support.price))}</strong><span>{t.perBag}</span></p><p className={desk.quiet}>{fill(t.govtNote, { q: rupee(support.price), season: support.season, n: support.water })}</p></Panel>
-        <Panel id="sample" title={t.sampleTitle} note={t.sampleNote} tools={<Badge tone="plain">{t.sample}</Badge>} flush><List>{yards.map((y) => <Item key={y.id} icon={Store} title={y.name} note={fill(t.km, { n: y.km })} end={rupee(perBag(y.days.findLast((x) => x.price)?.price ?? 0))} href={`/app/markets/${y.id}`} />)}</List></Panel>
+        {!own && <Panel id="sample" title={t.sampleTitle} note={t.sampleNote} tools={<Badge tone="plain">{t.sample}</Badge>} flush><List>{yards.map((y) => <Item key={y.id} icon={Store} title={y.name} note={fill(t.km, { n: y.km })} end={rupee(perBag(y.days.findLast((x) => x.price)?.price ?? 0))} href={`/app/markets/${y.id}`} />)}</List></Panel>}
       </div>
     </div>
   );

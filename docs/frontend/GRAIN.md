@@ -91,7 +91,7 @@ The owner asked for 3D where it is worth it, scroll parallax, cinematic light, n
 - **Short windows.** The opening and closing headlines shrink with the height of the window, so words, button and price plate never cover each other. The leaf picture moves up or down so the phone is never cut off.
 - **Tomato.** Nearly dry. Many steep drops mirrored the dark around the fruit and read as black specks. Keep a few, small and flat (`_final_crops.py`).
 - **Features and About.** Labels above headings, codes, the stat row, the wiggly line and the counters are gone. About's ten steps keep their numbers, because they are an order. The land model has one low sun, real cast shadows and banks of earth (`components/story/v2/DeltaTerrain.tsx`). The hill terraces, which are not in Andhra Pradesh, gave way to our own paddy pictures.
-- **Wrong addresses.** `app/global-not-found.tsx` draws the 404 page; `/app` goes to `/app/today`. Do not use a catch-all route for this: the lint rule `no-html-link-for-pages` then fails across the site.
+- **Wrong addresses.** `app/global-not-found.tsx` draws the 404 page; `/app` goes to `/app/today`. Do not use a catch-all route for the whole site (under `/app` there is one): the lint rule `no-html-link-for-pages` then fails across the site.
 - The local Git tag `polish-start-2026-12-27` marks the state before this work.
 
 ## Changes of 28 December 2026: fast, and always a finished picture
@@ -103,6 +103,18 @@ The owner asked for speed, for butter-smooth scrolling and page changes, and tha
 - **Pictures named in CSS** wait for `data-near` (`useNear`), because they have no lazy loading of their own.
 - **Words.** The public pages load `lib/i18n/site.ts`, not the words of the whole app.
 - The front menu holds only The delta, Features and About, by the owner's wish.
+- **Weight (29 December).** Features and About read movement and text size from the browser (`components/layout/Prefs.tsx`), not from the farm's store, and Features fetches its 3D engine after its words. The names on the land model are ordinary words placed by the scene: drei's `Html` threw an error each time the page was left.
+- **Found and shared (29 December).** `lib/site.ts` holds the address, the sharing picture (`public/brand/share.jpg`) and `open()`, which lets search engines list a page. Only the front page, Features, About and Privacy use it.
+
+## Changes of 29 December 2026: smoother still
+The owner asked for no lag, no sticky scroll and no rough change anywhere. The rules of the scroll are plain functions in `lib/resting.ts` with tests; `lib/rest.ts` only listens and moves.
+- **No creeping in.** The glide tightens on its way (`glide`), so it arrives in about 0.7 to 1.3 seconds. The old one spent its last half second on a few pixels, which felt sticky.
+- **Every push counts.** `pushes` tells a new push from the run-out of the last one. A push once three quarters of the way are done leads one moment further, a push the other way turns round at once. Never bring back a rule that swallows the wheel until the page has arrived.
+- **Far places** (The delta in the menu, Home, End) go through the haze instead of winding through every scene.
+- **One clock.** Movement reads `frameTime()`, never `performance.now()` or a share per frame: this laptop shows 240 pictures a second, others 60. Use `settle(ms, slow)` to ease.
+- **The graphics chip is never given more than it can do.** `turnstile` lets a 3D scene draw only when its last picture is finished; an empty canvas is hidden; a grain in motion on a small chip wears a lighter mesh; a resting picture is refined in short steps.
+- **Nothing is measured while the page moves.** Places of words are asked once and again only when the size changes.
+- **First sight.** Scenes draw one unseen picture while the page rests, so shaders are ready before the scroll arrives.
 
 ## Restore point `grain-v2` (2026-12-23, night)
 The three crops, poured paddy, the leaf under the phone, the dawn ending. Return to it like `grain-v1` below, with that name instead.

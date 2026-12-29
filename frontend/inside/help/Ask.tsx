@@ -8,6 +8,7 @@ import { useAssistantMemory } from "@/lib/assistant/memory";
 import { useAssistant } from "@/lib/assistant/store";
 import { practiceTitle } from "@/lib/data/knowledge";
 import { useI18n } from "@/lib/i18n";
+import { useOwnFarm } from "../land/own";
 import { fill } from "../words";
 import { neat, Talk, useSend } from "./Talk";
 import s from "./ask.module.css";
@@ -19,11 +20,12 @@ function Start() {
   const { d } = useI18n();
   const t = d.inside.help.ask;
   const { send } = useSend();
-  const recent = useAssistant((x) => x.recentQueries);
+  const recent = useAssistant((x) => x.recentQueries), own = useOwnFarm();
+  const samples = (g: keyof typeof t.samples) => (own && g === "write" ? [t.samples.write[0]!, t.sampleOwn] : t.samples[g]);
   return (
     <div className={s.start}>
       <h2>{t.tryThese}</h2>
-      <div>{(["ask", "write", "show"] as const).map((g) => { const I = ICONS[g]; return <section key={g} aria-label={t.groups[g]}><h3><I size={18} aria-hidden="true" />{t.groups[g]}</h3><ul>{t.samples[g].map((x) => <li key={x}><button type="button" onClick={() => send(x)}>{x}</button></li>)}</ul></section>; })}</div>
+      <div>{(["ask", "write", "show"] as const).map((g) => { const I = ICONS[g]; return <section key={g} aria-label={t.groups[g]}><h3><I size={18} aria-hidden="true" />{t.groups[g]}</h3><ul>{samples(g).map((x) => <li key={x}><button type="button" onClick={() => send(x)}>{x}</button></li>)}</ul></section>; })}</div>
       {recent.length > 0 && <><h2>{t.recent}</h2><ul className={s.recent}>{recent.slice(0, 4).map((x) => <li key={x}><button type="button" onClick={() => send(x)}>{x}</button></li>)}</ul></>}
     </div>
   );
@@ -46,7 +48,7 @@ function Memory() {
   const one = (id: string, text: string) => { const old = facts; removeFact(id); say(fill(t.forgot, { text }), () => useAssistantMemory.setState({ facts: old })); };
   return (
     <>
-      <form className={s.remember} onSubmit={(e) => { e.preventDefault(); const x = draft.trim(); if (!x) return; upsertFact({ key: x.slice(0, 32), category: "farm_fact", text: x, source: "user" }); setDraft(""); say(fill(t.remembered, { text: x })); }}>
+      <form className={s.remember} onSubmit={(e) => { e.preventDefault(); const x = draft.trim(); if (!x) return; upsertFact({ key: x, category: "farm_fact", text: x, source: "user" }); setDraft(""); say(fill(t.remembered, { text: x })); }}>
         <Input aria-label={t.remember} placeholder={t.rememberHint} maxLength={240} value={draft} onChange={(e) => setDraft(e.target.value)} /><Button type="submit" disabled={!draft.trim()}>{t.keep}</Button>
       </form>
       {facts.length ? <ul className={s.items}>{facts.map((f) => <li key={f.id}><span>{f.text}</span><button type="button" aria-label={fill(t.forgetOne, { text: f.text })} onClick={() => one(f.id, f.text)}><X size={17} aria-hidden="true" /></button></li>)}</ul> : <p className={s.none}>{t.noMemory}</p>}

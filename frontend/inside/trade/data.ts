@@ -63,7 +63,8 @@ export function useLoad() {
 export interface MyWay { id: string; name: string | null; kind: "govt" | "mill" | "yard" | "store" | "live"; day: string; base: WayIn; now: WayIn; changed: boolean; /** a cost only the farmer can know */ missing: boolean; /** why this way cannot be counted on */ block: { kind: "offer" | "loan"; day: string } | null; reported?: string; basis: string; sum: ReturnType<typeof countWay> }
 /** Every way to sell, with the farmer's own figures in place of the sample's. Today's ways come in as they are; a mandi the farmer adds comes with its reported price and no invented transport. */
 export function useMyWays(): MyWay[] {
-  const ways = useWays(), live = useLivePaddy().all;
+  // a mandi the farmer chose on Prices may lie anywhere in the state
+  const ways = useWays(), { all: live, state } = useLivePaddy();
   const costs = useTrade((s) => s.costs), added = useTrade((s) => s.mandis);
   const { load, scale } = useLoad();
   const shift = useShift(), today = useToday();
@@ -73,7 +74,7 @@ export function useMyWays(): MyWay[] {
     if (own) {
       // the government's price and the mandis near by, as reported; what it costs to get there only the farmer can write
       const from = (id: string, o: Pick<MyWay, "name" | "kind" | "basis" | "reported">, price: number): MyWay => { const mine = costs[id] ?? {}, base: WayIn = { price: Math.round(price * 100), transport: 0, drying: 0, storage: 0, grade: 0, fees: 0, loss: 0 }, now = { ...base, ...mine } as WayIn; return { ...o, id, day: today, base, now, changed: Object.keys(mine).length > 0, missing: mine.transport === undefined, block: null, sum: countWay(load, now) }; };
-      const chosen = [...new Set([...added, ...live.slice(0, 3).map((m) => m.id)])].flatMap((id) => { const m = live.find((x) => x.id === id); return m ? [from(id, { name: m.name, kind: "live", basis: "live", reported: m.day }, m.now)] : []; });
+      const chosen = [...new Set([...added, ...live.slice(0, 3).map((m) => m.id)])].flatMap((id) => { const m = state.find((x) => x.id === id); return m ? [from(id, { name: m.name, kind: "live", basis: "live", reported: m.day }, m.now)] : []; });
       return [from("govt", { name: null, kind: "govt", basis: "support" }, support.price), ...chosen].sort((a, b) => Number(a.missing) - Number(b.missing) || b.sum.kept - a.sum.kept);
     }
     const grow = (paise: number) => Math.round((paise * scale) / 100) * 100;
@@ -86,7 +87,7 @@ export function useMyWays(): MyWay[] {
     const base = (w: Way): WayIn => ({ price: Math.round(w.price * 100), transport: part(w, "transport"), drying: part(w, "drying"), storage: part(w, "storage"), grade: part(w, "grade"), fees: w.gross ? Math.round((part(w, "fees") / w.gross) * 100) / 100 : 0, loss: (1 - w.quintal / HARVEST_CONTEXT.expectedQ) * 100 });
     const offer = moveDay(BIDS["mkt-tenali"]![0]!.validTo.slice(0, 10), shift), yard = ways.find((w) => w.id === "tenali")!;
     const rows = ways.map((w) => make(w.id, { name: null, kind: w.id === "govt" || w.id === "mill" || w.id === "store" ? w.id : "yard", day: w.day, base: base(w), missing: false, basis: w.basis, block: w.id === "mill" && offer < w.day ? { kind: "offer", day: offer } : w.id === "store" && loanDay && daysTo(w.day, loanDay) < 7 ? { kind: "loan", day: loanDay } : null }));
-    const mandis = added.flatMap((id) => { const m = live.find((x) => x.id === id); return m ? [make(id, { name: m.name, kind: "live", day: yard.day > today ? yard.day : today, base: { ...base(yard), price: Math.round(m.now * 100), transport: 0 }, missing: true, basis: "live", block: null, reported: m.day })] : []; });
+    const mandis = added.flatMap((id) => { const m = state.find((x) => x.id === id); return m ? [make(id, { name: m.name, kind: "live", day: yard.day > today ? yard.day : today, base: { ...base(yard), price: Math.round(m.now * 100), transport: 0 }, missing: true, basis: "live", block: null, reported: m.day })] : []; });
     return [...rows, ...mandis].sort((a, b) => Number(a.missing) - Number(b.missing) || b.sum.kept - a.sum.kept);
-  }, [ways, live, costs, added, load, scale, shift, today, loanDay, own]);
+  }, [ways, live, state, costs, added, load, scale, shift, today, loanDay, own]);
 }

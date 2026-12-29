@@ -58,7 +58,8 @@ export function useTakeBack() {
 /** The chosen way becomes the plan: its sale and its costs take the place of the planned ones, so Cash flow counts with them. */
 export function usePlan() {
   const shift = useShift(), mine = useOwnFarm();
-  return useCallback((o: { sale: string; costs: string; day: string; gross: number; spend: number; quintal: number }) => {
+  return useCallback((p: { sale: string; costs: string; day: string; gross: number; spend: number; quintal: number }) => {
+    const o = { ...p, gross: Math.round(p.gross), spend: Math.round(p.spend) }; // the book holds whole paise only
     const before = useDemo.getState().ledger, day = mine ? o.day : moveDay(o.day, -shift), [s, c] = mine ? ["plan-sale", "plan-costs"] as const : ["led-p3", "led-p2"] as const;
     const old = (id: string) => before.find((e) => e.id === id);
     const base = { seasonId: "ssn-kharif-2026", date: day, basis: "planned" as const, status: "posted" as const, proof: "none" as const };

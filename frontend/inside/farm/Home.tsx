@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { useDaysAhead, useHours } from "../desk/data";
 import { TONE } from "../desk/look";
 import { Badge, Button, ButtonLink, desk, Drawer, Empty, Ghost, Lined, Panel, say, Tile } from "../kit";
-import { clock, dayTag, fill } from "../words";
+import { clock, dayTag, fill, isLate } from "../words";
 import { TONES, usePatches, useWork, type Patch } from "./data";
 import { FieldForm, NoteForm } from "./forms";
 import { LandView, type Sign } from "../land/LandView";
@@ -175,7 +175,7 @@ function Jobs() {
         <AnimatePresence initial={false} mode="popLayout">{open.slice(0, 3).map((j) => { const w = job(j.job); return (
           <motion.li key={j.id} layout exit={{ opacity: 0, x: 24 }} transition={{ type: "spring", stiffness: 480, damping: 40 }}>
             <button type="button" className={s.tick} aria-label={fill(h.finish, { job: w.short })} onClick={() => { setTask(j.id, "done"); say(fill(h.didIt, { job: w.short }), () => setTask(j.id, "todo")); }}><Check size={13} strokeWidth={3} aria-hidden="true" /></button>
-            <span><strong>{w.short}</strong><small>{j.job.field?.name.en}</small></span><span className={s.due}>{j.when < now - 12 * 3_600_000 ? h.late : dayTag(j.when, now)}<small>{clock(j.when)}</small></span>
+            <span><strong>{w.short}</strong><small>{j.job.field?.name.en}</small></span><span className={s.due}>{isLate(j.when, now) ? h.late : dayTag(j.when, now)}<small>{clock(j.when)}</small></span>
           </motion.li>); })}</AnimatePresence>
         {!open.length && <li className={s.none}>{h.jobsNone}</li>}
       </ul>
