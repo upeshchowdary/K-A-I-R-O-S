@@ -87,6 +87,8 @@ export class World {
     this.fit();
   }
 
+  /** A page nobody looks at hardly loads: its time does not count. */
+  private late = () => { if (document.hidden) this.giveUp = window.setTimeout(this.late, PATIENCE); else this.fail(); };
   private fail = () => { this.hide(); this.o.onFail(); };
   private fit = () => {
     const { clientWidth: w, clientHeight: h } = this.map.getContainer();
@@ -102,7 +104,7 @@ export class World {
     this.on = true;
     this.map.on("move", this.draw);
     if (this.shown) this.veil(true);
-    else this.giveUp = window.setTimeout(this.fail, PATIENCE);
+    else this.giveUp = window.setTimeout(this.late, PATIENCE);
     this.draw();
   }
   hide() {
@@ -203,9 +205,9 @@ export class World {
     if (now - this.steady < STEADY) { this.ask(); return; }
     this.shown = true;
     clearTimeout(this.giveUp);
-    // from here on it sharpens, and the levels and pieces around it come too: without them a quick move uncovers holes
+    // from here on it sharpens, and the pieces around it come too: without them a quick move uncovers holes. Never switch loadAncestors on here:
+    // a coarse level that is not loaded yet then counts as the one to show, and the whole picture goes until it has come (seen live, 2026-12-29)
     this.tiles.errorTarget = this.fine;
-    this.tiles.loadAncestors = true;
     this.tiles.loadSiblings = true;
     this.veil(true);
     this.o.onReady();
