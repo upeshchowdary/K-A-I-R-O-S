@@ -3,6 +3,12 @@ import { Flock, THREE, type LightSet, Lens, SunMap, depthMaterial, disposeScene,
 import { clamp01, mix, ramp } from "../../lib/stage";
 import { rehearse, type Plan, type Take } from "./table";
 
+/** The take, worked out in a worker; on the page itself only where that fails. */
+const work = (plan: Plan) => new Promise<Take>((ok) => {
+  const here = () => ok(rehearse(plan, random(21)));
+  try { const w = new Worker(new URL("./take.worker.ts", import.meta.url), { type: "module" }); w.onmessage = (e: MessageEvent<Take>) => { w.terminate(); ok(e.data); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(plan); } catch { here(); }
+});
+
 /** Scroll marks of the section. The words in Ledger.tsx use the same ones. */
 export const MARK = { fall: [0, 0.15], take: [0.19, 0.9] } as const;
 export interface Layout { plan: Plan; /** Pixels of one grain length before the camera moves in. */ unit: number; /** Zoom and pan at the end, in screen heights and pixels. */ zoom: number; pan: [number, number] }
@@ -41,9 +47,13 @@ export class Table {
     this.touch.frustumCulled = false; this.touch.renderOrder = -1; this.scene.add(this.touch); this.free = a.dispose; await this.lens.warm(this.scene);
   }
 
-  arrange(l: Layout) {
-    this.layout = l; this.take = rehearse(l.plan, random(21)); this.key = ""; const rnd = random(5), f = l.plan.field;
+  /** The layout and its take change places with the old ones together, once the take is ready. False when a newer layout came in between. */
+  private asked = 0;
+  async arrange(l: Layout) {
+    const turn = ++this.asked, take = await work(l.plan); if (this.gone || turn !== this.asked) return false;
+    this.layout = l; this.take = take; this.key = ""; this.refined = 0; const rnd = random(5), f = l.plan.field;
     this.start = Array.from({ length: this.take.n }, (_, i) => { const k = this.take!.order[i]! / this.take!.n; return { x: (rnd() - 0.5) * 2.4 + (f.x1 - f.x0) * 0.02, y: (rnd() - 0.5) * 2.4, at: k < 0.1 ? -1 : Math.pow((k - 0.1) / 0.9, 0.8) * 0.68, ax: new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), turn: (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 9), wob: rnd() }; });
+    return true;
   }
   hover(row: number) { this.wantLift = row; }
   view(p: number): View { const l = this.layout; if (!l) return { scale: 1, x: 0, y: 0 }; const e = l.plan.still ? 0 : ramp(p, 0.72, 0.9); const s = mix(1, l.zoom, e); return { scale: s, x: l.pan[0] * e, y: l.pan[1] * e }; }

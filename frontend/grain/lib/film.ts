@@ -21,5 +21,6 @@ export class Film {
   warm(f: number) { this.frames.seek(f); }
   ready(f: number) { return this.frames.near(f)?.i === Math.round(f); }
   get at() { return this.f; }
+  sleep() { this.frames.sleep(); }
   dispose() { this.frames.dispose(); }
 }

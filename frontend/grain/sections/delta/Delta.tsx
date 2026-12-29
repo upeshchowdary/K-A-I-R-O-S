@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { clamp01, frameTime, gsap, mix, ramp, usePhone, useStage, useStill, windowed } from "../../lib/stage";
+import { clamp01, frameTime, gsap, mix, ramp, settled, usePhone, useStage, useStill, windowed } from "../../lib/stage";
 import { prepare } from "../../lib/prepare";
 import { pick, project, shot, view, type View } from "./camera";
 import { grid, heightAt, inside, read, type Data } from "./readings";
+import { Stops } from "../../ui";
 import type { Land, Veil, Weather } from "./scene";
 import s from "./delta.module.css";
 
-const DIR = "/grain/delta/";
+const DIR = "/grain/delta/", REST = "0.26 0.52 0.77";
 type Spot = readonly [x: number, z: number];
 /** Three even fields the page reads by itself, found in the index data: a dense crop, a cut field, one in between. Km from the centre. */
 const STOPS: Record<"wide" | "tall", readonly [Spot, Spot, Spot]> = { wide: [[1.835, 6.054], [2.699, 4.979], [1.411, 4.226]], tall: [[1.704, 5.37], [2.861, 5.171], [1.446, 4.192]] };
@@ -35,12 +36,12 @@ const set = (n: HTMLElement | null, t: string) => { if (n && n.textContent !== t
 export function Delta() {
   const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), sky = useRef<HTMLDivElement>(null), out = useRef<HTMLDivElement>(null), ring = useRef<HTMLButtonElement>(null), line = useRef<HTMLDivElement>(null), credit = useRef<HTMLParagraphElement>(null), said = useRef<HTMLParagraphElement>(null);
   const a = useRef<HTMLDivElement>(null), b = useRef<HTMLDivElement>(null), c = useRef<HTMLDivElement>(null), health = useRef<HTMLElement>(null), leaf = useRef<HTMLElement>(null), healthIs = useRef<HTMLElement>(null), leafIs = useRef<HTMLElement>(null), place = useRef<HTMLParagraphElement>(null), at = useRef<HTMLParagraphElement>(null);
-  const still = useStill(), tall = usePhone(); const [noGL, setNoGL] = useState(false); const calm = still || noGL, kind = tall ? "tall" : "wide";
+  const still = useStill(), tall = usePhone(); const [noGL, setNoGL] = useState(false), [tries, setTry] = useState(0); /* the phone took the graphics away: ask again before the still picture, which is shorter and would move the page */ const calm = still || noGL, kind = tall ? "tall" : "wide";
   const live = useRef({ p: 0, on: false, wake: () => {} });
   useStage(root, (p, on) => { live.current.p = p; live.current.on = on; live.current.wake(); }, !calm);
 
   useEffect(() => {
-    const el = root.current, box = pin.current, host = sky.current; if (!el || !box || !host) return;
+    const el = root.current, box = pin.current, host = sky.current; if (!el || !box || !host || !settled({ phone: tall, still })) return;
     const L = live.current, texts = [a.current, b.current, c.current] as const, [Pw, Ph] = STILL[kind];
     let dead = false, land: Land | null = null, data: Data | null = null, v: View | null = null, running = false, last = 0, time = 40, drawn = 0, slow = 0;
     let p = calm ? STILL.p : L.p, shown = calm ? 1 : 0, W = 1, H = 1, fw = 1, fh = 1, level = Math.min(devicePixelRatio || 1, 1.25);
@@ -113,17 +114,17 @@ export function Delta() {
       const f = Math.hypot(v.fwd[0], v.fwd[2]), fx = v.fwd[0] / f, fz = v.fwd[2] / f, step = e.shiftKey ? 0.5 : 0.1, to: Spot = [spot[0] + (d[0] * -fz + d[1] * fx) * step, spot[1] + (d[0] * fx + d[1] * fz) * step]; if (!inside(...to) || !data) return;
       mouse = null; held = { spot: to, p }; if (calm) mark(); const g = read(data, ...to); set(said.current, g.field ? `${g.place}. Crop health ${g.health.toFixed(2)}, ${HEALTH(g.health)}. Water in the leaf ${LEAF(g.water)}.` : `${g.place}. Not a field.`);
     };
-    const knob = ring.current, styled = [...texts, knob, line.current, out.current, credit.current], lost = () => { if (!dead) setNoGL(true); };
+    const knob = ring.current, styled = [...texts, knob, line.current, out.current, credit.current], lost = () => { if (!dead) { if (tries < 3) setTry(tries + 1); else setNoGL(true); } };
     box.addEventListener("pointermove", move); box.addEventListener("pointerdown", aim); box.addEventListener("pointerleave", leave); knob?.addEventListener("keydown", keys); canvas?.addEventListener("webglcontextlost", lost); document.addEventListener("visibilitychange", run);
     L.wake = run; run();
     return () => {
       dead = true; unready(); fit.disconnect(); gsap.ticker.remove(tick); L.wake = () => {}; box.removeEventListener("pointermove", move); box.removeEventListener("pointerdown", aim); box.removeEventListener("pointerleave", leave); knob?.removeEventListener("keydown", keys); document.removeEventListener("visibilitychange", run);
       land?.dispose(); canvas?.remove(); for (const n of styled) n?.removeAttribute("style");
     };
-  }, [calm, noGL, tall, kind]);
+  }, [calm, noGL, tall, kind, still, tries]);
 
   return (
-    <section ref={root} id="delta" data-rest="0.26 0.52 0.77" className={`g-stage ${s.stage}`} data-calm={calm || undefined}>
+    <section ref={root} id="delta" data-rest={REST} className={`g-stage ${s.stage}`} data-calm={calm || undefined}>
       <div ref={pin} className={`g-pin ${s.pin}`}>
         <div ref={sky} className={s.sky}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -141,6 +142,7 @@ export function Delta() {
         <p ref={credit} className={s.credit}>Contains modified Copernicus Sentinel data 2026. Elevation: Copernicus DEM.</p>
         <p ref={said} className="g-sr" aria-live="polite" />
       </div>
+      {calm ? null : <Stops at={REST} />}
     </section>
   );
 }

@@ -116,6 +116,16 @@ The owner asked for no lag, no sticky scroll and no rough change anywhere. The r
 - **Nothing is measured while the page moves.** Places of words are asked once and again only when the size changes.
 - **First sight.** Scenes draw one unseen picture while the page rests, so shaders are ready before the scroll arrives.
 
+## Phones, 29 December 2026 (evening)
+The owner found the overview lagging now and then on a phone, and on a computer until the page had been loaded two or three times.
+- **The browser moves the page, not the script.** On a touch screen each scene sets its finished moments down as places to rest on (`Stops` in `ui.tsx`, `.g-stop` in `base.css`), and the browser's own scroll snapping carries a throw to the next one. That movement goes on while the page is busy. A script that moves the page stands still with every hitch: do not bring it back for touch. `carry` in `lib/rest.ts` takes away the stops a slow pull has passed, or the page would spring back.
+- **A new scene needs both** `data-rest` and `<Stops>`, from one constant. A section without stops is read freely.
+- **One measure of the screen.** A phone has several heights (`svh`, `vh`, `innerHeight`), and the address bar changes them. Scenes measure with their pin (`pinOf`, `screens` in `lib/stage.ts`), or they rest beside their finished picture.
+- **Nothing heavy on the page itself.** Pictures for textures, pixel values and the ledger's take (a second and more on a phone) are made in workers.
+- **Films come one after another.** The first film of the page waits for nobody; another waits until the one before it is here or until it is looked at. The worker decodes ahead in the direction of the scroll. Out of sight, a film keeps one picture decoded.
+- **A scene may break, the story may not.** Each scene has its own `catchError` in `Overview.tsx`. A phone that takes the graphics away is asked again, three times at most. Frames are fetched up to three times.
+- `.github/workflows/site.yml` checks types, lint, unit tests, the build and the front pages in a browser on every push. It reports; it does not stop Vercel.
+
 ## Restore point `grain-v2` (2026-12-23, night)
 The three crops, poured paddy, the leaf under the phone, the dawn ending. Return to it like `grain-v1` below, with that name instead.
 

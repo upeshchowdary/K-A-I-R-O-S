@@ -30,6 +30,12 @@ p { text-wrap: pretty; }
 .g-num { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum", "lnum"; }
 .g-wrap { padding-inline: var(--edge); }
 .g-stage { position: relative; }
+/* Under a finger the browser carries the page to the next clear stop by itself (lib/rest.ts turns it on). A section without stops, or one taller than the screen, is read freely. */
+.g-stop { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; visibility: hidden; }
+html[data-snap]:not([data-zoomed]) { scroll-snap-type: y mandatory; }
+html[data-snap] .g-stop, html[data-snap] main > section:not(:has(> .g-stop)) { scroll-snap-align: start; }
+html[data-snap] main > footer { scroll-snap-align: end; }
+html[data-held] { overflow: clip; }
 .g-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
 .g-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

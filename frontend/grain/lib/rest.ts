@@ -1,30 +1,63 @@
 "use client";
 import { useEffect } from "react";
 import { glide, pushes, reach, restFor, setOff } from "./resting";
-import { frameTime, getLenis, gsap } from "./stage";
+import { frameTime, getLenis, gsap, pinOf, scrollNear, touch } from "./stage";
 
 /**
  * The page never stops half-way. A scene names the moments at which its picture is finished (`data-rest`, parts of its own scroll, 0 to 1); between them
  * it is on the way: turning, out of focus, in mist. The first turn of the wheel already sends the page to the next finished moment, as one movement: its speed
  * never jumps, whether it sets off, is hurried on, is turned round or comes to rest. A new push on the way is answered at once: it leads one moment further. A finger
- * scrolls the page itself; when it lets go the page glides on from the speed it has. Stretches meant for reading (`data-free`) and ordinary sections scroll as usual.
+ * scrolls the page itself. On a phone the browser then carries the throw to the next finished moment (`Stops`): moving the page from here would stop it dead whenever
+ * the page is busy, and a phone often is. Pages without such stops, and touch screens of computers, glide on from the speed the finger left. Stretches meant for reading (`data-free`) and ordinary sections scroll as usual.
  */
 interface Moments { all: number[]; free: [number, number][] }
 function moments(): Moments {
-  const vh = innerHeight, out: number[] = [], free: [number, number][] = [];
-  document.querySelectorAll<HTMLElement>("[data-rest]").forEach((el) => { const top = el.getBoundingClientRect().top + scrollY, travel = Math.max(0, el.offsetHeight - vh); if (el.dataset.free !== undefined) free.push([Math.round(top), Math.round(top + travel)]); for (const p of el.dataset.rest!.split(" ")) out.push(Math.round(top + Number(p) * travel)); });
+  const out: number[] = [], free: [number, number][] = [];
+  document.querySelectorAll<HTMLElement>("[data-rest]").forEach((el) => { const top = el.getBoundingClientRect().top + scrollY, travel = Math.max(0, el.offsetHeight - pinOf(el)); if (el.dataset.free !== undefined) free.push([Math.round(top), Math.round(top + travel)]); for (const p of el.dataset.rest!.split(" ")) out.push(Math.round(top + Number(p) * travel)); });
   return { all: out.sort((a, b) => a - b), free };
 }
 /** A new push leads further once this much of the way, or less, is left. */
 const ONWARD = 0.25;
+/** A pull shorter than this part of the screen is no wish to travel. */
+const NUDGE = 0.035;
 /** A finger slower than this, in pixels a second, is not throwing the page. */
 const SLOW = 140;
 /** Past this many screens the page is not wound through every scene on the way: it goes into the haze and comes out where it was sent. */
 const FAR_OFF = 2.6;
 
+/**
+ * Under a finger the browser picks the stop by itself: after a throw the next one ahead, but after a slow pull the nearest, which is often the one just left, and the page
+ * springs back. So while the finger pulls, the stops it has passed are taken away; they return with the next touch, or once the page stands.
+ */
+function carry() {
+  const html = document.documentElement, vp = window.visualViewport, ends = "onscrollend" in window; let marks: { el: HTMLElement; from: number; to: number; off: boolean }[] = [], start = 0, far = 0, held = false, idle = 0, owed = false;
+  const all = () => { if (held) return; for (const m of marks) if (m.off) { m.off = false; m.el.style.scrollSnapAlign = ""; } };
+  const measure = () => [...document.querySelectorAll<HTMLElement>(".g-stop, main > section:not(:has(> .g-stop)), main > footer")].map((el) => { const r = el.getBoundingClientRect(), from = r.top + scrollY, last = el.localName === "footer"; return { el, from: last ? r.bottom + scrollY - innerHeight : from, to: last ? r.bottom + scrollY - innerHeight : from + Math.max(0, r.height - innerHeight), off: false }; });
+  const at = () => Math.max(0, Math.min(scrollY, html.scrollHeight - innerHeight)); // an iPhone lets the page be pulled past its ends
+  /** The page stands. Now and then the finger leaves in the very moment a stop is taken away, and the browser rests between two: then it is asked, once, to go on. */
+  const stand = () => {
+    if (held) return; all(); if (!owed || html.hasAttribute("data-zoomed")) return; owed = false; const y = at(); if (!marks.length || marks.some((m) => y >= m.from - 3 && y <= m.to + 3)) return;
+    const ahead = marks.filter((m) => m.from > y).map((m) => m.from), behind = marks.filter((m) => m.to < y).map((m) => m.to), next = Math.min(...ahead), prev = Math.max(...behind), to = (y >= start && ahead.length) || !behind.length ? next : prev; scrollNear(Math.min(to, html.scrollHeight - innerHeight));
+  };
+  const soon = () => { clearTimeout(idle); if (!held) idle = window.setTimeout(stand, ends ? 420 : 180); }; // a busy page may hear that the scroll has ended before it hears that the finger has left
+  const up = (e: TouchEvent) => { held = e.touches.length > 0; soon(); };
+  // set with the first touch if the page is already on its way: switched on in the middle of a picture, snapping would jump
+  const down = (e: TouchEvent) => { clearTimeout(idle); held = false; all(); html.dataset.snap = ""; marks = measure(); start = far = at(); held = owed = true; for (const end of ["touchend", "touchcancel"] as const) (e.target as HTMLElement | null)?.addEventListener?.(end, up, { once: true, passive: true }); };
+  const scroll = () => {
+    if (!held) { soon(); return; }
+    const y = at(), slack = innerHeight * NUDGE; if ((far - start) * (y - far) >= 0) far = y; else if (Math.abs(y - far) > slack) { start = far; far = y; } // the finger has turned round
+    const on = y > start, gone = Math.abs(y - start) > slack; for (const m of marks) { const off = gone && (on ? m.to < y - slack : m.from > y + slack); if (off !== m.off) { m.off = off; m.el.style.scrollSnapAlign = off ? "none" : ""; } }
+  };
+  const zoom = () => { html.toggleAttribute("data-zoomed", (vp?.scale ?? 1) > 1.05); }; // a picture held close is moved freely
+  if (scrollY < 3) html.dataset.snap = "";
+  addEventListener("touchstart", down, { passive: true }); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true }); addEventListener("scroll", scroll, { passive: true }); addEventListener("scrollend", stand); vp?.addEventListener("resize", zoom);
+  return () => { held = false; all(); clearTimeout(idle); delete html.dataset.snap; html.removeAttribute("data-zoomed"); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up); removeEventListener("scroll", scroll); removeEventListener("scrollend", stand); vp?.removeEventListener("resize", zoom); };
+}
+
 export function useRest() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const native = touch() && document.querySelector(".g-stop") !== null && CSS.supports("selector(:has(a))"), drop = native ? carry() : () => {};
     // ---- where the finished moments are: measured once, and again only when the page changes its size
     let known: Moments | null = null; const map = () => (known ??= moments());
 
@@ -45,7 +78,7 @@ export function useRest() {
     /** To a place far away, or near. */
     let veil: Animation | null = null;
     const travel = (y: number) => {
-      const main = document.querySelector("main"), far = Math.abs(y - scrollY) > FAR_OFF * innerHeight; by = null; clearTimeout(timer); if (!far || !main) { go(y); return; }
+      const main = document.querySelector("main"), far = Math.abs(y - scrollY) > FAR_OFF * innerHeight; by = null; clearTimeout(timer); if (!far || !main) { if (native) scrollNear(y); else go(y); return; }
       halt(); veil?.cancel(); const out = (veil = main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" }));
       out.onfinish = () => { put(y); setTimeout(() => { if (veil !== out) return; veil = main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)" }); out.cancel(); }, 70); }; // the scene there draws itself first
     };
@@ -96,12 +129,15 @@ export function useRest() {
     const measure = () => { const i = stand; known = null; if (i < 0 || going || held || matchMedia("(pointer: coarse)").matches) return; const s = map().all[i]; if (s !== undefined && Math.abs(s - scrollY) > 1) put(s); };
     const ro = new ResizeObserver(measure); ro.observe(document.body);
     addEventListener("resize", measure);
-    addEventListener("wheel", wheel, { passive: false, capture: true }); addEventListener("scroll", scroll, { passive: true });
-    addEventListener("touchstart", down, { passive: true }); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true });
-    addEventListener("pointerdown", bar); addEventListener("keydown", key); addEventListener("click", link, true);
+    if (!native) {
+      addEventListener("wheel", wheel, { passive: false, capture: true }); addEventListener("scroll", scroll, { passive: true });
+      addEventListener("touchstart", down, { passive: true }); addEventListener("touchend", up, { passive: true }); addEventListener("touchcancel", up, { passive: true });
+      addEventListener("pointerdown", bar); addEventListener("keydown", key);
+    }
+    addEventListener("click", link, true);
     let first = 0; if (location.hash) first = requestAnimationFrame(() => { first = requestAnimationFrame(() => { const y = inside(location.hash); if (y !== null) put(y); }); });
     return () => {
-      halt(); veil?.cancel(); clearTimeout(timer); cancelAnimationFrame(first); ro.disconnect(); removeEventListener("resize", measure); removeEventListener("wheel", wheel, true); removeEventListener("scroll", scroll); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
+      drop(); halt(); veil?.cancel(); clearTimeout(timer); cancelAnimationFrame(first); ro.disconnect(); removeEventListener("resize", measure); removeEventListener("wheel", wheel, true); removeEventListener("scroll", scroll); removeEventListener("touchstart", down); removeEventListener("touchend", up); removeEventListener("touchcancel", up);
       removeEventListener("pointerdown", bar); removeEventListener("pointerup", free); removeEventListener("pointermove", free); removeEventListener("keydown", key); removeEventListener("click", link, true);
     };
   }, []);

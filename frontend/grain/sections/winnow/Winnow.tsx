@@ -2,18 +2,19 @@
 /** Advice, winnowed: hearsay goes with the wind, what has weight falls straight and stays. */
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { rupee, SUPPORT_PRICE } from "../../lib/facts";
-import { clamp01, frameTime, ramp, usePhone, useStage, useStill } from "../../lib/stage";
+import { clamp01, frameTime, ramp, settled, usePhone, useStage, useStill } from "../../lib/stage";
 import { prepare, resting } from "../../lib/prepare";
 import { useLiveWeather } from "@/lib/data/live";
 import { INVENTORY, PRODUCTS } from "@/lib/demo/inputs";
 import { DEFAULT_POINT, type LiveWeather } from "@/lib/weather";
+import { Stops } from "../../ui";
 import type { Air } from "./engine";
 import { blow, gather, type Letter } from "./letters";
 import css from "./winnow.module.css";
 
 const HEAD = "Throw it in the air. Keep what has weight.", WHY = "That is how paddy is cleaned. KAIROS does it with advice.";
 const ROUND = (k: number) => 0.2 + k * 0.2;
-const HOURS = 6;
+const HOURS = 6, REST = "0.074 0.2175 0.32 0.463 0.565 0.709", FACTS = "0.2175 0.463 0.709"; // a quick thumb may skip a rumour, never what answers it
 const clock = (t: string | number) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).format(new Date(t));
 type Say = { hearsay: string; fact: string; note: string; kind?: "live" | "sample" | "none"; status: string };
 
@@ -44,7 +45,7 @@ export function Winnow() {
   const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), host = useRef<HTMLDivElement>(null), sky = useRef<HTMLDivElement>(null), flatSky = useRef<HTMLDivElement>(null), title = useRef<HTMLDivElement>(null), rounds = useRef<HTMLOListElement>(null), heap = useRef<HTMLImageElement>(null);
   const air = useRef<Air | null>(null), p = useRef(0), on = useRef(false), ready = useRef(false), rolled = useRef(-1e9), wake = useRef<() => void>(() => {}); const letters = useRef<Letter[][]>([]), size = useRef({ w: 1, h: 1, left: 0, tops: [0, 0, 0] });
   const hand = useRef({ x: -9999, y: -9999, vx: 0, vy: 0 });
-  const still = useStill(), phone = usePhone(); const [flat, setFlat] = useState(false); const calm = still;
+  const still = useStill(), phone = usePhone(); const [flat, setFlat] = useState(false), [tries, setTry] = useState(0); /* the phone took the graphics away: ask again */ const calm = still;
   const w = useLiveWeather(DEFAULT_POINT.lat, DEFAULT_POINT.lon); const says = useMemo(() => [price, rain(w.data, w.status === "error"), store], [w.data, w.status]);
 
   const paint = (v: number, t: number) => {
@@ -65,7 +66,7 @@ export function Winnow() {
   useStage(root, (q, seen) => { const v = q <= 0 ? 0 : 0.2 + 0.70 * Math.min(1, q / 0.86); if (v !== p.current) rolled.current = performance.now(); p.current = v; if (pin.current && !calm) { const o = 1 - ramp(q, 0.77, 0.90); pin.current.style.opacity = o.toFixed(3); pin.current.style.visibility = q >= 0.9 ? "hidden" : "visible"; } on.current = seen; wake.current(); }, true);
 
   useEffect(() => {
-    const box = pin.current, h = host.current; if (!box || !h) return; let dead = false, raf = 0, clean = () => {}; let gl: Air | null = null;
+    const box = pin.current, h = host.current; if (!box || !h || !settled({ phone, still: calm })) return; let dead = false, raf = 0, clean = () => {}; let gl: Air | null = null;
     const measure = () => { const r = box.getBoundingClientRect(), lis = [...(rounds.current?.children ?? [])]; size.current = { w: r.width, h: r.height, left: lis[0] ? lis[0].getBoundingClientRect().left - r.left : 0, tops: lis.map((li) => li.children[0]!.getBoundingClientRect().top - r.top) }; letters.current = calm ? [] : lis.map((li) => gather(li.children[0] as HTMLElement)); };
     // words and grain are drawn together, in the frame that scrolled. When the page rests, sixty pictures a second are plenty for the wind
     let last = 0; const draw = () => {
@@ -77,17 +78,17 @@ export function Winnow() {
     window.addEventListener("pointermove", move, { passive: true });
     const start = async () => {
       await document.fonts.ready; if (dead) return; measure(); wake.current();
-      const [{ Lens }, { Air }] = await Promise.all([import("../../lib/grains"), import("./engine")]); if (dead) return; const lens = await Lens.open(h); if (dead) { lens?.dispose(); return; } if (!lens) { setFlat(true); return; }
+      const kit = await Promise.all([import("../../lib/grains"), import("./engine")]).catch(() => null); if (dead) return; if (!kit) { setFlat(true); return; } const [{ Lens }, { Air }] = kit; const lens = await Lens.open(h, undefined, () => { if (!dead) setTry((n) => (n < 3 ? n + 1 : n)); }); if (dead) { lens?.dispose(); return; } if (!lens) { setFlat(true); return; }
       const a = new Air(lens, phone); clean = () => a.dispose(); try { await a.load(); } catch { if (!dead) setFlat(true); return; } if (dead) return; gl = a; air.current = a; a.fit(box.clientWidth, box.clientHeight); if (!on.current && !calm) a.rehearse(0.5); wake.current();
     };
     // the letters are drawn once, all but invisible, while the scene before them rests: the first sight of them must not hold up the glide
     let early = 0; const show = () => { if (dead || calm || ready.current || p.current > 0) return; if (on.current && letters.current.length && resting(180)) { ready.current = true; for (const l of letters.current[0]!) l.soft.style.opacity = ".5"; paint(0, 0); } else early = window.setTimeout(show, 90); }; show(); const unready = calm ? (void start(), () => {}) : prepare(root.current!, start);
     let bw = box.clientWidth, bh = box.clientHeight; const ro = new ResizeObserver(() => { if (Math.abs(box.clientWidth - bw) < 1 && Math.abs(box.clientHeight - bh) < (phone ? 90 : 1)) return; bw = box.clientWidth; bh = box.clientHeight; measure(); gl?.fit(bw, bh); wake.current(); }); ro.observe(box);
     return () => { dead = true; clearTimeout(early); ready.current = false; unready(); wake.current = () => {}; cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener("pointermove", move); clean(); air.current = null; };
-  }, [calm, phone, flat]);
+  }, [calm, phone, flat, tries]);
 
   return (
-    <section id="winnow" data-rest="0.074 0.2175 0.32 0.463 0.565 0.709" ref={root} className={`g-stage ${css.stage} ${calm ? css.calm : ""}`} aria-labelledby="winnow-title">
+    <section id="winnow" data-rest={REST} ref={root} className={`g-stage ${css.stage} ${calm ? css.calm : ""}`} aria-labelledby="winnow-title">
       <div key={calm ? "calm" : "moving"} ref={pin} className={calm ? css.plain : `g-pin ${css.pin}`}>
         <div ref={sky} className={css.sky} /><div ref={flatSky} className={css.flat} />
         {calm ? null : (
@@ -118,6 +119,7 @@ export function Winnow() {
         <img ref={heap} className={css.heap} src="/grain/winnow/heap.webp" alt="" loading="lazy" decoding="async" />
         <div ref={host} className={css.host} />
       </div>
+      {calm ? null : <Stops at={REST} hold={FACTS} />}
     </section>
   );
 }

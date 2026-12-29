@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { getLenis } from "./lib/stage";
+import { holdPage } from "./lib/stage";
 import { Arrow } from "./ui";
 import s from "./header.module.css";
 
@@ -16,9 +16,9 @@ export function Header() {
     addEventListener("scroll", on, { passive: true }); return () => removeEventListener("scroll", on);
   }, []);
   useEffect(() => {
-    if (!open) return; getLenis()?.stop(); menu.current?.querySelector("a")?.focus();
+    if (!open) return; holdPage(true); menu.current?.querySelector("a")?.focus();
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
-    addEventListener("keydown", key); return () => { removeEventListener("keydown", key); getLenis()?.start(); };
+    addEventListener("keydown", key); return () => { removeEventListener("keydown", key); holdPage(false); };
   }, [open]);
   return (
     <header className={s.head} data-away={(away && !open) || undefined} data-open={open || undefined}>

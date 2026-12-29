@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MARKETS, priceSeries } from "@/lib/demo/markets";
 import { SEASON, rupee } from "@/grain/lib/facts";
-import { UPRIGHT, gsap, useNear, useStill } from "@/grain/lib/stage";
+import { UPRIGHT, useNear, useStill } from "@/grain/lib/stage";
 import { STALKS } from "./stalks.generated";
 import s from "./market.module.css";
 
@@ -31,9 +31,9 @@ export function Market() {
   useNear(root);
   // The row grows out of the ground once, from the first day to the last.
   useEffect(() => {
-    if (still) return; const f = field.current; if (!f) return; const st = [...f.querySelectorAll<HTMLElement>("[data-x]")]; gsap.set(st, { yPercent: 60, force3D: true }); /* the stalk with its colours is one finished sheet that moves; moving the picture inside it would colour it anew on every frame */
-    const io = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) return; io.disconnect(); gsap.to(st, { yPercent: 0, duration: 1.3, ease: "power3.out", stagger: 0.024, clearProps: "transform" }); }, { threshold: 0.3 });
-    io.observe(f); return () => { io.disconnect(); gsap.killTweensOf(st); gsap.set(st, { clearProps: "transform" }); };
+    if (still) return; const f = field.current; if (!f) return; const st = [...f.querySelectorAll<HTMLElement>("[data-x]")]; const rise = st.map((e, i) => { const a = e.animate([{ transform: "translate3d(0,60%,0)" }, { transform: "translate3d(0,0,0)" }], { duration: 1300, delay: i * 24, easing: "cubic-bezier(.215,.61,.355,1)", fill: "backwards" }); a.pause(); return a; }); /* the stalk with its colours is one finished sheet, and the graphics chip moves it by itself, however busy the page is; moving the picture inside it would colour it anew on every frame */
+    const io = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) return; io.disconnect(); rise.forEach((a) => a.play()); }, { threshold: 0.3 });
+    io.observe(f); return () => { io.disconnect(); rise.forEach((a) => a.cancel()); };
   }, [still]);
 
   // Stalks give way to the hand and swing back.

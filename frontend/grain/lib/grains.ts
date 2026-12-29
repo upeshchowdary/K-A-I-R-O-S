@@ -10,16 +10,17 @@
 import {
   AddEquation, AlwaysDepth, BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, CustomBlending, DepthTexture, DoubleSide, DynamicDrawUsage, FileLoader, FrontSide, GLSL3, HalfFloatType, InstancedBufferAttribute, InstancedMesh,
   LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, NearestFilter, NoBlending, NoColorSpace, NoToneMapping, OneFactor, OrthographicCamera, PerspectiveCamera, RepeatWrapping,
-  Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Camera, type IUniform, type Object3D, type Texture,
+  Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, UnsignedByteType, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type Camera, type IUniform, type Object3D, Texture,
 } from "three";
 
+import { flipped } from "./frames";
 import { chip, learnChip, quietContext, turnstile } from "./gl";
 export * as THREE from "three";
 
 /** Sun direction in screen space (right, up, toward the reader). It is the film's own sun: 33 degrees high, from the upper left. */
 export const SUN = new Vector3(-0.754, 0.368, 0.545).normalize();
 
-export const random = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export { random } from "./random";
 /** Low-discrepancy points: every exposure adds something new, so eight already look like many. */
 export const halton = (i: number, b: number) => { let f = 1, r = 0; for (let k = i + 1; k > 0; k = Math.floor(k / b)) { f /= b; r += f * (k % b); } return r; };
 
@@ -48,8 +49,10 @@ function thin(g: BufferGeometry) {
 }
 
 export async function loadGrain(): Promise<GrainAssets> {
-  const bin = new FileLoader(); bin.setResponseType("arraybuffer"); const tex = new TextureLoader(); const base = "/grain/mesh/";
-  const [a, b, color, normal] = await Promise.all([bin.loadAsync(`${base}grain-near.bin`), bin.loadAsync(`${base}grain-far.bin`), tex.loadAsync(`${base}grain-color.webp`), tex.loadAsync(`${base}grain-normal.webp`)]);
+  const bin = new FileLoader(); bin.setResponseType("arraybuffer"); const base = "/grain/mesh/";
+  // decoded in a worker: an <img> is decoded on the page at the moment it goes to the graphics chip, a tenth of a second and more on a phone
+  const tex = async (url: string) => { const b = await flipped(url).catch(() => null); if (!b) return new TextureLoader().loadAsync(url); const t = new Texture(b); t.flipY = false; t.needsUpdate = true; t.addEventListener("dispose", () => b.close()); return t; };
+  const [a, b, color, normal] = await Promise.all([bin.loadAsync(`${base}grain-near.bin`), bin.loadAsync(`${base}grain-far.bin`), tex(`${base}grain-color.webp`), tex(`${base}grain-normal.webp`)]);
   color.colorSpace = SRGBColorSpace; normal.colorSpace = NoColorSpace;
   for (const t of [color, normal]) { t.wrapS = RepeatWrapping; t.wrapT = ClampToEdgeWrapping; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; }
   const near = mesh(a as ArrayBuffer), far = mesh(b as ArrayBuffer), small = thin(near);
@@ -288,6 +291,8 @@ export class Lens {
   private gate: ReturnType<typeof turnstile>;
   /** The last picture is done: ask before drawing another. */
   get free() { return this.gate.free(); }
+  /** Stops listening for a phone that takes the graphics back: closing the picture oneself looks the same. */
+  private deaf = () => {};
   private deep: boolean; private late = 0; private seen = 0; private last = 0;
   private constructor(canvas: HTMLCanvasElement, renderer: WebGLRenderer, private maxRatio: number) {
     this.canvas = canvas; this.renderer = renderer; this.gate = turnstile(renderer.getContext() as WebGL2RenderingContext); renderer.outputColorSpace = LinearSRGBColorSpace; renderer.toneMapping = NoToneMapping; renderer.autoClear = false; renderer.setClearColor(0, 0);
@@ -299,9 +304,9 @@ export class Lens {
     this.add = quad(this.pass.texture, true); this.show = quad(this.sum.texture, false); this.quad = new Mesh(screenQuad(), this.add); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
   }
   /** Null when the browser has no WebGL2: the page keeps its text and pictures. */
-  static async open(host: HTMLElement, maxRatio = 1.25): Promise<Lens | null> {
+  static async open(host: HTMLElement, maxRatio = 1.25, onLost?: () => void): Promise<Lens | null> {
     const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden";
-    try { const context = await quietContext(c, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); if (!context) return null; await learnChip(); const r = new WebGLRenderer({ canvas: c, context, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); return new Lens(c, r, maxRatio); } catch { return null; }
+    try { const context = await quietContext(c, { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }); if (!context) return null; await learnChip(); const r = new WebGLRenderer({ canvas: c, context, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; host.appendChild(c); const lens = new Lens(c, r, maxRatio); if (onLost) { const lost = () => { c.style.visibility = "hidden"; onLost(); }; c.addEventListener("webglcontextlost", lost, { once: true }); lens.deaf = () => c.removeEventListener("webglcontextlost", lost); } return lens; } catch { return null; }
   }
   /** Build the graphics programs while the scene is still off screen, without stopping the page; they would otherwise be built on the first frame. */
   async warm(scene: Scene) { const r = this.renderer; r.setRenderTarget(this.pass); const a = r.compileAsync(scene, this.camera); r.setRenderTarget(this.sum); const b = r.compileAsync(this.quadScene, this.ortho); r.setRenderTarget(null); await Promise.all([a, b]);
@@ -337,7 +342,7 @@ export class Lens {
   }
   private blit(m: ShaderMaterial, to: WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.quadScene, this.ortho); }
   clear() { if (this.blank) return; this.blank = true; this.canvas.style.visibility = "hidden"; this.renderer.setRenderTarget(null); this.renderer.clear(true, false, false); }
-  dispose() { this.pass.dispose(); this.sum.dispose(); this.add.dispose(); this.show.dispose(); this.quad.geometry.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.canvas.remove(); }
+  dispose() { this.deaf(); this.pass.dispose(); this.sum.dispose(); this.add.dispose(); this.show.dispose(); this.quad.geometry.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.canvas.remove(); }
 }
 
 /** Free everything a scene owns. Shared assets are disposed by their own handle. */
