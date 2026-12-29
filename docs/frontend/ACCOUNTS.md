@@ -5,14 +5,24 @@ The same day the open demo buttons were removed from the site: the farm pages (`
 sign-in page, which the owner asked for next: one press, no email. The demo pass (`lib/auth/demo.ts`) is a mark in the browser for seven days, makes no
 account, needs no database, and also works on a copy where accounts are not set up. No route may take it as proof of who somebody is.
 
-## The page
-The sheet from the opening scene writes in real paddy. It greets, says how strong a password is, writes each digit of the emailed code as it is
-typed, says "Come in", and a wind takes the grain. A hand moves the grain aside, a key pressed makes it jump, a mistake tugs the sheet once.
+## The page (redesigned 2026-12-29)
+The owner asked for a new look: another background colour, a feel-good, premium and professional page, after a study of the best sign-in and code pages.
+It replaces the blue sheet that wrote in grain (last in b1620bf).
 
-- `account/scene/letters.ts` finds where grains lie to write a letter; `cloth.ts` moves them (each is a body with a place to be) and draws them with `grain/lib/grains.ts`. When nothing moves, nothing is drawn.
-- `account/Room.tsx` stays while the forms change, so grain rearranges instead of starting again.
-- Less motion asked for: the words are simply there. No WebGL: the same words in white letters. Everything on the sheet is also said on the paper.
-- Measured on Intel UHD at 1440 x 900: half of all frames within 16 ms, 90 % within 50 ms while 4,200 grains fall.
+**The sun comes up as you sign in.** One real photograph of paddy, a canal and palms (unsplash.com/photos/UmxmpCjWlG0, Unsplash licence) fills the page and is lit again in every frame. A plain white panel lies beside it.
+- `account/scene/field.ts` is the light: sky, sun, mist, wind in the paddy, ripples, the shadow of a cloud. Raw WebGL2, no library. `light` runs from 0 (before sunrise) over 0.5 (sun just up) to 1 (full morning).
+- What moves the sun: an email that is complete, a password, a better password, every digit of the code. Something wrong sends a cloud over the field. Signed in: full morning, the panel steps aside, the way leads into the field.
+- `asset-pipeline/account/field.mjs` makes the photograph (320 KB, phones 100 KB) and the map of water and plants. `field-dawn.avif` and `field-sun.avif` are stills of the shader over the whole photograph: the first is seen until the program runs, the second when there is no WebGL or the phone saves data. **The CSS cuts the still with the same numbers as `arrange` in `field.ts`: change both together**, and make the stills again when the light changes.
+- Panel colours and corners are those of the farm pages (deep green, turmeric only on "You are in"). No glass, no words on the picture.
+- `Room.tsx` stays while the forms change. The switch at the top slides between Sign in and Create account.
+- Lines start at a fixed height, so a message that appears never moves what is above it.
+
+**The code** (`Code.tsx`): one real field over six drawn boxes, so autofill, paste ("428 613" too), backspace and screen readers work. A ring glides from box to box; a wave runs while the code is checked (at least 0.55 s); a wrong code shakes 4 px, turns red and falls out while the field is already free for typing; the right one closes the boxes into a tick, held for a moment.
+
+**Less motion asked for:** one still picture whose light changes at once; everything is also said in words.
+**Measured** (Chrome, Intel UHD, 1536 x 730 at 1.5): one picture takes 3.2 ms. After two minutes without a touch the wind rests. A chip that is really too slow gets a smaller picture.
+
+What the study found (24 real sign-in pages measured, among them Stripe, Mercury, Airbnb, Cal.com, Linear, Resend): the best put one rich thing about the product behind a very plain white card; fields 288 to 460 px wide, one filled button, 80 to 300 ms for small changes. Timings of the code come from Clerk, input-otp and Emil Kowalski's writing.
 
 ## The rules (`lib/auth/options.ts`, on Better Auth)
 - A username, an email and a password open an account, and the visitor is in at once (owner, 2026-12-28: no code by email for this). The username is a name to show; signing in uses the email.
@@ -55,4 +65,4 @@ Pages write to the browser's storage as before; `lib/mine/device.ts` keeps that 
 `/privacy` (`components/story/PrivacyPage.tsx`, words in `lib/i18n/privacy.ts`) says what is kept, where, which outside service gets what, and how to delete it. Google asks for this address before it publishes the sign-in. It describes the code as it is: a new service or a new thing kept needs a new line there. It names no contact yet; the owner has to choose one.
 
 ## Checks
-`tests/unit/auth-*.test.ts` (the rules against a real database), `tests/e2e/account.spec.ts` (pages, axe).
+`tests/unit/auth-*.test.ts` (the rules against a real database), `tests/e2e/account.spec.ts` (pages, axe, a wrong and a pasted code with the answers given by the test, so no letter is sent).

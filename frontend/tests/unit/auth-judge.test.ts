@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clean, greeting, isEmail, meant, strength } from "@/account/judge";
+import { clean, isEmail, meant, strength } from "@/account/judge";
 import { safeTo } from "@/lib/auth/client";
 
 describe("sign-in: small decisions", () => {
@@ -12,7 +12,6 @@ describe("sign-in: small decisions", () => {
     for (const p of ["paddy123", "9848012345", "aaaaaaaaaaaaaaaa", "password2026", "01011990", "ravikumar1"]) expect(strength(p, ["Ravi Kumar"]), p).toBe("weak");
     expect(strength("blue canal gate")).toBe("strong"); expect(strength("canal gate")).toBe("fair");
   });
-  it("greets by the clock", () => { expect([5, 13, 18, 2].map(greeting)).toEqual(["morning", "day", "evening", "evening"]); });
   it("goes only to a farm page of this site after signing in", () => {
     expect(safeTo("/app/maps")).toBe("/app/maps"); for (const bad of ["https://evil.example", "//evil.example", "/app/../../x", "/app//evil.example?x", "javascript:alert(1)", "/about", "", null]) expect(safeTo(bad), String(bad)).toMatch(/^\/app\//);
     expect(safeTo("https://evil.example")).toBe("/app/today");

@@ -20,4 +20,3 @@ export function strength(p: string, about: string[] = []): Strength {
   const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z0-9]/].filter((k) => k.test(p)).length;
   return p.length >= 15 || (p.length >= 11 && kinds >= 3) ? "strong" : "fair";
 }
-export const greeting = (hour: number) => (hour < 12 && hour >= 4 ? "morning" : hour < 16 && hour >= 4 ? "day" : "evening");
