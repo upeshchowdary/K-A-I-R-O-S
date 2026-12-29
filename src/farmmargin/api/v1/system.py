@@ -49,16 +49,24 @@ class ReadinessResponse(BaseModel):
     trace_id: str
 
 
-class ProvisionalScope(BaseModel):
-    """Provisional pilot defaults per docs/MASTER_SPEC.md §1.3 (unapproved by AVIO)."""
+class PilotScope(BaseModel):
+    """Pilot scope (BLK-005 region/crop confirmed by the project owner on 2026-12-06).
+
+    Andhra Pradesh is the initial pilot geography, not a product restriction. The product is
+    crop-agnostic: any crop with verified data and reviewed mappings is in scope, and anything
+    else is reported as unsupported. Languages remain provisional, and production use still
+    needs AVIO approval.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     region: Literal["Andhra Pradesh"] = "Andhra Pradesh"
-    crop: Literal["paddy"] = "paddy"
+    crop_policy: Literal["ALL_SUPPORTED_CROPS"] = "ALL_SUPPORTED_CROPS"
+    scope_status: Literal["CONFIRMED_FOR_PILOT"] = "CONFIRMED_FOR_PILOT"
     primary_language: Literal["te"] = "te"
     supported_languages: list[str] = ["te", "hi", "en"]
-    provisional: Literal[True] = True
+    languages_provisional: Literal[True] = True
+    production_approved: Literal[False] = False
 
 
 class FeatureCapability(BaseModel):
@@ -80,7 +88,7 @@ class CapabilitiesResponse(BaseModel):
     mode: FarmMarginMode
     foundation_phase: Literal["P02_LOCAL_FOUNDATION"]
     product_ready: Literal[False] = False
-    provisional_scope: ProvisionalScope
+    pilot_scope: PilotScope
     optional_providers: dict[str, str]
     features: list[FeatureCapability]
     trace_id: str
@@ -188,7 +196,7 @@ async def capabilities(
         mode=settings.mode,
         foundation_phase="P02_LOCAL_FOUNDATION",
         product_ready=False,
-        provisional_scope=ProvisionalScope(),
+        pilot_scope=PilotScope(),
         optional_providers=settings.optional_provider_summary(),
         features=[
             FeatureCapability(

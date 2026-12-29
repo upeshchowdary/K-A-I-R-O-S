@@ -1,0 +1,48 @@
+/** The words of signing in, on the page and in the letters. */
+export const account = {
+  title: { in: "Sign in | KAIROS", up: "Create an account | KAIROS", forgot: "New password | KAIROS" },
+  about: { in: "Sign in to your farm on KAIROS, or try the demo with a sample farm.", up: "Open a free KAIROS account with a username, an email and a password.", forgot: "Get a code by email and choose a new password for KAIROS." },
+  home: "KAIROS, home",
+  or: "or use your email",
+  google: "Continue with Google",
+  privacy: "What KAIROS keeps about you",
+  demo: { go: "Try the demo", busy: "Opening the demo", note: "A sample farm. No email needed." },
+  switch: { label: "Sign in or create an account", in: "Sign in", up: "Create account" },
+  right: "You are in", caps: "Caps Lock is on.",
+  email: "Email", emailHint: "name@example.com", name: "Username", password: "Password", newPassword: "New password",
+  show: "Show", hide: "Hide", showIt: "Show password", hideIt: "Hide password",
+  meant: "Did you mean {x}?",
+  in: { h: "Welcome back", note: "Sign in and see how your farm is doing.", go: "Sign in", busy: "Signing in", forgot: "Forgot password?" },
+  up: { h: "Create your account", note: "It is free, and ready in a minute.", go: "Create account", busy: "Creating your account", rule: "At least 8 characters. Three or four words you will remember work well." },
+  join: { h: "One last step", note: "You are new here, {x}. Choose a username and a password, and your account is ready. Next time Google signs you straight in.", other: "Not this account?", otherGo: "Go back" },
+  forgot: { h: "Forgot your password?", note: "Enter your email and we will send you a six digit code.", go: "Send the code", busy: "Sending", none: "This copy of KAIROS cannot send emails yet, so a password cannot be replaced here.", other: "Remembered it?", otherGo: "Sign in" },
+  code: { h: "Check your email", sent: "If {x} can be used, a six digit code is on its way. Look in spam as well.", window: "This copy of KAIROS runs on your own computer and has no mail account yet. The code is in the window the site was started from.", label: "Six digit code", busy: "Checking the code", right: "That is right.", again: "Send a new code", wait: "New code in {n} s", resent: "A new code is on its way. The old one no longer works.", otherGo: "Change the email" },
+  fresh: { h: "Choose a new password", note: "You will be signed out on every other phone and computer.", go: "Save and sign in", busy: "Saving" },
+  strength: { weak: "Weak: easy to guess", fair: "Fair: longer is better", strong: "Strong" },
+  none: { h: "Accounts are not open yet", note: "Sign-in has not been set up on this copy of KAIROS." },
+  wrong: {
+    email: "Enter an email address, like name@example.com.", name: "Enter a username.", password: "Enter your password.", short: "Use at least 8 characters.", code: "Enter all six digits.",
+    INVALID_EMAIL_OR_PASSWORD: "That email and password do not match. Check both and try again.", matchGoogle: "That email and password do not match. Check both. If you have used Google here before, press Continue with Google.", INVALID_OTP: "That code is not right. Check it and try again.", OTP_EXPIRED: "That code is too old. Ask for a new one.", TOO_MANY_ATTEMPTS: "Too many wrong tries. Ask for a new code.",
+    PASSWORD_TOO_SHORT: "Use at least 8 characters.", PASSWORD_TOO_COMMON: "That password is one of the first anybody would try. Choose another.", TOO_MANY_CODES: "Too many codes were asked for this email today. Try again tomorrow.", INVALID_EMAIL: "Enter an email address, like name@example.com.", NOT_SET_UP: "Accounts are not set up on this copy of KAIROS yet.",
+    busy: "Too many tries. Wait a minute, then try again.", away: "No answer from the site. Check your connection and try again.", google: "Google did not finish signing you in. Try again, or use your email.",
+    GOOGLE_TOO_LATE: "That took too long. Press Continue with Google once more.", NAME_REQUIRED: "Enter a username.",
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "This email already has an account. Sign in instead, or use another email.", other: "Something went wrong on our side. Try again.",
+  },
+  mine: {
+    opening: "Opening your farm", openingNote: "Bringing in what you saved.", noOpen: "Your farm could not be opened. Check your connection.", again: "Try again",
+    leaves: ["You write something down", "It is saved in your account, in the KAIROS database, with your photos of bills. Nobody else can open it. Delete everything takes it away there too."] as [string, string],
+    title: "Saved in your account", note: "What you write down is saved by itself. Only you can see it.", devices: "Sign in on another phone or computer and it is all there. Without a signal you can go on writing; it is saved when the signal is back.",
+    states: { saved: "All saved", busy: "Saving", away: "Waiting for the signal", stranger: "Signed out", full: "Not everything fits" }, awayNote: "The last changes are on this device and will be saved when the connection is back. Do not clear the browser until then.", fullNote: "Your account is full, or one photo is too large. Remove old photos of bills to go on saving.",
+    bring: "Bring your notes along?", bringNote: "Somebody wrote {what} in the demo on this device. If that was you, they can move into your account.", field: "{n} field", fields: "{n} fields", entry: "{n} money entry", entries: "{n} money entries", and: " and ", yes: "Yes, they are mine", no: "No, start empty",
+  },
+  leave: {
+    note: "Your account, everything saved in it and your photos are deleted.", go: "Delete my account", h: "Delete your account?", lead: "This cannot be undone. Nobody can bring it back, not even KAIROS.",
+    what: ["Your name, email and password", "Your fields, money book, stock and notes", "Your photos of bills and labels", "What the assistant remembers"], other: "Sign out on your other phones and computers first, so that nothing stays in their browsers.",
+    copy: "Download my data first", copied: "The file is in your downloads", password: "Your password", sure: "I understand that everything goes", yes: "Delete my account for good", busy: "Deleting", no: "Keep my account",
+    google: "To be sure it is you, sign in with Google once more. You come back to this page and have ten minutes to delete the account.", again: "Sign in with Google again", done: "Your account is deleted", doneNote: "Nothing of it is left in this browser.",
+    wrong: { INVALID_PASSWORD: "That password is not right. Nothing was deleted.", PASSWORD_REQUIRED: "Enter your password.", tick: "Tick the line above first.", busy: "Too many tries. Wait a minute, then try again.", away: "No answer from the site. Nothing was deleted. Check your connection and try again.", other: "Something went wrong on our side. Your account may still be there. Try again." } as Record<string, string>,
+  },
+  me: { open: "Your account", demo: "Demo", demoNote: "You are looking at a sample farm, without an account.", join: "Sign in or create an account", end: "Leave the demo", out: "Sign out", device: "What you write down is saved in your account.", stay: "Your last changes are not saved yet, so you are still signed in. Check your connection and try again." },
+};
+/** The letter with the code for a new password. `{m}` is the number of minutes it stays good. */
+export const mail = { subject: "is your KAIROS code for a new password", lead: "Enter this code to choose a new password.", note: "It works once, for {m} minutes. If you did not ask for it, ignore this email: your password has not changed. KAIROS never asks for this code by phone." };

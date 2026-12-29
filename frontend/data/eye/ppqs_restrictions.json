@@ -1,0 +1,407 @@
+{
+"as_of": "2026-10-31",
+"source_url": "https://ppqs.gov.in/sites/default/files/list_of_pesticides_which_are_banned_refused_registration_and_restricted_in_use%20%2831.10.26%29.pdf",
+"source_sha256": "f7e061b5fa5628eb42caf7f3180f5f86c12bd6aa295d085b81b5e5891ffa8935",
+"banned": [
+{
+"chemical": "Alachlor"
+},
+{
+"chemical": "Aldicarb"
+},
+{
+"chemical": "Aldrin"
+},
+{
+"chemical": "Benzene Hexachloride",
+"also": [
+"BHC"
+]
+},
+{
+"chemical": "Benomyl"
+},
+{
+"chemical": "Calcium Cyanide"
+},
+{
+"chemical": "Carbaryl"
+},
+{
+"chemical": "Chlorbenzilate"
+},
+{
+"chemical": "Chlordane"
+},
+{
+"chemical": "Chlorofenvinphos"
+},
+{
+"chemical": "Copper Acetoarsenite"
+},
+{
+"chemical": "Diazinon"
+},
+{
+"chemical": "Dibromochloropropane",
+"also": [
+"DBCP"
+]
+},
+{
+"chemical": "Dichlorvos"
+},
+{
+"chemical": "Dicofol"
+},
+{
+"chemical": "Dieldrin"
+},
+{
+"chemical": "Dinocap"
+},
+{
+"chemical": "Endosulfan"
+},
+{
+"chemical": "Endrin"
+},
+{
+"chemical": "Ethyl Mercury Chloride"
+},
+{
+"chemical": "Ethyl Parathion"
+},
+{
+"chemical": "Ethylene Dibromide",
+"also": [
+"EDB"
+]
+},
+{
+"chemical": "Fenarimol"
+},
+{
+"chemical": "Fenthion"
+},
+{
+"chemical": "Heptachlor"
+},
+{
+"chemical": "Lindane",
+"also": [
+"Gamma-HCH"
+]
+},
+{
+"chemical": "Linuron"
+},
+{
+"chemical": "Maleic Hydrazide"
+},
+{
+"chemical": "Menazon"
+},
+{
+"chemical": "Methomyl"
+},
+{
+"chemical": "Methoxy Ethyl Mercury Chloride"
+},
+{
+"chemical": "Methyl Parathion"
+},
+{
+"chemical": "Metoxuron"
+},
+{
+"chemical": "Nitrofen"
+},
+{
+"chemical": "Paraquat Dimethyl Sulphate"
+},
+{
+"chemical": "Pentachloro Nitrobenzene",
+"also": [
+"PCNB"
+]
+},
+{
+"chemical": "Pentachlorophenol"
+},
+{
+"chemical": "Phenyl Mercury Acetate"
+},
+{
+"chemical": "Phorate"
+},
+{
+"chemical": "Phosphamidon"
+},
+{
+"chemical": "Sodium Cyanide"
+},
+{
+"chemical": "Sodium Methane Arsonate"
+},
+{
+"chemical": "Tetradifon"
+},
+{
+"chemical": "Thiometon"
+},
+{
+"chemical": "Toxaphene",
+"also": [
+"Camphechlor"
+]
+},
+{
+"chemical": "Triazophos"
+},
+{
+"chemical": "Tridemorph"
+},
+{
+"chemical": "Trichloro acetic acid"
+},
+{
+"chemical": "Trichlorfon"
+},
+{
+"chemical": "Paraquat Dichloride",
+"also": [
+"Paraquat"
+]
+},
+{
+"chemical": "Nicotin Sulfate",
+"also": [
+"Nicotine Sulphate",
+"Nicotine Sulfate"
+]
+}
+],
+"refused": [
+{
+"chemical": "2,4,5-T"
+},
+{
+"chemical": "Ammonium Sulphamate"
+},
+{
+"chemical": "Azinphos Ethyl"
+},
+{
+"chemical": "Azinphos Methyl"
+},
+{
+"chemical": "Binapacryl"
+},
+{
+"chemical": "Calcium Arsenate"
+},
+{
+"chemical": "Carbophenothion"
+},
+{
+"chemical": "Chinomethionate",
+"also": [
+"Morestan"
+]
+},
+{
+"chemical": "Dicrotophos"
+},
+{
+"chemical": "EPN"
+},
+{
+"chemical": "Fentin Acetate"
+},
+{
+"chemical": "Fentin Hydroxide"
+},
+{
+"chemical": "Lead Arsenate"
+},
+{
+"chemical": "Leptophos",
+"also": [
+"Phosvel"
+]
+},
+{
+"chemical": "Mephosfolan"
+},
+{
+"chemical": "Mevinphos",
+"also": [
+"Phosdrin"
+]
+},
+{
+"chemical": "Thiodemeton",
+"also": [
+"Disulfoton"
+]
+},
+{
+"chemical": "Vamidothion"
+}
+],
+"withdrawn": [
+{
+"chemical": "Dalapon"
+},
+{
+"chemical": "Ferbam"
+},
+{
+"chemical": "Formothion"
+},
+{
+"chemical": "Nickel Chloride"
+},
+{
+"chemical": "Paradichlorobenzene",
+"also": [
+"PDCB"
+]
+},
+{
+"chemical": "Simazine"
+},
+{
+"chemical": "Sirmate"
+},
+{
+"chemical": "Warfarin"
+}
+],
+"restricted": [
+{
+"chemical": "Aluminium Phosphide",
+"note": "Fumigation only by government bodies or approved pest control operators, except the 12 g (15%) and 6% tablets. 3 g tablet tube packs of 10 and 20 are banned."
+},
+{
+"chemical": "Captafol",
+"hide_uses": true,
+"note": "Seed dressing only; foliar spray is banned. The 80% powder is made only for export."
+},
+{
+"chemical": "Carbofuran",
+"hide_uses": true,
+"note": "Only Carbofuran 3% encapsulated granule (CG), with its label crops; other formulations are stopped."
+},
+{
+"chemical": "Chlorpyriphos",
+"crops_banned": [
+"ber",
+"citrus",
+"tobacco"
+],
+"note": "Banned for use on ber, citrus and tobacco."
+},
+{
+"chemical": "Cypermethrin",
+"note": "The 3% smoke generator is only for pest control operators, not the general public."
+},
+{
+"chemical": "Dazomet",
+"crops_banned": [
+"tea"
+],
+"note": "Not permitted on tea."
+},
+{
+"chemical": "DDT",
+"hide_uses": true,
+"also": [
+"Dichloro Diphenyl Trichloroethane"
+],
+"note": "Withdrawn from agriculture; public health use only."
+},
+{
+"chemical": "Dimethoate",
+"hide_uses": true,
+"note": "Banned on fruits and vegetables that are eaten raw."
+},
+{
+"chemical": "Fenitrothion",
+"hide_uses": true,
+"note": "Banned in agriculture except locust control in scheduled desert areas and public health."
+},
+{
+"chemical": "Malathion",
+"crops_banned": [
+"sorghum",
+"jowar",
+"pea",
+"soybean",
+"soyabean",
+"soya",
+"castor",
+"eggplant",
+"egg",
+"ladyfinger",
+"sunflower",
+"bhindi",
+"okra",
+"brinjal",
+"cauliflower",
+"radish",
+"turnip",
+"tomato",
+"apple",
+"mango",
+"grape"
+],
+"note": "Banned on sorghum, pea, soybean, castor, sunflower, bhindi, brinjal, cauliflower, radish, turnip, tomato, apple, mango and grape."
+},
+{
+"chemical": "Mancozeb",
+"crops_banned": [
+"guava",
+"jowar",
+"sorghum",
+"tapioca"
+],
+"note": "Banned on guava, jowar and tapioca."
+},
+{
+"chemical": "Methyl Bromide",
+"note": "Only by government bodies or approved pest control operators."
+},
+{
+"chemical": "Monocrotophos",
+"hide_uses": true,
+"note": "Banned on vegetables. The 36% SL formulation is discontinued; only existing stock may be sold until it expires."
+},
+{
+"chemical": "Oxyfluorfen",
+"crops_banned": [
+"potato",
+"groundnut"
+],
+"note": "Banned on potato and groundnut."
+},
+{
+"chemical": "Quinalphos",
+"crops_banned": [
+"jute",
+"cardamom",
+"sorghum",
+"jowar"
+],
+"note": "Banned on jute, cardamom and sorghum."
+},
+{
+"chemical": "Trifluralin",
+"crops_only": [
+"wheat"
+],
+"note": "All uses are prohibited except in wheat."
+}
+]
+}

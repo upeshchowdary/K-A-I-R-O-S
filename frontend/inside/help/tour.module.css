@@ -1,0 +1,11 @@
+/* The page darkens but for one button. The dark is the shadow of the lit place, so the two can never come apart. */
+.tour { --ink: #14201a; --ink-2: #55635c; --brand: #157a4c; --brand-2: #e2f2e9; --deep: #113f2a; --gold: #ffcf5c; --lift: none;
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--ink); font-family: "Archivo Variable", "Archivo Stand-in", sans-serif; font-size: .9375rem; line-height: 1.45; letter-spacing: -.004em; transition: opacity .18s; }
+.tour[open] { animation: show .25s; } @keyframes show { from { opacity: 0; } } .tour::backdrop { background: none; } .tour[data-out] { opacity: 0; }
+.tour :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 13px; }
+.hole { position: absolute; border-radius: 16px; box-shadow: 0 0 0 2.5px var(--gold), 0 0 0 200vmax rgb(14 30 22 / .56); }
+.card { position: absolute; left: 0; top: 0; width: min(20.5rem, calc(100% - 2rem)); padding: 1.15rem 1.2rem .95rem; border-radius: 18px; background: #fff; box-shadow: 0 24px 54px -18px rgb(10 26 18 / .6); }
+.tour[data-moves] .hole { transition: left .36s, top .36s, width .36s, height .36s; } .tour[data-moves] .card { transition: translate .36s; } .tour[data-moves] :is(.hole, .card) { transition-timing-function: cubic-bezier(.22, 1, .36, 1); }
+.card h2 { font-size: 1.25rem; font-weight: 640; font-stretch: 106%; letter-spacing: -.02em; line-height: 1.2; } .card p { margin-top: .4rem; color: var(--ink-2); text-wrap: pretty; } .card .phone { display: none; font-weight: 600; color: var(--ink); }
+.card footer { display: flex; align-items: center; gap: .35rem; margin-top: 1rem; } .card footer span { flex: 1; font-size: .875rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 1023px) { .tour { font-size: 1rem; } .card footer button { min-height: 2.75rem; } .card .phone { display: block; } }

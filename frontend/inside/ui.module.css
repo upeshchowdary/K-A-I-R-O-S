@@ -1,0 +1,29 @@
+/* Parts every page shares. Change them here, never copy them. */
+.card { position: relative; display: flex; flex-direction: column; min-height: 15.5rem; padding: 1.4rem 1.5rem 1.5rem; border-radius: var(--r-l); background: var(--card); overflow: clip; }
+.card h2 { font-size: 1rem; font-weight: 550; letter-spacing: -.012em; line-height: 1.5rem; }
+.card h2 a { display: flex; justify-content: space-between; }
+.card h2 a::after { content: ""; position: absolute; inset: 0; }
+.card h2 svg { color: var(--ink-2); transition: translate .4s var(--spring); }
+@media (hover: hover) { .card:hover h2 svg { translate: 2px -2px; } }
+.figure { margin-top: .9rem; font-size: clamp(2.75rem, 4vw, 3.75rem); font-weight: 500; line-height: 1; letter-spacing: -.055em; }
+.figure small { margin-left: .5rem; font-size: 1rem; font-weight: 400; letter-spacing: -.01em; color: var(--ink-2); }
+.sub { margin-top: .4rem; color: var(--ink-2); }
+.solid, .glass { display: inline-flex; align-items: center; gap: .7rem; height: 3.25rem; border-radius: 99px; font-weight: 550; font-size: 1.0625rem; transition: scale .4s var(--spring), background-color .25s, color .25s; }
+.solid { padding: 0 1.6rem 0 .45rem; background: #fff; color: var(--ink); }
+.ring { display: grid; place-items: center; width: 2.375rem; height: 2.375rem; border-radius: 50%; background: var(--bg); transition: background-color .3s, color .3s; }
+.solid[data-on] .ring { background: var(--green); color: #fff; }
+.solid[data-on] .ring path { stroke-dasharray: 1; animation: draw .42s .06s var(--ease) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.glass { padding: 0 1.5rem; background: rgb(255 255 255 / .2); backdrop-filter: blur(20px) saturate(1.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22), inset 0 1px 0 rgb(255 255 255 / .3); }
+.solid:active, .glass:active { scale: .95; }
+@media (hover: hover) { .glass:hover { background: rgb(255 255 255 / .32); } .solid:hover .ring { background: var(--soft); } .solid[data-on]:hover .ring { background: var(--green); } }
+.plain { display: inline-flex; align-items: center; gap: .6rem; height: 3rem; padding: 0 1.35rem; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 550; transition: scale .4s var(--spring), background-color .2s; }
+.plain[data-quiet] { background: var(--bg); color: var(--ink); } .card .plain { position: relative; z-index: 1; }
+.plain:active { scale: .95; }
+@media (hover: hover) { .plain:hover { background: #2a302e; } .plain[data-quiet]:hover { background: var(--soft); } }
+.figure number-flow-react { --number-flow-mask-height: .06em; }
+.words span { display: inline-block; white-space: pre; }
+.hero { position: relative; padding: clamp(1.75rem, 3vw, 3rem) clamp(1.5rem, 3vw, 3rem); border-radius: var(--r-xl); overflow: clip; color: #fff; isolation: isolate; background: #1c3b5f; }
+.hero :focus-visible { outline-color: #fff; }
+.strip { border-radius: 1.4rem; background: rgb(18 26 32 / .34); backdrop-filter: blur(28px) saturate(1.7); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), inset 0 1px 0 rgb(255 255 255 / .2); }
+@media (max-width: 900px) { .card { min-height: 13.5rem; } .hero { padding: 1.25rem; border-radius: 1.75rem; } }

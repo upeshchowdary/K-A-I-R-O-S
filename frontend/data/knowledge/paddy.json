@@ -1,0 +1,351 @@
+{
+  "sources": [
+    { "id": "carrijo-2017", "kind": "meta-analysis", "title": "Rice yields and water use under alternate wetting and drying irrigation: A meta-analysis", "by": "Carrijo, Lundy, Linquist", "year": 2017, "in": "Field Crops Research", "url": "https://doi.org/10.1016/j.fcr.2016.12.002", "doi": "10.1016/j.fcr.2016.12.002", "licence": "CC BY-NC-ND 4.0; facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "deelstra-2018", "kind": "farm-study", "title": "Enhancing water productivity using alternative rice growing practices: a case study from Southern India", "by": "Deelstra, Nagothu, Kakumanu, Kaluvai, Kallam", "year": 2018, "in": "The Journal of Agricultural Science", "url": "https://doi.org/10.1017/S0021859618000655", "doi": "10.1017/S0021859618000655", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "awd-telangana", "kind": "farm-study", "title": "Alternate wetting and drying irrigation technology in rice", "by": "Mote, Praveen Rao, Anitha (PJTSAU, Hyderabad)", "year": 2020, "in": "Indian Farming (ICAR)", "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/105779/41453/274019", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "awd-ap-brief", "kind": "guideline", "title": "Alternate wetting and drying in rice cultivation (AP Series 8)", "by": "ClimaAdapt programme, IWMI and WALAMTARI", "year": 2014, "in": "ClimaAdapt technical briefs", "url": "https://www.nibio.no/en/projects/climaadapt/technical-briefs/_/attachment/inline/89cf553b-6cd4-4235-871d-1fa499f41129:a1f11777f5dfe8add4e297b5197576918002f05b/IWMI%20Book%20Final_AWD.PDF", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "xu-2019", "kind": "meta-analysis", "title": "Comparing the Grain Yields of Direct-Seeded and Transplanted Rice: A Meta-Analysis", "by": "Xu, Li, Wang, Xiong", "year": 2019, "in": "Agronomy", "url": "https://doi.org/10.3390/agronomy9110767", "doi": "10.3390/agronomy9110767", "licence": "CC BY 4.0", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "chakraborty-2017", "kind": "meta-analysis", "title": "A global analysis of alternative tillage and crop establishment practices for economically and environmentally efficient rice production", "by": "Chakraborty, Ladha, Rana, Jat and others", "year": 2017, "in": "Scientific Reports", "url": "https://doi.org/10.1038/s41598-017-09742-9", "doi": "10.1038/s41598-017-09742-9", "licence": "CC BY 4.0", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "aerr-nsp", "kind": "survey", "title": "Adoption and impact of water-saving technologies in the Nagarjuna Sagar Project area of Andhra Pradesh", "by": "Balasubramanian, Anbukkani, Nithyashree and others", "year": 2019, "in": "Agricultural Economics Research Review", "url": "https://epubs.icar.org.in/index.php/AERR/article/view/140984", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "chaudhary-2022", "kind": "review", "title": "Agronomic and Environmental Determinants of Direct Seeded Rice in South Asia", "by": "Chaudhary, Venkatramanan, Mishra, Sharma", "year": 2022, "in": "Circular Economy and Sustainability", "url": "https://doi.org/10.1007/s43615-022-00173-x", "doi": "10.1007/s43615-022-00173-x", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "ssnm-2021", "kind": "meta-analysis", "title": "Co-benefits of nutrient management tailored to smallholder agriculture", "by": "Chivenge, Saito, Bunquin, Sharma, Dobermann", "year": 2021, "in": "Global Food Security", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8429639/", "licence": "CC BY 4.0", "read": "full text", "retrieved": "2026-12-24", "doi": "10.1016/j.gfs.2021.100570" },
+    { "id": "lcc-assam-2026", "kind": "trial", "title": "Nitrogen Management in Sali Rice using Leaf Colour Chart", "by": "Chakravarty", "year": 2026, "in": "Journal of Krishi Vigyan", "url": "https://doi.org/10.5958/2349-4433.2026.00015.4", "doi": "10.5958/2349-4433.2026.00015.4", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "zn-irri-2026", "kind": "meta-analysis", "title": "Better genes, better fertilizer: closing the gap on rice's hidden hunger problem (the authors' own account of their 2026 study in npj Sustainable Agriculture, which we could not open)", "by": "IRRI and AfricaRice (Senthilkumar and others)", "year": 2026, "in": "Rice Today", "url": "https://ricetoday.irri.org/better-genes-better-fertilizer-closing-the-gap-on-rices-hidden-hunger-problem/", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "zn-ap-2011", "kind": "trial", "title": "Zinc response of rice, maize and cotton in farmers' fields of Andhra Pradesh (Zinc Crops Conference)", "by": "Nagendra Rao, Uma Mahesh, Yadav, Rahman, Sekhawat (Nagarjuna Fertilisers)", "year": 2011, "in": "International Fertilizer Association", "url": "https://www.fertilizer.org/wp-content/uploads/2023/01/2011_zinccrops2011_nagendra_rao.pdf", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "zn-iiwm-2023", "kind": "guideline", "title": "Zinc fertilisation in rice crop: Why, when and how", "by": "Rautaray, Sucharita (ICAR-Indian Institute of Water Management, Bhubaneswar)", "year": 2023, "in": "Indian Farming (ICAR)", "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/134181/50124/361727", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "zn-bapatla-2023", "kind": "trial", "title": "Response of coloured rice cultivars to zinc nutrition", "by": "Himasri, Anny Mrudhula, Srinivas, Suvarna Latha (Agricultural College, Bapatla)", "year": 2025, "in": "The Journal of Research ANGRAU", "url": "https://epubs.icar.org.in/index.php/TJRA/article/view/178924", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "heong-irri", "kind": "review", "title": "Fear and loathing drive needless insecticide use", "by": "Heong (International Rice Research Institute)", "year": 2004, "in": "Rice Today", "url": "https://ricetoday.irri.org/fear-and-loathing-drive-needless-insecticide-use/", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "ali-2017", "kind": "trial", "title": "Rice Production without Insecticide in Smallholder Farmer's Field", "by": "Ali, Bari, Ahmed, Kabir and others", "year": 2017, "in": "Frontiers in Environmental Science", "url": "https://doi.org/10.3389/fenvs.2017.00016", "doi": "10.3389/fenvs.2017.00016", "licence": "CC BY 4.0", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "settle-1996", "kind": "trial", "title": "Managing Tropical Rice Pests Through Conservation of Generalist Natural Enemies and Alternative Prey", "by": "Settle, Ariawan, Astuti, Cahyana and others", "year": 1996, "in": "Ecology", "url": "https://doi.org/10.2307/2265694", "doi": "10.2307/2265694", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "horgan-2022", "kind": "trial", "title": "Compatibility of Insecticides with Rice Resistance to Planthoppers as Influenced by the Timing and Frequency of Applications", "by": "Horgan, Peñalver-Cruz", "year": 2022, "in": "Insects", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8880585/", "licence": "CC BY 4.0", "read": "full text", "retrieved": "2026-12-24", "doi": "10.3390/insects13020106" },
+    { "id": "ysb-mandya", "kind": "trial", "title": "Influence of weather parameters on the seasonal occurrence of paddy yellow stem borer (Scirpophaga incertulas)", "by": "Balaji, Vijaykumar, Shivanna, Naik and others", "year": 2024, "in": "The Indian Journal of Agricultural Sciences", "url": "https://doi.org/10.56093/ijas.v94i9.147332", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24", "doi": "10.56093/ijas.v94i9.147332" },
+    { "id": "ism-ccmb", "kind": "report", "title": "CSIR-CCMB's Development and Commercialization of Improved Samba Mahsuri Rice", "by": "CSIR-CCMB and ICAR-Indian Institute of Rice Research", "year": 2017, "in": "MyGov India", "url": "https://blog.mygov.in/csir-ccmbs-development-and-commercialization-of-improved-samba-mahsuri-rice/", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "ism-xa38", "kind": "trial", "title": "Incorporation of the novel bacterial blight resistance gene Xa38 into the genetic background of elite rice variety Improved Samba Mahsuri", "by": "Yugander, Sundaram, Singh, Ladhalakshmi and others", "year": 2018, "in": "PLOS ONE", "url": "https://doi.org/10.1371/journal.pone.0198260", "doi": "10.1371/journal.pone.0198260", "licence": "CC BY 4.0", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "ism-saltol", "kind": "trial", "title": "DRR Dhan 58, a Seedling Stage Salinity Tolerant NIL of Improved Samba Mahsuri Shows Superior Performance in Multi-location Trials", "by": "Rekha, Abhilash Kumar, Gokulan, Koushik and others", "year": 2022, "in": "Rice", "url": "https://doi.org/10.1186/s12284-022-00591-3", "doi": "10.1186/s12284-022-00591-3", "licence": "CC BY 4.0", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "straw-five-sites", "kind": "trial", "title": "Rice crop residue as fertiliser substitute for enhancing yield and soil health: Identifying the optimum level from multilocation trials in India", "by": "Rajendran, Shanmugam, Lakshminarayanan, Aabid Hussain and others", "year": 2025, "in": "Frontiers in Soil Science", "url": "https://doi.org/10.3389/fsoil.2025.1649105", "doi": "10.3389/fsoil.2025.1649105", "licence": "CC BY 4.0", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "straw-nw-2020", "kind": "trial", "title": "Responses of Soil Carbon Pools, Enzymatic Activity, and Crop Yields to Nitrogen and Straw Incorporation in a Rice-Wheat Cropping System in North-Western India", "by": "Sharma, Singh, Kumar", "year": 2020, "in": "Frontiers in Sustainable Food Systems", "url": "https://doi.org/10.3389/fsufs.2020.532704", "doi": "10.3389/fsufs.2020.532704", "licence": "CC BY 4.0", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "straw-irri-2019", "kind": "review", "title": "Rice Straw Incorporation Influences Nutrient Cycling and Soil Organic Matter", "by": "Chivenge, Rubianes, Van Chin, Van Thach and others (IRRI)", "year": 2019, "in": "Sustainable Rice Straw Management, Springer", "url": "https://doi.org/10.1007/978-3-030-32373-8_8", "doi": "10.1007/978-3-030-32373-8_8", "licence": "CC BY 4.0", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "gm-legumes-2025", "kind": "trial", "title": "Residual effect of summer legumes incorporation on soil nutrient status and nutrient use efficiency of kharif rice", "by": "Sunil Kumar, Virdia, Patel, Chowdhury and others", "year": 2025, "in": "Frontiers in Sustainable Food Systems", "url": "https://doi.org/10.3389/fsufs.2025.1535162", "doi": "10.3389/fsufs.2025.1535162", "licence": "CC BY 4.0", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "gm-lateritic", "kind": "trial", "title": "Complementary effects of green manures, grain legumes and mineral fertilizers in a rice-wheat cropping system in acid lateritic soil", "by": "R. Ghosh, B.C. Ghosh, M.K. Jana", "year": 1997, "in": "Thai Journal of Agricultural Science (FAO AGRIS record)", "url": "https://agris.fao.org/search/es/records/6472418453aa8c8963037810", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "imd-montha", "kind": "report", "title": "Agromet advice in Andhra Pradesh during Cyclone Montha", "by": "India Meteorological Department, agromet units of Andhra Pradesh", "year": 2025, "in": "India Meteorological Department", "url": "https://mausam.imd.gov.in/imd_latest/contents/agromet/states/Andhra_Pradesh/Chapter3.pdf", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "dte-michaung", "kind": "report", "title": "Standing crop in half a million hectares of Andhra's rice bowl may have been affected by Michaung: Expert", "by": "Down To Earth, quoting P V Satyanarayana, ANGRAU", "year": 2023, "in": "Down To Earth", "url": "https://www.downtoearth.org.in/agriculture/standing-crop-in-half-a-million-hectares-of-andhra-s-rice-bowl-may-have-been-affected-by-michaung-expert-93213", "licence": "Facts cited, text not copied", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "kms-2026", "kind": "guideline", "title": "Uniform Specifications of Paddy, Rice and Coarse Grains, Kharif Marketing Season 2026-27", "by": "Department of Food and Public Distribution, Government of India (copy sent by Government of Odisha)", "year": 2026, "in": "Government of India", "url": "https://www.foododisha.in/Download/uniform-specification-of-paddy-rice-and-coarse-grains.pdf", "licence": "Government document; facts cited", "read": "full text", "retrieved": "2026-12-24" },
+    { "id": "lcc-nadia-2004", "kind": "trial", "title": "Management of Nitrogen Through the Use of Leaf Color Chart (LCC) and Soil Plant Analysis Development (SPAD) or Chlorophyll Meter in Rice Under Irrigated Ecosystem", "by": "Maiti, Das, Karak, Banerjee", "year": 2004, "in": "The Scientific World Journal", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5956355/", "doi": "10.1100/tsw.2004.137", "licence": "CC BY; facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "lcc-bangladesh-2005", "kind": "farm-study", "title": "Leaf Color Chart for Managing Nitrogen Fertilizer in Lowland Rice in Bangladesh", "by": "Alam, Ladha, Khan, Foyjunnessa and others", "year": 2005, "in": "Agronomy Journal", "url": "https://doi.org/10.2134/agronj2004.0206", "doi": "10.2134/agronj2004.0206", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" },
+    { "id": "gm-cuttack-1994", "kind": "trial", "title": "Effect of green manuring with dhaincha (Sesbania aculeata) on growth and yield of direct-sown and transplanted rice under intermediate deepwater conditions (0-50 cm)", "by": "Sharma, Das (Central Rice Research Institute, Cuttack)", "year": 1994, "in": "The Journal of Agricultural Science", "url": "https://doi.org/10.1017/S0021859600067289", "doi": "10.1017/S0021859600067289", "licence": "Facts cited, text not copied", "read": "abstract", "retrieved": "2026-12-24" }
+  ],
+  "practices": [
+    {
+      "id": "kn-awd-irrigation",
+      "title": "Let the paddy field dry a little between irrigations",
+      "crops": ["paddy"],
+      "stages": ["early", "ripening"],
+      "words": ["awd", "alternate wetting and drying", "water saving", "irrigation", "canal", "borewell", "pani pipe", "rabi", "power"],
+      "verdict": "works",
+      "answer": { "t": "It saves about a fifth of the water. The yield holds if you irrigate again before the field gets too dry and keep it wet at flowering. Dried too far, the crop loses yield.", "s": ["carrijo-2017", "awd-telangana", "awd-ap-brief"] },
+      "strength": "many-trials",
+      "why": { "t": "One study pooled 528 side-by-side comparisons from 56 trials, and field measurements in Guntur point the same way.", "s": ["carrijo-2017", "deelstra-2018"] },
+      "tested": { "in": "ap", "note": { "t": "Measured in Guntur and Nalgonda, and tried in 367 farmers' fields across 11 districts of Telangana.", "s": ["deelstra-2018", "awd-telangana"] } },
+      "findings": [
+        { "t": "Mild drying (water no deeper than 15 cm below the surface) used 23.4% less water, and in most conditions the yield was not clearly lower. Hard drying cut yield by 22.6%. With mild and hard drying counted together, yield was 5.4% lower.", "s": ["carrijo-2017"], "size": "56 studies, 528 comparisons", "where": "World", "when": "Published 2017" },
+        {
+          "t": "With 5 cm of water each time, irrigating again when the water was 5 to 10 cm down saved 26.6 to 35.0% of the water and gave 7.1 to 7.2 tonnes a hectare, against 7.6 with water always standing. Waiting until it was 15 cm down gave only 6.0 to 6.6 tonnes.",
+          "s": ["awd-telangana"],
+          "size": "State university trial; the method was then tried in 367 farmers' fields",
+          "where": "Telangana",
+          "when": "Published 2020"
+        },
+        { "t": "Three water-saving methods, this one among them, gave 5.72 to 6.11 tonnes a hectare against 4.71 in ordinary paddy, with 991 to 1,494 mm of water against 2,242 mm.", "s": ["deelstra-2018"], "size": "Farm measurements, methods compared", "where": "Guntur (AP) and Nalgonda (Telangana)", "when": "Published 2018" }
+      ],
+      "steps": [
+        { "when": "Before planting", "t": "Level the field and mend the bunds. Push a tube with holes into the soil so you can see the water below the surface.", "s": ["awd-ap-brief", "awd-telangana"] },
+        { "when": "First weeks after transplanting", "t": "Keep water standing for the first 10 days, or 2 to 3 weeks if there are many weeds.", "s": ["awd-ap-brief"] },
+        { "when": "Then", "t": "Irrigate to about 5 cm. Irrigate again when the water in the tube is 5 to 10 cm below the soil. The AP guide allows 15 cm, but in the Telangana trial that cost 13 to 21% of the yield.", "s": ["awd-ap-brief", "awd-telangana"] },
+        { "when": "One week before to one week after flowering", "t": "Keep 5 cm of water standing. Do not let the field dry now.", "s": ["awd-ap-brief"] },
+        { "when": "Grain filling", "t": "Go back to drying between irrigations.", "s": ["awd-ap-brief"] }
+      ],
+      "dont": [
+        { "t": "Do not dry the field at flowering. The yield loss can be severe.", "s": ["awd-ap-brief"] },
+        { "t": "Do not start it if you cannot get water when the tube says so. The Telangana guide advises against it at the tail end of a canal and on rain-fed fields.", "s": ["awd-telangana"] },
+        { "t": "The same guide advises against it on light, sandy soil and in fields with a history of blast disease.", "s": ["awd-telangana"] }
+      ],
+      "risks": [{ "t": "Losses were largest on soils with a pH of 7 or more, on soils low in organic matter, and when the field was dried all season long.", "s": ["carrijo-2017"] }, { "t": "Weeds grow faster when no water stands on the field.", "s": ["awd-telangana"] }],
+      "signs": [{ "t": "You irrigate fewer times, and the leaves do not roll at midday." }],
+      "cost": "low",
+      "costNote": { "t": "One plastic tube and your time to look at it. On a flat-rate electricity or canal charge the saving is water, not money." },
+      "unknown": [{ "t": "The Guntur figure is for three methods together, not for this one alone. What it gives on an ordinary canal turn was not measured in what we read.", "s": ["deelstra-2018"] }],
+      "related": ["kn-direct-seeding", "kn-split-nitrogen"],
+      "grow": "awd"
+    },
+    {
+      "id": "kn-direct-seeding",
+      "title": "Sow paddy directly instead of transplanting",
+      "crops": ["paddy"],
+      "stages": ["before-sowing"],
+      "words": ["dsr", "direct seeded rice", "drum seeder", "labour shortage", "no nursery", "broadcast", "transplanting cost", "vedajalle"],
+      "verdict": "depends",
+      "answer": { "t": "It saves labour and water, but the yield matches transplanting only where weeds and water are well managed.", "s": ["xu-2019", "chaudhary-2022"] },
+      "strength": "many-trials",
+      "why": { "t": "Two studies that each pooled many trials disagree on the yield: one found 12% less on average, the other 1.3 to 4.7% more for sowing on wet puddled soil.", "s": ["xu-2019", "chakraborty-2017"] },
+      "tested": { "in": "ap", "note": { "t": "Compared in Guntur district under the Nagarjuna Sagar canal.", "s": ["aerr-nsp", "deelstra-2018"] } },
+      "findings": [
+        { "t": "Direct-seeded paddy yielded 12% less on average. The gap ranged from 2 to 42% and depended mostly on weeds, water and weather.", "size": "Many trials pooled", "where": "World", "when": "Published 2019", "s": ["xu-2019"] },
+        { "t": "Sowing on wet, puddled soil yielded 1.3 to 4.7% more, used 15% less water and cost 2.4 to 8.8% less.", "size": "323 research-station and 9 farm studies", "where": "World", "when": "Published 2017", "s": ["chakraborty-2017"] },
+        { "t": "Direct seeding cut the cost of cultivation by about ₹11,000 a hectare (about ₹4,500 an acre).", "size": "Farmer survey", "where": "Guntur (AP) and Nalgonda (Telangana)", "when": "Published 2019", "s": ["aerr-nsp"] }
+      ],
+      "steps": [
+        { "when": "Before sowing", "t": "Choose a level field with few weeds. Let the first weeds sprout and destroy them before you sow.", "s": ["chaudhary-2022"] },
+        { "when": "Sowing", "t": "Use tested seed. On puddled soil, sow sprouted seed in lines with a drum seeder so that a weeder can pass." },
+        { "when": "First month", "t": "Weed early and more than once. Weeds and water made the biggest difference to the yield.", "s": ["xu-2019"] }
+      ],
+      "dont": [{ "t": "Do not try it first on a field full of weedy rice." }, { "t": "Do not sow just before heavy rain is forecast: the seed floats or rots." }],
+      "risks": [{ "t": "More weeds, weedy rice, lodging, and shortages of nitrogen and micronutrients are the known problems.", "s": ["chaudhary-2022"] }],
+      "signs": [{ "t": "Even lines with few gaps two weeks after sowing, and rows you can still see at one month." }],
+      "cost": "low",
+      "costNote": { "t": "You save the nursery and transplanting labour, and spend part of it on weeding." },
+      "unknown": [{ "t": "We found no long comparison from the Krishna or Godavari delta on heavy clay." }],
+      "related": ["kn-awd-irrigation", "kn-germination-test"],
+      "grow": "drum-seeder"
+    },
+    {
+      "id": "kn-split-nitrogen",
+      "title": "Give urea in parts, by the colour of the leaf",
+      "crops": ["paddy"],
+      "stages": ["early", "flowering"],
+      "words": ["lcc", "leaf colour chart", "urea", "nitrogen", "top dressing", "fertiliser", "yellow leaves", "split dose"],
+      "verdict": "works",
+      "answer": { "t": "Yes. Urea given in parts, when the leaves turn pale, gave the same or a little more grain in the trials, often from less urea.", "s": ["lcc-nadia-2004", "lcc-bangladesh-2005", "lcc-assam-2026"] },
+      "strength": "field-trials",
+      "why": { "t": "Trials in farmers' fields in West Bengal, Bangladesh and Assam tested the leaf colour chart. A larger study pooled 61 papers, but it tested fertiliser fitted to the whole field, not the chart alone.", "s": ["lcc-nadia-2004", "lcc-bangladesh-2005", "lcc-assam-2026", "ssnm-2021"] },
+      "tested": { "in": "similar", "note": { "t": "Farmers' fields in eastern India and Bangladesh. We did not find a published trial from Andhra Pradesh.", "s": ["lcc-nadia-2004", "lcc-assam-2026", "lcc-bangladesh-2005"] } },
+      "findings": [
+        { "t": "With the chart, 20 to 42.5 kg less nitrogen a hectare gave the same yield as 150 kg given in three fixed parts.", "s": ["lcc-nadia-2004"], "size": "One trial in a farmer's field, 2 seasons", "where": "Nadia, West Bengal", "when": "Kharif 2001-02 and 2002-03" },
+        { "t": "Using the chart and changing nothing else raised yield by 0.1 to 0.7 tonnes a hectare.", "s": ["lcc-bangladesh-2005"], "size": "8 to 36 farmers a season, 6 seasons", "where": "South-western Bangladesh", "when": "Published 2005" },
+        { "t": "Urea given by the chart yielded 10.16% more with 11.25% less nitrogen. Those plots also got biofertiliser and rock phosphate, so not all of the gain is from the chart.", "s": ["lcc-assam-2026"], "size": "One trial in a farmer's field", "where": "Nalbari, Assam", "when": "Kharif 2021" },
+        { "t": "Fertiliser matched to the field gave 0.6 tonnes a hectare more grain (rice, wheat and maize together) with 10% less nitrogen.", "s": ["ssnm-2021"], "size": "61 papers, 11 countries", "where": "Asia and Africa", "when": "Published 2021" }
+      ],
+      "steps": [
+        { "when": "Before planting", "t": "Take the total amount from your soil test or the local extension office, and plan to give it in three or more parts." },
+        { "when": "Tillering to panicle start", "t": "About once a week, hold the leaf colour chart beside the youngest fully open leaf of several plants, in shade." },
+        { "when": "If most leaves are paler than the chart line for your variety", "t": "Give the next part of the urea. If they are as dark as the line, wait and look again." },
+        { "when": "On the day", "t": "Spread it when no water stands on the field, just before you irrigate.", "s": ["awd-ap-brief"] }
+      ],
+      "dont": [{ "t": "Do not spread urea just before heavy rain. The water carries it away." }, { "t": "Do not give more urea because a neighbour's field looks greener. Dark, soft leaves invite pests and lodging." }, { "t": "Do not read yellow leaves as hunger for urea before you rule out zinc shortage, disease or standing water." }],
+      "risks": [{ "t": "The right colour line differs by variety. Ask the extension office which line is used for yours." }],
+      "signs": [{ "t": "Leaves stay an even mid-green, neither pale nor very dark." }],
+      "cost": "low",
+      "costNote": { "t": "The chart is a cheap plastic strip. The work is walking the field each week." },
+      "unknown": [{ "t": "How much it saves on a small tenant field, where urea is often spread in one go to save labour." }],
+      "related": ["kn-zinc-paddy", "kn-nano-urea", "kn-soil-test"]
+    },
+    {
+      "id": "kn-zinc-paddy",
+      "title": "Give zinc where the soil is short of it",
+      "crops": ["paddy"],
+      "stages": ["before-sowing", "early"],
+      "words": ["khaira", "zinc sulphate", "brown spots", "rusty leaves", "stunted", "micronutrient", "patchy growth", "deficiency"],
+      "verdict": "works",
+      "answer": { "t": "Yes, on soils short of zinc. A fertiliser company's tests found many paddy soils in Andhra Pradesh short of it, but only a soil test tells you about yours.", "s": ["zn-irri-2026", "zn-ap-2011"] },
+      "strength": "many-trials",
+      "why": { "t": "A 2026 study pooled 245 studies from 34 countries. We read its authors' own account in a magazine, not the paper. Trials in farmers' fields in AP also gained, but a fertiliser company ran them.", "s": ["zn-irri-2026", "zn-ap-2011"] },
+      "tested": { "in": "ap", "note": { "t": "Farmers' fields in three regions of Andhra Pradesh in 2008-09, and a trial at Bapatla in kharif 2023.", "s": ["zn-ap-2011", "zn-bapatla-2023"] } },
+      "findings": [
+        { "t": "Zinc with the usual fertiliser raised grain yield by 17% on average, most on soils already known to be short of zinc.", "size": "245 studies, 34 countries", "where": "World", "when": "Published 2026", "s": ["zn-irri-2026"] },
+        { "t": "Yields rose at all locations when zinc was added. The authors worked for a fertiliser company, and the short paper gives no yield figures.", "s": ["zn-ap-2011"], "size": "Plots with and without zinc in farmers' fields", "where": "Three regions of Andhra Pradesh", "when": "2008-09" },
+        { "t": "Coloured rice sprayed with zinc two or three times did better than rice given none.", "size": "One trial, 3 repeats", "where": "Agricultural College, Bapatla", "when": "Kharif 2023", "s": ["zn-bapatla-2023"] }
+      ],
+      "steps": [
+        { "when": "Before planting", "t": "Test the soil. High pH and paddy after paddy for years make zinc shortage more likely.", "s": ["zn-iiwm-2023"] },
+        { "when": "Last puddling", "t": "If the test shows a shortage, put zinc sulphate in the soil.", "s": ["zn-iiwm-2023"] },
+        { "when": "2 to 3 weeks after transplanting", "t": "Look at the second or third leaf from the top for brown blotches and streaks.", "s": ["zn-iiwm-2023"] },
+        { "when": "If you see them", "t": "Show the leaves to the extension office. They can tell you if a zinc spray will help the standing crop.", "s": ["zn-iiwm-2023"] }
+      ],
+      "dont": [{ "t": "Do not add zinc every season without a soil test. The larger soil dose leaves zinc behind for the next crop.", "s": ["zn-iiwm-2023"] }, { "t": "Do not mix zinc sulphate with phosphate fertiliser. They bind each other. Give them on different days." }],
+      "risks": [{ "t": "Very high phosphate use lowers the zinc the crop takes up.", "s": ["zn-irri-2026"] }],
+      "signs": [{ "t": "New leaves come out clean and green, and stunted patches catch up." }],
+      "cost": "low",
+      "costNote": { "t": "The amount per acre is small, and you may not need it every season." },
+      "amount": { "t": "For soils short of zinc the institute lists 12.5 to 25 kg of zinc sulphate heptahydrate a hectare (about 5 to 10 kg an acre) in the soil. The higher amount is for soils that are very short.", "s": ["zn-iiwm-2023"], "place": "ICAR-Indian Institute of Water Management, Bhubaneswar, 2023. Not an AP figure: use the amount on your own soil test." },
+      "unknown": [{ "t": "How much more grain AP farmers got: the company trials give no figures.", "s": ["zn-ap-2011"] }],
+      "related": ["kn-soil-test", "kn-split-nitrogen"]
+    },
+    {
+      "id": "kn-early-spray",
+      "title": "Claim: spray paddy early to keep insects away",
+      "crops": ["paddy"],
+      "stages": ["early"],
+      "words": ["leaf folder", "stem borer", "brown planthopper", "bph", "hopper burn", "insecticide", "worms", "dead heart", "white ears", "sudi doma", "tillering spray"],
+      "verdict": "weak",
+      "answer": { "t": "The proof goes the other way. Sprays against leaf damage in the first 40 days rarely save yield, and they can bring more hoppers later. This does not cover a bad attack of stem borer, gall midge or hoppers.", "s": ["heong-irri", "settle-1996"] },
+      "strength": "field-trials",
+      "why": { "t": "Field experiments in Indonesia and Bangladesh agree with a farmer campaign in Vietnam, told by the scientist who ran it. None was in Andhra Pradesh.", "s": ["settle-1996", "ali-2017", "heong-irri"] },
+      "tested": { "in": "elsewhere", "note": { "t": "Java, Bangladesh, Vietnam and the Philippines, in warm, wet paddy.", "s": ["settle-1996", "ali-2017", "heong-irri"] } },
+      "findings": [
+        { "t": "Young paddy can lose 40% of its leaves without losing grain, more than leaf-eating worms usually take.", "size": "Review by a rice insect scientist", "where": "Asia", "when": "Published 2004", "s": ["heong-irri"] },
+        { "t": "Plots sprayed only when pests crossed the limit yielded as much as plots sprayed by calendar, with about 75% less insecticide. Pests stayed below the limit in nearly every season, so this does not show what happens in a bad pest year.", "s": ["ali-2017"], "size": "Two places, 3 rice seasons a year, 2 years", "where": "Rangpur and Barisal, Bangladesh", "when": "2014-2015" },
+        { "t": "Early sprays killed spiders and other hunters, and pests came back in larger numbers later in the season.", "size": "Field experiments", "where": "Java, Indonesia", "when": "Published 1996", "s": ["settle-1996"] }
+      ],
+      "steps": [
+        { "when": "First 40 days", "t": "Do not spray for leaf damage alone. The plant grows new leaves.", "s": ["heong-irri"] },
+        { "when": "Every week", "t": "Walk across the field and stop in many places: part the plants and check the base for hoppers, dead hearts and spiders." },
+        { "when": "30 to 50 days after transplanting", "t": "Watch most closely for dead hearts from stem borer, and again for white ears at 80 to 100 days.", "s": ["ysb-mandya"] },
+        { "when": "If numbers are high", "t": "Show the plants to the extension officer, who knows the current limit for spraying and which product is allowed." }
+      ],
+      "dont": [{ "t": "This is not a reason to ignore stem borer, gall midge or brown planthopper. If you see many dead hearts, silver shoots, or hoppers at the base of the plants, get advice the same day." }],
+      "risks": [{ "t": "In a screenhouse test, spraying two or more times took away the extra protection of a hopper-resistant variety, and one product left more hoppers on it.", "s": ["horgan-2022"] }],
+      "signs": [{ "t": "Spiders and dragonflies in the field, and fewer sprays by harvest with the same yield as before." }],
+      "cost": "low",
+      "costNote": { "t": "It costs less than spraying. You spend an hour a week looking." },
+      "unknown": [{ "t": "We found no published trial of leaving out early sprays in the Krishna or Godavari delta." }],
+      "pesticide": true,
+      "related": ["kn-pesticide-safety", "kn-split-nitrogen", "kn-blight-resistant"]
+    },
+    {
+      "id": "kn-blight-resistant",
+      "title": "Grow a blight-resistant Samba Mahsuri",
+      "crops": ["paddy"],
+      "stages": ["before-sowing"],
+      "words": ["blb", "bacterial leaf blight", "improved samba mahsuri", "bpt 5204", "rp bio 226", "variety", "seed", "drying leaf tips", "endu tegulu", "drr dhan 58"],
+      "verdict": "works",
+      "answer": { "t": "Improved Samba Mahsuri was bred from BPT 5204 to stand up to bacterial blight and keep the same fine grain. Its breeders say no spray controls this disease well.", "s": ["ism-ccmb"] },
+      "strength": "expert-guidance",
+      "why": { "t": "The institutes that bred it vouch for it. Their report on farmers' fields gives no count, and we read no trial that set its yield beside BPT 5204 on farms.", "s": ["ism-ccmb"] },
+      "tested": { "in": "ap", "note": { "t": "Grown by farmers in East Godavari and tested at the rice institute in Hyderabad.", "s": ["ism-ccmb"] } },
+      "findings": [
+        { "t": "After Cyclone Hudhud, fields of Improved Samba Mahsuri came through a severe blight outbreak while ordinary Samba Mahsuri was badly hit.", "s": ["ism-ccmb"], "size": "Report by the breeders; fields not counted", "where": "East Godavari, AP", "when": "November 2014" },
+        { "t": "Bacterial blight can take up to 50% of the yield of Samba Mahsuri.", "s": ["ism-ccmb"], "size": "Statement by the breeders", "where": "South India", "when": "Published 2017" },
+        { "t": "DRR Dhan 58, a sister variety that stands salt as a seedling, yielded 24% more than Improved Samba Mahsuri on salty coastal land.", "s": ["ism-saltol"], "size": "Trials at several places, by the breeders", "where": "Coastal salty sites in India", "when": "2019 and 2020" }
+      ],
+      "steps": [
+        { "when": "Before the season", "t": "Ask for certified seed of Improved Samba Mahsuri from a government or university outlet, with a bill." },
+        { "when": "On coastal salty land", "t": "Ask about DRR Dhan 58, nearly the same variety but able to stand salt as a seedling.", "s": ["ism-saltol"] },
+        { "when": "In the season", "t": "Do not push the crop with extra urea, and do not let water flow from a sick field into a healthy one." },
+        { "when": "If leaf tips dry in wavy yellow-white stripes", "t": "Show them to the extension officer before you buy any spray." }
+      ],
+      "dont": [{ "t": "Do not pay for a spray that promises to cure blight without asking the extension officer." }],
+      "risks": [{ "t": "The blight germ changes over time and can overcome resistance genes, so breeders keep adding new ones.", "s": ["ism-xa38"] }, { "t": "Ordinary Improved Samba Mahsuri is very sensitive to salt as a seedling.", "s": ["ism-saltol"] }],
+      "signs": [{ "t": "Your field stays green after wind and rain when BPT 5204 around it dries from the tips." }],
+      "cost": "low",
+      "costNote": { "t": "You pay for seed once. Fine-grain seed can be saved for the next season." },
+      "unknown": [{ "t": "We found no independent farm trial from AP that measured its yield against BPT 5204, with and without blight." }],
+      "related": ["kn-split-nitrogen", "kn-germination-test", "kn-cyclone-care"]
+    },
+    {
+      "id": "kn-straw",
+      "title": "Keep the paddy straw instead of burning it",
+      "crops": ["paddy"],
+      "stages": ["harvest", "before-sowing"],
+      "words": ["residue", "stubble burning", "fire", "decomposer", "mulch", "organic matter", "combine harvester", "straw"],
+      "verdict": "depends",
+      "answer": { "t": "Burning throws away plant food and dirties the air. Ploughed-in straw does not raise the yield quickly, and the yield may fall if you cut fertiliser too far.", "s": ["straw-five-sites", "straw-nw-2020"] },
+      "strength": "field-trials",
+      "why": { "t": "One trial ran at five places in India for two years and another since 2010 in the north-west. Yields were mostly equal, not higher.", "s": ["straw-five-sites", "straw-nw-2020"] },
+      "tested": { "in": "similar", "note": { "t": "Karaikal, on the Tamil Nadu coast, is the nearest test place to Andhra Pradesh.", "s": ["straw-five-sites"] } },
+      "findings": [
+        { "t": "Replacing a quarter of the fertiliser with straw and a decomposer gave about the same yield as full fertiliser. Replacing half cut yield by 10 to 28% at most places. At Karaikal, on the Tamil Nadu coast, replacing half made no clear difference.", "s": ["straw-five-sites"], "size": "One trial, 5 places, 2 years", "where": "Five regions of India", "when": "2023-2024" },
+        { "t": "Straw put into the soil did not raise yield by itself, but it built up soil carbon.", "size": "One long trial, from 2010", "where": "North-western India", "when": "Published 2020", "s": ["straw-nw-2020"] },
+        { "t": "Burning a tonne of straw loses about 90% of its nitrogen and 20 to 25% of its potassium.", "size": "Figure quoted in the trial paper", "where": "India", "when": "Published 2025", "s": ["straw-five-sites"] }
+      ],
+      "steps": [
+        { "when": "At harvest", "t": "Ask the combine driver to spread the straw evenly, not leave it in rows." },
+        { "when": "Best use first", "t": "Feed it, sell it, or use it as mulch in vegetables, chilli or turmeric." },
+        { "when": "If you plough it in", "t": "Do it early on moist soil, several weeks before the next crop, so it rots first." },
+        { "when": "Next crop", "t": "Keep giving the usual fertiliser for the first seasons. Cut only what a soil test allows." }
+      ],
+      "dont": [{ "t": "Do not plough in fresh straw just before transplanting. It ties up nitrogen while it rots, and the young crop goes short.", "s": ["straw-nw-2020"] }, { "t": "Do not return straw from a field with heavy disease. Take it off the field." }],
+      "risks": [{ "t": "It needs labour or a machine at the busiest time.", "s": ["straw-irri-2019"] }],
+      "signs": [{ "t": "Darker, softer soil after a few years. Do not expect a jump in the first season." }],
+      "cost": "medium",
+      "costNote": { "t": "Machine hire or labour to spread and plough it in, unless it is sold or fed." },
+      "unknown": [{ "t": "How fast straw rots in the short gap between kharif and rabi in the delta was not measured in what we read." }],
+      "related": ["kn-green-manure", "kn-soil-test"]
+    },
+    {
+      "id": "kn-green-manure",
+      "title": "Grow dhaincha before paddy and plough it in",
+      "crops": ["paddy"],
+      "stages": ["before-sowing"],
+      "words": ["green manure", "sesbania", "jeeluga", "pillipesara", "sunn hemp", "janumu", "organic", "summer rain", "nitrogen"],
+      "verdict": "works",
+      "answer": { "t": "Yes. Paddy after dhaincha needs less urea for the same yield. How much less depends on your field, so cut a little at a time.", "s": ["gm-cuttack-1994", "gm-lateritic"] },
+      "strength": "field-trials",
+      "why": { "t": "Three field trials in India agree that it feeds the paddy. They differ on how much urea it replaces. We did not find a study that pools many trials.", "s": ["gm-cuttack-1994", "gm-lateritic", "gm-legumes-2025"] },
+      "tested": { "in": "similar", "note": { "t": "Cuttack, near the Odisha coast, is the nearest place. We found no trial from Andhra Pradesh with yields we could read.", "s": ["gm-cuttack-1994"] } },
+      "findings": [
+        { "t": "Ploughing in dhaincha did as much for the paddy yield as 40 kg of nitrogen a hectare from urea.", "s": ["gm-cuttack-1994"], "size": "One trial, 2 seasons", "where": "Cuttack, Odisha, in fields with up to 50 cm of water", "when": "1990 and 1991" },
+        { "t": "Dhaincha with 50 to 75% of the usual fertiliser yielded the same as full fertiliser, and saved 50 to 57 kg of nitrogen a hectare.", "s": ["gm-lateritic"], "size": "One trial, two crop cycles", "where": "Acid red soil; the summary does not name the place", "when": "Published 1997" },
+        { "t": "The team put the saving in fertiliser at 20 to 25%, but it did not measure the saving exactly. The plot that matched full fertiliser had also been given farmyard manure.", "s": ["gm-legumes-2025"], "size": "One trial, 2 years, 3 repeats", "where": "Navsari, Gujarat", "when": "2021-2022" }
+      ],
+      "steps": [
+        { "when": "With the first summer rain or spare canal water", "t": "Broadcast the seed on lightly ploughed soil." },
+        { "when": "At 7 to 8 weeks, as it starts to flower", "t": "Flatten it and plough it in with standing water, while the stems are still soft.", "s": ["gm-cuttack-1994", "gm-legumes-2025"] },
+        { "when": "Then", "t": "Let it rot before you transplant. The Gujarat trial gave it a month. Cut the first urea only a little and watch the leaf colour.", "s": ["gm-legumes-2025"] }
+      ],
+      "dont": [{ "t": "Do not grow it if there is no water to rot it in the soil, or if it delays the paddy past its planting time." }, { "t": "Do not let it get woody. Old stems rot slowly and block the plough." }],
+      "risks": [{ "t": "The seed can be hard to find just before the season. Book it early." }],
+      "signs": [{ "t": "The paddy is as green as usual with less urea." }],
+      "cost": "low",
+      "costNote": { "t": "Seed and one extra ploughing." },
+      "unknown": [{ "t": "The saving on heavy delta clay, where the gap before kharif is short." }],
+      "related": ["kn-straw", "kn-split-nitrogen", "kn-salty-soil"],
+      "grow": "pmds"
+    },
+    {
+      "id": "kn-cyclone-care",
+      "title": "Before and after a cyclone or heavy rain",
+      "crops": ["paddy", "cotton", "chilli", "maize", "all"],
+      "stages": ["ripening", "harvest", "anytime"],
+      "words": ["cyclone", "flood", "lodging", "waterlogging", "storm", "sprouting", "heavy rain", "drainage", "wet grain", "northeast monsoon"],
+      "verdict": "works",
+      "answer": { "t": "Harvest what is ripe before the rain and open the drains. This is the official advice. No trial has measured how much it saves.", "s": ["imd-montha"] },
+      "strength": "expert-guidance",
+      "why": { "t": "It rests on weather-service advice and one farmer's account. We found no trial with a comparison.", "s": ["imd-montha"] },
+      "tested": { "in": "ap", "note": { "t": "Used in Andhra Pradesh during Cyclone Montha.", "s": ["imd-montha"] } },
+      "findings": [
+        { "t": "A paddy farmer who harvested before the rain, on the district advisory, got his crop in safely. He drained his other crops and kept out of the field during the cyclone.", "s": ["imd-montha"], "size": "One farmer's report", "where": "Alluri Sitharama Raju district, AP", "when": "Cyclone Montha, 2025" },
+        { "t": "Cyclone Michaung hit when about half of the paddy in the coastal districts was still not harvested. An early guess put the loss at 2 to 2.5 million tonnes.", "s": ["dte-michaung"], "size": "Estimate by an ANGRAU scientist in the days after", "where": "Coastal Andhra Pradesh", "when": "December 2023" }
+      ],
+      "steps": [
+        { "when": "When a warning is issued", "t": "Harvest ripe paddy first. Pick open cotton and bring in drying chilli. Move bags and heaps to a raised, covered place." },
+        { "when": "The same day", "t": "Clear the field drains. Do not irrigate, give fertiliser or spray until the rain has passed.", "s": ["imd-montha"] },
+        { "when": "After heavy rain", "t": "Let the extra water out of the field as soon as you can.", "s": ["imd-montha"] },
+        { "when": "Where paddy has fallen over", "t": "If the grain is close to ripe, lift it off the wet ground and tie it in small bunches, or cut it as soon as you can." },
+        { "when": "Wet grain", "t": "Spread it thin under cover and turn it often. Do not leave it in heaps, where it heats and sprouts." },
+        { "when": "At once", "t": "If the crop is insured, report the loss the same day. Take dated photos before you clear the field." }
+      ],
+      "dont": [{ "t": "Do not go to the field during the storm. Keep away from fallen electric wires and running canals. No crop is worth it." }, { "t": "Do not take machines or cattle onto waterlogged soil. It packs the soil and hurts the roots." }],
+      "risks": [{ "t": "Harvesting too green gives light, broken grain. Take the ripest fields first." }],
+      "signs": [{ "t": "No water standing between the rows a day later, and fresh green leaves in the days after." }],
+      "cost": "medium",
+      "costNote": { "t": "Harvest labour and machines cost more when everyone needs them on the same day." },
+      "unknown": [{ "t": "Sprays often suggested to stop lodged grain from sprouting: we could not read a source for them, so they are not here." }],
+      "related": ["kn-dry-before-sale", "kn-blight-resistant"]
+    },
+    {
+      "id": "kn-dry-before-sale",
+      "title": "Dry paddy to 17% before you take it to sell",
+      "crops": ["paddy"],
+      "stages": ["harvest"],
+      "words": ["moisture", "moisture meter", "drying", "procurement", "msp", "rejection", "wet paddy", "weight cut", "rythu seva kendra", "before sale", "mandi"],
+      "verdict": "works",
+      "answer": { "t": "Yes. The government limit for paddy is 17% moisture, so a buying centre can refuse wetter grain.", "s": ["kms-2026"] },
+      "strength": "expert-guidance",
+      "why": { "t": "The limit is a government rule, not a trial result. We did not find a trial from AP on how much more dry paddy earns." },
+      "tested": { "in": "ap", "note": { "t": "The rule is for all states that buy paddy for the central pool, Andhra Pradesh included.", "s": ["kms-2026"] } },
+      "findings": [{ "t": "Paddy must have no more than 17% moisture, 5% damaged, discoloured or sprouted grain, and 3% immature or shrivelled grain.", "size": "Government specification", "where": "India", "when": "Kharif marketing season 2026-27", "s": ["kms-2026"] }],
+      "steps": [
+        { "when": "After threshing", "t": "Spread the grain thin on a tarpaulin or a clean floor, never on a road or bare soil." },
+        { "when": "While drying", "t": "Turn it often, and cover it at night and when rain is near." },
+        { "when": "Before loading", "t": "Have the moisture read with a meter at the Rythu Seva Kendra or the buying centre. Biting the grain is a guess." },
+        { "when": "At the scale", "t": "Watch the reading and ask for it on the slip. If someone cuts weight for moisture, ask for the measured figure." }
+      ],
+      "dont": [{ "t": "Do not heap or bag warm, damp grain, even for one night." }],
+      "risks": [{ "t": "Drying fast in very hot sun, or wetting dry grain again, cracks it, and the mill gets more broken rice." }],
+      "signs": [{ "t": "The meter shows 17% or less in several places of the heap, not only on top.", "s": ["kms-2026"] }],
+      "cost": "low",
+      "costNote": { "t": "A tarpaulin and labour. Dry grain weighs less, because the water has gone." },
+      "unknown": [{ "t": "Private traders set their own rules. Ask before you load." }],
+      "related": ["kn-cyclone-care", "kn-hermetic-bags"]
+    }
+  ]
+}

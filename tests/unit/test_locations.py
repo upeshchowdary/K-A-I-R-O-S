@@ -1,0 +1,86 @@
+"""Location registry rules and grid-cell request deduplication."""
+
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+import yaml
+from pydantic import ValidationError
+
+from farmmargin.domain.locations import (
+    CoordinateClaim,
+    GridSpec,
+    Location,
+    plan_requests,
+    resolve_market,
+)
+
+pytestmark = pytest.mark.unit
+ROOT = Path(__file__).resolve().parents[2]
+GRID = GridSpec.model_validate(
+    yaml.safe_load((ROOT / "data/reference/grids/nasa_power_meteorology.yaml").read_text("utf-8")),
+    strict=False,
+)
+T = datetime(2026, 12, 6, tzinfo=UTC)
+D = Decimal
+
+
+def claim(source: str, lat: str, lon: str, precision: int = 500) -> CoordinateClaim:
+    return CoordinateClaim(source=source, reference=f"{source}:ref", lat=D(lat), lon=D(lon),
+                           precision_m=precision, retrieved_at=T)  # fmt: skip
+
+
+def test_grid_cells_match_the_probe() -> None:
+    same = {GRID.cell(D(a), D(b)) for a, b in (("16.31", "80.44"), ("16.40", "80.60"),
+                                                ("16.60", "80.44"))}  # fmt: skip
+    assert same == {(213, 417)}  # centre 16.5 N, 80.625 E (one value in the probe)
+    assert GRID.cell(D("16.10"), D("80.30")) == (212, 416)  # the probe's differing point
+    assert GRID.request_point((213, 417)) == (D("16.50"), D("80.62"))  # inside the cell
+    assert GRID.cell(D("16.25"), D("80.44")) is None  # exactly on an edge: ambiguous
+
+
+def test_market_verification_needs_agreeing_independent_sources() -> None:
+    ok = resolve_market("IN-AP.mkt.tenali-apmc", "Tenali APMC", "IN-AP.guntur",
+                        [claim("osm", "16.2400", "80.6400", 200), claim("dop", "16.2390", "80.6420")],
+                        tolerance_m=2000)  # fmt: skip
+    assert ok.status == "VERIFIED" and (ok.lat, ok.lon) == (D("16.2400"), D("80.6400"))
+    far = resolve_market("IN-AP.mkt.x", "X", "IN-AP.guntur",
+                         [claim("osm", "16.24", "80.64"), claim("dop", "16.50", "80.64")],
+                         tolerance_m=2000)  # fmt: skip
+    assert far.status == "CONFLICT"  # ~29 km apart: review, never average
+    one = resolve_market("IN-AP.mkt.y", "Y", "IN-AP.guntur", [claim("dop", "16.24", "80.64")],
+                         tolerance_m=2000)  # fmt: skip
+    assert one.status == "UNVERIFIED"
+    with pytest.raises(ValidationError, match="One claim per source"):
+        Location.model_validate({**ok.model_dump(), "claims": (ok.claims[0], ok.claims[0])})
+
+
+def test_farm_and_proxy_rules() -> None:
+    farm = dict(location_id="farm:7f3a", kind="FARM_POINT", name="Field 1",
+                admin_scope="IN-AP.guntur", claims=(claim("farmer", "16.31", "80.44", 10),),
+                status="OWNER_PROVIDED", lat=D("16.31"), lon=D("80.44"), precision_m=10)  # fmt: skip
+    Location.model_validate(farm)
+    with pytest.raises(ValidationError, match="owner-provided"):
+        Location.model_validate({**farm, "status": "VERIFIED"})
+    proxy = Location.model_validate({**farm, "location_id": "IN-AP.guntur.proxy",
+                                     "kind": "REGIONAL_PROXY", "status": "UNVERIFIED"})  # fmt: skip
+    assert proxy.is_proxy
+
+
+def test_requests_are_deduplicated_per_cell_and_skip_unusable_locations() -> None:
+    a = resolve_market("IN-AP.mkt.a", "A", "IN-AP.guntur",
+                       [claim("osm", "16.31", "80.44"), claim("dop", "16.31", "80.44")],
+                       tolerance_m=1000)  # fmt: skip
+    b = resolve_market("IN-AP.mkt.b", "B", "IN-AP.krishna",
+                       [claim("osm", "16.60", "80.44"), claim("dop", "16.60", "80.44")],
+                       tolerance_m=1000)  # fmt: skip
+    edge = resolve_market("IN-AP.mkt.e", "E", "IN-AP.guntur",
+                          [claim("osm", "16.25", "80.44"), claim("dop", "16.25", "80.44")],
+                          tolerance_m=1000)  # fmt: skip
+    lone = resolve_market("IN-AP.mkt.u", "U", "IN-AP.guntur", [claim("dop", "16.31", "80.44")],
+                          tolerance_m=1000)  # fmt: skip
+    plans = plan_requests([a, b, edge, lone], GRID)
+    assert [(p.cell, p.location_ids) for p in plans] == [
+        (None, ("IN-AP.mkt.e",)), ((213, 417), ("IN-AP.mkt.a", "IN-AP.mkt.b")),
+    ]  # fmt: skip

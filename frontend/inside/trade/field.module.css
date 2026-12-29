@@ -1,0 +1,5 @@
+.field > div { position: relative; width: 100%; cursor: pointer; touch-action: pan-y; } .field svg { display: block; overflow: visible; }
+.strip { transition: opacity .22s; } .strip[data-off] { opacity: .35; } .strip line { stroke: #d9820f; stroke-width: 2.5; stroke-linecap: round; opacity: .35; } .strip line[data-look="kept"] { stroke: #1a7d50; } .strip text { font-size: 12.5px; font-weight: 560; fill: var(--ink-2); }
+.line { transition: transform .75s var(--ease) calc(var(--i) * 2ms), opacity .22s; } .line[data-off] { opacity: .18; } .line :is(line, path) { fill: none; stroke-linecap: round; stroke: #17794c; transition: stroke .3s; }
+.line[data-look="gone"] line { stroke: #d9820f; } .line[data-look="short"] line { stroke: #efc78e; } .line[data-plan][data-look="kept"] :is(line, path) { stroke: #a3d0b7; } .line[data-plan][data-look="gone"] line { stroke: #f0c78f; }
+.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .7s calc(var(--i) * 7ms) var(--ease) backwards; } .field:not([data-seen]) .grow { animation-play-state: paused; } @keyframes grow { from { scale: 1 0; } }

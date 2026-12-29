@@ -1,0 +1,44 @@
+# The website's own checks. Vercel publishes a push by itself; this says within minutes whether that push was sound.
+name: Site
+
+on:
+  push:
+    branches: [feat/kairos-frontend, main]
+    paths: ["frontend/**", ".github/workflows/site.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: The front pages in a browser, computer and phone
+        run: pnpm exec playwright test grain.spec.ts finger.spec.ts

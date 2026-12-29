@@ -1,0 +1,635 @@
+{
+ "note": "Written by scripts/knowledge/check_links.mjs",
+ "links": {
+  "carrijo-2017": {
+   "url": "https://doi.org/10.1016/j.fcr.2016.12.002",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "deelstra-2018": {
+   "url": "https://doi.org/10.1017/S0021859618000655",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "awd-telangana": {
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/105779/41453/274019",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "awd-ap-brief": {
+   "url": "https://www.nibio.no/en/projects/climaadapt/technical-briefs/_/attachment/inline/89cf553b-6cd4-4235-871d-1fa499f41129:a1f11777f5dfe8add4e297b5197576918002f05b/IWMI%20Book%20Final_AWD.PDF",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "xu-2019": {
+   "url": "https://doi.org/10.3390/agronomy9110767",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "chakraborty-2017": {
+   "url": "https://doi.org/10.1038/s41598-017-09742-9",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "aerr-nsp": {
+   "url": "https://epubs.icar.org.in/index.php/AERR/article/view/140984",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "chaudhary-2022": {
+   "url": "https://doi.org/10.1007/s43615-022-00173-x",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ssnm-2021": {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8429639/",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "lcc-assam-2026": {
+   "url": "https://doi.org/10.5958/2349-4433.2026.00015.4",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "zn-irri-2026": {
+   "url": "https://ricetoday.irri.org/better-genes-better-fertilizer-closing-the-gap-on-rices-hidden-hunger-problem/",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "zn-ap-2011": {
+   "url": "https://www.fertilizer.org/wp-content/uploads/2023/01/2011_zinccrops2011_nagendra_rao.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "zn-iiwm-2023": {
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/134181/50124/361727",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "zn-bapatla-2023": {
+   "url": "https://epubs.icar.org.in/index.php/TJRA/article/view/178924",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "heong-irri": {
+   "url": "https://ricetoday.irri.org/fear-and-loathing-drive-needless-insecticide-use/",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ali-2017": {
+   "url": "https://doi.org/10.3389/fenvs.2017.00016",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "settle-1996": {
+   "url": "https://doi.org/10.2307/2265694",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "horgan-2022": {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8880585/",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ysb-mandya": {
+   "url": "https://doi.org/10.56093/ijas.v94i9.147332",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ism-ccmb": {
+   "url": "https://blog.mygov.in/csir-ccmbs-development-and-commercialization-of-improved-samba-mahsuri-rice/",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ism-xa38": {
+   "url": "https://doi.org/10.1371/journal.pone.0198260",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ism-saltol": {
+   "url": "https://doi.org/10.1186/s12284-022-00591-3",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "straw-five-sites": {
+   "url": "https://doi.org/10.3389/fsoil.2025.1649105",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "straw-nw-2020": {
+   "url": "https://doi.org/10.3389/fsufs.2020.532704",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "straw-irri-2019": {
+   "url": "https://doi.org/10.1007/978-3-030-32373-8_8",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "gm-legumes-2025": {
+   "url": "https://doi.org/10.3389/fsufs.2025.1535162",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "gm-lateritic": {
+   "url": "https://agris.fao.org/search/es/records/6472418453aa8c8963037810",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "imd-montha": {
+   "url": "https://mausam.imd.gov.in/imd_latest/contents/agromet/states/Andhra_Pradesh/Chapter3.pdf",
+   "ok": false,
+   "status": "ECONNREFUSED",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "dte-michaung": {
+   "url": "https://www.downtoearth.org.in/agriculture/standing-crop-in-half-a-million-hectares-of-andhra-s-rice-bowl-may-have-been-affected-by-michaung-expert-93213",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "kms-2026": {
+   "url": "https://www.foododisha.in/Download/uniform-specification-of-paddy-rice-and-coarse-grains.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "lcc-nadia-2004": {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5956355/",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "lcc-bangladesh-2005": {
+   "url": "https://doi.org/10.2134/agronj2004.0206",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "gm-cuttack-1994": {
+   "url": "https://doi.org/10.1017/S0021859600067289",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "thrips-dppqs": {
+   "url": "https://ppqs.gov.in/sites/default/files/adhoc_management_strategies_on_thrips_parvispinus.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "traps-raichur": {
+   "url": "https://doi.org/10.51470/plantarchives.2025.v25.no.1.313",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "clcv-bengal": {
+   "url": "https://indianentomology.org/index.php/ije/article/download/63/501/2174",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "clcv-lanka": {
+   "url": "https://doi.org/10.4038/sljae.v5i2.131",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "mulch-pjtsau": {
+   "url": "https://epubs.icar.org.in/index.php/TJRP/article/download/181907/67299/541429",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "mulch-jabalpur": {
+   "url": "https://www.phytojournal.com/archives/2020/vol9issue5/PartAK/9-5-405-915.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "aflatoxin-chilli-tn": {
+   "url": "https://doi.org/10.1111/ijfs.15103",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "dryer-haveri": {
+   "url": "https://agris.fao.org/search/en/records/65deb90763b8185d9ca9460a",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "dryer-angrau": {
+   "url": "https://angrau.ac.in/downloads/8.PHTC__Bapatla_Notable_Achievements.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ipm-khandwa": {
+   "url": "https://epubs.icar.org.in/index.php/IJAgS/article/download/168748/64966/516104",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "pbw-bandhan": {
+   "url": "https://epubs.icar.org.in/index.php/IJPP/article/view/135084",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "pbw-cicr-2026": {
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/176474/68096/556143",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "pbw-resistance": {
+   "url": "https://doi.org/10.1186/s41938-021-00393-7",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "gap-anantapur": {
+   "url": "https://doi.org/10.3390/agronomy8020010",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "seed-kurnool": {
+   "url": "https://epubs.icar.org.in/index.php/JAEM/article/download/170770/62024/484974",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "seed-iior": {
+   "url": "https://doi.org/10.56739/jor.v40ispecialissue.145593",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "bag-nuzvid": {
+   "url": "https://doi.org/10.23910/2/2026.6753a",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "bag-benishan": {
+   "url": "https://epubs.icar.org.in/index.php/IJPP/article/view/153288",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "fly-verghese": {
+   "url": "https://doi.org/10.1016/S0261-2194(03)00087-5",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "gypsum-icar-2024": {
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/view/110893",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "faw-kvk-raigarh": {
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/116540/45263/304404",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "faw-zimbabwe": {
+   "url": "https://doi.org/10.1016/j.cropro.2019.01.028",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "rhizobium-ethiopia": {
+   "url": "https://doi.org/10.1016/j.agee.2018.01.035",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "blackgram-aduthurai": {
+   "url": "https://doi.org/10.56093/ijas.v93i4.101263",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "foliar-chickpea": {
+   "url": "https://agris.fao.org/search/en/records/647369812c1d629bc980a3d0",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "foliar-blackgram-meerut": {
+   "url": "https://epubs.icar.org.in/index.php/IJAgS/article/download/10063/4542/20979",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "hermetic-meta": {
+   "url": "https://doi.org/10.1002/jsfa.12934",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "hermetic-bapatla": {
+   "url": "https://doi.org/10.58537/jorangrau.2023.51.4.02",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "turmeric-iisr-2016": {
+   "url": "https://doi.org/10.56093/ijas.v86i5.58358",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "turmeric-indhort": {
+   "url": "https://epubs.icar.org.in/index.php/IndHort/article/download/144777/52894/472702",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "graft-tanzania": {
+   "url": "https://doi.org/10.3390/horticulturae10040338",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "graft-tamilnadu": {
+   "url": "https://doi.org/10.3389/fpls.2025.1623444",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "wilt-coimbatore": {
+   "url": "https://hdl.handle.net/10568/181096",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "cover-khagaria": {
+   "url": "https://doi.org/10.46852/0424-2513.3.2026.6",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "cover-raipur": {
+   "url": "https://doi.org/10.33545/26174693.2024.v8.i5b.1060",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "cover-indhort": {
+   "url": "https://epubs.icar.org.in/index.php/IndHort/article/download/105328/41202/272724",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "shc-igc-2019": {
+   "url": "https://www.theigc.org/wp-content/uploads/2019/11/Fishman-et-al-Policy-Brief-2019.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "shc-gars": {
+   "url": "https://jaredgars.github.io/papers/Confidence_draft.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "germ-nisst-2025": {
+   "url": "https://epubs.icar.org.in/index.php/SR/article/view/174715",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ragdoll-ucd": {
+   "url": "https://epakag.ucdavis.edu/vocational_training/factsheets/fs-seed-germination-test-ragdoll.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "imscs-2013": {
+   "url": "https://agriculture.hp.gov.in/wp-content/uploads/2022/03/INDIAN_MINIMUM_SEED_CERTIFICATION_STANDARDS.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "mancini-2005": {
+   "url": "https://doi.org/10.1179/oeh.2005.11.3.221",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "mancini-thesis": {
+   "url": "https://edepot.wur.nl/121783",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ppe-meta-2024": {
+   "url": "https://doi.org/10.3390/ijerph21030257",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "ppe-telangana": {
+   "url": "https://doi.org/10.3389/fpubh.2023.1232149",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "salt-fao-39": {
+   "url": "https://www.fao.org/4/X5871E/x5871e04.htm",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "salt-cssri": {
+   "url": "https://cssri.res.in/technology/",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "salt-fgd": {
+   "url": "https://www.fao.org/fileadmin/user_upload/GSP/GSAS21/048.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "nano-pau": {
+   "url": "https://www.downtoearth.org.in/agriculture/dip-in-yield-low-protein-content-pau-field-experiment-finds-several-problems-with-nano-urea-93668",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "nano-karnal": {
+   "url": "https://doi.org/10.25174/2582-2675/2026/183461",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "nano-wheat-2023": {
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10593831/",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "nf-2023": {
+   "url": "https://doi.org/10.1007/s13593-023-00884-x",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "nf-2022": {
+   "url": "https://doi.org/10.3390/su14031689",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "foliar-coimbatore": {
+   "url": "https://masujournal.org/store_file/archive/96-1-6-163-166.pdf",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "foliar-naira": {
+   "url": "https://doi.org/10.9734/ijecc/2024/v14i114580",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "nano-maruteru": {
+   "url": "https://epubs.icar.org.in/index.php/TJRA/article/view/178958",
+   "ok": true,
+   "status": 200,
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  },
+  "nano-cgiar-2026": {
+   "url": "https://hdl.handle.net/10568/183733",
+   "ok": true,
+   "status": "DOI registered",
+   "checked": "2026-12-24",
+   "lastOk": "2026-12-24"
+  }
+ }
+}

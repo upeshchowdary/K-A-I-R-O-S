@@ -1,0 +1,6 @@
+.index { display: flex; gap: 1.6rem; font-size: 1.0625rem; pointer-events: auto; }
+.index a { position: relative; padding-block: .6rem; opacity: .72; transition: opacity .2s; }
+.index a::after { content: ""; position: absolute; inset: auto 0 .25rem; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .5s var(--out); }
+.index a[aria-current] { opacity: 1; font-weight: 560; } .index a[aria-current]::after { transform: scaleX(1); }
+@media (hover: hover) { .index a:hover { opacity: 1; } }
+@media (max-width: 760px) { .index { display: none; } }

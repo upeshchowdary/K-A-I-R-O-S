@@ -1,0 +1,1450 @@
+{
+  "version": "2026-12-23",
+  "sources": {
+    "angraupaddy": {
+      "title": "ANGRAU Crop Varieties - Paddy (release sheets: year of release, crop duration, season, area suitability)",
+      "url": "https://angrau.ac.in/downloads/CropVarities/Paddy.pdf",
+      "year": null
+    },
+    "angraugn": {
+      "title": "ANGRAU Crop Varieties - Groundnut (release sheets: year of release, crop duration, season)",
+      "url": "https://angrau.ac.in/downloads/CropVarities/Groundnut.pdf",
+      "year": null
+    },
+    "angraubg": {
+      "title": "ANGRAU Crop Varieties - Blackgram (release sheets: year of release, crop duration, season)",
+      "url": "https://angrau.ac.in/downloads/CropVarities/Blackgram.pdf",
+      "year": null
+    },
+    "angraugg": {
+      "title": "ANGRAU Crop Varieties - Greengram (release sheets: year of release, crop duration, season)",
+      "url": "https://angrau.ac.in/downloads/CropVarities/Greengram.pdf",
+      "year": null
+    },
+    "angraurg": {
+      "title": "ANGRAU Crop Varieties - Redgram (release sheets: year of release, crop duration, season)",
+      "url": "https://angrau.ac.in/downloads/CropVarities/Redgram.pdf",
+      "year": null
+    },
+    "angraucot": {
+      "title": "ANGRAU Crop Varieties - Cotton (release sheets: year of release, crop duration, season)",
+      "url": "https://angrau.ac.in/downloads/CropVarities/Cotton.pdf",
+      "year": null
+    },
+    "angrauylm": {
+      "title": "ANGRAU, Notable achievements of Agricultural Research Station, Yellamanchili (sesame varieties: crop duration, season)",
+      "url": "https://angrau.ac.in/downloads/1.%20ARS-%20Yalamanchili%20Notable%20Achievements_converted_by_abcdpdf.pdf",
+      "year": null
+    },
+    "apsbengal": {
+      "title": "AP State Seeds Development Corporation - Bengalgram varieties (year of release, duration, yield)",
+      "url": "https://apseeds.ap.gov.in/Website/Bengalgram.aspx",
+      "year": null
+    },
+    "apsblack": {
+      "title": "AP State Seeds Development Corporation - Blackgram varieties (year of release, duration, yield)",
+      "url": "https://apseeds.ap.gov.in/Website/Blackgram.aspx",
+      "year": null
+    },
+    "apsgreen": {
+      "title": "AP State Seeds Development Corporation - Greengram varieties (year of release, duration, yield)",
+      "url": "https://apseeds.ap.gov.in/Website/Greengram.aspx",
+      "year": null
+    },
+    "apsred": {
+      "title": "AP State Seeds Development Corporation - Redgram varieties (year of release, duration, yield)",
+      "url": "https://apseeds.ap.gov.in/Website/Redgram.aspx",
+      "year": null
+    },
+    "ysrhu2021": {
+      "title": "Reddy R.V.S.K. & Janakiram T., New varieties released and notified by Dr Y.S.R. Horticultural University. Indian Horticulture, November-December 2021, pp. 31-33",
+      "url": "https://epubs.icar.org.in/index.php/IndHort/article/download/119909/46119/473117",
+      "year": 2021
+    },
+    "icrisatpmd43": {
+      "title": "ICRISAT, Pigeonpea Variety ICPL 87119. Plant Material Description no. 43",
+      "url": "https://oar.icrisat.org/566/1/PMD_43.pdf",
+      "year": 1993
+    },
+    "angrau_rars_tpt_2016": {
+      "title": "ANGRAU Southern Zone Production Recommendations for Kharif & Rabi 2016-17, Regional Agricultural Research Station, Tirupati (copy hosted on rarstpt.org, RARS Tirupati site)",
+      "url": "https://rarstpt.org/files/rars/reports/Management%20practices%20for%202015-16.pdf",
+      "year": 2016
+    },
+    "iimr_hybrids_page": {
+      "title": "ICAR-IIMR Technologies - Maize Hybrids",
+      "url": "https://www.iimr.res.in/technologies/maize-hybrids",
+      "year": 2026
+    },
+    "cicr_tech_2026": {
+      "title": "50 years of Cotton Research: Technologies developed and commercialized by ICAR-CICR (ICAR-Central Institute for Cotton Research, Nagpur)",
+      "url": "https://cicr.org.in/wp-content/uploads/2026/05/Cotton-Tech-book.pdf",
+      "year": 2026
+    }
+  },
+  "varieties": [
+    {
+      "crop": "paddy",
+      "name": "MTU 1010",
+      "aliases": [
+        "Cottondora Sannalu"
+      ],
+      "durationDays": [
+        120,
+        120
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "SVRC 1999; AP and Telangana; BPH and blast tolerant; widely grown mega variety",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "BPT 5204",
+      "aliases": [
+        "Samba Mahsuri"
+      ],
+      "durationDays": [
+        140,
+        145
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 1986; fine grain, excellent cooking quality; non-dormant",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 7029",
+      "aliases": [
+        "Swarna"
+      ],
+      "durationDays": [
+        150,
+        150
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 1982; AP and Telangana; BLB tolerant, low nitrogen response",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1061",
+      "aliases": [
+        "Indra"
+      ],
+      "durationDays": [
+        150,
+        150
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2006; Godavari and Krishna delta; BPH and salinity tolerant, two weeks dormancy",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1064",
+      "aliases": [
+        "Amara"
+      ],
+      "durationDays": [
+        150,
+        150
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2009; Godavari and Krishna delta; BPH and flood tolerant",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1121",
+      "aliases": [
+        "Sri Druthi",
+        "Sridhruti"
+      ],
+      "durationDays": [
+        125,
+        125
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "SVRC 2015; BPH and blast tolerant, photo-insensitive",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1156",
+      "aliases": [
+        "Tarangini"
+      ],
+      "durationDays": [
+        120,
+        120
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "SVRC 2016; BPH and blast tolerant, photo-insensitive",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1153",
+      "aliases": [
+        "Chandra"
+      ],
+      "durationDays": [
+        120,
+        120
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "CVRC 2015; values read from a mis-aligned table in the source PDF",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1001",
+      "aliases": [
+        "Vijetha"
+      ],
+      "durationDays": [
+        135,
+        140
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 1995; same variety runs 120-125 d in rabi",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1001",
+      "aliases": [
+        "Vijetha"
+      ],
+      "durationDays": [
+        120,
+        125
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "SVRC 1995; same variety runs 135-140 d in kharif",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1075",
+      "aliases": [
+        "Pushyami"
+      ],
+      "durationDays": [
+        135,
+        135
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "CVRC 2008; BPH tolerant",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1224",
+      "aliases": [
+        "Maruteru Samba"
+      ],
+      "durationDays": [
+        140,
+        140
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "CVRC 2019; BPH tolerant, good cooking quality",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MTU 1262",
+      "aliases": [
+        "Maruteru Mahsuri"
+      ],
+      "durationDays": [
+        155,
+        155
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2019; fine grain, BPH tolerant",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "BPT 3291",
+      "aliases": [
+        "Sona Mahsuri"
+      ],
+      "durationDays": [
+        135,
+        140
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 1982; north coastal zone; neck blast resistant",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "BPT 2270",
+      "aliases": [
+        "Bhavapuri Sannalu"
+      ],
+      "durationDays": [
+        160,
+        165
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2010; single-cropped wetlands, NSP ayacut and Krishna western delta",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "NLR 34449",
+      "aliases": [
+        "Nellore Mahsuri"
+      ],
+      "durationDays": [
+        120,
+        125
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "rabi",
+        "kharif"
+      ],
+      "notes": "SVRC 2009; rabi and early kharif; salinity tolerant, leaf blast resistant, photo-insensitive",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "NLR 3354",
+      "aliases": [
+        "Nellore Dhanyarasi"
+      ],
+      "durationDays": [
+        120,
+        125
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "rabi",
+        "kharif"
+      ],
+      "notes": "SVRC 2019; rabi and early kharif",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "NLR 40024",
+      "aliases": [
+        "Swetha"
+      ],
+      "durationDays": [
+        120,
+        125
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "rabi",
+        "kharif"
+      ],
+      "notes": "SVRC 2012; rabi and early kharif; heat and blast tolerant; values read from a mis-aligned table",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "NLR 3041",
+      "aliases": [
+        "Nellore Sona"
+      ],
+      "durationDays": [
+        135,
+        140
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 2012; values read from a mis-aligned table",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "NLR 4001",
+      "aliases": [
+        "Nellore Siri"
+      ],
+      "durationDays": [
+        140,
+        145
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 2020; kharif and early rabi; mid-late fine grain; values read from a mis-aligned table",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "paddy",
+      "name": "MCM 100",
+      "aliases": [
+        "Panduranga"
+      ],
+      "durationDays": [
+        140,
+        140
+      ],
+      "counted": "crop duration as published (seed to seed; for transplanted paddy this includes the nursery)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2018; salt-affected areas",
+      "src": "angraupaddy"
+    },
+    {
+      "crop": "groundnut",
+      "name": "Kadiri 6",
+      "aliases": [
+        "K 6",
+        "K-6"
+      ],
+      "durationDays": [
+        100,
+        105
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2002; Spanish bunch; same variety runs 110-115 d in rabi",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "Kadiri 6",
+      "aliases": [
+        "K 6",
+        "K-6"
+      ],
+      "durationDays": [
+        110,
+        115
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "SVRC 2002; same variety runs 100-105 d in kharif",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "Kadiri Lepakshi",
+      "aliases": [
+        "K 1812",
+        "K1812"
+      ],
+      "durationDays": [
+        112,
+        112
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "CVRC 2020; Spanish; source gives the kharif duration only",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "TCGS 1043",
+      "aliases": [
+        "Dharani"
+      ],
+      "durationDays": [
+        100,
+        105
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 2012; withstands a 35-day dry spell",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "TCGS 29",
+      "aliases": [
+        "Narayani"
+      ],
+      "durationDays": [
+        100,
+        100
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 2002; early, drought tolerant",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "TCGS 888",
+      "aliases": [
+        "Greeshma",
+        "TCGS APNL 888"
+      ],
+      "durationDays": [
+        95,
+        100
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 2009; early, water-use efficient",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "TCGS 1073",
+      "aliases": [
+        "Dheeraj"
+      ],
+      "durationDays": [
+        105,
+        110
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 2018; irrigated kharif and rabi",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "Kadiri Amaravathi",
+      "aliases": [],
+      "durationDays": [
+        115,
+        120
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2016; rabi duration printed incompletely in the source, so not given",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "Kadiri 9",
+      "aliases": [
+        "K 9"
+      ],
+      "durationDays": [
+        120,
+        120
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2009; same variety runs 125 d in rabi",
+      "src": "angraugn"
+    },
+    {
+      "crop": "groundnut",
+      "name": "Kadiri 9",
+      "aliases": [
+        "K 9"
+      ],
+      "durationDays": [
+        125,
+        125
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "SVRC 2009; same variety runs 120 d in kharif",
+      "src": "angraugn"
+    },
+    {
+      "crop": "blackgram",
+      "name": "LBG 752",
+      "aliases": [],
+      "durationDays": [
+        75,
+        80
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi",
+        "summer"
+      ],
+      "notes": "SVRC 2009; all seasons; photo-insensitive, YMV tolerant",
+      "src": "angraubg"
+    },
+    {
+      "crop": "blackgram",
+      "name": "LBG 787",
+      "aliases": [
+        "Tulasi"
+      ],
+      "durationDays": [
+        80,
+        85
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi",
+        "summer"
+      ],
+      "notes": "CVRC 2016; all seasons; YMV tolerant",
+      "src": "angraubg"
+    },
+    {
+      "crop": "blackgram",
+      "name": "LBG 20",
+      "aliases": [
+        "Teja"
+      ],
+      "durationDays": [
+        70,
+        75
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi",
+        "summer"
+      ],
+      "notes": "1989; all seasons",
+      "src": "angraubg"
+    },
+    {
+      "crop": "blackgram",
+      "name": "LBG 645",
+      "aliases": [],
+      "durationDays": [
+        85,
+        90
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "2002; rabi",
+      "src": "angraubg"
+    },
+    {
+      "crop": "blackgram",
+      "name": "PU 31",
+      "aliases": [
+        "PU-31"
+      ],
+      "durationDays": [
+        75,
+        80
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [],
+      "notes": "YMV tolerant; seasons not listed by the source",
+      "src": "apsblack"
+    },
+    {
+      "crop": "blackgram",
+      "name": "GBG 1",
+      "aliases": [
+        "GBG-1"
+      ],
+      "durationDays": [
+        75,
+        80
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [],
+      "notes": "YMV tolerant; seasons not listed by the source",
+      "src": "apsblack"
+    },
+    {
+      "crop": "blackgram",
+      "name": "TBG 104",
+      "aliases": [
+        "TBG-104"
+      ],
+      "durationDays": [
+        75,
+        80
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [],
+      "notes": "2016; YMV tolerant; seasons not listed by the source",
+      "src": "apsblack"
+    },
+    {
+      "crop": "blackgram",
+      "name": "IPU 2-43",
+      "aliases": [
+        "IPU-2-43"
+      ],
+      "durationDays": [
+        80,
+        80
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [],
+      "notes": "2008; YMV tolerant; seasons not listed by the source",
+      "src": "apsblack"
+    },
+    {
+      "crop": "greengram",
+      "name": "LGG 460",
+      "aliases": [
+        "Lam 460"
+      ],
+      "durationDays": [
+        65,
+        70
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi",
+        "summer"
+      ],
+      "notes": "SVRC 1997; YMV resistant, synchronous maturity",
+      "src": "angraugg"
+    },
+    {
+      "crop": "greengram",
+      "name": "LGG 407",
+      "aliases": [
+        "Lam 407"
+      ],
+      "durationDays": [
+        70,
+        75
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi",
+        "summer"
+      ],
+      "notes": "1993",
+      "src": "angraugg"
+    },
+    {
+      "crop": "greengram",
+      "name": "LGG 410",
+      "aliases": [
+        "Lam 410"
+      ],
+      "durationDays": [
+        65,
+        70
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi",
+        "summer"
+      ],
+      "notes": "1994",
+      "src": "angraugg"
+    },
+    {
+      "crop": "greengram",
+      "name": "TM 96-2",
+      "aliases": [
+        "Trombay pesara"
+      ],
+      "durationDays": [
+        60,
+        65
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi",
+        "summer"
+      ],
+      "notes": "2006",
+      "src": "angraugg"
+    },
+    {
+      "crop": "greengram",
+      "name": "IPM 2-14",
+      "aliases": [
+        "Shreya",
+        "IPM-2-14"
+      ],
+      "durationDays": [
+        60,
+        65
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [],
+      "notes": "MYMV tolerant; seasons not listed by the source",
+      "src": "apsgreen"
+    },
+    {
+      "crop": "redgram",
+      "name": "LRG 41",
+      "aliases": [],
+      "durationDays": [
+        175,
+        180
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 2006; Helicoverpa tolerant; APSSDC lists 160-165 d",
+      "src": "angraurg"
+    },
+    {
+      "crop": "redgram",
+      "name": "LRG 52",
+      "aliases": [
+        "Amaravathi"
+      ],
+      "durationDays": [
+        160,
+        170
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "SVRC 2015; wilt tolerant; APSSDC lists 165-170 d",
+      "src": "angraurg"
+    },
+    {
+      "crop": "redgram",
+      "name": "LRG 105",
+      "aliases": [],
+      "durationDays": [
+        160,
+        170
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "2020",
+      "src": "angraurg"
+    },
+    {
+      "crop": "redgram",
+      "name": "LRG 133-33",
+      "aliases": [
+        "Sowbhagya"
+      ],
+      "durationDays": [
+        165,
+        170
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "2020",
+      "src": "angraurg"
+    },
+    {
+      "crop": "redgram",
+      "name": "ICPL 87119",
+      "aliases": [
+        "Asha"
+      ],
+      "durationDays": [
+        160,
+        202
+      ],
+      "counted": "sowing to 75% maturity",
+      "season": [
+        "kharif"
+      ],
+      "notes": "ICRISAT; medium duration; 50% flowering 110-125 d; wilt and sterility mosaic resistant",
+      "src": "icrisatpmd43"
+    },
+    {
+      "crop": "redgram",
+      "name": "ICPL 85063",
+      "aliases": [
+        "Lakshmi"
+      ],
+      "durationDays": [
+        165,
+        170
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "1997",
+      "src": "angraurg"
+    },
+    {
+      "crop": "redgram",
+      "name": "ICPH 2740",
+      "aliases": [],
+      "durationDays": [
+        180,
+        185
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [],
+      "notes": "hybrid; resistant to sterility mosaic and wilt; seasons not listed by the source",
+      "src": "apsred"
+    },
+    {
+      "crop": "bengalgram",
+      "name": "JG 11",
+      "aliases": [
+        "JG-11"
+      ],
+      "durationDays": [
+        95,
+        100
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "desi; fusarium wilt resistant",
+      "src": "apsbengal"
+    },
+    {
+      "crop": "bengalgram",
+      "name": "NBeG 49",
+      "aliases": [
+        "NBEG-49",
+        "Nandyal Gram 49"
+      ],
+      "durationDays": [
+        90,
+        105
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "desi; wilt tolerant",
+      "src": "apsbengal"
+    },
+    {
+      "crop": "bengalgram",
+      "name": "NBeG 119",
+      "aliases": [
+        "NBEG119",
+        "Nandyal Gram 119"
+      ],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "kabuli; large seeded",
+      "src": "apsbengal"
+    },
+    {
+      "crop": "bengalgram",
+      "name": "PKVK 2",
+      "aliases": [
+        "PKVK-2"
+      ],
+      "durationDays": [
+        120,
+        125
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "kabuli; bold seeded",
+      "src": "apsbengal"
+    },
+    {
+      "crop": "chilli",
+      "name": "LCA 620",
+      "aliases": [
+        "LCA-620"
+      ],
+      "durationDays": [
+        170,
+        190
+      ],
+      "counted": "seed to seed",
+      "season": [
+        "kharif"
+      ],
+      "notes": "CVRC-notified 2021; AP, Odisha, Chhattisgarh; season not stated (AP chilli is a kharif transplant)",
+      "src": "ysrhu2021"
+    },
+    {
+      "crop": "chilli",
+      "name": "LCA 625",
+      "aliases": [
+        "LCA-625"
+      ],
+      "durationDays": [
+        190,
+        210
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "CVRC-notified 2021; medium to long duration; suits direct sowing, drought tolerant; season not stated",
+      "src": "ysrhu2021"
+    },
+    {
+      "crop": "sesame",
+      "name": "YLM 66",
+      "aliases": [
+        "Sarada",
+        "YLM-66"
+      ],
+      "durationDays": [
+        80,
+        90
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "summer"
+      ],
+      "notes": "SVRC 2009; early kharif and rabi-summer; brown seed",
+      "src": "angrauylm"
+    },
+    {
+      "crop": "sesame",
+      "name": "YLM 17",
+      "aliases": [
+        "Goutham",
+        "Gowtham",
+        "YLM-17"
+      ],
+      "durationDays": [
+        75,
+        80
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 1993; early kharif",
+      "src": "angrauylm"
+    },
+    {
+      "crop": "sesame",
+      "name": "YLM 11",
+      "aliases": [
+        "Varaha",
+        "YLM-11"
+      ],
+      "durationDays": [
+        80,
+        85
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "summer"
+      ],
+      "notes": "SVRC 1993; early kharif and rabi-summer",
+      "src": "angrauylm"
+    },
+    {
+      "crop": "sesame",
+      "name": "Gouri",
+      "aliases": [
+        "C 1086",
+        "Gowri"
+      ],
+      "durationDays": [
+        90,
+        90
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif",
+        "summer"
+      ],
+      "notes": "SVRC 1976; coastal zone",
+      "src": "angrauylm"
+    },
+    {
+      "crop": "sesame",
+      "name": "Madhavi",
+      "aliases": [
+        "SP 1181"
+      ],
+      "durationDays": [
+        70,
+        75
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "SVRC 1978; early kharif",
+      "src": "angrauylm"
+    },
+    {
+      "crop": "cotton",
+      "name": "LHDP Cotton 1",
+      "aliases": [
+        "LHDP-1"
+      ],
+      "durationDays": [
+        145,
+        155
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "CVRC 2018; G. hirsutum variety for high-density planting (60 x 15 cm); irrigated south zone",
+      "src": "angraucot"
+    },
+    {
+      "crop": "cotton",
+      "name": "LAHB Cotton 1",
+      "aliases": [],
+      "durationDays": [
+        180,
+        195
+      ],
+      "counted": "crop duration as published (taken as sowing to harvest)",
+      "season": [
+        "kharif"
+      ],
+      "notes": "CVRC 2019; interspecific hirsutum x barbadense hybrid, extra-long staple; irrigated",
+      "src": "angraucot"
+    },
+    {
+      "crop": "maize",
+      "name": "DHM 117",
+      "aliases": [
+        "BH-40625"
+      ],
+      "durationDays": [
+        90,
+        100
+      ],
+      "counted": "as published (crop duration class; not stated whether sowing-to-harvest)",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Public single-cross hybrid; listed by ANGRAU RARS Tirupati 2016-17 under Medium duration. NAARM/AICMIP list: released 2010, maturity 'Medium', adaptation Andhra Pradesh. Recommendation covers kharif (mid-June to mid-July) and rabi (Oct 15-Nov 15) sowing; days not split by season.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "DHM 111",
+      "aliases": [
+        "BH-1576"
+      ],
+      "durationDays": [
+        90,
+        100
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Public hybrid (ANGRAU Maize Research Centre); NAARM/AICMIP list: released 2010, Medium, Andhra Pradesh.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "DHM 113",
+      "aliases": [
+        "BH-1620"
+      ],
+      "durationDays": [
+        100,
+        120
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Public hybrid; NAARM/AICMIP list: released 2010, maturity 'Late', Andhra Pradesh.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "IMH 234",
+      "aliases": [],
+      "durationDays": [
+        106,
+        106
+      ],
+      "counted": "as published (maturity)",
+      "season": [
+        "rabi"
+      ],
+      "notes": "ICAR-IIMR hybrid notified S.O. 6123(E) 31-12-2025; recommended for PZ (Maharashtra, Karnataka, Andhra Pradesh, Tamil Nadu, Telangana) under irrigated conditions; yield 10.2 t/ha in PZ. New release, adoption in AP unknown.",
+      "src": "iimr_hybrids_page"
+    },
+    {
+      "crop": "maize",
+      "name": "900 M Gold",
+      "aliases": [],
+      "durationDays": [
+        100,
+        120
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Private hybrid; maturity class as stated by ANGRAU recommendation.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "30 B 07",
+      "aliases": [
+        "30B07"
+      ],
+      "durationDays": [
+        100,
+        120
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Private hybrid; maturity class per ANGRAU recommendation.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "NK 6240",
+      "aliases": [],
+      "durationDays": [
+        100,
+        120
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Private hybrid; maturity class per ANGRAU recommendation.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "maize",
+      "name": "Bisco 855",
+      "aliases": [],
+      "durationDays": [
+        90,
+        100
+      ],
+      "counted": "as published",
+      "season": [
+        "kharif",
+        "rabi"
+      ],
+      "notes": "Private hybrid; same Medium list also names KH 510, Bio 9637, KH 9541, MCH 2, Kohinoor, Prabhal, KMH 25K60, JKMH 175.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "cotton",
+      "name": "Samrat Bt",
+      "aliases": [
+        "CICR-H Bt Cotton 63"
+      ],
+      "durationDays": [
+        140,
+        150
+      ],
+      "counted": "crop duration as published",
+      "season": [
+        "kharif"
+      ],
+      "notes": "ICAR-CICR Bt cotton VARIETY (non-hybrid, cry1Ac MON531), released 2022, S.O. 4065(E) 31-08-2022; recommended Rainfed South Zone (Karnataka, Telangana, Andhra Pradesh, Tamil Nadu); avg yield 13.73 q/ha; early & compact, HDPS-suitable. Season not printed; kharif assumed from rainfed recommendation - verify.",
+      "src": "cicr_tech_2026"
+    },
+    {
+      "crop": "cotton",
+      "name": "ICAR-CICR 25 Bt",
+      "aliases": [
+        "CNDTS 25 x Bikaneri Narma Bt"
+      ],
+      "durationDays": [
+        150,
+        160
+      ],
+      "counted": "crop duration as published",
+      "season": [
+        "kharif"
+      ],
+      "notes": "ICAR-CICR Bt cotton VARIETY (non-hybrid), released 2021, S.O. 8(E) 24-12-2021; Rainfed South Zone (TN, Karnataka, Telangana, AP); avg yield 1575.68 kg/ha. Season not printed; kharif assumed - verify.",
+      "src": "cicr_tech_2026"
+    },
+    {
+      "crop": "sunflower",
+      "name": "DRSH-1",
+      "aliases": [],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "Public hybrid (IIOR); 1500 kg/ha rainfed, oil 42-44%; resistant to downy mildew, tolerant to Alternaria. Doc's sowing time: September to first fortnight of October (rainfed).",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "KBSH-1",
+      "aliases": [],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "Public hybrid (UAS Bangalore); 1500 kg/ha, oil 40-42%, high oil content. Duration printed as ditto mark under DRSF-108's 90-95.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "NDSH-1",
+      "aliases": [],
+      "durationDays": [
+        80,
+        85
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "Public hybrid; 1500 kg/ha, oil 40-42%; resistant to downy mildew, tolerant to rust and moisture stress.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "APSH-66",
+      "aliases": [],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "Public hybrid (ANGRAU); 2000 kg/ha, oil 40-42%; tolerant to Alternaria leaf spot.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "DRSF-108",
+      "aliases": [],
+      "durationDays": [
+        90,
+        95
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "VARIETY (not hybrid), IIOR; 1250 kg/ha, oil 40%.",
+      "src": "angrau_rars_tpt_2016"
+    },
+    {
+      "crop": "sunflower",
+      "name": "Morden",
+      "aliases": [],
+      "durationDays": [
+        80,
+        85
+      ],
+      "counted": "duration (days) as published",
+      "season": [
+        "rabi"
+      ],
+      "notes": "VARIETY (not hybrid); 1000 kg/ha, oil 35-38%; suitable for intercropping.",
+      "src": "angrau_rars_tpt_2016"
+    }
+  ]
+}

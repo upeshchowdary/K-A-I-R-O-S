@@ -37,6 +37,33 @@ EXPECTED_DEV_SKILLS = frozenset(
     }
 )
 
+# Third-party design skills, kept as their authors wrote them: named here so that an unknown folder still fails.
+EXTERNAL_DESIGN_SKILLS = frozenset(
+    {
+        "a11y-review",
+        "animate",
+        "animation-performance",
+        "design-engineer",
+        "design-taste-frontend",
+        "emil-design-eng",
+        "find-animation-opportunities",
+        "gsap-core",
+        "gsap-frameworks",
+        "gsap-performance",
+        "gsap-plugins",
+        "gsap-react",
+        "gsap-scrolltrigger",
+        "gsap-timeline",
+        "gsap-utils",
+        "impeccable",
+        "improve-animations",
+        "react-best-practices",
+        "review-animations",
+        "ui-ux-pro-max",
+        "web-design-guidelines",
+    }
+)
+
 REQUIRED_SECTIONS = (
     "## Purpose & Activation",
     "## Required Inputs",
@@ -61,7 +88,7 @@ def _parse_frontmatter(text: str) -> dict[str, object]:
 def test_all_25_dev_skills_exist_with_valid_frontmatter_and_sections(repo_root: Path) -> None:
     skills_dir = repo_root / ".agents" / "skills"
     found_dirs = {p.name for p in skills_dir.iterdir() if p.is_dir()}
-    assert found_dirs == EXPECTED_DEV_SKILLS
+    assert found_dirs == EXPECTED_DEV_SKILLS | EXTERNAL_DESIGN_SKILLS
 
     seen_names: set[str] = set()
     for skill_name in sorted(EXPECTED_DEV_SKILLS):

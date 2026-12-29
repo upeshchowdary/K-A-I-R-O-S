@@ -1,0 +1,42 @@
+[
+  {
+    "steps": [
+      {
+        "task": "maize in Guntur",
+        "ms": 362
+      },
+      {
+        "task": "follow-up preserves maize",
+        "ms": 175
+      },
+      {
+        "task": "undo restores district and crop",
+        "ms": 135
+      }
+    ],
+    "reviewedSyntheticTranscript": true,
+    "writeDenied": true
+  },
+  {
+    "input": "synthetic-fake-microphone",
+    "command": "open markets",
+    "transcript": "Open markets",
+    "corrected": false,
+    "districtApplied": null,
+    "reply": "Opening the page.",
+    "destination": "/app/markets",
+    "stopToEditableTranscriptMs": 1381,
+    "approvalToRouteMs": 281,
+    "reportMs": null,
+    "firstAudioMs": 930,
+    "neuralAudio": true,
+    "reportReply": null,
+    "localVoices": 3,
+    "writeDenied": true
+  },
+  {
+    "cropValue": "maize",
+    "districtValue": "Guntur",
+    "visibleMaizeRows": 1
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "kn-banana-cover": {
+    "src": "/knowledge/banana-bunch-cover.webp",
+    "alt": "A green banana bunch on the plant inside a blue plastic cover",
+    "width": 1120,
+    "height": 1015,
+    "credit": "Fairsing",
+    "licence": "Public domain (cropped, resized)",
+    "licenceUrl": "",
+    "page": "https://commons.wikimedia.org/wiki/File:BananasBlueBagStLucia.jpg"
+  },
+  "kn-chilli-drying": {
+    "src": "/knowledge/chilli-drying.webp",
+    "alt": "Ripe red chillies spread out to dry in the sun",
+    "width": 1120,
+    "height": 840,
+    "credit": "Gitartha.bordoloi",
+    "licence": "CC BY-SA 4.0 (cropped, resized)",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Drying_of_Red_chilli_at_Nongpoh,_Meghalaya.jpg"
+  },
+  "kn-pink-bollworm": {
+    "src": "/knowledge/pink-bollworm.webp",
+    "alt": "Two pink bollworm caterpillars on the damaged lint of an opened cotton boll",
+    "width": 640,
+    "height": 420,
+    "credit": "Peggy Greb - USDA, ARS",
+    "licence": "Public domain (resized)",
+    "licenceUrl": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Pinkbollworm.jpg"
+  }
+}

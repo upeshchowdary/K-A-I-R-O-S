@@ -1,0 +1,2 @@
+/** Lays pictures side by side: node scripts/sheet.mjs DIR OUT W H name name ... (names without .jpg) */
+import sharp from "sharp"; const [dir, out, w, h, ...n] = process.argv.slice(2); const W = +w, H = +h; await sharp({ create: { width: n.length * (W + 14), height: H, channels: 3, background: "#7c8a86" } }).composite(await Promise.all(n.map(async (x, i) => ({ input: await sharp(`${dir}/${x}.jpg`).resize(W, H, { fit: "contain", background: "#7c8a86" }).toBuffer(), left: i * (W + 14), top: 0 })))).jpeg({ quality: 88 }).toFile(`${dir}/${out}.jpg`);

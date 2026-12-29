@@ -17,6 +17,7 @@ FACTORS: dict[str, tuple[Dimension, str, Decimal]] = {
     "kg": ("mass", "kg", Decimal("1")),
     "g": ("mass", "kg", Decimal("0.001")),
     "quintal": ("mass", "kg", Decimal("100")),
+    "tonne": ("mass", "kg", Decimal("1000")),  # metric tonne
     "m": ("length", "m", Decimal("1")),
     "cm": ("length", "m", Decimal("0.01")),
     "L": ("volume", "L", Decimal("1")),

@@ -23,6 +23,7 @@ def test_schema_isolation_and_replay() -> None:
         with engine.connect() as conn, conn.begin() as sandbox:
             # All DDL, grants and synthetic data roll back together.
             conn.exec_driver_sql("CREATE ROLE farmmargin_app NOLOGIN NOSUPERUSER NOBYPASSRLS")
+            conn.exec_driver_sql("CREATE ROLE farmmargin_ingest NOLOGIN NOSUPERUSER NOBYPASSRLS")
             conn.exec_driver_sql("CREATE ROLE farmmargin_owner NOLOGIN NOSUPERUSER NOBYPASSRLS")
             conn.exec_driver_sql("CREATE SCHEMA fm AUTHORIZATION farmmargin_owner")
             conn.exec_driver_sql("SET LOCAL ROLE farmmargin_owner")

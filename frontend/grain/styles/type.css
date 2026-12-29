@@ -1,0 +1,6 @@
+/* Archivo (OFL), cut to the letters, widths and weights this site uses: asset-pipeline/font.py. The rupee sign is its own tiny file. */
+@font-face { font-family: "Archivo Variable"; font-style: normal; font-display: swap; font-weight: 330 720; font-stretch: 100% 116%; src: url(/fonts/archivo.woff2) format("woff2"); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2015, U+2018-201E, U+2022, U+2026, U+202F, U+2032-2033, U+2190-2193, U+2212, U+2082; }
+@font-face { font-family: "Archivo Variable"; font-style: normal; font-display: swap; font-weight: 330 720; font-stretch: 86% 99%; src: url(/fonts/archivo-narrow.woff2) format("woff2"); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2015, U+2018-201E, U+2022, U+2026, U+202F, U+2032-2033, U+2190-2193, U+2212, U+2082; }
+@font-face { font-family: "Archivo Variable"; font-style: normal; font-display: swap; font-weight: 330 720; font-stretch: 100% 116%; src: url(/fonts/archivo-rupee.woff2) format("woff2"); unicode-range: U+20B9; }
+/* until it arrives, the device's own letters stand in at the same size, so nothing moves when it does */
+@font-face { font-family: "Archivo Stand-in"; src: local("Arial"), local("Helvetica"), local("Roboto"); size-adjust: 103%; ascent-override: 85%; descent-override: 20%; line-gap-override: 0%; }

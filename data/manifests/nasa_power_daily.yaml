@@ -1,0 +1,33 @@
+# Reviewed source manifest. A manifest records rights; it never grants them.
+# Verified 2026-12-06 by one read-only request (artifacts/p03_03_power_probe.json): POWER Daily API
+# v2.10.5, community AG, time_standard LST (accepted as a request parameter and echoed back), fill
+# value -999.0, units PRECTOTCORR mm/day and T2M_MAX/T2M_MIN C, sources GEOSIT+POWER (assimilated
+# model output, i.e. reanalysis-class covariates), requested coordinates echoed exactly.
+schema_version: "1"
+source_id: nasa_power_daily
+title: NASA POWER daily point data (historical weather covariates)
+authority: NASA Langley Research Center, Prediction Of Worldwide Energy Resources (POWER) project
+status: BLOCKED_EXTERNAL
+blockers:
+  - "No verified location registry yet (market coordinates with provenance; CD-P03-03 location work)"
+owner: data-engineering
+license_ref: "NASA POWER terms accepted by the owner 2026-12-06 for pilot development, subject to AVIO authorization; attribution and notification request in data/reference/licences.yaml"
+redistribution: UNKNOWN
+permitted_purposes: [yield_modelling_covariates, weather_context]
+egress_hosts: [power.larc.nasa.gov]
+media_types: [application/json]
+max_bytes: 1048576
+fields:
+  - {name: valid_date, kind: date, required: true, format: iso}
+  - {name: parameter, kind: text, required: true}
+  - {name: value, kind: decimal, required: false}
+  - {name: unit, kind: text, required: true}
+  - {name: latitude, kind: decimal, unit: degree, required: true}
+  - {name: longitude, kind: decimal, unit: degree, required: true}
+natural_key: [latitude, longitude, parameter, valid_date]
+refresh: daily  # near-real-time values are later replaced; replacements publish as revisions
+stale_after_seconds: 864000  # provisional: 10 days; POWER release lag to be measured in CD-P03-05
+max_rejected_fraction: "0"
+allows_future_effective: false
+requests_per_minute: 10
+last_verified_at: "2026-12-06T17:00:00Z"

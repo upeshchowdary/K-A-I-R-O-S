@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "bash scripts/vercel-build.sh",
+  "regions": ["bom1"],
+  "functions": {
+    "app/api/assistant/route.ts": { "maxDuration": 180 },
+    "app/api/eye/route.ts": { "maxDuration": 120 },
+    "app/api/markets/route.ts": { "maxDuration": 150 },
+    "app/api/voice/command/route.ts": { "maxDuration": 150 },
+    "app/api/forecast/route.ts": { "maxDuration": 180 },
+    "app/api/wake/route.ts": { "maxDuration": 90 },
+    "app/api/maps/**/*": { "maxDuration": 60 }
+  }
+}

@@ -5,6 +5,7 @@ Run migrations against a dedicated PostgreSQL database with PostGIS and vector i
 ```sql
 CREATE ROLE farmmargin_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 CREATE ROLE farmmargin_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+CREATE ROLE farmmargin_ingest LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 CREATE SCHEMA fm AUTHORIZATION farmmargin_owner;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 CREATE EXTENSION IF NOT EXISTS postgis;
@@ -27,3 +28,5 @@ On Windows, async psycopg callers must run on a selector event loop. The real po
 Revision 003 records one explicit member as farm owner through tenant-bound foreign keys. Existing farms have no owner mapping until an authorized workflow establishes one. Ownership checks must deny access when that mapping is absent. The runtime login has SELECT access only on owner mappings. Identity and consent services will enforce individual farm access.
 
 Local recovery drill: build the image with `docker build -t farmmargin/postgres-audit-check:local infra/docker/postgres`, then run `uv run python scripts/drill_schema_restore.py`. The drill uses only its own container, synthetic records and a random loopback port. It backs up populated revision 002, upgrades to 003, restores the backup to a second database and checks revision, records, RLS and extension functions.
+
+Revision 007 adds public source-ingestion tables written only by the restricted farmmargin_ingest login (worker role, no memberships). The migration preflight now also verifies that role. See source-ingestion.md.

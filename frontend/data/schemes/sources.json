@@ -1,0 +1,323 @@
+{
+ "sources": {
+  "pmkisan-guidelines": {
+   "title": "PM-KISAN Operational Guidelines (revised)",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": "2020-03-29",
+   "kind": "guidelines",
+   "url": "https://pmkisan.gov.in/Documents/RevisedPM-KISANOperationalGuidelines(English).pdf",
+   "sha256": "ae82cac83f61a5fa5049387a7c13e00c6d55cef0e9163deb5497dc86c86d697f",
+   "readOn": "2026-12-24"
+  },
+  "pmkisan-faq": {
+   "title": "PM-KISAN Revised FAQ",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": null,
+   "kind": "faq",
+   "url": "https://pmkisan.gov.in/Documents/RevisedFAQ.pdf",
+   "sha256": "95d4e2892b4b351e599bf903f8c6f89b20d4b74831eb8f1a0e61a2a66771ff86",
+   "readOn": "2026-12-24"
+  },
+  "pmkisan-home": {
+   "title": "PM-KISAN website, front page",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": null,
+   "kind": "webpage",
+   "url": "https://pmkisan.gov.in/",
+   "sha256": "5b4ab8c453046b49949780be2d0ddf2a335dfea45d8af1843705ee99e9cc76c9",
+   "readOn": "2026-12-24"
+  },
+  "pib-pmkisan-2237740": {
+   "title": "Over Rs 4.09 lakh crore paid under PM-KISAN (reply in Parliament)",
+   "publisher": "Press Information Bureau, Government of India",
+   "date": "2026-03-10",
+   "kind": "press-release",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2237740&reg=3&lang=2",
+   "sha256": "e44183949c32e0ecb18ce4e42e2a212e1e5d5b567df51304a3b60fd736b2ce14",
+   "readOn": "2026-12-24"
+  },
+  "pib-farmerid-2244626": {
+   "title": "AgriStack farmer registry crosses 9.20 crore Farmer IDs",
+   "publisher": "Press Information Bureau, Government of India",
+   "date": "2026-03-24",
+   "kind": "press-release",
+   "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=2244626",
+   "sha256": "30aceb95092025766c83d1dbc6d37939180bddf67242775e818120465877f845",
+   "readOn": "2026-12-24"
+  },
+  "pmkmy-og": {
+   "title": "PM-KMY Operational Guidelines",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": null,
+   "kind": "guidelines",
+   "url": "https://pmkisan.gov.in/Documents/PM-KMY%20-%20Operational%20Guidelines.pdf",
+   "sha256": "a60ec28b4d4344a60447efe61abbca5c45b8a291633518b353beb91aee8546ef",
+   "readOn": "2026-12-24"
+  },
+  "pmkmy-faq": {
+   "title": "PM-KMY Frequently Asked Questions",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": null,
+   "kind": "faq",
+   "url": "https://pmkisan.gov.in/Documents/PM-KMY%20-%20FAQs.pdf",
+   "sha256": "4e19dfdc8af92ae8b60c324251abee3e053835c936b17e2123bed0ef9a36a43a",
+   "readOn": "2026-12-24"
+  },
+  "pib-pmkmy-2026-09": {
+   "title": "7 Years of PM-KMY (backgrounder)",
+   "publisher": "Press Information Bureau, Government of India",
+   "date": "2026-09-11",
+   "kind": "press-release",
+   "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/sep/doc_9848_20260911_17235501.pdf",
+   "sha256": "050392d4d9fd69d7ed8e3b6206ff7c92a223c53b4f1b5351042f1b0aa5d71e5a",
+   "readOn": "2026-12-24"
+  },
+  "mh-pmfby-kharif23": {
+   "title": "PMFBY Operational Guidelines, from Kharif 2023",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": "2023",
+   "kind": "guidelines",
+   "copy": "Central guideline, read from the copy kept by the Maharashtra agriculture department",
+   "url": "https://krishi.maharashtra.gov.in/Site/Upload/GR/OG%20titled%20as%20Operational%20Guidelines%20Kharif%2023%20for%20the%20implementation%20of%20PMFBY%20and%20RWBCIS%20From%20Kharif%202023%20onwards-reg%20(2).pdf",
+   "sha256": "dd8dcb717bf50f674410c5b4b57362f91e0c201ea51308f04bb2449ef64771bf",
+   "readOn": "2026-12-24"
+  },
+  "pib-doc9735": {
+   "title": "PMFBY: Affordable Crop Insurance for Every Farmer (backgrounder)",
+   "publisher": "Press Information Bureau, Government of India",
+   "date": "2026-08-29",
+   "kind": "press-release",
+   "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc_9735_20260829_18493301.pdf",
+   "sha256": "fbea6acacc46d5864d6408dac2b23a7bf85361b5fc8b72ea42c5819a329ed33f",
+   "readOn": "2026-12-24"
+  },
+  "sansad-au3825": {
+   "title": "Lok Sabha question 3825, Crop Loss Compensation",
+   "publisher": "Lok Sabha, Ministry of Agriculture and Farmers Welfare",
+   "date": "2026-08-11",
+   "kind": "parliament",
+   "url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/188/AU3825_joiHcd.pdf",
+   "sha256": "552952145f7cad7f975a998bbc9c9ba626a8e62744bdfb01e56936f11ea2859d",
+   "readOn": "2026-12-24"
+  },
+  "apfin-vol7-1": {
+   "title": "AP Budget 2026-27, Volume VII/1",
+   "publisher": "Government of Andhra Pradesh, Finance Department",
+   "date": "2026-02",
+   "kind": "budget",
+   "url": "https://apfinance.gov.in/...Bud@et26-27/documents/Volume-VII-1.pdf",
+   "sha256": "97ff44f066a6090389d05dfde25eae7dfea9819c7d87301e834284c439246895",
+   "readOn": "2026-12-24"
+  },
+  "apfin-vol7-2": {
+   "title": "AP Budget 2026-27, Volume VII/2",
+   "publisher": "Government of Andhra Pradesh, Finance Department",
+   "date": "2026-02",
+   "kind": "budget",
+   "url": "https://apfinance.gov.in/...Bud@et26-27/documents/Volume-VII-2.pdf",
+   "sha256": "294f0c6b7519ca6d485200c20487d96e87d07e772607322074efa72f2cd98545",
+   "readOn": "2026-12-24"
+  },
+  "apfin-vol7-3": {
+   "title": "AP Budget 2026-27, Volume VII/3",
+   "publisher": "Government of Andhra Pradesh, Finance Department",
+   "date": "2026-02",
+   "kind": "budget",
+   "url": "https://apfinance.gov.in/...Bud@et26-27/documents/Volume-VII-3.pdf",
+   "sha256": "7bfd97c424b061a7ffcbeaa09297b17dd9194e410b44d4a9e7ffb3faa8bdbcd7",
+   "readOn": "2026-12-24"
+  },
+  "rbi-kcc-mc-2018": {
+   "title": "Master Circular, Kisan Credit Card Scheme",
+   "publisher": "Reserve Bank of India",
+   "date": "2017-07-03",
+   "kind": "circular",
+   "url": "https://www.rbi.org.in/Scripts/BS_ViewMasCirculardetails.aspx?id=11034",
+   "sha256": "df520a2efaa2fba41466aa78e84ff62dd53a119d27e582ee7f407343d77d7099",
+   "readOn": "2026-12-24"
+  },
+  "rbi-kcc-13522": {
+   "title": "Commercial Banks, Kisan Credit Card Scheme Directions, 2026",
+   "publisher": "Reserve Bank of India",
+   "date": "2026-06-19",
+   "kind": "circular",
+   "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13522&Mode=0",
+   "sha256": "92aa8cd6ef7004fad6fa0af3cd45231f41f4ee3266a2429dd9cfc2cddc080cee",
+   "readOn": "2026-12-24"
+  },
+  "rbi-miss-2025-26": {
+   "title": "Interest help on short term farm loans through KCC, 2025-26",
+   "publisher": "Reserve Bank of India",
+   "date": "2026-01-13",
+   "kind": "circular",
+   "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13270&Mode=0",
+   "sha256": "09cc67a47938ffb47cf3570f29323eef2239d95808eec93b147bde0d5499c6fb",
+   "readOn": "2026-12-24"
+  },
+  "ccrc-act-faolex": {
+   "title": "Andhra Pradesh Crop Cultivator Rights Act, 2019 (Act 30 of 2019)",
+   "publisher": "Andhra Pradesh Gazette, Government of Andhra Pradesh",
+   "date": "2019-08-17",
+   "kind": "act",
+   "copy": "Scan of the AP Gazette, read from the copy kept by FAO, the food and farming body of the United Nations. India's own law website did not open the file",
+   "url": "https://faolex.fao.org/docs/pdf/IND216323.pdf",
+   "sha256": "7be2a940c8ebe72741bb921b691bd616ed1b3ec9d105bb8b9530abd89dd7469a",
+   "readOn": "2026-12-24"
+  },
+  "ap-nic-ccrc": {
+   "title": "State projects: Webland, CCRC, e-Panta",
+   "publisher": "National Informatics Centre, Andhra Pradesh",
+   "date": null,
+   "kind": "webpage",
+   "url": "https://ap.nic.in/en/publication/presentation-of-state-centre/",
+   "sha256": "ab32cce886e8cd1ace489ed9e23747c0e4ada6716575f9e10a2a892e98fc9877",
+   "readOn": "2026-12-24"
+  },
+  "pdmc-og-2025": {
+   "title": "Per Drop More Crop Operational Guidelines 2025",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": "2025",
+   "kind": "guidelines",
+   "copy": "Central guideline, read from the copy kept by the National Horticulture Board",
+   "url": "https://cdp.nhb.gov.in/cdp_docs/PDMC%20guidlines.pdf",
+   "sha256": "435c99673c5b4eedd6da598db6760690c3c8bc46be05e34f394fe07e4d04bc46",
+   "readOn": "2026-12-24"
+  },
+  "apmip-tirupati": {
+   "title": "AP Micro Irrigation Project, Tirupati district",
+   "publisher": "Tirupati district, Government of Andhra Pradesh",
+   "date": null,
+   "kind": "webpage",
+   "url": "https://tirupati.ap.gov.in/andhra-pradesh-micro-irrigation-project-apmip/",
+   "sha256": "0e3a328e4186c221d5ba1c9fa3213ead9bd4fc135a6ac70beedbc2ce52d81d96",
+   "readOn": "2026-12-24"
+  },
+  "apmip-kurnool": {
+   "title": "AP Micro Irrigation Project, Kurnool district",
+   "publisher": "Kurnool district, Government of Andhra Pradesh",
+   "date": null,
+   "kind": "webpage",
+   "url": "https://kurnool.ap.gov.in/apmip/",
+   "sha256": "c88344df71540d33bb932c908403a3503b89f7f473e4ca358d0dd09771ee3caf",
+   "readOn": "2026-12-24"
+  },
+  "rbi-kcc-md-2026-rrb": {
+   "title": "Regional Rural Banks, Kisan Credit Card Scheme Directions, 2026",
+   "publisher": "Reserve Bank of India",
+   "date": "2026-06-19",
+   "kind": "circular",
+   "url": "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13524",
+   "sha256": "05939348b8557ec24742f2f2811bcdf8b635fd1cdc8a8d7e704c16d02eb74178",
+   "readOn": "2026-12-24"
+  },
+  "rbi-kcc-md-2026-b": {
+   "title": "Rural Co-operative Banks, Kisan Credit Card Scheme Directions, 2026",
+   "publisher": "Reserve Bank of India",
+   "date": "2026-06-19",
+   "kind": "circular",
+   "url": "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13525",
+   "sha256": "bae8a048562497ea91beac1c013a5d4c5e7fafbd403f0d7507f9c85aead9d1ee",
+   "readOn": "2026-12-24"
+  },
+  "smam-og-2025": {
+   "title": "Farm machinery (SMAM) Operational Guidelines, revised",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": "2025-12-18",
+   "kind": "guidelines",
+   "copy": "Central guideline, read from the copy kept by the Himachal Pradesh agriculture department",
+   "url": "https://agriculture.hp.gov.in/wp-content/uploads/2026/02/SMAM-Revised-Operational-Guidelines-dated-18-12-2025.pdf",
+   "sha256": "6cca86d9ee94745c915c8e514346659807240302f634e5cef324590bbd8d2880",
+   "readOn": "2026-12-24"
+  },
+  "nmnf-og": {
+   "title": "National Mission on Natural Farming Operational Guidelines",
+   "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+   "date": "2024-12",
+   "kind": "guidelines",
+   "url": "https://agriwelfare.gov.in/Documents/HomeWhatsNew/GuidelineofNMNF_FinalApproved_27122024.pdf",
+   "sha256": "9609c0fccef76cb3a9c45287a58157c7c3c6ef03f0628dcb3b2607f4bcea89ee",
+   "readOn": "2026-12-24"
+  },
+  "pib-nmnf-2244625": {
+   "title": "Natural farming mission (reply in Parliament)",
+   "publisher": "Press Information Bureau, Government of India",
+   "date": "2026-03-24",
+   "kind": "press-release",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2244625&reg=48&lang=2",
+   "sha256": "d40ca0372afc6b75180bf1cc49b0776cd3ede84d67b8c71c98f65b0422216b6b",
+   "readOn": "2026-12-24"
+  },
+  "pib-nmnf-2294268": {
+   "title": "Fertiliser and natural farming update (reply in Parliament)",
+   "publisher": "Press Information Bureau, Government of India",
+   "date": "2026-08-04",
+   "kind": "press-release",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2294268&reg=48&lang=2",
+   "sha256": "363577f13e3354c9f82cc70f8111b56203c9b26593fa055605467de52ffd65cb",
+   "readOn": "2026-12-24"
+  },
+  "pib-soil-2239789": {
+   "title": "Soil health (reply in Parliament)",
+   "publisher": "Press Information Bureau, Government of India",
+   "date": "2026-03-13",
+   "kind": "press-release",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2239789&reg=3&lang=1",
+   "sha256": "46405e8f40b4ec3298b01fde7603294cfd4956c7961d7aa7e866bea4db55f63d",
+   "readOn": "2026-12-24"
+  },
+  "pmsby": {
+   "title": "Rules for the Pradhan Mantri Suraksha Bima Yojana",
+   "publisher": "Department of Financial Services, Government of India",
+   "date": "2022-06-01",
+   "kind": "rules",
+   "url": "https://jansuraksha.gov.in/Files/PMSBY/English/Rules.pdf",
+   "sha256": "195a99298e85821bd84174c4973ad8f8be2ecf24cfb97f865799c702cae7feb5",
+   "readOn": "2026-12-24"
+  },
+  "pib-msp-kharif26": {
+   "title": "Cabinet approves MSP for Kharif crops, 2026-27",
+   "publisher": "Press Information Bureau, Government of India",
+   "date": "2026-05-13",
+   "kind": "press-release",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2260618&reg=48&lang=2",
+   "sha256": "a6eb99a551c026b8b60616789a144a25c7564957568783fbfae4994da8c1513a",
+   "readOn": "2026-12-24"
+  },
+  "ap-paddy-portal": {
+   "title": "AP paddy procurement website, front page",
+   "publisher": "AP State Civil Supplies Corporation",
+   "date": null,
+   "kind": "webpage",
+   "url": "https://paddyprocurement.ap.gov.in/CSPPS/",
+   "sha256": "a962b954f7b8aff672066dd962af682858719bd8c42c912f5d39a325ed27c15c",
+   "readOn": "2026-12-24"
+  },
+  "ap-civilsup-proc": {
+   "title": "MSP operations for paddy in Andhra Pradesh",
+   "publisher": "AP Civil Supplies Department",
+   "date": "2018",
+   "kind": "note",
+   "url": "https://civilsupplies.ap.gov.in/css/procurement.pdf",
+   "sha256": "e5536cdbf958fa31aff53af5cfe6aa726afb4f88118e8f70d6c5c2d010224a94",
+   "readOn": "2026-12-24"
+  },
+  "mnre-annual-2025-26": {
+   "title": "Annual Report 2025-26, Ministry of New and Renewable Energy",
+   "publisher": "Ministry of New and Renewable Energy, Government of India",
+   "date": "2026",
+   "kind": "report",
+   "url": "https://mnre.gov.in/static/uploads/2026/10/dddd221c6d2f2bb411584c5624c71c4e.pdf",
+   "sha256": "4a84c8e6cac400472512204f880872ca5ee1d0238f753bc143363d4cb08b894f",
+   "readOn": "2026-12-24"
+  },
+  "ap-gorms33-2025": {
+   "title": "G.O.Ms.No. 33, Annadatha Sukhibhava - PM Kisan scheme, operational guidelines",
+   "publisher": "Government of Andhra Pradesh, Agriculture and Co-operation Department",
+   "date": "2025-08-01",
+   "kind": "order",
+   "url": "https://goir.ap.gov.in/",
+   "sha256": "f86908ea5be768e6f48257d697cc5218e6178b1d8df618710289e5c02392cb55",
+   "readOn": "2026-12-24"
+  }
+ }
+}

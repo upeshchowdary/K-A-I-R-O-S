@@ -1,0 +1,43 @@
+/* Features and About were drawn for the earlier site. Here their names for colour, type and shape are given the overview's values,
+   so the pages keep their content and movement and lose their foreign look. Everything is held inside .v2 and touches nothing else. */
+.v2 {
+  --font-display: "Archivo Variable", "Archivo Stand-in", system-ui, sans-serif; --font-ui: var(--font-display); --font-mono: var(--font-display);
+  --ink-muted: var(--ink-2); --ink-soft: #55646f; --border: var(--line); --border-strong: rgb(12 26 38 / .28); --paddy: var(--leaf); --paddy-deep: #14522a; --paddy-wash: #e6f1ea;
+  --forest: #113f2a; --forest-2: #17533a; --mint: #ffcf5c; --stone-50: #eef3f5; --stone-100: #e4ebef; --stone-200: #cdd8de; --paper: #fff; --paper-recessed: var(--haze);
+  --r-outer: var(--r); --r-surface: var(--r); --r-control: var(--r); --header-h: 76px; --header-total: 76px; --content-max: 100vw; --pad: var(--edge);
+  --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-expo: var(--out); --ease-in-out: var(--inout); --ease-spring: cubic-bezier(.34, 1.4, .64, 1); --t-quick: 140ms; --t-normal: 240ms; --t-emphasis: 420ms; --t-story: 900ms;
+  background: var(--haze); font-size: 1.0625rem;
+}
+.v2 :where(.v2-hero, .ab-hero, .ab-loop, .v2-cta) { background: var(--haze); } .v2 .v2-hero { background: var(--haze); }
+.v2 :where(h1, h2, h3), .v2 :is(.v2-display, .v2-h2, .v2-mega, .v2-panel-h, .v2-step-t, .v2-ix-name) { font-stretch: 112%; font-weight: 560; letter-spacing: -.04em; }
+.v2 :is(.v2-say, .v2-facts dt) { font-stretch: 108%; letter-spacing: -.035em; } .v2 .v2-facts dt { font-stretch: 112%; }
+.v2 :is(.v2-evidence, .v2-specimen img, .v2-preview, .v2-panel-in, .v2-panel-img, .ab-hero-img, .ab-card, .dt-label span) { border-radius: var(--r); }
+.v2 .v2-panel-in { border-color: transparent; }
+.v2 .v2-evidence { margin-inline: 0; }
+
+/* the overview's button: one shape, the arrow steps forward, the box holds still */
+.v2 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .7em; min-height: 3.25rem; padding: 0 1.5rem; border: 0; border-radius: var(--r); background: #fff; color: var(--ink); font: 560 1.0625rem/1.2 var(--font-ui); letter-spacing: -.01em; white-space: nowrap; cursor: pointer; transition: background-color .2s, transform .16s var(--out); }
+.v2 .btn:active { transform: scale(.975); } .v2 .btn-content { display: inline-flex; align-items: center; gap: .7em; } .v2 .btn svg { width: 1.05em; height: 1.05em; transition: transform .35s var(--out); } .v2 .btn .tc { display: none; }
+.v2 .btn-primary, .v2 .v2-evidence .btn-primary { background: var(--tarp); color: #fff; }
+@media (hover: hover) and (pointer: fine) { .v2 .btn-primary:hover { background: var(--tarp-deep); } .v2 .btn-secondary:hover { background: #f2f6f8; } .v2 .btn:hover svg { transform: translate(.16em, -.16em); } }
+@media (max-width: 480px) { .v2 .v2-ctas .btn { width: 100%; } }
+.v2 .v2-eyebrow-light::before { background: var(--mint); }
+
+/* 27 December 2026: the labels, counters and codes above and beside the headings are gone; what they numbered was never an order. */
+.v2 .v2-ix-row { grid-template-columns: minmax(220px, 1.1fr) minmax(0, 1.8fr) 6.5rem 24px; }
+.v2 .v2-rules li { grid-template-columns: 1fr; font-size: 1.125rem; } .v2 .v2-rules li::before { content: none; }
+.v2 .v2-evidence { background: #0f2f20; }
+.v2 .ab-steps-wrap { padding-left: 0; } .v2 .ab-n { color: var(--ink-2); font-size: 1rem; }
+.v2 .ab-priv-h { margin: 0 0 1.6rem; font-size: 1.25rem; letter-spacing: -.02em; }
+.v2 .v2-cta { padding-bottom: 0; overflow: clip; }
+.v2 .v2-plate { height: clamp(16rem, 44vw, 42rem); margin-top: clamp(3rem, 9vh, 6rem); overflow: clip; border-radius: var(--r) var(--r) 0 0; background: #eef2ef; box-shadow: 0 0 0 1px rgb(12 26 38 / .08), 1.2rem 0 5rem -1rem rgb(12 26 38 / .4); }
+.v2 .v2-plate img { width: 100%; height: auto; }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { html[data-motion="full"] .v2 .v2-plate { animation: v2-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; } } }
+@keyframes v2-rise { from { transform: translate3d(0, 22%, 0); } to { transform: none; } }
+@media (max-width: 899px) { .v2 .v2-ix-row { grid-template-columns: 1fr 20px; } .v2 .v2-ix-row .v2-ix-desc { grid-column: 1 / 2; } .v2 .v2-ix-row .v2-go { grid-column: 2; } .v2 .v2-plate { margin-right: calc(var(--edge) * -1); height: 20rem; border-radius: var(--r) 0 0 0; } .v2 .v2-plate img { width: 170%; max-width: none; } }
+/* the opening: four lines at most, both buttons on the first screen, and the land beside the words, never under them */
+.v2 .v2-display { font-size: clamp(2.75rem, min(5.6vw, 10.6vh), 5.75rem); } .v2 .v2-hero-copy { max-width: min(41rem, 36vw); }
+@media (min-width: 1241px) { .v2 .v2-hero-stage .v2-hero-land { width: min(70vw, 1400px); } }
+@media (min-width: 900px) and (max-width: 1240px) { .v2 .v2-hero-stage .v2-hero-land { width: 66vw; right: -9vw; } .v2 .v2-hero-copy { max-width: 36vw; } .v2 .v2-hero .v2-lede { max-width: 28ch; } .v2 .v2-steps { width: 30vw; } }
+@media (max-width: 899px) { .v2 .v2-display { font-size: clamp(2.5rem, 11vw, 4rem); } .v2 .v2-hero-copy { max-width: none; } }
+@media (max-width: 480px) and (max-height: 780px) { .v2 .v2-hero-stage .v2-hero-land { height: 50svh; } }

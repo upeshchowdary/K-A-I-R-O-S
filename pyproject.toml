@@ -18,6 +18,7 @@ dependencies = [
   "pydantic>=2.14.0,<3.0.0",
   "pydantic-settings>=2.16.0,<3.0.0",
   "pyjwt[crypto]==2.15.1",
+  "pyyaml>=6.0.2,<7.0.0",
   "sqlalchemy[asyncio]>=2.1.0,<3.0.0",
   "uvicorn>=0.55.0,<1.0.0",
   "valkey>=6.2.0,<7.0.0",
@@ -30,7 +31,6 @@ dev = [
   "pip-audit>=2.10.0,<3.0.0",
   "pytest>=9.2.0,<10.0.0",
   "pytest-asyncio>=1.5.0,<2.0.0",
-  "pyyaml>=6.0.2,<7.0.0",
   "ruff>=0.17.0,<1.0.0",
   "types-pyyaml>=6.0.12.20240917,<7.0.0",
 ]
@@ -42,6 +42,9 @@ packages = ["src/farmmargin"]
 target-version = "py312"
 line-length = 100
 src = ["src", "tests", "scripts"]
+# Not this project's Python: Blender scenes (run inside Blender), a third-party skill, and training
+# notebooks that run on Kaggle or Colab.
+extend-exclude = ["frontend/asset-pipeline", ".agents/skills/ui-ux-pro-max", "voice/colab"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
@@ -61,6 +64,20 @@ explicit_package_bases = true
 mypy_path = "src:."
 packages = ["farmmargin"]
 
+# Stand-alone data and training scripts. They run by hand with their own packages (polars, numpy,
+# lightgbm) and import each other by file name, so missing annotations are allowed; wrong types are not.
+[[tool.mypy.overrides]]
+module = ["scripts.prices.*", "scripts.supply.*", "scripts.schemes.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+disallow_any_generics = false
+warn_return_any = false
+
+[[tool.mypy.overrides]]
+module = ["polars.*", "numpy.*", "lightgbm.*", "clean_history", "outlook_export", "outlook_features", "outlook_model", "outlook_rows", "outlook_rules"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
@@ -71,4 +88,5 @@ markers = [
   "property: Hypothesis property-based tests over deterministic invariants",
   "db: real PostgreSQL/PostGIS/pgvector and Valkey connectivity/extension checks",
   "integration: isolated application + DB/cache integration tests",
+  "live: opt-in real provider smoke tests; never part of verify (FARMMARGIN_LIVE_*=1)",
 ]

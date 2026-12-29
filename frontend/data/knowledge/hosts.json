@@ -1,0 +1,4 @@
+{
+  "note": "Sites a card may link to. Checked by lib/knowledge/schema.ts and scripts/knowledge/check_links.mjs.",
+  "hosts": ["doi.org", "hdl.handle.net", "pmc.ncbi.nlm.nih.gov", "epubs.icar.org.in", "agris.fao.org", "fao.org", "ricetoday.irri.org", "angrau.ac.in", "cssri.res.in", "mausam.imd.gov.in", "ppqs.gov.in", "blog.mygov.in", "foododisha.in", "agriculture.hp.gov.in", "nibio.no", "fertilizer.org", "indianentomology.org", "phytojournal.com", "edepot.wur.nl", "theigc.org", "jaredgars.github.io", "epakag.ucdavis.edu", "downtoearth.org.in", "masujournal.org"]
+}

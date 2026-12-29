@@ -1,0 +1,9 @@
+/* How one page becomes the next. Only opacity and transform move, on the graphics chip; nothing here can hold up a click. */
+@view-transition { navigation: auto; } /* between the front pages and the farm pages, which are separate page loads */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+/* a front page comes up out of the morning haze, its own ground */
+.scene-in { animation: scene-in .5s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes scene-in { from { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .01ms !important; animation-delay: 0s !important; } }
+html[data-motion="reduced"]::view-transition-group(*), html[data-motion="reduced"]::view-transition-old(*), html[data-motion="reduced"]::view-transition-new(*) { animation-duration: .01ms !important; animation-delay: 0s !important; }
